@@ -14,6 +14,20 @@ repeated here.
 
 ## Unreleased
 
+### Night colors and Monochrome themes (#7)
+
+2026-11-28. Radios with a color screen (`CONFIG_UI_COLOR`).
+
+- **Settings > Display > Theme** gains Night (green), Night (blue), Night (yellow), Night (cyan), Night (pink),
+  Night (orange) and Monochrome. Each Night theme is four steps of one color on black, like Night (red); only
+  Night (red) keeps eyes adapted to the dark. Monochrome is white on DOS blue and nothing else: the focus row, the
+  filled strip and the pills in reverse video, the RX meter's unlit segments as outlines.
+- All seven lock Highlight color ("This theme uses one color") and draw the GPS systems in the text color.
+- Saved in `settings_t.theme_x` (fork-owned, FORK.md). `theme` keeps Night (red) or Dark as a fallback, so firmware
+  without these themes shows something close, and a theme chosen there wins after a reflash back.
+- Build switch `CONFIG_UI_EXTRA_THEMES`, on by default, needs `CONFIG_UI_COLOR`. About 570 to 620 bytes of flash.
+- Translated: es, fr, it, zh (zh Night (green) is 晚间（森林）: the radio's font has no 绿).
+
 ### Standby blink (#4)
 
 2026-11-27. All radios.

@@ -84,8 +84,8 @@ host link and protocol identity strings. Tools and other software read those.
 
 ## Fork-owned numbers
 
-The standby blink takes numbers upstream may use for something else. They will conflict textually at an upstream sync
-and must be renumbered then.
+The standby blink and the extra themes take numbers upstream may use for something else. They will conflict textually
+at an upstream sync and must be renumbered then.
 
 | Number | Where | Use |
 |---|---|---|
@@ -93,6 +93,8 @@ and must be renumbered then.
 | View section 39, `leds` | debug link view sections (`core/debuglink/debuglink.h`) | the LEDs and the blink count. It sits in the contiguous range, so it can collide with the next upstream section. Inserting it moves `dmrip` from 39 to 40 in DMRIP builds, and `VIEW_SECTIONS` in `tools/rfoundry_debug.py` follows, so this fork's tool and upstream's firmware disagree on sections 39 and 40: `dmrip status` against upstream firmware breaks |
 | Settings byte 406, `rs_blink` | settings store page 1 (`core/settings/settings.h`) | the blink interval + 1. It was `reserved11[0]`, so every record this fork writes has a non-zero byte 406, which upstream's firmware ignores as reserved |
 | `UI_SET_STANDBY_BLINK_S` | `core/ui/ui_svc.h` | the id after the last upstream id, just before `UI_SET_COUNT`, so upstream's ids keep their numbers. A new upstream id lands in the same place |
+| Themes 16..22 | `UI_THEME_*` in `core/ui/ui_screens.h` | 16 Night (green), 17 Night (blue), 18 Night (yellow), 19 Night (cyan), 20 Night (pink), 21 Night (orange), 22 Monochrome. Upstream's next theme would be 4, so neither the menu nor a stored value collides |
+| Settings byte 399, `theme_x` | settings store page 1 (`core/settings/settings.h`) | the fork theme, 0 for an upstream one. It was `reserved10[0]`. `theme` bits 0-1 keep the nearest upstream theme, and `theme_x` counts only while they still hold it, so a theme chosen in firmware without it wins |
 
 ## CI
 
