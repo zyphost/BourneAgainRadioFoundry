@@ -14,6 +14,18 @@ repeated here.
 
 ## Unreleased
 
+### BARF boot splash (#8)
+
+2026-11-28. All radios with a display.
+
+- The boot screen is BARF: a white box holding a radio where a shell's `$` would be, "BARF" and a `_` cursor, in
+  blue, then "Bourne Again RadioFoundry", the codeplug's boot text and the board and version, all in DOS EDIT's blue
+  and white. A black and white screen shows an ink box. The "radio is being flashed" screen uses it too.
+- It takes the largest size that fits; on a short screen the name goes before the boot text does.
+- The radio's status page and web control page are titled "Bourne Again RadioFoundry".
+- Build switch `CONFIG_BARF_SPLASH`, on by default. The image is 92 to 128 bytes smaller with it: upstream's splash
+  code drops out.
+
 ### Night colors and Monochrome themes (#7)
 
 2026-11-28. Radios with a color screen (`CONFIG_UI_COLOR`).

@@ -76,8 +76,11 @@ Sync through a branch instead of GitHub's "Sync fork" button. The merge then get
 Branding is kept small so upstream merges stay clean:
 
 - The About page's firmware name (`core/ui/ui_menus.c`).
+- The BARF boot splash, in its own file (`core/ui/ui_splash_barf.c`, `CONFIG_BARF_SPLASH`). Upstream's
+  `ui_draw_splash` only gains one call to it, so a change to upstream's splash still merges.
+- The title of the radio's two web pages (`core/net/http_assets/index.html`, `core/net/webctl_assets/index.html`).
 - The banner at the top of `README.md`.
-- This file.
+- This file and `CHANGELOG.md`.
 
 Internal names stay upstream's on purpose: `rfoundry_*` images, `RFOUNDRY_*` macros, the `rfoundry` tool, and the USB,
 host link and protocol identity strings. Tools and other software read those.
