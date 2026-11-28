@@ -1783,7 +1783,7 @@ static void sim_names_reset(void)
 {
 	strcpy(sim_names[UI_NAME_RADIO], "Q0TEST");
 	strcpy(sim_names[UI_NAME_BOOT1], "Q0TEST");
-	strcpy(sim_names[UI_NAME_BOOT2], "Jamie Thompson");
+	strcpy(sim_names[UI_NAME_BOOT2], "Bart Simpson");
 }
 void ui_svc_name_get(uint8_t which, char out[17])
 {
@@ -2767,6 +2767,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	ui_svc_setting_set(UI_SET_TOT_S, 180);
 	ui_svc_setting_set(UI_SET_BACKLIGHT_S, 30);
 	ui_svc_setting_set(UI_SET_REF_TRIM, 0);
+	ui_svc_setting_set(UI_SET_STANDBY_BLINK_S, RADIO_BLINK_DEFAULT_S);
 	ui_svc_setting_set(UI_SET_POS_SOURCE, 0);
 	ui_svc_setting_set(UI_SET_POS_FIXED_LAT, 0);
 	ui_svc_setting_set(UI_SET_POS_FIXED_LON, 0);
