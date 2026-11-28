@@ -182,6 +182,9 @@ static const char features[] =
 #if CONFIG_DIAG
 	"DIAG,"
 #endif
+#if CONFIG_UI_EXTRA_THEMES
+	"UI_EXTRA_THEMES,"
+#endif
 #if CONFIG_UI_SETTINGS
 	"UI_SETTINGS,"
 #endif
@@ -214,6 +217,9 @@ static const char features[] =
 #endif
 #if CONFIG_BATTERY_SAVE
 	"BATTERY_SAVE,"
+#endif
+#if CONFIG_STANDBY_BLINK
+	"STANDBY_BLINK,"
 #endif
 #if CONFIG_CPS_FAST
 	"CPS_FAST,"

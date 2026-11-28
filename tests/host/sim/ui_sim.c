@@ -63,7 +63,8 @@
 //   contacts:<n>        the same up to contact n (a list just past 128 at 220)
 //   channels:full       every channel number past the 40 holds one ("Far 41" ...), but every third: a list past 128
 //   color:<name>        the highlight color (sim_color_find); strip:on|off  the filled status bar (Settings > Display)
-//   theme:<name>        the color theme (sim_theme_find: dark, light, high_contrast, night)
+//   theme:<name>        the color theme (sim_theme_find: dark, light, high_contrast, night, night_green, night_blue, night_yellow,
+//                       night_cyan, night_pink, night_orange, mono)
 //   splash              draw the boot screen (put it last: nothing redraws over it)
 //   splash:loader       the same splash as the stub entry draws it, while the flashing tools have the radio
 //   shot:<name>         save the screen (sim_set_shot_dir)
@@ -1782,7 +1783,7 @@ static void sim_names_reset(void)
 {
 	strcpy(sim_names[UI_NAME_RADIO], "Q0TEST");
 	strcpy(sim_names[UI_NAME_BOOT1], "Q0TEST");
-	strcpy(sim_names[UI_NAME_BOOT2], "Jamie Thompson");
+	strcpy(sim_names[UI_NAME_BOOT2], "Bart Simpson");
 }
 void ui_svc_name_get(uint8_t which, char out[17])
 {
@@ -2766,6 +2767,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	ui_svc_setting_set(UI_SET_TOT_S, 180);
 	ui_svc_setting_set(UI_SET_BACKLIGHT_S, 30);
 	ui_svc_setting_set(UI_SET_REF_TRIM, 0);
+	ui_svc_setting_set(UI_SET_STANDBY_BLINK_S, RADIO_BLINK_DEFAULT_S);
 	ui_svc_setting_set(UI_SET_POS_SOURCE, 0);
 	ui_svc_setting_set(UI_SET_POS_FIXED_LAT, 0);
 	ui_svc_setting_set(UI_SET_POS_FIXED_LON, 0);
@@ -3974,13 +3976,15 @@ static bool run_token(char *t, char *err, size_t len)
 	return press(t, false, err, len);
 }
 
-const char *const sim_themes[SIM_THEME_COUNT] = { "dark", "light", "high_contrast", "night" };	// ui_theme_set's order
+const char *const sim_themes[SIM_THEME_COUNT] = { "dark", "light", "high_contrast", "night", "night_green",
+	"night_blue", "night_yellow", "night_cyan", "night_pink", "night_orange", "mono" };	// the menu's order
 
 int sim_theme_find(const char *name)
 {
+	// The first four are ui_theme_set's numbers 0..3, the rest 16..22 (UI_THEME_NIGHT_GREEN ...)
 	for (int i = 0; i < SIM_THEME_COUNT; i++)
 		if (strcmp(name, sim_themes[i]) == 0)
-			return i;
+			return i < 4 ? i : UI_THEME_NIGHT_GREEN + i - 4;
 	return -1;
 }
 

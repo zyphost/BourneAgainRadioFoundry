@@ -246,7 +246,9 @@ typedef struct {
 	// SETTINGS_T3_KILLED set, no DMR at all until a factory reset
 	uint8_t t3_kill;
 	uint8_t satellite_index;	// reserved10[0]: selected TLE record; older records select the first
-	uint8_t reserved10[1];		// 0
+	// The fork's theme (UI_THEME_NIGHT_GREEN..UI_THEME_MONO, 16..22), 0 for an upstream theme and in an older record.
+	// theme bits 0-1 then hold the nearest upstream theme, so upstream firmware shows one close to the choice
+	uint8_t theme_x;
 	// Signaling tones (core/radio/sigtone.h), appended at the end so a record written before reads them as 0:
 	// per event (start of a transmission, its end, a reception's end) where it sounds in DMR and in FM (sig_out_t).
 	// 0 = the default output, as an older record reads. The event's chain of steps is only in its codeplug record
@@ -254,7 +256,9 @@ typedef struct {
 	// copy 60 bytes
 	uint8_t sig_dmr[3];
 	uint8_t sig_fm[3];
-	uint8_t reserved11[2];		// 0
+	uint8_t rs_blink;		// radio_settings_t.standby_blink_s + 1, 0 = never set: the default (was reserved11[0]: an older
+					// record reads 0)
+	uint8_t reserved11[1];		// 0
 	// DMR AES: the end of the MI positions reserved for our overs (dmrAesSeq_t, dmr-voice.md 5.1; appended: an older
 	// record reads 0, no position yet). A restart starts here, past every position sent
 	uint32_t aes_mi_res;

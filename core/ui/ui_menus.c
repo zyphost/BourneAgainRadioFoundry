@@ -6607,9 +6607,21 @@ static const tr_id_t n_backlight[] = { TRX(SET_VALUE_BACKLIGHT_5S_20S, "5s/20s")
 	TRN(SET_VALUE_BACKLIGHT_1M_DIM, "1m/dim"), TRN(SET_VALUE_BACKLIGHT_2M_DIM, "2m/dim"), TRN(VALUE_NEVER, "Never")
 };
 #if CONFIG_UI_COLOR
-static const int16_t v_theme[] = { UI_THEME_DARK, UI_THEME_LIGHT, UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT };
+static const int16_t v_theme[] = { UI_THEME_DARK, UI_THEME_LIGHT, UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT,
+#if CONFIG_UI_EXTRA_THEMES
+	UI_THEME_NIGHT_GREEN, UI_THEME_NIGHT_BLUE, UI_THEME_NIGHT_YELLOW, UI_THEME_NIGHT_CYAN, UI_THEME_NIGHT_PINK,
+	UI_THEME_NIGHT_ORANGE, UI_THEME_MONO
+#endif
+};
 static const tr_id_t n_theme[] = { TRN(SET_VALUE_THEME_DARK, "Dark"), TRN(SET_VALUE_THEME_LIGHT, "Light"),
-	TRN(SET_VALUE_THEME_HIGH_CONTRAST, "High contrast"), TRN(SET_VALUE_THEME_NIGHT, "Night (red)") };
+	TRN(SET_VALUE_THEME_HIGH_CONTRAST, "High contrast"), TRN(SET_VALUE_THEME_NIGHT, "Night (red)"),
+#if CONFIG_UI_EXTRA_THEMES
+	TRN(SET_VALUE_THEME_NIGHT_GREEN, "Night (green)"), TRN(SET_VALUE_THEME_NIGHT_BLUE, "Night (blue)"),
+	TRN(SET_VALUE_THEME_NIGHT_YELLOW, "Night (yellow)"), TRN(SET_VALUE_THEME_NIGHT_CYAN, "Night (cyan)"),
+	TRN(SET_VALUE_THEME_NIGHT_PINK, "Night (pink)"), TRN(SET_VALUE_THEME_NIGHT_ORANGE, "Night (orange)"),
+	TRN(SET_VALUE_THEME_MONO, "Monochrome")
+#endif
+};
 static const int16_t v_accent[] = { UI_ACCENT_DEFAULT, UI_ACCENT_RED, UI_ACCENT_ORANGE, UI_ACCENT_YELLOW, UI_ACCENT_TEAL,
 				     UI_ACCENT_BLUE, UI_ACCENT_PURPLE, UI_ACCENT_PINK };
 static const tr_id_t n_accent[] = { TRN(VALUE_DEFAULT, "Default"), TRN(SET_VALUE_ACCENT_RED, "Red"),
@@ -6839,6 +6851,12 @@ static const set_item_t s_sigtones[] = {
 	ACTION(TRN(SIG_ROW_IDLE_STEPS, "Idle steps"), "signaling chain frequency length pitch channel free", SA_SIG_IDLE),
 };
 #endif
+// The standby blink: how often the green LED flashes while nothing else lights it (a value past these, set over
+// the debug link, shows as its number)
+#if CONFIG_STANDBY_BLINK
+static const int16_t v_blink[] = { 0, 2, 5, 10 };
+static const tr_id_t n_blink[] = { TRN(VALUE_OFF, "Off"), TRX(VALUE_2_S, "2 s"), TRX(VALUE_5_S, "5 s"), TRX(VALUE_10_S, "10 s") };
+#endif
 static const set_item_t s_display[] = {
 	NUMBER(TRN(SET_LABEL_BRIGHTNESS, "Brightness"), "backlight", UI_SET_BRIGHTNESS, 10, 100, 10, "%"),
 	LIST(TRN(SET_LABEL_BACKLIGHT_DIM_OFF, "Backlight Dim/Off"), "timeout", UI_SET_BACKLIGHT_S, v_backlight,
@@ -6853,6 +6871,9 @@ static const set_item_t s_display[] = {
 #if CONFIG_DMR
 	TOGGLE(TRN(SET_LABEL_TG_NAME_FIRST, "Talkgroup name first"), "talk line label TG number Home",
 		UI_SET_LABEL_FIRST),
+#endif
+#if CONFIG_STANDBY_BLINK
+	LIST(TRN(SET_LABEL_STANDBY_BLINK, "Standby blink"), "LED heartbeat light on", UI_SET_STANDBY_BLINK_S, v_blink, n_blink),
 #endif
 	// Last, so the rows above keep their places; its search words are "language" in other languages, for a user who
 	// can't read the English
@@ -7523,6 +7544,12 @@ static const char *set_why_not(const set_item_t *s)
 	case UI_SET_STRIP:
 		if (board.display != NULL && board.display->bpp == 1)
 			return TR(SET_WHY_COLOR_SCREENS_ONLY, "Colors are for color screens");
+#if CONFIG_UI_EXTRA_THEMES
+		// The fork's one-color themes ignore the highlight too (ui_screens.c accent_apply)
+		if (s->id == UI_SET_ACCENT && ui_svc_setting_get(UI_SET_THEME) != UI_THEME_NIGHT &&
+		    ui_theme_one_color((uint8_t)ui_svc_setting_get(UI_SET_THEME)))
+			return TR(SET_WHY_ONE_COLOR_THEME, "This theme uses one color");
+#endif
 		// Night shows red only: its highlight is always its own red (ui_screens.c accent_apply)
 		return s->id == UI_SET_ACCENT && ui_svc_setting_get(UI_SET_THEME) == UI_THEME_NIGHT ?
 			TR(SET_WHY_NIGHT_RED_ONLY, "Night theme: red only") : NULL;
