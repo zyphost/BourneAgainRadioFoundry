@@ -14,6 +14,13 @@ repeated here.
 
 ## Unreleased
 
+### Site labels for the new themes (#9)
+
+2026-11-28. No firmware change.
+
+- The site's screenshot pages name the seven new themes (for example "Home, night (green) theme") in en, es, it and
+  zh. Before, it took them for highlight colors and its build warned. The feature matrix is regenerated on `main`.
+
 ### BARF boot splash (#8)
 
 2026-11-28. All radios with a display.
