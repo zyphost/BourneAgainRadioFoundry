@@ -55,6 +55,10 @@ typedef struct {
 	// Optional, for the debug link and the support info. Fills only what the board knows: the caller clears the
 	// struct first (factory -1)
 	void (*panel)(hal_display_panel_t *p);
+	// Optional: a board that holds its backlight fully on while receive audio plays (its PWM would reach the audio)
+	// can keep the set brightness there instead when the user asks (Settings > Display > Dim during receive), at the
+	// cost of a faint tone on weak signals. Transmit stays the board's own choice. Without it: no such setting
+	void (*set_backlight_rx_dim)(bool dim);
 } hal_display_t;
 
 #endif

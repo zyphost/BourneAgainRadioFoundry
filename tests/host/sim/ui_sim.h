@@ -42,6 +42,8 @@ extern const char *const sim_themes[SIM_THEME_COUNT];
 int sim_theme_find(const char *name);
 // A highlight color by its gallery name (red, light_blue, ...; color: in a script): UI_ACCENT_*, or -1
 int sim_color_find(const char *name);
+// The last value the UI gave the display's Dim during receive hook since the reset, -1 none
+int sim_rx_dim(void);
 // Presses counted since the last sim_reset or sim_count_reset (PTT and long presses count one each)
 int sim_presses(void);
 void sim_count_reset(void);

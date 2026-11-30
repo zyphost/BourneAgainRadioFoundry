@@ -1485,6 +1485,15 @@ endif
 
 # The sector journal and the settings store on a simulated NOR flash, with power cuts at every point of a write
 STORE   := $(CORE)/storage/storage.c $(CORE)/settings/settings.c sim/sim_flash.c
+# The UV380 family's backlight timing (boards/uv380_family/backlight_uvf.h): pure, no hardware
+TESTS   += backlightUvfTest
+backlightUvfTest: backlightUvfTest.c $(ROOT)/boards/uv380_family/backlight_uvf.h
+	$(CC) $(CFLAGS) -I$(ROOT)/boards/uv380_family -o $@ backlightUvfTest.c
+run: run-backlight-uvf
+run-backlight-uvf: backlightUvfTest
+	./backlightUvfTest
+.PHONY: run-backlight-uvf
+
 TESTS   += settingsTest
 
 settingsTest: settingsTest.c $(STORE) $(wildcard $(CORE)/storage/*.h $(CORE)/settings/*.h sim/sim_flash.h)

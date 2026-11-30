@@ -14,6 +14,18 @@ repeated here.
 
 ## Unreleased
 
+### Dim during receive (#10)
+
+2026-11-29. Radios whose backlight goes to full brightness on receive (the UV380 family's driver).
+
+- **Settings > Display > Dim during receive**, Off by default. On, the screen keeps its Brightness while a call is
+  received instead of going to full (upstream #1122). The cost: a faint tone on a weak FM signal, and possibly a few
+  more errors on a weak DMR one. Transmitting stays at full brightness: dimming there puts sidebands in the adjacent
+  channel.
+- Shown only where the display offers it (`hal_display_t.set_backlight_rx_dim`). Saved in `settings_t.disp_flags`
+  (fork-owned, FORK.md).
+- Translated: es, fr, it, zh.
+
 ### Site labels for the new themes (#9)
 
 2026-11-28. No firmware change.

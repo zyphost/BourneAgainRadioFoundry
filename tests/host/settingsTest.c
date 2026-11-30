@@ -960,7 +960,7 @@ static void test_settings_layout(void)
 		{ offsetof(settings_t, sig_dmr), 400 },
 		{ offsetof(settings_t, sig_fm), 403 },
 		{ offsetof(settings_t, rs_blink), 406 },
-		{ offsetof(settings_t, reserved11), 407 },
+		{ offsetof(settings_t, disp_flags), 407 },
 		{ offsetof(settings_t, aes_mi_res), 408 },
 	};
 	CHECK(sizeof(settings_t) == 412);

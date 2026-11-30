@@ -317,6 +317,8 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return (SETTINGS_FIELD(ui_flags) & ui_flag(id)) != 0;
 	case UI_SET_VIBRATE:
 		return (SETTINGS_FIELD(ui_flags) & SETTINGS_UI_NO_VIBRATE) == 0;
+	case UI_SET_RX_DIM:
+		return (SETTINGS_FIELD(disp_flags) & SETTINGS_DISP_RX_DIM) != 0;
 	case UI_SET_THEME:
 	{
 #if CONFIG_UI_EXTRA_THEMES
@@ -501,6 +503,12 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 		st = settings_begin();
 		st->ui_flags = (uint8_t)(value != 0 ? st->ui_flags & ~SETTINGS_UI_NO_VIBRATE :
 					 st->ui_flags | SETTINGS_UI_NO_VIBRATE);
+		settings_end(hal_millis());
+		return true;
+	case UI_SET_RX_DIM:
+		st = settings_begin();
+		st->disp_flags = (uint8_t)(value != 0 ? st->disp_flags | SETTINGS_DISP_RX_DIM :
+					   st->disp_flags & ~SETTINGS_DISP_RX_DIM);
 		settings_end(hal_millis());
 		return true;
 	case UI_SET_THEME:
