@@ -3666,8 +3666,43 @@ msgstr "晚间（橙色）"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_THEME_MONO"
-msgid "Monochrome"
-msgstr "单色"
+msgid "Mono Blue"
+msgstr "单色（蓝色）"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_MONO_GREEN"
+msgid "Mono Green"
+msgstr "单色（森林）"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_MONO_GRAY"
+msgid "Mono Gray"
+msgstr "单色（银色）"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_MONO_BLACK"
+msgid "Mono Black"
+msgstr "单色（黑色）"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_MONO_PINK"
+msgid "Mono Pink"
+msgstr "单色（粉色）"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_MONO_ORANGE"
+msgid "Mono Orange"
+msgstr "单色（橙色）"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_MONO_YELLOW"
+msgid "Mono Yellow"
+msgstr "单色（黄色）"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_MONO_CYAN"
+msgid "Mono Cyan"
+msgstr "单色（青色）"
 
 #: core/ui/ui_menus.c
 msgctxt "VALUE_DEFAULT"

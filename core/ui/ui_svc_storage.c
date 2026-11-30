@@ -324,7 +324,7 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		// Firmware that doesn't know theme_x keeps the byte when it sets the theme, so theme_x counts only while
 		// bits 0-1 still hold its fallback: a theme picked there wins over the stale fork theme
 		uint8_t fork = SETTINGS_FIELD(theme_x);
-		if (fork >= UI_THEME_NIGHT_GREEN && fork <= UI_THEME_MONO &&
+		if (fork >= UI_THEME_NIGHT_GREEN && fork <= UI_THEME_LAST &&
 		    settings_theme_of(SETTINGS_FIELD(theme)) == ui_theme_fallback(fork))
 			return fork;
 #endif
@@ -513,7 +513,7 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 		if (id == UI_SET_THEME) {
 			// A fork theme keeps its nearest upstream theme in bits 0-1; an upstream one clears theme_x, or the fork's
 			// theme would come back at the next boot
-			bool fork = CONFIG_UI_EXTRA_THEMES && value >= UI_THEME_NIGHT_GREEN && value <= UI_THEME_MONO;
+			bool fork = CONFIG_UI_EXTRA_THEMES && value >= UI_THEME_NIGHT_GREEN && value <= UI_THEME_LAST;
 			st->theme_x = fork ? (uint8_t)value : 0;
 			st->theme = (uint8_t)((st->theme & ~SETTINGS_SMALL_MASK) |
 					      (fork ? ui_theme_fallback((uint8_t)value) : clamp16(value, 0, 3)));

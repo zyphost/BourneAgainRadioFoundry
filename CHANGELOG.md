@@ -14,6 +14,18 @@ repeated here.
 
 ## Unreleased
 
+### Mono themes (#12)
+
+2026-11-29. Radios with a color screen (`CONFIG_UI_COLOR`).
+
+- **Monochrome is now Mono Blue**, and seven Mono themes join it in Settings > Display > Theme: Mono Green, Mono Gray
+  (black on light gray), Mono Black, Mono Pink, Mono Orange, Mono Yellow and Mono Cyan. Each is one background and
+  one text color, with the selected row, the filled strip and the pills in reverse video. White text needs a dark
+  enough background, so yellow and cyan are dark gold and teal.
+- A saved Monochrome choice stays Mono Blue (same theme number). Firmware without the themes shows Light for Mono Gray
+  and Dark for the others.
+- Translated: es, fr, it, zh; the site names them too.
+
 ### Site labels for the new themes (#9)
 
 2026-11-28. No firmware change.

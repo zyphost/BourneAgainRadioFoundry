@@ -3664,8 +3664,43 @@ msgstr "Nuit (orange)"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_THEME_MONO"
-msgid "Monochrome"
-msgstr "Monochrome"
+msgid "Mono Blue"
+msgstr "Mono bleu"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_MONO_GREEN"
+msgid "Mono Green"
+msgstr "Mono vert"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_MONO_GRAY"
+msgid "Mono Gray"
+msgstr "Mono gris"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_MONO_BLACK"
+msgid "Mono Black"
+msgstr "Mono noir"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_MONO_PINK"
+msgid "Mono Pink"
+msgstr "Mono rose"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_MONO_ORANGE"
+msgid "Mono Orange"
+msgstr "Mono orange"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_MONO_YELLOW"
+msgid "Mono Yellow"
+msgstr "Mono jaune"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_MONO_CYAN"
+msgid "Mono Cyan"
+msgstr "Mono cyan"
 
 #: core/ui/ui_menus.c
 msgctxt "VALUE_DEFAULT"

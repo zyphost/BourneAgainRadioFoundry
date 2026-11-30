@@ -3977,11 +3977,12 @@ static bool run_token(char *t, char *err, size_t len)
 }
 
 const char *const sim_themes[SIM_THEME_COUNT] = { "dark", "light", "high_contrast", "night", "night_green",
-	"night_blue", "night_yellow", "night_cyan", "night_pink", "night_orange", "mono" };	// the menu's order
+	"night_blue", "night_yellow", "night_cyan", "night_pink", "night_orange", "mono", "mono_green", "mono_gray",
+	"mono_black", "mono_pink", "mono_orange", "mono_yellow", "mono_cyan" };	// the menu's order
 
 int sim_theme_find(const char *name)
 {
-	// The first four are ui_theme_set's numbers 0..3, the rest 16..22 (UI_THEME_NIGHT_GREEN ...)
+	// The first four are ui_theme_set's numbers 0..3, the rest 16..29 (UI_THEME_NIGHT_GREEN ...)
 	for (int i = 0; i < SIM_THEME_COUNT; i++)
 		if (strcmp(name, sim_themes[i]) == 0)
 			return i < 4 ? i : UI_THEME_NIGHT_GREEN + i - 4;

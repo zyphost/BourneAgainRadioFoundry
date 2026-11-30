@@ -724,14 +724,14 @@ HIL: `tests/hil/test_ui.py` (`tests/hil/README.md`) replays the main sequences o
   (`UI_FEAT_REF_TRIM`). The row shows the trim in ppm and opens the Freq Trim page (`freq-trim`, section 2).
 - Voice prompts are dimmed ("Voice prompts aren't built yet: no recorded speech").
 - Theme switches the color palette (dark, light, high contrast, night, and with `CONFIG_UI_EXTRA_THEMES` six more
-  Night colors and Monochrome, below). Night (red) is four shades of pure red on black
+  Night colors and eight Mono themes, below). Night (red) is four shades of pure red on black
   (red 255, 176, 112, 56; green and blue 0), for eyes adapted to the dark: the meanings other themes give hues take
   brightness and their word instead (P5). Text, TX, warnings, the focus and the filled strip are the brightest red,
   with black text on them; RX, privacy and secondary text the next; separators and dimmed rows the third; the darkest
   is only a background (the IDLE pill, whose word is the brightest red, and the hint row). Night ignores Highlight
   color, whose row is dimmed ("Night theme: red only"), and draws the GPS systems in the text color, as a monochrome
   panel does. The boot splash is drawn before the settings are read and keeps its colors in every theme.
-  The extra themes (`CONFIG_UI_EXTRA_THEMES`, theme numbers 16 to 22, all one-color: `ui_theme_one_color()`):
+  The extra themes (`CONFIG_UI_EXTRA_THEMES`, theme numbers 16 to 29, all one-color: `ui_theme_one_color()`):
 
   | Number | Theme | Colors |
   |---|---|---|
@@ -741,16 +741,24 @@ HIL: `tests/hil/test_ui.py` (`tests/hil/README.md`) replays the main sequences o
   | 19 | Night (cyan) | brightest 0, 230, 255 |
   | 20 | Night (pink) | brightest 255, 96, 192 |
   | 21 | Night (orange) | brightest 255, 150, 0 |
-  | 22 | Monochrome | white on blue 0, 0, 170 |
+  | 22 | Mono Blue (was Monochrome) | white on blue 0, 0, 170 |
+  | 23 | Mono Green | white on 0, 100, 0 |
+  | 24 | Mono Gray | black on 192, 192, 192 |
+  | 25 | Mono Black | white on black |
+  | 26 | Mono Pink | white on 190, 20, 120 |
+  | 27 | Mono Orange | white on 190, 70, 0 |
+  | 28 | Mono Yellow | white on 130, 110, 0 |
+  | 29 | Mono Cyan | white on 0, 110, 130 |
 
   A Night color follows Night (red)'s recipe: four steps of one color on black, the brightest, then it times 176/255,
-  112/255 and 56/255, used for the same roles. Monochrome is white on blue; the focus row, the filled strip and the pills
-  are reverse video (blue on white), and the hint row is blue so its white text shows. What other themes tell by
-  shade, Monochrome draws as a 1 bpp panel does: the RX signal meter's unlit segments are outlines, the status strip
+  112/255 and 56/255, used for the same roles. A Mono theme is one background and one text color (`mono_colors`):
+  the focus row, the filled strip and the pills are reverse video, and the hint row is the background so its text
+  shows. Each background is at least 5:1 against white text, so yellow and cyan are dark gold and teal. What other
+  themes tell by shade, a Mono theme draws as a 1 bpp panel does: the RX signal meter's unlit segments are outlines, the status strip
   leaves unlit signal bars out, and a dimmed row is white like the rest. Every one-color theme locks Highlight color
   (the row is dimmed; OK says "This theme uses one color", Night (red) keeps "Night theme: red only") and draws the
   GPS systems in the text color. The numbers are stored in `settings_t.theme_x` (0 is an upstream theme);
-  `theme` keeps a fallback an upstream build reads: Night (red) for a Night color, Dark for Monochrome. A build without
+  `theme` keeps a fallback an upstream build reads: Night (red) for a Night color, Light for Mono Gray, Dark for the other Mono themes. A build without
   the switch reads that fallback and keeps `theme_x`, so the choice survives a reflash; `theme_x` counts only while
   `theme` still holds its fallback, so a theme picked in such a build wins ([settings-store.md](settings-store.md)).
 

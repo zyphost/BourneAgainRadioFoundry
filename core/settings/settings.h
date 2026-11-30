@@ -246,7 +246,7 @@ typedef struct {
 	// SETTINGS_T3_KILLED set, no DMR at all until a factory reset
 	uint8_t t3_kill;
 	uint8_t satellite_index;	// reserved10[0]: selected TLE record; older records select the first
-	// The fork's theme (UI_THEME_NIGHT_GREEN..UI_THEME_MONO, 16..22), 0 for an upstream theme and in an older record.
+	// The fork's theme (UI_THEME_NIGHT_GREEN..UI_THEME_LAST, 16..29), 0 for an upstream theme and in an older record.
 	// theme bits 0-1 then hold the nearest upstream theme, so upstream firmware shows one close to the choice
 	uint8_t theme_x;
 	// Signaling tones (core/radio/sigtone.h), appended at the end so a record written before reads them as 0:

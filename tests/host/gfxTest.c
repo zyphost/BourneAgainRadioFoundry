@@ -580,32 +580,47 @@ static void test_extra_themes(void)
 			}
 		}
 	}
-	// Monochrome: blue and white, nothing else
-	const color_t blue = RGB565(0, 0, 170), white = RGB565(255, 255, 255);
-	ui_accent_set(UI_ACCENT_RED);
-	ui_theme_set(UI_THEME_MONO);
-	CHECK(ui_theme_get() == UI_THEME_MONO);
-	const color_t *c = (const color_t *)&ui_col;
-	bool two = true;
-	for (size_t i = 0; i < sizeof ui_col / sizeof(color_t); i++)
-		two = two && (c[i] == blue || c[i] == white);
-	CHECK(two);
-	CHECK(ui_col.bg == blue);
-	CHECK(ui_col.fg == white && ui_col.tx == white && ui_col.rx == white && ui_col.focus == white &&
-	      ui_col.strip_bg == white);
-	CHECK(ui_col.pill_fg == blue && ui_col.idle_fg == blue && ui_col.focus_fg == blue);
+	// The Mono themes: one background and one text color, nothing else (Mono Blue is the first, Monochrome before)
+	static const struct { uint8_t theme, br, bg, bb, fr, fg, fb, fallback; } mono[] = {
+		{ UI_THEME_MONO, 0, 0, 170, 255, 255, 255, UI_THEME_DARK },
+		{ UI_THEME_MONO_GREEN, 0, 100, 0, 255, 255, 255, UI_THEME_DARK },
+		{ UI_THEME_MONO_GRAY, 192, 192, 192, 0, 0, 0, UI_THEME_LIGHT },
+		{ UI_THEME_MONO_BLACK, 0, 0, 0, 255, 255, 255, UI_THEME_DARK },
+		{ UI_THEME_MONO_PINK, 190, 20, 120, 255, 255, 255, UI_THEME_DARK },
+		{ UI_THEME_MONO_ORANGE, 190, 70, 0, 255, 255, 255, UI_THEME_DARK },
+		{ UI_THEME_MONO_YELLOW, 130, 110, 0, 255, 255, 255, UI_THEME_DARK },
+		{ UI_THEME_MONO_CYAN, 0, 110, 130, 255, 255, 255, UI_THEME_DARK },
+	};
+	for (size_t m = 0; m < sizeof mono / sizeof mono[0]; m++) {
+		const color_t back = RGB565(mono[m].br, mono[m].bg, mono[m].bb), text = RGB565(mono[m].fr, mono[m].fg, mono[m].fb);
+		ui_accent_set(UI_ACCENT_RED);
+		ui_theme_set(mono[m].theme);
+		CHECK(ui_theme_get() == mono[m].theme);
+		const color_t *c = (const color_t *)&ui_col;
+		bool two = true;
+		for (size_t i = 0; i < sizeof ui_col / sizeof(color_t); i++)
+			two = two && (c[i] == back || c[i] == text);
+		CHECK(two);
+		CHECK(ui_col.bg == back && ui_col.hint_bg == back);
+		CHECK(ui_col.fg == text && ui_col.tx == text && ui_col.rx == text && ui_col.focus == text &&
+		      ui_col.strip_bg == text);
+		CHECK(ui_col.pill_fg == back && ui_col.idle_fg == back && ui_col.focus_fg == back);
+		CHECK(ui_theme_fallback(mono[m].theme) == mono[m].fallback);
+	}
 	// The groups
-	for (unsigned t = 0; t < 32; t++)
-		CHECK(ui_theme_one_color(t) == (t == 3 || (t >= 16 && t <= 22)));
+	for (unsigned t = 0; t < 40; t++)
+		CHECK(ui_theme_one_color(t) == (t == 3 || (t >= 16 && t <= 29)));
+	CHECK(UI_THEME_LAST == 29 && UI_THEME_MONO_CYAN == UI_THEME_LAST);
+	ui_theme_set(30);
+	CHECK(ui_theme_get() == UI_THEME_DARK);
 	CHECK(ui_theme_fallback(0) == 0 && ui_theme_fallback(3) == 3);
 	CHECK(ui_theme_fallback(UI_THEME_NIGHT_GREEN) == UI_THEME_NIGHT && ui_theme_fallback(UI_THEME_NIGHT_ORANGE) == UI_THEME_NIGHT);
-	CHECK(ui_theme_fallback(UI_THEME_MONO) == UI_THEME_DARK);
 	// The highlight color survives a one-color theme
 	ui_accent_set(UI_ACCENT_PINK);
 	ui_theme_set(UI_THEME_NIGHT_CYAN);
 	ui_theme_set(UI_THEME_DARK);
 	CHECK(ui_col.focus == RGB565(255, 136, 200));
-	ui_theme_set(23);
+	ui_theme_set(UI_THEME_LAST + 1);
 	CHECK(ui_theme_get() == UI_THEME_DARK);
 	ui_accent_set(UI_ACCENT_DEFAULT);
 	ui_strip_set(true);
