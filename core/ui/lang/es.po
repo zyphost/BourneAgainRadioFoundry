@@ -4003,6 +4003,11 @@ msgid "Hint row"
 msgstr "Ayuda de comandos"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_DIM_DURING_RECEIVE"
+msgid "Dim during receive"
+msgstr "Atenuar al recibir"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_STANDBY_BLINK"
 msgid "Standby blink"
 msgstr "Parpadeo en espera"

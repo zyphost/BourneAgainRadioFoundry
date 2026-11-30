@@ -26,6 +26,14 @@
 #define UVF_BL_TAIL_US		38u
 #define UVF_BL_TAIL		(UVF_BL_TIMER_HZ / 1000000u * UVF_BL_TAIL_US)	// timer counts (2736)
 
+// The pin is held fully on while transmitting, and while receive audio plays unless the user chose Dim during receive
+// (rx_dim, Settings > Display; hal_display_t.set_backlight_rx_dim): then the 2 kHz PWM stays, at the cost of a faint
+// tone on a weak FM signal. Transmit is never dimmed: the PWM there puts sidebands in the adjacent channel
+static inline bool uvf_bl_quiet(bool tx, bool rx_open, bool rx_dim)
+{
+	return tx || (rx_open && !rx_dim);
+}
+
 // CC1 value for a brightness: the count at which the pin clears, so that the pulse plus the tail is the brightness's
 // share of the period. A level too low for the tail keeps one count: lit stays lit, at the least the period allows
 // (about 8 %). quiet (transmitting, or receive audio open): any lit level is fully on. 0 = off, UVF_BL_PERIOD = fully

@@ -258,7 +258,7 @@ typedef struct {
 	uint8_t sig_fm[3];
 	uint8_t rs_blink;		// radio_settings_t.standby_blink_s + 1, 0 = never set: the default (was reserved11[0]: an older
 					// record reads 0)
-	uint8_t reserved11[1];		// 0
+	uint8_t disp_flags;		// SETTINGS_DISP_* (was reserved11[1]: an older record reads 0, every flag off)
 	// DMR AES: the end of the MI positions reserved for our overs (dmrAesSeq_t, dmr-voice.md 5.1; appended: an older
 	// record reads 0, no position yet). A restart starts here, past every position sent
 	uint32_t aes_mi_res;
@@ -410,6 +410,8 @@ static inline void settings_set_tones_off(settings_t *s, uint8_t off)
 #define SETTINGS_UI_HEAR_ALL		0x20u	// hear all on whenever a DMR channel is selected
 #define SETTINGS_UI_NO_VIBRATE		0x40u	// vibrate for alerts off (0 = on: older records keep it on)
 #define SETTINGS_UI_DUAL_TALK_BACK	0x80u	// dual watch: after a call on the other channel, PTT talks there a while
+// settings_t.disp_flags (this fork's, FORK.md):
+#define SETTINGS_DISP_RX_DIM		0x01u	// Dim during receive: the backlight keeps its brightness (hal_display_t.set_backlight_rx_dim)
 
 // The vocoder's mic options in settings_t.accent bits 6-7: no byte was left for them, and a record from before reads
 // as 0, noise reduction on and AGC off

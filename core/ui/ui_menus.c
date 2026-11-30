@@ -6872,6 +6872,10 @@ static const set_item_t s_display[] = {
 	TOGGLE(TRN(SET_LABEL_TG_NAME_FIRST, "Talkgroup name first"), "talk line label TG number Home",
 		UI_SET_LABEL_FIRST),
 #endif
+	// This fork's, above Standby blink so the rows from Language up keep their places: hidden where the display
+	// doesn't offer it
+	TOGGLE(TRN(SET_LABEL_DIM_DURING_RECEIVE, "Dim during receive"), "backlight brightness call night",
+	       UI_SET_RX_DIM),
 #if CONFIG_STANDBY_BLINK
 	LIST(TRN(SET_LABEL_STANDBY_BLINK, "Standby blink"), "LED heartbeat light on", UI_SET_STANDBY_BLINK_S, v_blink, n_blink),
 #endif
@@ -7122,6 +7126,8 @@ static bool set_hidden(const set_item_t *s)
 #endif
 	if (s->type != ST_ACTION && s->id == UI_SET_REF_TRIM)
 		return !(feats() & UI_FEAT_REF_TRIM);	// only a radio whose board has the trim
+	if (s->type != ST_ACTION && s->id == UI_SET_RX_DIM)	// only where the display offers it (this fork's)
+		return board.display == NULL || board.display->set_backlight_rx_dim == NULL;
 	return !board_has_battery() && s->type != ST_ACTION &&
 	       (s->id == UI_SET_BATTERY_SAVER || s->id == UI_SET_LOW_BATTERY);
 }

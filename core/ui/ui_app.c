@@ -1992,6 +1992,7 @@ void ui_app_init(void)
 	};
 	for (uint8_t i = 0; i < sizeof ui_ids; i++)
 		ui_apply_setting(ui_ids[i], ui_svc_setting_get(ui_ids[i]));
+	ui_apply_setting(UI_SET_RX_DIM, ui_svc_setting_get(UI_SET_RX_DIM));	// this fork's (hal_display_t.set_backlight_rx_dim)
 	lock_armed = false;
 	knob_last = -1;
 	ptt_held = false;
@@ -2085,6 +2086,10 @@ void ui_apply_setting(uint8_t id, int32_t v)
 		break;
 	case UI_SET_STRIP:
 		ui_strip_set(v != 0);
+		break;
+	case UI_SET_RX_DIM:
+		if (board.display != NULL && board.display->set_backlight_rx_dim != NULL)
+			board.display->set_backlight_rx_dim(v != 0);
 		break;
 	case UI_SET_LANGUAGE:
 		if (!lang_set(lang_find(v)))

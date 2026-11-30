@@ -97,6 +97,8 @@ at an upstream sync and must be renumbered then.
 | Settings byte 406, `rs_blink` | settings store page 1 (`core/settings/settings.h`) | the blink interval + 1. It was `reserved11[0]`, so every record this fork writes has a non-zero byte 406, which upstream's firmware ignores as reserved |
 | `UI_SET_STANDBY_BLINK_S` | `core/ui/ui_svc.h` | the id after the last upstream id, just before `UI_SET_COUNT`, so upstream's ids keep their numbers. A new upstream id lands in the same place |
 | Themes 16..22 | `UI_THEME_*` in `core/ui/ui_screens.h` | 16 Night (green), 17 Night (blue), 18 Night (yellow), 19 Night (cyan), 20 Night (pink), 21 Night (orange), 22 Monochrome. Upstream's next theme would be 4, so neither the menu nor a stored value collides |
+| Settings byte 407, `disp_flags` | settings store page 1 (`core/settings/settings.h`) | display flags; bit 0 Dim during receive. It was `reserved11[1]`, the last spare byte of page 1 |
+| `UI_SET_RX_DIM` | `core/ui/ui_svc.h` | Dim during receive, after `UI_SET_STANDBY_BLINK_S` |
 | Settings byte 399, `theme_x` | settings store page 1 (`core/settings/settings.h`) | the fork theme, 0 for an upstream one. It was `reserved10[0]`. `theme` bits 0-1 keep the nearest upstream theme, and `theme_x` counts only while they still hold it, so a theme chosen in firmware without it wins |
 
 ## CI

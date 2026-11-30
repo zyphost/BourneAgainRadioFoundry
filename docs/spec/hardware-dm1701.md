@@ -1164,6 +1164,12 @@ radio core passes to the board (`hal_radio_t.rx_open`). The volume doesn't count
 feeds APRS, holds the pin too. A key beep or other local PCM alone keeps the PWM: the ripple reaches the audio through
 the synthesizer, only with a carrier present (below).
 
+This fork adds Settings > Display > Dim during receive (`hal_display_t.set_backlight_rx_dim`, `uvf_bl_quiet` in
+`backlight_uvf.h`), off by default. On, receive audio keeps the 2 kHz PWM, so the screen stays at its brightness during
+a call, with the tone below on a weak FM signal as the cost. Transmit always holds the pin high: its PWM sidebands land
+in the adjacent channel. No faster rate helps: from about 18 kHz the stage's 38 us tail fills the off time and a dimmed
+level is fully lit.
+
 An earlier build ran 40 kHz in those states with a one-count pulse (14 ns) for every level below 100 %, expecting the
 stage's tail to fill the period. On one DM-1701 the tail did fill the period and the panel was fully lit. On other DM-1701 and MD-UV380 family
 radios the screen went dark during transmit and receive audio (#759). The likely cause is a stage that doesn't respond
