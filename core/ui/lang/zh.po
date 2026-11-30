@@ -4040,6 +4040,11 @@ msgid "Hint row"
 msgstr "提示行"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_DIM_DURING_RECEIVE"
+msgid "Dim during receive"
+msgstr "接收时调暗"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_STANDBY_BLINK"
 msgid "Standby blink"
 msgstr "待机亮光"

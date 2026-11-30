@@ -4038,6 +4038,11 @@ msgid "Hint row"
 msgstr "Riga suggerim."
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_DIM_DURING_RECEIVE"
+msgid "Dim during receive"
+msgstr "Attenua in ricezione"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_STANDBY_BLINK"
 msgid "Standby blink"
 msgstr "Lampeggio in attesa"

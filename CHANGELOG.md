@@ -26,6 +26,26 @@ repeated here.
   and Dark for the others.
 - Translated: es, fr, it, zh; the site names them too.
 
+### Smooth BARF splash (#11)
+
+2026-11-29. All radios with a display.
+
+- BARF and the radio on the boot screen are drawn smooth, at the largest size that fits, instead of a small font
+  blown up in blocks. On a color screen the edges blend the blue into the white; a black and white screen gets
+  smoother shapes too. A few hundred bytes more than the block version.
+
+### Dim during receive (#10)
+
+2026-11-29. Radios whose backlight goes to full brightness on receive (the UV380 family's driver).
+
+- **Settings > Display > Dim during receive**, Off by default. On, the screen keeps its Brightness while a call is
+  received instead of going to full (upstream #1122). The cost: a faint tone on a weak FM signal, and possibly a few
+  more errors on a weak DMR one. Transmitting stays at full brightness: dimming there puts sidebands in the adjacent
+  channel.
+- Shown only where the display offers it (`hal_display_t.set_backlight_rx_dim`). Saved in `settings_t.disp_flags`
+  (fork-owned, FORK.md).
+- Translated: es, fr, it, zh.
+
 ### Site labels for the new themes (#9)
 
 2026-11-28. No firmware change.

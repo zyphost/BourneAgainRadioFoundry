@@ -2603,6 +2603,21 @@ static void splash_barf_checks(void)
 						}
 					}
 			}
+			// Smooth edges on color panels: the box holds blends between the blue and the white (BARF and the radio
+			// anti-aliased), not just the two colors
+			int box[4], soft = 0;
+			ui_splash_barf_box(box);
+			if (sim_geoms[g].bpp != 1)
+				for (int y = box[1]; y < box[1] + box[3]; y++)
+					for (int x = box[0]; x < box[0] + box[2]; x++) {
+						color_t c = gfx_get_pixel(x, y);
+						soft += c != RGB565(255, 255, 255) && c != RGB565(0, 0, 170);
+					}
+			if (sim_geoms[g].bpp != 1 && soft < 20) {
+				printf("FAIL barf splash [%s] %zu: %d blended pixels in the box (hard edges)\n", sim_geoms[g].name, i,
+				       soft);
+				fails++;
+			}
 			if (bottom > foot_y || bottom <= 0 || bad > 0 || stray > 0 || (sim_geoms[g].bpp != 1 && white == 0)) {
 				printf("FAIL barf splash [%s] %zu: bottom %d, footer at %d; %d pixels off blue and white (first "
 				       "%d,%d); %d white; %d stray\n", sim_geoms[g].name, i, bottom, foot_y, bad, bx, by, white, stray);
@@ -2613,6 +2628,33 @@ static void splash_barf_checks(void)
 	sim_reset(&sim_geoms[0], SIM_MAP_K);
 }
 #endif
+
+// Dim during receive (this fork's; hal_display_t.set_backlight_rx_dim): the row is there only on a display that offers
+// the hook (the simulator's 160 px color classes, the UV380 family's), off by default, and OK there turns it on, saves
+// it (set162, UI_SET_RX_DIM) and hands it to the display. The UI gives the hook the setting at start
+static void rx_dim_checks(void)
+{
+	char err[300];
+	for (int g = 0; g < sim_geom_count; g++) {
+		bool offered = sim_geoms[g].w == 160 && sim_geoms[g].bpp != 1;
+		sim_reset(&sim_geoms[g], SIM_MAP_K);
+		if (!offered) {
+			if (!sim_run("ok 7 2 expect:hides=Dim_during_receive", err, sizeof err)) {
+				printf("FAIL rx dim [%s] row shown without the hook: %s\n", sim_geoms[g].name, err);
+				fails++;
+			}
+			continue;
+		}
+		int at_start = sim_rx_dim();
+		if (!sim_run("ok 7 2 up up up expect:shows=Dim_during_receive expect:set162=0 ok expect:set162=1", err,
+			     sizeof err) || at_start != 0 || sim_rx_dim() != 1) {
+			printf("FAIL rx dim [%s]: %s (the hook had %d at start, %d after)\n", sim_geoms[g].name, err, at_start,
+			       sim_rx_dim());
+			fails++;
+		}
+	}
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
 
 int main(void)
 {
@@ -2678,6 +2720,7 @@ int main(void)
 #if CONFIG_BARF_SPLASH
 	splash_barf_checks();
 #endif
+	rx_dim_checks();
 
 	crawl(sim_geom_find("160x120i5"), SIM_MAP_K, "K DM-1701");
 	crawl(sim_geom_find("128x64"), SIM_MAP_M, "M GD-77");

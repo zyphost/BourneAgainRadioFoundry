@@ -431,6 +431,10 @@ static void d_flush_indexed(const void *fb, const uint16_t *pal, uint16_t y0, ui
 	(void)fb; (void)pal; (void)y0; (void)y1;
 }
 static void d_backlight(uint8_t p) { (void)p; }
+// Dim during receive (hal_display_t.set_backlight_rx_dim): offered on the 160 px color classes, the UV380 family's
+static int rx_dim_state = -1;		// the last value the UI gave the hook, -1 none since the reset
+static void d_backlight_rx_dim(bool dim) { rx_dim_state = dim; }
+int sim_rx_dim(void) { return rx_dim_state; }
 static void d_fill_insets(uint16_t c) { (void)c; }
 // The backlight tests' raw hooks (CONFIG_BACKLIGHT_TEST): a 4096-count period at 7324 Hz, three rates
 static uint16_t bl_raw;
@@ -2651,6 +2655,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	disp.inset_top = disp.inset_bottom = g->inset_tb;
 	disp.fb_safe_area = g->safe;
 	disp.fill_insets = d_fill_insets;
+	disp.set_backlight_rx_dim = g->w == 160 && g->bpp != 1 ? d_backlight_rx_dim : NULL;
 	font_aa_on = g->aa;
 	font_big_on = g->big;
 	worst = false;
@@ -2768,6 +2773,8 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	ui_svc_setting_set(UI_SET_BACKLIGHT_S, 30);
 	ui_svc_setting_set(UI_SET_REF_TRIM, 0);
 	ui_svc_setting_set(UI_SET_STANDBY_BLINK_S, RADIO_BLINK_DEFAULT_S);
+	ui_svc_setting_set(UI_SET_RX_DIM, 0);
+	rx_dim_state = -1;
 	ui_svc_setting_set(UI_SET_POS_SOURCE, 0);
 	ui_svc_setting_set(UI_SET_POS_FIXED_LAT, 0);
 	ui_svc_setting_set(UI_SET_POS_FIXED_LON, 0);
