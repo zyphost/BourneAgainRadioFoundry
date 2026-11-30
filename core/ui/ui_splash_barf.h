@@ -13,6 +13,8 @@
 void ui_splash_barf(const char *board_name, const char *version, const char *line1, const char *line2);
 // The row below the last thing the last call drew above the footer, for the tests: it must not pass the footer's top
 int ui_splash_barf_bottom(void);
+// The white box of the last call, x, y, w, h, for the tests
+void ui_splash_barf_box(int r[4]);
 #endif
 
 #endif

@@ -14,6 +14,14 @@ repeated here.
 
 ## Unreleased
 
+### Smooth BARF splash (#11)
+
+2026-11-29. All radios with a display.
+
+- BARF and the radio on the boot screen are drawn smooth, at the largest size that fits, instead of a small font
+  blown up in blocks. On a color screen the edges blend the blue into the white; a black and white screen gets
+  smoother shapes too. A few hundred bytes more than the block version.
+
 ### Dim during receive (#10)
 
 2026-11-29. Radios whose backlight goes to full brightness on receive (the UV380 family's driver).
