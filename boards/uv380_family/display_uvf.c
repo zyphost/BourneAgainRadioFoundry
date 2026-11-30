@@ -155,6 +155,7 @@ static uint32_t bl_clear = (uint32_t)BL_MASK << 16;
 static bool bl_running;
 static uint8_t bl_percent;	// the brightness set last
 static bool bl_tx, bl_rx_open;
+static bool bl_rx_dim;	// Dim during receive (Settings > Display): the PWM stays while receive audio plays
 
 static void bl_stream_stop(DMA_Stream_TypeDef *st)
 {
@@ -217,7 +218,7 @@ static void bl_apply(void)
 {
 	uint32_t primask = __get_PRIMASK();
 	__disable_irq();
-	uint16_t cmp = uvf_bl_compare(bl_percent, bl_tx || bl_rx_open);
+	uint16_t cmp = uvf_bl_compare(bl_percent, uvf_bl_quiet(bl_tx, bl_rx_open, bl_rx_dim));
 
 	if (!ready || cmp == 0 || cmp >= UVF_BL_PERIOD) {
 		if (bl_running) {
@@ -244,6 +245,14 @@ void uvf_backlight_tx(bool tx)
 {
 	if (tx != bl_tx) {
 		bl_tx = tx;
+		bl_apply();
+	}
+}
+
+static void set_backlight_rx_dim(bool dim)
+{
+	if (dim != bl_rx_dim) {
+		bl_rx_dim = dim;
 		bl_apply();
 	}
 }
@@ -308,6 +317,7 @@ const hal_display_t uvf_display = {
 	.init = init,
 	.flush_indexed = flush,
 	.set_backlight = set_backlight,
+	.set_backlight_rx_dim = set_backlight_rx_dim,
 	.panel = panel_info,
 };
 
