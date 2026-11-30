@@ -2577,6 +2577,21 @@ static void splash_barf_checks(void)
 						}
 					}
 			}
+			// Smooth edges on color panels: the box holds blends between the blue and the white (BARF and the radio
+			// anti-aliased), not just the two colors
+			int box[4], soft = 0;
+			ui_splash_barf_box(box);
+			if (sim_geoms[g].bpp != 1)
+				for (int y = box[1]; y < box[1] + box[3]; y++)
+					for (int x = box[0]; x < box[0] + box[2]; x++) {
+						color_t c = gfx_get_pixel(x, y);
+						soft += c != RGB565(255, 255, 255) && c != RGB565(0, 0, 170);
+					}
+			if (sim_geoms[g].bpp != 1 && soft < 20) {
+				printf("FAIL barf splash [%s] %zu: %d blended pixels in the box (hard edges)\n", sim_geoms[g].name, i,
+				       soft);
+				fails++;
+			}
 			if (bottom > foot_y || bottom <= 0 || bad > 0 || stray > 0 || (sim_geoms[g].bpp != 1 && white == 0)) {
 				printf("FAIL barf splash [%s] %zu: bottom %d, footer at %d; %d pixels off blue and white (first "
 				       "%d,%d); %d white; %d stray\n", sim_geoms[g].name, i, bottom, foot_y, bad, bx, by, white, stray);

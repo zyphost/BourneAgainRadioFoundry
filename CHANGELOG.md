@@ -14,6 +14,14 @@ repeated here.
 
 ## Unreleased
 
+### Smooth BARF splash (#11)
+
+2026-11-29. All radios with a display.
+
+- BARF and the radio on the boot screen are drawn smooth, at the largest size that fits, instead of a small font
+  blown up in blocks. On a color screen the edges blend the blue into the white; a black and white screen gets
+  smoother shapes too. A few hundred bytes more than the block version.
+
 ### Site labels for the new themes (#9)
 
 2026-11-28. No firmware change.

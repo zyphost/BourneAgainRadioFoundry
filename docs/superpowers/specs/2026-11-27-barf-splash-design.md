@@ -86,3 +86,13 @@ no more than exposing one static function; otherwise the shapes are written agai
 
 - No animation and no blinking cursor (the splash is drawn once).
 - No change to the About screen, the themes or the home screen.
+
+## Smooth drawing (2026-11-29, owner's request)
+
+On the owner's 240 px radio the letters looked pixelated: BARF was a small font scaled by whole blocks. Now the prompt's cell can be
+any height, and BARF is drawn at that size from the smallest layout font at least as tall, each pixel sampling the
+glyph's coverage bilinearly and steepening it to about a pixel of edge. The radio is sampled 4 x 4 a pixel. On a color
+panel the edges are blends of the blue and the white (still the two colors and what lies between them); a 1 bpp panel
+takes half coverage as ink. The owner compared mockups (`~/Dropbox/HAM/BARF-previews/splash-smooth/`) and approved it.
+A host test now fails a color splash whose box holds no blends.
+
