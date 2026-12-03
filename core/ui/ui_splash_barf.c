@@ -2,9 +2,10 @@
 // Copyright (c) 2026 The RadioFoundry Authors
 // Copyright (c) 2026 The Bourne Again RadioFoundry Authors
 // The fork's boot splash (ui_splash_barf.h). A play on a shell's prompt: a box holding a radio where the "$" would be,
-// "BARF" and a cursor, in the theme's two colors (splash_colors). Everything is drawn from shapes and scaled font glyphs, so it fits every
-// display class with no bitmap. The layout takes the largest font and scale whose whole stack fits above the footer;
-// on a short display the name line, then the rule, go first, and the boot text is never dropped
+// "BARF" and a cursor, in the theme's two colors (splash_colors). Everything is drawn from shapes and scaled font
+// glyphs, so it fits every display class with no bitmap. The layout takes the largest font and scale whose whole
+// stack fits above the footer; on a short display the name line, then the rule, go first, and the boot text is never
+// dropped
 #include "ui_splash_barf.h"
 
 #if CONFIG_BARF_SPLASH

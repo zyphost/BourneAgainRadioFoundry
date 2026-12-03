@@ -2586,7 +2586,8 @@ static bool barf_blend_ok(color_t c, color_t paper, color_t ink)
 	return true;
 }
 
-// The splash's two colors for the theme in force: what the owner chose (docs/superpowers/specs/2026-12-02-splash-theme-design.md)
+// The splash's two colors for the theme in force: what the owner chose
+// (docs/superpowers/specs/2026-12-02-splash-theme-design.md)
 static void barf_expected(color_t *paper, color_t *ink)
 {
 	if (ui_theme_one_color(ui_theme_get())) {
