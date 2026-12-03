@@ -2554,14 +2554,48 @@ static int check_satellite_path_endpoint_colors(void)
 
 #if CONFIG_BARF_SPLASH
 // The fork's BARF splash (ui_splash_barf.c): on every display class the whole stack ends above the footer, with no boot
-// text (most radios), one line, two, two of 16 wide characters, and the stub entry's lines. On color panels every pixel
-// is the blue, the white or a blend between them (one RGB565 step of rounding), and the box's white is there
-static bool barf_blend_ok(color_t c)
+// text (most radios), one line, two, two of 16 wide characters, and the stub entry's lines. On color panels the splash
+// is in the theme's two colors (a one-color theme's background and text, Night (green)'s black and green for the
+// others): every pixel is one of them or a blend between them (one RGB565 step of rounding), and the box's ink is there
+static void rgb8(color_t c, int v[3])
 {
-	int r = (c >> 11) * 255 / 31, g = ((c >> 5) & 63) * 255 / 63, b = (c & 31) * 255 / 31;
-	int dg = r - g < 0 ? g - r : r - g;
-	int want_b = 173 + 82 * r / 255, db = b - want_b < 0 ? want_b - b : b - want_b;	// 173: the blue 170 in RGB565
-	return dg <= 8 && db <= 8;
+	v[0] = (c >> 11) * 255 / 31;
+	v[1] = ((c >> 5) & 63) * 255 / 63;
+	v[2] = (c & 31) * 255 / 31;
+}
+
+static bool barf_blend_ok(color_t c, color_t paper, color_t ink)
+{
+	int p[3], q[3], v[3];
+	rgb8(c, v);
+	rgb8(paper, p);
+	rgb8(ink, q);
+	// The nearest point on the segment paper..ink, as t in 0..1024
+	long num = 0, den = 0;
+	for (int k = 0; k < 3; k++) {
+		num += (long)(v[k] - p[k]) * (q[k] - p[k]);
+		den += (long)(q[k] - p[k]) * (q[k] - p[k]);
+	}
+	long t = den == 0 ? 0 : num * 1024 / den;
+	t = t < 0 ? 0 : t > 1024 ? 1024 : t;
+	for (int k = 0; k < 3; k++) {
+		long want = p[k] + (q[k] - p[k]) * t / 1024, d = v[k] - want;
+		if (d > 9 || d < -9)
+			return false;
+	}
+	return true;
+}
+
+// The splash's two colors for the theme in force: what the owner chose (docs/superpowers/specs/2026-12-02-splash-theme-design.md)
+static void barf_expected(color_t *paper, color_t *ink)
+{
+	if (ui_theme_one_color(ui_theme_get())) {
+		*paper = ui_col.bg;
+		*ink = ui_col.fg;
+	} else {
+		*paper = RGB565(0, 0, 0);
+		*ink = RGB565(0, 255, 0);
+	}
 }
 
 static void splash_barf_checks(void)
@@ -2572,58 +2606,109 @@ static void splash_barf_checks(void)
 	const size_t n = sizeof texts / sizeof texts[0];
 	char err[300];
 	for (int g = 0; g < sim_geom_count; g++) {
-		for (size_t i = 0; i <= n; i++) {
-			bool loader = i == n;
-			sim_reset(&sim_geoms[g], SIM_MAP_K);
-			if (!loader) {
-				ui_svc_name_set(UI_NAME_BOOT1, texts[i][0]);
-				ui_svc_name_set(UI_NAME_BOOT2, texts[i][1]);
+		bool color = sim_geoms[g].bpp != 1;
+		for (int th = 0; th < (color ? SIM_THEME_COUNT : 1); th++) {
+			for (size_t i = 0; i <= n; i++) {
+				bool loader = i == n;
+				sim_reset(&sim_geoms[g], SIM_MAP_K);
+				char script[48];
+				snprintf(script, sizeof script, "theme:%s", sim_themes[th]);
+				if (!sim_run(script, err, sizeof err)) {
+					printf("FAIL barf splash [%s] %s: %s\n", sim_geoms[g].name, sim_themes[th], err);
+					fails++;
+					continue;
+				}
+				if (!loader) {
+					ui_svc_name_set(UI_NAME_BOOT1, texts[i][0]);
+					ui_svc_name_set(UI_NAME_BOOT2, texts[i][1]);
+				}
+				if (!sim_run(loader ? "splash:loader" : "splash", err, sizeof err)) {
+					printf("FAIL barf splash [%s] %s %zu: %s\n", sim_geoms[g].name, sim_themes[th], i, err);
+					fails++;
+					continue;
+				}
+				color_t paper, ink;
+				barf_expected(&paper, &ink);
+				int foot_y = gfx_height() - ui_layout.tiny->h, bottom = ui_splash_barf_bottom();
+				int inked = 0, bad = 0, bx = 0, by = 0, stray = 0;
+				// The background: the corner pixel is never drawn on (the box keeps a margin, the footer is centered)
+				color_t corner = gfx_get_pixel(0, 0);
+				for (int y = 0; y < foot_y; y++)
+					for (int x = 0; x < gfx_width(); x++)
+						if (gfx_get_pixel(x, y) != corner && (y >= bottom || x == 0 || x == gfx_width() - 1))
+							stray++;	// ink below the stack's reported bottom, or at either edge
+				if (color) {
+					for (int y = 0; y < gfx_height(); y++)
+						for (int x = 0; x < gfx_width(); x++) {
+							color_t c = gfx_get_pixel(x, y);
+							inked += c == ink;
+							if (!barf_blend_ok(c, paper, ink) && bad++ == 0) {
+								bx = x;
+								by = y;
+							}
+						}
+					if (corner != paper) {
+						printf("FAIL barf splash [%s] %s %zu: background %04x, want %04x\n", sim_geoms[g].name,
+						       sim_themes[th], i, corner, paper);
+						fails++;
+					}
+				}
+				// Smooth edges on color panels: the box holds blends between the two colors (BARF and the radio
+				// anti-aliased), not just the two
+				int box[4], soft = 0;
+				ui_splash_barf_box(box);
+				if (color)
+					for (int y = box[1]; y < box[1] + box[3]; y++)
+						for (int x = box[0]; x < box[0] + box[2]; x++) {
+							color_t c = gfx_get_pixel(x, y);
+							soft += c != ink && c != paper;
+						}
+				if (color && soft < 20) {
+					printf("FAIL barf splash [%s] %s %zu: %d blended pixels in the box (hard edges)\n",
+					       sim_geoms[g].name, sim_themes[th], i, soft);
+					fails++;
+				}
+				if (bottom > foot_y || bottom <= 0 || bad > 0 || stray > 0 || (color && inked == 0)) {
+					printf("FAIL barf splash [%s] %s %zu: bottom %d, footer at %d; %d pixels off the theme's two "
+					       "colors (first %d,%d); %d inked; %d stray\n", sim_geoms[g].name, sim_themes[th], i, bottom,
+					       foot_y, bad, bx, by, inked, stray);
+					fails++;
+				}
 			}
-			if (!sim_run(loader ? "splash:loader" : "splash", err, sizeof err)) {
-				printf("FAIL barf splash [%s] %zu: %s\n", sim_geoms[g].name, i, err);
+		}
+	}
+	// What the owner saw in the mockups, on the first color class: Dark is Night (green)'s black and green, Mono Blue
+	// today's blue and white, Mono Gray black ink on light gray
+	static const struct { const char *theme; color_t paper, ink; } spot[] = {
+		{ "dark", RGB565(0, 0, 0), RGB565(0, 255, 0) },
+		{ "light", RGB565(0, 0, 0), RGB565(0, 255, 0) },
+#if CONFIG_UI_EXTRA_THEMES
+		{ "mono", RGB565(0, 0, 170), RGB565(255, 255, 255) },
+		{ "mono_gray", RGB565(192, 192, 192), RGB565(0, 0, 0) },
+#endif
+	};
+	for (int g = 0; g < sim_geom_count; g++) {
+		if (sim_geoms[g].bpp == 1)
+			continue;
+		for (size_t k = 0; k < sizeof spot / sizeof spot[0]; k++) {
+			sim_reset(&sim_geoms[g], SIM_MAP_K);
+			char script[48];
+			snprintf(script, sizeof script, "theme:%s splash", spot[k].theme);
+			if (!sim_run(script, err, sizeof err)) {
+				printf("FAIL barf splash spot %s: %s\n", spot[k].theme, err);
 				fails++;
 				continue;
 			}
-			int foot_y = gfx_height() - ui_layout.tiny->h, bottom = ui_splash_barf_bottom();
-			int white = 0, bad = 0, bx = 0, by = 0, stray = 0;
-			// The background: the corner pixel is never drawn on (the box keeps a margin, the footer is centered)
-			color_t paper = gfx_get_pixel(0, 0);
-			for (int y = 0; y < foot_y; y++)
-				for (int x = 0; x < gfx_width(); x++)
-					if (gfx_get_pixel(x, y) != paper && (y >= bottom || x == 0 || x == gfx_width() - 1))
-						stray++;	// ink below the stack's reported bottom, or at either edge
-			if (sim_geoms[g].bpp != 1) {
-				for (int y = 0; y < gfx_height(); y++)
-					for (int x = 0; x < gfx_width(); x++) {
-						color_t c = gfx_get_pixel(x, y);
-						white += c == RGB565(255, 255, 255);
-						if (!barf_blend_ok(c) && bad++ == 0) {
-							bx = x;
-							by = y;
-						}
-					}
-			}
-			// Smooth edges on color panels: the box holds blends between the blue and the white (BARF and the radio
-			// anti-aliased), not just the two colors
-			int box[4], soft = 0;
+			int box[4];
 			ui_splash_barf_box(box);
-			if (sim_geoms[g].bpp != 1)
-				for (int y = box[1]; y < box[1] + box[3]; y++)
-					for (int x = box[0]; x < box[0] + box[2]; x++) {
-						color_t c = gfx_get_pixel(x, y);
-						soft += c != RGB565(255, 255, 255) && c != RGB565(0, 0, 170);
-					}
-			if (sim_geoms[g].bpp != 1 && soft < 20) {
-				printf("FAIL barf splash [%s] %zu: %d blended pixels in the box (hard edges)\n", sim_geoms[g].name, i,
-				       soft);
-				fails++;
-			}
-			if (bottom > foot_y || bottom <= 0 || bad > 0 || stray > 0 || (sim_geoms[g].bpp != 1 && white == 0)) {
-				printf("FAIL barf splash [%s] %zu: bottom %d, footer at %d; %d pixels off blue and white (first "
-				       "%d,%d); %d white; %d stray\n", sim_geoms[g].name, i, bottom, foot_y, bad, bx, by, white, stray);
+			color_t corner = gfx_get_pixel(0, 0), in_box = gfx_get_pixel(box[0] + box[2] / 2, box[1] + 1);
+			if (corner != spot[k].paper || in_box != spot[k].ink) {
+				printf("FAIL barf splash spot [%s] %s: background %04x box %04x, want %04x and %04x\n",
+				       sim_geoms[g].name, spot[k].theme, corner, in_box, spot[k].paper, spot[k].ink);
 				fails++;
 			}
 		}
+		break;
 	}
 	sim_reset(&sim_geoms[0], SIM_MAP_K);
 }
