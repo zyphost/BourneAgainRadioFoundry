@@ -730,6 +730,7 @@ void codeplug_radio_name(char out[CODEPLUG_NAME_LEN + 1]) { out[0] = 0; }
 bool codeplug_aprs(uint8_t n, codeplug_aprs_t *out) { memset(out, 0, sizeof(*out)); return false; }
 bool codeplug_set_aprs_path(uint8_t n, const char *path1, const char *path2) { return false; }
 bool codeplug_set_aprs_ssid(uint8_t n, uint8_t ssid) { return false; }
+bool codeplug_set_aprs_freq(uint8_t n, uint32_t hz) { return false; }
 #endif
 #if CONFIG_APRS
 // ... and no host link
@@ -5908,6 +5909,13 @@ static void test_ui_settings(void)
 	CHECK(ui_svc_setting_set(UI_SET_BRIGHTNESS, 250) && ui_svc_setting_get(UI_SET_BRIGHTNESS) == 100);
 	CHECK(ui_svc_setting_set(UI_SET_SQUELCH, -4) && ui_svc_setting_get(UI_SET_SQUELCH) == 0);
 	CHECK(ui_svc_setting_set(UI_SET_SQUELCH, 12) && ui_svc_setting_get(UI_SET_SQUELCH) == 9);
+	// Default power: the board's default until set, then a level index clamped to the board's levels
+	CHECK(ui_svc_setting_get(UI_SET_MASTER_POWER) == board.power_default);
+	CHECK(ui_svc_setting_set(UI_SET_MASTER_POWER, 99) &&
+	      ui_svc_setting_get(UI_SET_MASTER_POWER) == board.power_count - 1);
+	CHECK(ui_svc_setting_set(UI_SET_MASTER_POWER, 0) && ui_svc_setting_get(UI_SET_MASTER_POWER) == 0);
+	settings_read(&sv);
+	CHECK(sv.master_power == 0);
 	CHECK(ui_svc_setting_set(UI_SET_HOTSPOT_AUTO, 0) && ui_svc_setting_get(UI_SET_HOTSPOT_AUTO) == 0);
 	CHECK(ui_svc_setting_set(UI_SET_HOTSPOT_AUTO, 5) && ui_svc_setting_get(UI_SET_HOTSPOT_AUTO) == 1);
 	CHECK(ui_svc_setting_set(UI_SET_MIC_GAIN, 40) && ui_svc_setting_get(UI_SET_MIC_GAIN) == 10);
@@ -7023,7 +7031,7 @@ static void test_factory_reset(void)
 	CHECK(settings_flush());
 	n_ev = 0;
 	CHECK(ui_svc_factory_reset());
-	sim_flash_cut_after(452);	// the settings records (page 1: 192 + 4 bytes, page 0: 252 + 4, rounded up as the sizes are) go in, the native erase fails
+	sim_flash_cut_after(456);	// the settings records (page 1: 196 + 4 bytes, page 0: 252 + 4, rounded up as the sizes are) go in, the native erase fails
 	storage_job_poll();
 	sim_flash_power_on();
 	CHECK(n_ev == 1 && strstr(tr_en(last_ev.why), "native") != NULL);
