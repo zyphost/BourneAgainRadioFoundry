@@ -16,6 +16,7 @@
 #include "ui.h"
 #include "ui_app.h"
 #include "ui_screens.h"
+#include "ui_splash_barf.h"	// the fork's splash: its theme at boot (CONFIG_BARF_SPLASH)
 #include "ui_svc.h"
 #include "input/input.h"
 #include "radio/radio.h"
@@ -112,6 +113,9 @@ static void ui_task(void *arg)
 		ui_layout_init();
 		char line1[17], line2[17];
 		ui_svc_boot_text(line1, line2);
+#if CONFIG_BARF_SPLASH
+		ui_splash_barf_theme();	// the fork's splash is in the saved theme (ui_splash_barf.h)
+#endif
 		// the release name when this is one (v26.11), else the commit
 		gfx_frame_begin();
 		ui_draw_splash(board.name, RFOUNDRY_RELEASE[0] != '\0' ? RFOUNDRY_RELEASE : RFOUNDRY_GIT, line1, line2);

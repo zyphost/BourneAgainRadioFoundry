@@ -12,6 +12,7 @@
 #include "gfx.h"
 #include "font.h"
 #include "fmt.h"
+#include "ui_svc.h"
 
 // Night (green)'s black and green: the splash's colors under a theme with more than two (Dark, Light, High contrast)
 #define BARF_BLACK	RGB565(0, 0, 0)
@@ -144,6 +145,11 @@ static void splash_colors(bool mono, color_t *paper, color_t *ink)
 		*paper = BARF_BLACK;
 		*ink = BARF_GREEN;
 	}
+}
+
+void ui_splash_barf_theme(void)
+{
+	ui_theme_set((uint8_t)ui_svc_setting_get(UI_SET_THEME));	// one it can't show gives Dark (ui_theme_set)
 }
 
 void ui_splash_barf(const char *board_name, const char *version, const char *line1, const char *line2)

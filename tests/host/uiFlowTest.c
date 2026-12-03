@@ -2714,6 +2714,61 @@ static void splash_barf_checks(void)
 }
 #endif
 
+#if CONFIG_BARF_SPLASH
+// The boot splash is drawn before the UI applies its settings, so ui_task applies the saved theme first
+// (ui_splash_barf_theme): the splash a radio shows at power-on is in its theme. A stored theme the build can't show
+// (an old or damaged record) gives Dark, so the splash is Night (green)'s
+static void splash_boot_theme_checks(void)
+{
+	char err[300];
+	const sim_geom_t *geom = NULL;
+	for (int g = 0; g < sim_geom_count && geom == NULL; g++)
+		if (sim_geoms[g].bpp != 1)
+			geom = &sim_geoms[g];
+#if CONFIG_UI_EXTRA_THEMES
+	const uint8_t saved = UI_THEME_MONO_GRAY;
+	const color_t paper = RGB565(192, 192, 192), ink = RGB565(0, 0, 0);
+#else
+	const uint8_t saved = UI_THEME_NIGHT;
+	const color_t paper = RGB565(0, 0, 0), ink = 0;	// Night's red: checked as not the green
+#endif
+	static const struct { int32_t stored; uint8_t want; } cases[] = {
+		{ -1, 0 }, { 200, UI_THEME_DARK },
+	};
+	for (size_t k = 0; k < sizeof cases / sizeof cases[0]; k++) {
+		int32_t stored = cases[k].stored < 0 ? saved : cases[k].stored;
+		// Without color settings (CONFIG_UI_COLOR=0) Dark is the only theme, so the saved one gives it too
+		uint8_t want = cases[k].stored < 0 && CONFIG_UI_COLOR ? saved : cases[k].stored < 0 ? UI_THEME_DARK :
+			cases[k].want;
+		sim_reset(geom, SIM_MAP_K);
+		ui_svc_setting_set(UI_SET_THEME, stored);
+		ui_theme_set(UI_THEME_DARK);	// a radio just powered on: nothing applied yet
+		ui_splash_barf_theme();
+		if (ui_theme_get() != want) {
+			printf("FAIL boot splash theme: stored %ld, theme %u in force, want %u\n", (long)stored, ui_theme_get(),
+			       want);
+			fails++;
+		}
+		if (!sim_run("splash", err, sizeof err)) {
+			printf("FAIL boot splash theme: %s\n", err);
+			fails++;
+			continue;
+		}
+		int box[4];
+		ui_splash_barf_box(box);
+		color_t corner = gfx_get_pixel(0, 0), in_box = gfx_get_pixel(box[0] + box[2] / 2, box[1] + 1);
+		color_t want_paper = want == UI_THEME_DARK ? RGB565(0, 0, 0) : paper;
+		bool ink_ok = want == UI_THEME_DARK ? in_box == RGB565(0, 255, 0) :
+			CONFIG_UI_EXTRA_THEMES ? in_box == ink : in_box != RGB565(0, 255, 0);
+		if (corner != want_paper || !ink_ok) {
+			printf("FAIL boot splash theme: stored %ld, background %04x box %04x\n", (long)stored, corner, in_box);
+			fails++;
+		}
+	}
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+#endif
+
 // Dim during receive (this fork's; hal_display_t.set_backlight_rx_dim): the row is there only on a display that offers
 // the hook (the simulator's 160 px color classes, the UV380 family's), off by default, and OK there turns it on, saves
 // it (set162, UI_SET_RX_DIM) and hands it to the display. The UI gives the hook the setting at start
@@ -2804,6 +2859,7 @@ int main(void)
 #endif
 #if CONFIG_BARF_SPLASH
 	splash_barf_checks();
+	splash_boot_theme_checks();
 #endif
 	rx_dim_checks();
 
