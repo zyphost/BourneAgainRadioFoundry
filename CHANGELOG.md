@@ -14,6 +14,15 @@ repeated here.
 
 ## Unreleased
 
+### Maximal CI builds fit again (#15)
+
+2026-12-03. No firmware change: the images that get flashed build as before.
+
+- CI's build with every switch on overflowed the 720 KB app region of two radios, by up to 2.5 KB. Upstream's own
+  switches still fit; this fork's features took it over the edge. That one configuration now also links the
+  third-party code with LTO (`LTO_3P=1`, in each radio's `config.mk`), which leaves about 1 KB free on the tighter
+  of the two. A fork feature that adds more than that needs another fix there.
+
 ### Synced with upstream at `a8941a69` (#14)
 
 2026-12-02. Upstream's 38 changes since `3ebdbe50`, among them Default power for channels set to the radio's, APRS custom
