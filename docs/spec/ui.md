@@ -25,7 +25,7 @@ the code is laid out, who owns the data behind each screen, and how the UI is te
 | `ui_svc.h`, `ui_svc_stub.c` | the thin interface to data other packages own, with weak "not in this build" stubs (section 4) |
 | `ui_svc_radio.c`, `ui_svc_data.c`, `ui_svc_storage.c` | the strong implementations on the radio core, the DMR data service and the settings store / codeplug editing |
 | `ui.c` | the UI task: splash (the mark, beside the name on a panel too short to stack them (128x64), the name, the two CPS boot text lines from the codeplug, board and version; `ui_draw_splash` in ui_screens.c), 50 ms frame pacing, backlight, status copy for the debug link |
-| `ui_splash_barf.c` | this fork's splash with `CONFIG_BARF_SPLASH` (`ui_draw_splash` calls it first): a white box holding a radio, "BARF" and a cursor on blue (an ink box on 1 bpp panels), the name, a rule, the boot text, board and version. The tallest prompt cell, any height, whose stack fits above the footer; the name and rule go first, the boot text never. BARF is drawn smooth at that size from the smallest layout font at least as tall (bilinear coverage, steepened), and the radio from its shapes sampled 4 x 4 a pixel: blends of the blue and the white on a color panel, half coverage as ink on a 1 bpp one |
+| `ui_splash_barf.c` | this fork's splash with `CONFIG_BARF_SPLASH` (`ui_draw_splash` calls it first): a box holding a radio, "BARF" and a cursor in the theme's two colors, background and text, for a one-color theme (`ui_theme_one_color()`), else Night (green)'s black and green (an ink box on 1 bpp panels), the name, a rule, the boot text, board and version. `ui_task` puts the saved theme in force before it (`ui_splash_barf_theme`). The tallest prompt cell, any height, whose stack fits above the footer; the name and rule go first, the boot text never. BARF is drawn smooth at that size from the smallest layout font at least as tall (bilinear coverage, steepened), and the radio from its shapes sampled 4 x 4 a pixel: blends of the two colors on a color panel, half coverage as ink on a 1 bpp one |
 
 `ui_app.c` and `ui_menus.c` never call the RTOS. The firmware drives them from `ui.c`; the host simulator
 (section 7) drives the same files.
@@ -730,7 +730,8 @@ HIL: `tests/hil/test_ui.py` (`tests/hil/README.md`) replays the main sequences o
   with black text on them; RX, privacy and secondary text the next; separators and dimmed rows the third; the darkest
   is only a background (the IDLE pill, whose word is the brightest red, and the hint row). Night ignores Highlight
   color, whose row is dimmed ("Night theme: red only"), and draws the GPS systems in the text color, as a monochrome
-  panel does. The boot splash is drawn before the settings are read and keeps its colors in every theme.
+  panel does. Upstream's boot splash is drawn before the settings are read and keeps its colors in every theme; this
+  fork's (`CONFIG_BARF_SPLASH`) takes the saved theme first (`ui_splash_barf_theme`) and is drawn in its two colors.
   The extra themes (`CONFIG_UI_EXTRA_THEMES`, theme numbers 16 to 29, all one-color: `ui_theme_one_color()`):
 
   | Number | Theme | Colors |

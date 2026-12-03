@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
 // Copyright (c) 2026 The Bourne Again RadioFoundry Authors
-// The fork's boot splash (ui_splash_barf.h). A play on a shell's prompt: a white box holding a radio where the "$"
-// would be, "BARF" and a cursor, in blue. Everything is drawn from shapes and scaled font glyphs, so it fits every
-// display class with no bitmap. The layout takes the largest font and scale whose whole stack fits above the footer;
-// on a short display the name line, then the rule, go first, and the boot text is never dropped
+// The fork's boot splash (ui_splash_barf.h). A play on a shell's prompt: a box holding a radio where the "$" would be,
+// "BARF" and a cursor, in the theme's two colors (splash_colors). Everything is drawn from shapes and scaled font
+// glyphs, so it fits every display class with no bitmap. The layout takes the largest font and scale whose whole
+// stack fits above the footer; on a short display the name line, then the rule, go first, and the boot text is never
+// dropped
 #include "ui_splash_barf.h"
 
 #if CONFIG_BARF_SPLASH
@@ -12,11 +13,11 @@
 #include "gfx.h"
 #include "font.h"
 #include "fmt.h"
+#include "ui_svc.h"
 
-// DOS EDIT's blue and white: the only two colors (the splash keeps them whatever the theme, as upstream's mark keeps
-// its orange)
-#define BARF_BLUE	RGB565(0, 0, 170)
-#define BARF_WHITE	RGB565(255, 255, 255)
+// Night (green)'s black and green: the splash's colors under a theme with more than two (Dark, Light, High contrast)
+#define BARF_BLACK	RGB565(0, 0, 0)
+#define BARF_GREEN	RGB565(0, 255, 0)
 
 static int barf_bottom;
 
@@ -133,13 +134,33 @@ void ui_splash_barf_box(int r[4])
 		r[i] = barf_box[i];
 }
 
+// The only two colors, paper and ink (the box, the text and the rule in ink, the prompt in paper): a one-color theme's
+// own (Night in any color, the Mono themes; Mono Blue is the first splash's DOS blue and white), else Night (green)'s,
+// the owner's choice. A 1 bpp panel draws ink on paper whatever the theme
+static void splash_colors(bool mono, color_t *paper, color_t *ink)
+{
+	if (mono || ui_theme_one_color(ui_theme_get())) {
+		*paper = ui_col.bg;
+		*ink = ui_col.fg;
+	} else {
+		*paper = BARF_BLACK;
+		*ink = BARF_GREEN;
+	}
+}
+
+void ui_splash_barf_theme(void)
+{
+	ui_theme_set((uint8_t)ui_svc_setting_get(UI_SET_THEME));	// one it can't show gives Dark (ui_theme_set)
+}
+
 void ui_splash_barf(const char *board_name, const char *version, const char *line1, const char *line2)
 {
 	static const char name[] = "Bourne Again RadioFoundry";
 	int w = gfx_width(), h = gfx_height();
 	const ui_layout_t *L = &ui_layout;
 	bool mono = gfx_bpp() == 1;
-	color_t bg = mono ? ui_col.bg : BARF_BLUE, fg = mono ? ui_col.fg : BARF_WHITE;
+	color_t bg, fg;
+	splash_colors(mono, &bg, &fg);
 	gfx_clear(bg);
 
 	// The owner's lines (the CPS boot text, or the stub entry's): as large as fits, never dropped

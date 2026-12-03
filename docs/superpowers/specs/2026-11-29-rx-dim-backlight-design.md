@@ -7,7 +7,7 @@ Status: approved by the owner, 2026-11-29. Size: a small change. Upstream issue:
 
 ## Intent
 
-On the UV380 family (the owner's RT3S), the screen jumps to full brightness while a call is received, whatever
+On the UV380 family (the owner's radio), the screen jumps to full brightness while a call is received, whatever
 Brightness says. At night that is blinding. The jump is deliberate: the 2 kHz backlight PWM reaches the audio through
 the synthesizer with a carrier present, and faster rates don't dim at all (the backlight stage keeps the LEDs lit
 about 38 us after each pulse; `boards/uv380_family/backlight_uvf.h`, `docs/spec/hardware-dm1701.md` 9.4). So the fix
@@ -43,7 +43,7 @@ is a choice, not a new rate.
 - `settingsTest`: `disp_flags` at 407.
 - `uiFlowTest`: the row toggles `set<id>` and the hook's last value, on a 160 px class; it is hidden on the 240 px
   class and on 128x64.
-- On the RT3S (the owner): Brightness 40 %, On: FM receive weak and strong, DMR through the hotspot (the screen stays
+- On the owner's radio: Brightness 40 %, On: FM receive weak and strong, DMR through the hotspot (the screen stays
   at 40 %; listen for a tone), then a transmit (full brightness). Off: today's behavior.
 
 ## Docs

@@ -800,9 +800,10 @@ static void test_barf_splash_wide_lang(void)
 	CHECK(lang_set(zh));
 	ui_layout_init();
 	ui_draw_splash("Simulator", "a1b2c3d4", "Q0TEST", "Bart Simpson");
+	// The theme here is Dark, so the splash is on Night (green)'s black (ui_splash_barf.c splash_colors)
 	int foot_y = gfx_height() - ui_layout.tiny->h, ink = 0;
 	for (int y = 0; y < foot_y; y++)
-		ink += (gfx_get_pixel(0, y) != RGB565(0, 0, 170)) + (gfx_get_pixel(gfx_width() - 1, y) != RGB565(0, 0, 170));
+		ink += (gfx_get_pixel(0, y) != RGB565(0, 0, 0)) + (gfx_get_pixel(gfx_width() - 1, y) != RGB565(0, 0, 0));
 	CHECK(ink == 0);	// nothing reaches either edge above the footer
 	CHECK(lang_set(LANG_ENGLISH));
 	gfx_init(&disp);
