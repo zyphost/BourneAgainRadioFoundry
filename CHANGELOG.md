@@ -16,13 +16,22 @@ repeated here.
 
 ### CI on GitHub Actions (#16)
 
-2026-12-02. No firmware change.
+2026-12-03. No firmware change.
 
 - GitHub Actions is on again. Every pull request gets upstream's checks on GitHub's runners (`PR checks`), `main` its CI
   on each push, and every board's feature matrix runs nightly. The release, site, manual and radio-test workflows stay
   off (`FORK.md`, CI).
 - `FORK.md` lists the local CI tiers: a quick two-radio run for any change, the two radios' feature matrix for an
   upstream sync, and every board's only by choice. It also shows how to build through ccache.
+
+### Maximal CI builds fit again (#15)
+
+2026-12-03. No firmware change: the images that get flashed build as before.
+
+- CI's build with every switch on overflowed the 720 KB app region of two radios, by up to 2.5 KB. Upstream's own
+  switches still fit; this fork's features took it over the edge. That one configuration now also links the
+  third-party code with LTO (`LTO_3P=1`, in each radio's `config.mk`), which leaves about 1 KB free on the tighter
+  of the two. A fork feature that adds more than that needs another fix there.
 
 ### Synced with upstream at `a8941a69` (#14)
 
