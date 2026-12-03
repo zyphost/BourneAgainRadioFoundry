@@ -5934,6 +5934,15 @@ static void test_ui_settings(void)
 		CHECK(ui_svc_setting_set(UI_SET_THEME, 22) && ui_svc_setting_get(UI_SET_THEME) == 22);
 		settings_read(&fork);
 		CHECK(fork.theme_x == 22 && (fork.theme & 3) == 0 && (fork.theme >> 2) == 0x15);
+		// The Mono themes after Mono Blue: Mono Gray (black on light gray) falls back to Light, the last (Mono Cyan) to
+		// Dark, and one past the last is no theme
+		CHECK(ui_svc_setting_set(UI_SET_THEME, 24) && ui_svc_setting_get(UI_SET_THEME) == 24);
+		settings_read(&fork);
+		CHECK(fork.theme_x == 24 && (fork.theme & 3) == 1 && (fork.theme >> 2) == 0x15);
+		CHECK(ui_svc_setting_set(UI_SET_THEME, 29) && ui_svc_setting_get(UI_SET_THEME) == 29);
+		settings_read(&fork);
+		CHECK(fork.theme_x == 29 && (fork.theme & 3) == 0);
+		CHECK(ui_svc_setting_set(UI_SET_THEME, 30) && ui_svc_setting_get(UI_SET_THEME) == 3);	// clamped: Night (red)
 		CHECK(ui_svc_setting_set(UI_SET_THEME, 1) && ui_svc_setting_get(UI_SET_THEME) == 1);
 		settings_read(&fork);
 		CHECK(fork.theme_x == 0 && (fork.theme & 3) == 1 && (fork.theme >> 2) == 0x15);

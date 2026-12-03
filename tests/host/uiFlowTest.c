@@ -1358,7 +1358,12 @@ static const flow_t flows_k[] = {
 	{ "S theme night (red)", "", "ok 7 2 down down ok ok ok", "set7=3", 8, false },
 	// The seven one-color themes follow Night (red) in the list: one more OK each (Settings > Display > Theme)
 	{ "S theme night (green), after night (red)", "", "ok 7 2 down down ok ok ok ok", "set7=16", 9, false },
-	{ "S theme monochrome, the last", "", "ok 7 2 down down ok ok ok ok ok ok ok ok ok ok", "set7=22", 15, false },
+	{ "S theme mono blue, after night (orange)", "", "ok 7 2 down down ok ok ok ok ok ok ok ok ok ok", "set7=22", 15,
+	  false },
+	{ "S theme mono gray, black on light gray", "", "ok 7 2 down down ok ok ok ok ok ok ok ok ok ok ok ok",
+	  "set7=24 shows=Mono_Gray", 17, false },
+	{ "S theme mono cyan, the last", "", "ok 7 2 down down ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok",
+	  "set7=29 shows=Mono_Cyan", 22, false },
 	{ "S one-color theme: the highlight color row says why", "theme:night_pink ok 7 2 down down down", "ok",
 	  "toast=This_theme set61=0", 1, false },
 #else
@@ -2263,22 +2268,30 @@ static void rgb888(color_t c, int *r, int *g, int *b)
 // What a pixel may be in a one-color theme. Night (red): no green or blue at all, exactly. The other Night colors:
 // black or on the line from black to the brightest color (base[]), that is |p_i*b_j - p_j*b_i| small for each pair of
 // channels. A channel is off by up to 8 (5 bits: one step is 8; the anti-aliased blends of two such colors round
-// again), so each cross product may be off by 8 * (b_i + b_j). Monochrome: on the line from the blue to white, red and
-// green equal and blue 173 + 82 * red / 255 (173 is 170 through RGB565 and back), each within 8.
+// again), so each cross product may be off by 8 * (b_i + b_j). A Mono theme: on the segment from its background (back[])
+// to its text color (base[]): the same cross products, of the pixel's and the text color's steps from the background,
+// and the pixel's step along it between none and the whole, each within the same rounding.
 #define COLOR_TOL	8
-#define MONO_BLUE	RGB565(0, 0, 170)
-static bool one_color_ok(int theme, color_t c, const int base[3])
+static bool one_color_ok(int theme, color_t c, const int base[3], bool mono, const int back[3])
 {
 	int p[3];
 	rgb888(c, &p[0], &p[1], &p[2]);
 	if (theme == UI_THEME_NIGHT)
 		return (c & 0x07FFu) == 0;
-	if (theme == UI_THEME_MONO)
-		return abs(p[0] - p[1]) <= COLOR_TOL && abs(p[2] - (173 + 82 * p[0] / 255)) <= COLOR_TOL;
+	int d[3], v[3];
+	for (int i = 0; i < 3; i++) {
+		d[i] = p[i] - (mono ? back[i] : 0);
+		v[i] = base[i] - (mono ? back[i] : 0);
+	}
 	for (int i = 0; i < 3; i++)
 		for (int j = i + 1; j < 3; j++)
-			if (abs(p[i] * base[j] - p[j] * base[i]) > COLOR_TOL * (base[i] + base[j]))
+			if (abs(d[i] * v[j] - d[j] * v[i]) > COLOR_TOL * (abs(v[i]) + abs(v[j])))
 				return false;
+	if (mono) {
+		int along = d[0] * v[0] + d[1] * v[1] + d[2] * v[2], whole = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+		int slack = COLOR_TOL * (abs(v[0]) + abs(v[1]) + abs(v[2]));
+		return along >= -slack && along <= whole + slack;
+	}
 	return true;
 }
 
@@ -2290,17 +2303,30 @@ static void night_checks(void)
 		"", "strip:off", "rx:9991234,91,g,Q1ABC_Joe", "pttdown", "quick", "long:quick 5", "ok 5", "ok 7 2",
 		"ok 6 2 2", "ok 6 2 3", "emergency:9991234", "msg:9991234,Meet_at_the_north_lot", "ok 7 2 down down down ok",
 	};
-	static const struct { const char *name; int base[3]; } themes[] = {
-		{ "night", { 255, 0, 0 } },
+	static const struct { const char *name; int base[3]; bool mono; int back[3]; } themes[] = {
+		{ "night", { 255, 0, 0 }, false, { 0, 0, 0 } },
 #if CONFIG_UI_EXTRA_THEMES
-		{ "night_green", { 0, 255, 0 } }, { "night_blue", { 80, 140, 255 } }, { "night_yellow", { 255, 230, 0 } },
-		{ "night_cyan", { 0, 230, 255 } }, { "night_pink", { 255, 96, 192 } }, { "night_orange", { 255, 150, 0 } },
-		{ "mono", { 255, 255, 255 } },
+		{ "night_green", { 0, 255, 0 }, false, { 0 } }, { "night_blue", { 80, 140, 255 }, false, { 0 } },
+		{ "night_yellow", { 255, 230, 0 }, false, { 0 } }, { "night_cyan", { 0, 230, 255 }, false, { 0 } },
+		{ "night_pink", { 255, 96, 192 }, false, { 0 } }, { "night_orange", { 255, 150, 0 }, false, { 0 } },
+		{ "mono", { 255, 255, 255 }, true, { 0, 0, 170 } },
+		{ "mono_green", { 255, 255, 255 }, true, { 0, 100, 0 } },
+		{ "mono_gray", { 0, 0, 0 }, true, { 192, 192, 192 } },
+		{ "mono_black", { 255, 255, 255 }, true, { 0, 0, 0 } },
+		{ "mono_pink", { 255, 255, 255 }, true, { 190, 20, 120 } },
+		{ "mono_orange", { 255, 255, 255 }, true, { 190, 70, 0 } },
+		{ "mono_yellow", { 255, 255, 255 }, true, { 130, 110, 0 } },
+		{ "mono_cyan", { 255, 255, 255 }, true, { 0, 110, 130 } },
 #endif
 	};
 	char err[300], buf[200];
 	for (size_t t = 0; t < sizeof themes / sizeof themes[0]; t++) {
 		int theme = sim_theme_find(themes[t].name);
+		if (theme < 0) {
+			printf("FAIL %s: no such theme in the simulator\n", themes[t].name);
+			fails++;
+			continue;
+		}
 		for (int g = 0; g < sim_geom_count; g++) {
 			if (sim_geoms[g].bpp == 1)
 				continue;
@@ -2313,14 +2339,14 @@ static void night_checks(void)
 					continue;
 				}
 				int lit = 0, bad = 0, bx = 0, by = 0;
-				// What is black in Monochrome is the blue background, so "lit" is any pixel not that blue (not the
-				// corner's color: under a filled strip the corner is white, and a blank blue screen would pass)
-				color_t off = theme == UI_THEME_MONO ? MONO_BLUE : 0;
+				// "Lit" is any pixel not the background (not the corner's color: under a filled strip the corner is
+				// the text color, and a blank screen would pass)
+				color_t off = themes[t].mono ? RGB565(themes[t].back[0], themes[t].back[1], themes[t].back[2]) : 0;
 				for (int y = 0; y < gfx_height(); y++)
 					for (int x = 0; x < gfx_width(); x++) {
 						color_t c = gfx_get_pixel(x, y);
 						lit += c != off;
-						if (!one_color_ok(theme, c, themes[t].base) && bad++ == 0) {
+						if (!one_color_ok(theme, c, themes[t].base, themes[t].mono, themes[t].back) && bad++ == 0) {
 							bx = x;
 							by = y;
 						}
@@ -2396,7 +2422,7 @@ static void meter_checks(void)
 // The fork themes' numbers exist in every build, but only a build with CONFIG_UI_EXTRA_THEMES draws them
 static void theme_build_checks(void)
 {
-	for (int t = UI_THEME_NIGHT_GREEN; t <= UI_THEME_MONO; t++)
+	for (int t = UI_THEME_NIGHT_GREEN; t <= UI_THEME_LAST; t++)
 		if (ui_theme_one_color((uint8_t)t) != (CONFIG_UI_EXTRA_THEMES != 0)) {
 			printf("FAIL ui_theme_one_color(%d) is %d with CONFIG_UI_EXTRA_THEMES=%d\n", t, !CONFIG_UI_EXTRA_THEMES,
 			       CONFIG_UI_EXTRA_THEMES);

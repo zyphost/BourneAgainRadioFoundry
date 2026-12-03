@@ -93,7 +93,7 @@ bool ui_theme_one_color(uint8_t theme)
 {
 	if (theme == UI_THEME_NIGHT)
 		return true;
-	return CONFIG_UI_EXTRA_THEMES && theme >= UI_THEME_NIGHT_GREEN && theme <= UI_THEME_MONO;
+	return CONFIG_UI_EXTRA_THEMES && theme >= UI_THEME_NIGHT_GREEN && theme <= UI_THEME_LAST;
 }
 
 #if CONFIG_UI_EXTRA_THEMES
@@ -113,14 +113,15 @@ static void night_color(uint8_t r, uint8_t g, uint8_t b)
 	ui_col.idle_fg = c4;
 }
 
-// Monochrome: white on blue and nothing else, for an eye that wants one hue and a bright field
-static void mono_colors(void)
+// The Mono themes: one background and one text color and nothing else, for an eye that wants one hue and a bright
+// field (Mono Blue, the first, is DOS EDIT's). The pills, the focus row and the filled strip are reverse video. White
+// text needs a dark enough background: each one is at least 5:1 against it (bright yellow or cyan would be about 1.3:1)
+static void mono_colors(color_t back, color_t text)
 {
-	const color_t blue = RGB565(0, 0, 170), white = RGB565(255, 255, 255);
-	ui_col.bg = ui_col.pill_fg = ui_col.pill_dark_fg = ui_col.idle_fg = blue;
-	ui_col.fg = ui_col.dim = ui_col.line = ui_col.tx = ui_col.rx = ui_col.warn = white;
-	ui_col.idle = ui_col.priv = white;
-	ui_col.hint_bg = blue;		// white text on it; a white one would hide it
+	ui_col.bg = ui_col.pill_fg = ui_col.pill_dark_fg = ui_col.idle_fg = back;
+	ui_col.fg = ui_col.dim = ui_col.line = ui_col.tx = ui_col.rx = ui_col.warn = text;
+	ui_col.idle = ui_col.priv = text;
+	ui_col.hint_bg = back;		// text on it; a hint row in the text color would hide it
 }
 #endif
 
@@ -143,8 +144,19 @@ void ui_theme_set(uint8_t theme)
 		accent_apply();
 		return;
 	}
-	if (theme == UI_THEME_MONO) {
-		mono_colors();
+	if (theme >= UI_THEME_MONO && theme <= UI_THEME_LAST) {
+		static const uint8_t rgb[][6] = {	// background, then text
+			{ 0, 0, 170, 255, 255, 255 },		// Mono Blue
+			{ 0, 100, 0, 255, 255, 255 },		// Mono Green
+			{ 192, 192, 192, 0, 0, 0 },		// Mono Gray: black on light gray, as a DOS dialog
+			{ 0, 0, 0, 255, 255, 255 },		// Mono Black
+			{ 190, 20, 120, 255, 255, 255 },	// Mono Pink
+			{ 190, 70, 0, 255, 255, 255 },		// Mono Orange
+			{ 130, 110, 0, 255, 255, 255 },		// Mono Yellow: dark gold, so white text reads
+			{ 0, 110, 130, 255, 255, 255 },		// Mono Cyan: teal, so white text reads
+		};
+		const uint8_t *m = rgb[theme - UI_THEME_MONO];
+		mono_colors(RGB565(m[0], m[1], m[2]), RGB565(m[3], m[4], m[5]));
 		accent_apply();
 		return;
 	}
