@@ -14,6 +14,16 @@ repeated here.
 
 ## Unreleased
 
+### BARF splash in the theme's colors (#13)
+
+2026-12-02. All radios with a color display.
+
+- The boot screen takes the two colors of the theme in Settings > Display > Theme: Night (green) gives a green box on
+  black, Mono Blue the white box on blue it had before, Mono Gray a black box on light gray, and so on. Dark, Light
+  and High contrast have more than two colors, so the splash uses Night (green)'s for them (the owner's choice).
+- At power-on the radio reads the saved theme before it draws the splash; before, the splash came up before the
+  settings did. A black and white display is unchanged.
+
 ### Mono themes (#12)
 
 2026-11-29. Radios with a color screen (`CONFIG_UI_COLOR`).

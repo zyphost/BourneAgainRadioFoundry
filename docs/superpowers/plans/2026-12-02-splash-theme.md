@@ -90,5 +90,5 @@ before the boot splash.
 - [ ] **Step 1:** Edit the docs. **Step 2:** `make -C tests/host ui-gallery`; stage only the splash and stub-entry PNGs
   and sheets that changed. **Step 3:** `make -C tests/host -j4` (all pass, 0 warnings);
   `python3 tools/check_doc_links.py`; `python3 tools/check_generic.py`. **Step 4:** sizes with the switch on and off for
-  dm32 and mduv380, and `make BOARD=dm1701 CONFIG_UI_EXTRA_THEMES=n BUILD=build/t-x` clean; remove `build/t-*`.
+  the owner's two radios and one other ARM board, and that board with `CONFIG_UI_EXTRA_THEMES=n` clean; remove `build/t-*`.
   **Step 5:** `tools/ci.sh --steps registry,python` passes. **Step 6:** Commit `Docs and gallery: the splash follows the theme`.

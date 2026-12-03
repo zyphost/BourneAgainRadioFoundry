@@ -77,7 +77,8 @@ Branding is kept small so upstream merges stay clean:
 
 - The About page's firmware name (`core/ui/ui_menus.c`).
 - The BARF boot splash, in its own file (`core/ui/ui_splash_barf.c`, `CONFIG_BARF_SPLASH`). Upstream's
-  `ui_draw_splash` only gains one call to it, so a change to upstream's splash still merges.
+  `ui_draw_splash` only gains one call to it, and `ui_task` (`core/ui/ui.c`) one call that puts the saved theme in
+  force before the splash, so a change to upstream's splash or boot path still merges.
 - The title of the radio's two web pages (`core/net/http_assets/index.html`, `core/net/webctl_assets/index.html`).
 - The banner at the top of `README.md`.
 - This file and `CHANGELOG.md`.
