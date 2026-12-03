@@ -14,6 +14,16 @@ repeated here.
 
 ## Unreleased
 
+### CI on GitHub Actions (#16)
+
+2026-12-03. No firmware change.
+
+- GitHub Actions is on again. Every pull request gets upstream's checks on GitHub's runners (`PR checks`), `main` its CI
+  on each push, and every board's feature matrix runs nightly. The release, site, manual and radio-test workflows stay
+  off (`FORK.md`, CI).
+- `FORK.md` lists the local CI tiers: a quick two-radio run for any change, the two radios' feature matrix for an
+  upstream sync, and every board's only by choice. It also shows how to build through ccache.
+
 ### Maximal CI builds fit again (#15)
 
 2026-12-03. No firmware change: the images that get flashed build as before.
