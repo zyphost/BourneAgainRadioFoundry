@@ -155,6 +155,9 @@ static radio_t3_setup_t t3s;	// the system, copied from the staged one at RADIO_
 radio_t3_view_t radio_t3v;	// the whole trunking view (view.t3 is its brief: radio_sm_t3_brief); in RAM, not the
 				// CPU-only RAM radio_sm_t may be in
 #endif
+#if CONFIG_DMR_ROAMING
+radio_roam_detail_t radio_roamd;	// roaming's detail (view.roam is its brief), out of the view: copied by every task
+#endif
 
 // The VFO's step in use: auto follows the width (the air band's channels are 25 kHz apart). In the broadcast band
 // it is always the broadcast step setting's, whatever the VFO step: a fixed 12.5 kHz step for the other bands
@@ -810,7 +813,9 @@ static void outputs(radio_sm_t *sm)
 	bool bcast = false;
 #if CONFIG_BCAST_FM
 	bcast = sm->view.bcast;
-	bool bcast_play = bcast && !tx && bcast_listening(sm);
+	// A refused PTT silences the station as it closes an FM channel's open squelch (open above), unless a call goes on
+	// playing through it (deny_rx); Monitor still plays it (#1130)
+	bool bcast_play = bcast && !tx && bcast_listening(sm) && (sm->view.state != RS_TX_DENIED || sm->deny_rx);
 	if (sm->bcast_on && sm->bcast_audio_out != (int8_t)((open || bcast_play) && bcast)) {
 		sm->bcast_audio_out = (int8_t)((open || bcast_play) && bcast);
 		board.bcast->audio((open || bcast_play) && bcast);
@@ -1460,10 +1465,11 @@ static uint32_t band_wrap(uint32_t hz, int dir)
 static void vfo_step(radio_sm_t *sm, int dir, uint32_t now_ms)
 {
 	step_update(sm);
-#if CONFIG_AM_RX
-	int64_t hz = radio_am_step(sm->view.ch.rx_hz, dir, sm->view.vfo_step_hz);	// the 8.33 kHz grid kept exact
-#else
 	int64_t hz = (int64_t)sm->view.ch.rx_hz + (int64_t)dir * sm->view.vfo_step_hz;
+#if CONFIG_AM_RX
+	if (sm->view.vfo_step_hz == RADIO_AM_STEP_833) {
+		hz = radio_am_step_833(sm->view.ch.rx_hz, dir);	// the 8.33 kHz grid kept exact
+	}
 #endif
 #if CONFIG_BCAST_FM
 	if (sm->view.bcast) {
@@ -4576,7 +4582,7 @@ static void t3_tick(radio_sm_t *sm, uint32_t now_ms)
 	if (t3m.ring_src == 0) {
 		t3_ring_next = 0;
 	} else if (t3_ring_next == 0 || (int32_t)(now_ms - t3_ring_next) >= 0) {
-		beep(sm, BEEP_MESSAGE);
+		beep(sm, BEEP_CALL_ALERT);	// the ring a call alert plays: one sound for a page
 		t3_ring_next = now_ms + 2000u;
 	}
 	// Our grant came while PTT is held: talk now
@@ -5555,6 +5561,7 @@ static void roam_publish(radio_sm_t *sm, uint32_t now_ms)
 {
 	const roam_t *r = &sm->roam;
 	radio_roam_view_t *v = &sm->view.roam;
+	radio_roam_detail_t *d = &radio_roamd;
 	bool on = r->state != ROAM_OFF;
 	int16_t avg = on ? roam_signal(r, now_ms) : 0;
 	bool zone_on = !sm->view.vfo && sm->have_channels && roam_zone_flag(sm, sm->view.zone_index);
@@ -5563,31 +5570,31 @@ static void roam_publish(radio_sm_t *sm, uint32_t now_ms)
 	uint8_t visit = roam_searching(r) ? r->visit : 0xFF;
 	if (v->zone_on != zone_on || v->state != r->state || v->why != r->why || v->pending != r->pending ||
 	    v->sites != sites || v->site != r->cur || v->home != r->home || v->weak != weak ||
-	    v->searches != r->searches || v->roams != r->roams || v->aborts != r->aborts || v->visit != visit ||
-	    v->surveys != r->surveys || v->beacons != r->beacons || v->win_conf != r->win_conf) {
+	    d->searches != r->searches || v->roams != r->roams || d->aborts != r->aborts || v->visit != visit ||
+	    d->surveys != r->surveys || d->beacons != r->beacons || v->win_conf != r->win_conf) {
 		changed(sm);
 	}
 	uint32_t next = 0;
 	v->visit = visit;
 	v->win_conf = r->win_conf;
-	v->win_next_ms = on && roam_window(r, now_ms, &next) ? next - now_ms : 0;
+	d->win_next_ms = on && roam_window(r, now_ms, &next) ? next - now_ms : 0;
 	v->confirm = r->confirm;
-	v->surveys = r->surveys;
-	v->visits = r->visits;
-	v->cuts = r->cuts;
-	v->beacons = r->beacons;
-	v->confirms = r->confirms;
-	v->site_fresh16 = 0;
+	d->surveys = r->surveys;
+	d->visits = r->visits;
+	d->cuts = r->cuts;
+	d->beacons = r->beacons;
+	d->confirms = r->confirms;
+	d->site_fresh16 = 0;
 	uint32_t period = (uint32_t)r->cfg.beacon_s * 1000u;
 	for (uint8_t i = 0; i < RADIO_ROAM_SITES; i++) {
 		const roam_site_t *s = &r->site[i];
 		bool here = i < sites;
 		uint32_t age = here && s->surv_ms != 0 ? (now_ms - s->surv_ms) / 1000u : 0xFFFFu;
-		v->site_surv[i] = here ? s->surv_dbm : 0;
-		v->site_age_s[i] = (uint16_t)(age > 0xFFFEu && age != 0xFFFFu ? 0xFFFEu : age);
-		v->site_phase_ms[i] = here && s->phase_ms != 0 && period != 0 ? s->phase_ms % period : UINT32_MAX;
+		d->site_surv[i] = here ? s->surv_dbm : 0;
+		d->site_age_s[i] = (uint16_t)(age > 0xFFFEu && age != 0xFFFFu ? 0xFFFEu : age);
+		d->site_phase_ms[i] = here && s->phase_ms != 0 && period != 0 ? s->phase_ms % period : UINT32_MAX;
 		if (here && roam_site_fresh(r, i, now_ms)) {
-			v->site_fresh16 |= (uint16_t)(1u << i);
+			d->site_fresh16 |= (uint16_t)(1u << i);
 		}
 	}
 	v->zone_on = zone_on;
@@ -5599,15 +5606,15 @@ static void roam_publish(radio_sm_t *sm, uint32_t now_ms)
 	v->home = r->home;
 	v->rssi_dbm = avg;
 	v->weak = weak;
-	v->searches = r->searches;
 	v->roams = r->roams;
-	v->stays = r->stays;
-	v->aborts = r->aborts;
-	v->probes = r->probes;
-	v->triggers = r->triggers;
+	d->searches = r->searches;
+	d->stays = r->stays;
+	d->aborts = r->aborts;
+	d->probes = r->probes;
+	d->triggers = r->triggers;
 	for (uint8_t i = 0; i < RADIO_ROAM_SITES; i++) {
-		v->site_number[i] = i < sites ? r->site[i].number : 0;
-		v->site_rssi[i] = i < sites ? r->site[i].rssi_dbm : 0;
+		d->site_number[i] = i < sites ? r->site[i].number : 0;
+		d->site_rssi[i] = i < sites ? r->site[i].rssi_dbm : 0;
 	}
 }
 
@@ -8896,7 +8903,6 @@ static void vfo_tx_request(radio_sm_t *sm, const radio_req_t *req, bool busy)
 #endif
 }
 
-#if CONFIG_AM_RX
 static void vfo_step_size_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 {
 	if ((req->arg == 0 || (req->arg >= 1000 && req->arg <= 1000000)) && (uint32_t)req->arg != sm->vfo_step_set) {
@@ -8907,7 +8913,6 @@ static void vfo_step_size_request(radio_sm_t *sm, const radio_req_t *req, uint32
 		changed(sm);
 	}
 }
-#endif
 
 static void ptt_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 {
@@ -9417,9 +9422,7 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 		break;
 	case RREQ_VFO_SET: vfo_set_request(sm, req, busy, now_ms); break;
 	case RREQ_VFO_TX: vfo_tx_request(sm, req, busy); break;
-#if CONFIG_AM_RX
 	case RREQ_VFO_STEP_SIZE: vfo_step_size_request(sm, req, now_ms); break;
-#endif
 	case RREQ_PTT: ptt_request(sm, req, now_ms); break;
 	case RREQ_MONITOR: monitor_request(sm, req, now_ms); break;
 	case RREQ_POWER: power_request(sm, req); break;

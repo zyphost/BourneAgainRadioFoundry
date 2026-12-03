@@ -14,6 +14,17 @@ repeated here.
 
 ## Unreleased
 
+### Synced with upstream at `a8941a69` (#14)
+
+2026-12-02. Upstream's 38 changes since `3ebdbe50`, among them Default power for channels set to the radio's, APRS custom
+frequency, a ring on a received call alert, DM-32UV power levels in watts and the MD-380 backlight curve.
+
+- **Your theme reads as its nearest upstream one once** after this build is flashed (Night (red) for a Night color,
+  Light for Mono Gray, Dark for the other Mono themes): pick it again in Settings > Display > Theme. Upstream gave the
+  byte the fork theme was saved in (399) to APRS, so the fork theme moved to a new byte at the end of the settings
+  (FORK.md). Standby blink and Dim during receive keep their bytes and settings.
+- The debug link's `leds` section is now 40 (upstream's new `power` is 39), and `dmrip` 41.
+
 ### BARF splash in the theme's colors (#13)
 
 2026-12-02. All radios with a color display.
