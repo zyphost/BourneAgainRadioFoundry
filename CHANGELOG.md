@@ -17,7 +17,8 @@ repeated here.
 ### Synced with upstream at `a8941a69` (#14)
 
 2026-12-02. Upstream's 38 changes since `3ebdbe50`, among them Default power for channels set to the radio's, APRS custom
-frequency, a ring on a received call alert, DM-32UV power levels in watts and the MD-380 backlight curve.
+frequency, a ring on a received call alert, power levels in watts and backlight fixes (upstream's notes list them
+by radio).
 
 - **Your theme reads as its nearest upstream one once** after this build is flashed (Night (red) for a Night color,
   Light for Mono Gray, Dark for the other Mono themes): pick it again in Settings > Display > Theme. Upstream gave the
