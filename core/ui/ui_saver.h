@@ -23,6 +23,11 @@ void ui_saver_setting(uint8_t id, int32_t v);
 uint8_t ui_saver_light(uint8_t pct, uint32_t now);
 // The rain is showing
 bool ui_saver_on(void);
+// Whether input activity counts toward the backlight (ui.c and the host simulator both ask): always when the rain isn't
+// showing; while it shows only input that has been quiet a moment with no event queued. A key sends an event, and the
+// event ends the rain (ui_saver_key); the input layer counts the key from its press, and the light coming on first would
+// end the rain and let the event through. What sent no event (the debug link's wake) ends it once it has been quiet
+bool ui_saver_counts_input(uint32_t idle_ms, bool event_pending);
 // A key event, before anything else sees it. True: the key is spent, it only woke the screen (and so are the repeats
 // of a long press that woke it). PTT, MONITOR and EMERGENCY end the rain and act, as on a dark screen
 bool ui_saver_key(const input_event_t *ev);

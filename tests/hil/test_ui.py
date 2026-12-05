@@ -865,10 +865,15 @@ def test_screensaver(home):
         return _saver_rows(r)
 
     def go_to(row):
-        while as_int(ui(r).get("ui.focus")) < row:
-            r.press("down")
-        while as_int(ui(r).get("ui.focus")) > row:
-            r.press("up")
+        # Bounded: a focus that stops moving fails here instead of hanging the bench
+        v = ui(r)
+        for _ in range(as_int(v.get("ui.count"), 0) + 2):
+            focus = as_int(v.get("ui.focus"))
+            if focus == row:
+                return
+            r.press("down" if focus < row else "up")
+            v = ui(r)
+        assert as_int(v.get("ui.focus")) == row, f"focus stuck at {v.get('ui.focus')}, wanted row {row}"
 
     def cycle_backlight(want):
         for _ in range(10):

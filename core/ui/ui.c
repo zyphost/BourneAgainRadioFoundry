@@ -46,11 +46,6 @@
 // they cause (Find on a full codeplug, a filtered list of 1024 contacts) never let this task wait. After this long
 // busy it sleeps a tick, so the idle task's gap stays far below the hang check whatever the work costs
 #define BUSY_MAX_MS		250
-#if CONFIG_SCREENSAVER
-// Input this quiet, with no event queued, sent no key event: well past a scan (10 ms), so a key held or one whose
-// event is on its way never counts (backlight_target)
-#define SAVER_QUIET_MS		200
-#endif
 
 static radio_view_t view;	// static: too large for a modest task stack
 static uint8_t backlight_now = 0xFF;
@@ -80,10 +75,8 @@ static uint8_t backlight_target(uint32_t now)
 	uint32_t idle = input_idle_ms();
 	uint32_t since_radio = now - radio_active_ms;
 #if CONFIG_SCREENSAVER
-	// A key ends the rain with its event, which ui_saver_key spends; the input layer counts the key from its press, and
-	// the light coming on first would end the rain and let the event through. So while it shows only the radio lights
-	// the screen, and input that sent no event (the debug link's wake) once it has been quiet a moment
-	if (ui_saver_on() && (idle < SAVER_QUIET_MS || input_pending()))
+	// While the rain shows, a key's press doesn't light the screen first: its event ends the rain (ui_saver.h)
+	if (!ui_saver_counts_input(idle, input_pending()))
 		idle = since_radio;
 #endif
 	if (since_radio < idle)

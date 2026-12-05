@@ -13,6 +13,9 @@
 #include "radio/battery.h"
 
 #define FRAME_MS	100	// at most 10 frames a second, whatever the panel
+// Input this quiet, with no event queued, sent no key event: well past a scan (10 ms), so a key held or one whose
+// event is on its way never counts (ui_saver_counts_input)
+#define SAVER_QUIET_MS	200
 
 // Rain color (UI_SET_SAVER_COLOR): 0 the theme's, then fixed colors, the Night themes' text colors and white
 enum { RAIN_THEME, RAIN_GREEN, RAIN_RED, RAIN_ORANGE, RAIN_YELLOW, RAIN_CYAN, RAIN_BLUE, RAIN_PINK, RAIN_WHITE };
@@ -119,6 +122,11 @@ uint8_t ui_saver_light(uint8_t pct, uint32_t now)
 bool ui_saver_on(void)
 {
 	return showing;
+}
+
+bool ui_saver_counts_input(uint32_t idle_ms, bool event_pending)
+{
+	return !showing || (idle_ms >= SAVER_QUIET_MS && !event_pending);
 }
 
 bool ui_saver_key(const input_event_t *ev)

@@ -52,6 +52,7 @@
 //   pttlocked:on|off    turns Settings > Key lock > PTT when locked on or off
 //   autolock:<s>        Settings > Keys > Auto lock: s seconds, 0 off
 //   battery:<pct>       the battery reads pct; offfailed: auto power off couldn't switch off
+//   poke                input activity with no key event (the debug link's wake): the backlight counts it
 //   battlevel:ok|low|critical   the radio core's battery level (view.battery): low and critical dim the backlight
 //   backlight:<s>       Settings > Display > Backlight Dim/Off: dims after s seconds and goes off after 4 x s (< 0: dims
 //                       after -s, never off; 0: neither). The backlight is modeled as ui.c sets it (expect:backlight)
@@ -2576,6 +2577,7 @@ static const char *shot_dir, *shot_prefix;
 // time since the last key and since the radio last asked for the light, through the screensaver's hook
 static int bl_presses;			// presses at the last step: a change is a key, counted from its press
 static uint32_t bl_key_ms, bl_radio_ms;
+static bool key_held;			// a key is down and its event not yet delivered (the saver's rule)
 static bool wake_seen;			// ui_app_take_wake was true since expect:wake last read it
 static uint8_t sim_backlight;		// the level set last (expect:backlight)
 
@@ -2643,10 +2645,9 @@ static bool backlight_step(void)
 	uint32_t idle = now_ms - bl_key_ms, since_radio = now_ms - bl_radio_ms;
 	bool changed = false;
 #if CONFIG_SCREENSAVER
-	// ui.c: while the rain shows, a key ends it with its event (ui_saver_key) and its press doesn't light the screen
-	// first. Every key here sends an event, so key activity doesn't count while it shows
+	// ui.c's rule, the real function: while the rain shows, a key's press doesn't light the screen first
 	bool saver = ui_saver_on();
-	if (saver)
+	if (!ui_saver_counts_input(idle, key_held))
 		idle = since_radio;
 #endif
 	if (since_radio < idle)
@@ -3017,7 +3018,9 @@ static bool press(const char *name, bool lng, char *err, size_t len)
 			return true;
 		}
 		input_event_t ev = { a, (uint8_t)(lng ? GESTURE_LONG : GESTURE_PRESS), 0 };
+		key_held = true;	// the key is down and its event not yet sent: pending (ui.c's input_pending)
 		advance(lng ? LONG_MS : PRESS_MS / 2);
+		key_held = false;
 		if (hop_next >= 0) {	// the radio moved while the UI task waited: the view it reads first (ui.c)
 			sim_tune(hop_next);
 			hop_next = -1;
@@ -3915,6 +3918,10 @@ static bool run_token(char *t, char *err, size_t len)
 	if (strcmp(t, "battery") == 0 && arg != NULL) {
 		battery = (uint8_t)atoi(arg);
 		advance(1100);
+		return true;
+	}
+	if (strcmp(t, "poke") == 0) {	// input activity that sent no key event (the debug link's wake), counted from now
+		bl_key_ms = now_ms;
 		return true;
 	}
 	if (strcmp(t, "battlevel") == 0 && arg != NULL) {	// no time passes: a flow's time-outs stay where they are
