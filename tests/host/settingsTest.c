@@ -963,6 +963,9 @@ static void test_settings_layout(void)
 		{ offsetof(settings_t, disp_flags), 407 },
 		{ offsetof(settings_t, aes_mi_res), 408 },
 		{ offsetof(settings_t, theme_x), 412 },	// this fork's block (FORK.md)
+		{ offsetof(settings_t, saver), 413 },
+		{ offsetof(settings_t, saver_color), 414 },
+		{ offsetof(settings_t, fork_reserved), 415 },
 	};
 	CHECK(sizeof(settings_t) == 416);
 	for (unsigned i = 0; i < sizeof(offs) / sizeof(offs[0]); i++) {

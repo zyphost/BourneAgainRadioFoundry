@@ -17,6 +17,7 @@
 #include "ui_app.h"
 #include "ui_screens.h"
 #include "ui_splash_barf.h"	// the fork's splash: its theme at boot (CONFIG_BARF_SPLASH)
+#include "ui_saver.h"		// the fork's screensaver: the light while the rain shows (CONFIG_SCREENSAVER)
 #include "ui_svc.h"
 #include "input/input.h"
 #include "radio/radio.h"
@@ -73,6 +74,11 @@ static uint8_t backlight_target(uint32_t now)
 {
 	uint32_t idle = input_idle_ms();
 	uint32_t since_radio = now - radio_active_ms;
+#if CONFIG_SCREENSAVER
+	// While the rain shows, a key's press doesn't light the screen first: its event ends the rain (ui_saver.h)
+	if (!ui_saver_counts_input(idle, input_pending()))
+		idle = since_radio;
+#endif
 	if (since_radio < idle)
 		idle = since_radio;
 	// Dim and off times from the radio's settings (Display > Backlight Dim/Off), dimmer on a low battery
@@ -176,7 +182,14 @@ static void ui_task(void *arg)
 			dirty = true;
 		if (ui_app_take_wake())
 			radio_active_ms = now;
+#if CONFIG_SCREENSAVER
+		bool saver = ui_saver_on();
+		set_backlight(ui_saver_light(backlight_target(now), now));
+		if (ui_saver_on() != saver)
+			dirty = true;	// the rain, or the screen under it, in this pass
+#else
 		set_backlight(backlight_target(now));
+#endif
 
 		if (dirty && have_fb && now - last_draw >= FRAME_MIN_MS && !gfx_held(now) &&
 		    (!input_pending() || now - last_draw >= FRAME_DEFER_MS)) {
