@@ -832,3 +832,81 @@ def test_factory_reset(home):
     assert as_int(s.get("settings.failures"), 0) == 0, s
     # The channel position goes back to the default (another zone), so the zone count says the codeplug stayed
     assert r.core().get("zone_count") == zones, "the codeplug changed"
+
+
+def _saver_rows(r):
+    """Settings > Display's rows by position: Backlight Dim/Off is the second; Screensaver comes before Rain color (with
+    colors), Rain speed, Rain density and Language, which stay last (ui.focus is the row's number, not its name)."""
+    count = as_int(ui(r).get("ui.count"))
+    below = 4 if "UI_COLOR" in r.features() else 3
+    return 1, count - 1 - below
+
+
+@pytest.mark.feature("screensaver")
+@pytest.mark.needs_switch("SCREENSAVER")
+@pytest.mark.needs_switch("UI_SETTINGS")
+def test_screensaver(home):
+    """Settings > Display: Backlight Dim/Off 5s/20s and Screensaver Rain, then long BACK to Home and wait: the rain shows
+    (ui.screen saver) with the backlight at the dim level, and one key only wakes: Home, not a screen deeper."""
+    r = home
+    leds = r.link.view(["leds"])
+    if leds.get("saver.built") != "1":
+        skip("not_built", "built without CONFIG_SCREENSAVER (no saver.built=1 in the leds section)")
+    was_dim, was_off, was_saver = (as_int(leds.get(k)) for k in ("set.backlight_dim_s", "set.backlight_off_s", "set.saver"))
+
+    def stored():
+        v = r.link.view(["leds"])
+        return as_int(v.get("set.backlight_dim_s")), as_int(v.get("set.backlight_off_s")), as_int(v.get("set.saver"))
+
+    def open_display():
+        for k in ("ok", "7", "2"):
+            r.press(k)
+        wait_screen(r, "group")
+        return _saver_rows(r)
+
+    def go_to(row):
+        while as_int(ui(r).get("ui.focus")) < row:
+            r.press("down")
+        while as_int(ui(r).get("ui.focus")) > row:
+            r.press("up")
+
+    def cycle_backlight(want):
+        for _ in range(10):
+            if stored()[:2] == want:
+                return
+            r.press("ok")
+        assert stored()[:2] == want, f"Backlight Dim/Off did not reach {want}: {stored()}"
+
+    try:
+        backlight_row, saver_row = open_display()
+        go_to(backlight_row)
+        cycle_backlight((5, 20))
+        go_to(saver_row)
+        if not stored()[2] & 1:
+            r.press("ok")
+        assert stored()[2] & 1, stored()
+        r.press("back", LONG)
+        wait_screen(r, "home")
+        v = r.wait_for(lambda x: x.get("ui.screen") == "saver", timeout=40.0, sections=("link",), what="the rain")
+        brightness = as_int(r.link.view(["audio"]).get("set.brightness"), 0)
+        want = max(brightness // 5, 5) if brightness else 1
+        got = as_int(v.get("ui.backlight"), 0)
+        assert got == want if brightness else got > 0, f"backlight {got}, expected {want}"
+        # Raw key: r.press would wake the radio first and end the rain before the key
+        r.link.key("ok")
+        r.link.wait_keys_idle()
+        s = r.wait_for(lambda x: x.get("ui.screen") == "home", sections=("link",), what="Home after the waking key")
+        assert s["ui.depth"] == "0", s
+    finally:
+        r.link.wake()
+        r.unlock()
+        if r.screen() != "home":
+            r.press("back", LONG)
+        if stored() != (was_dim, was_off, was_saver):
+            backlight_row, saver_row = open_display()
+            go_to(backlight_row)
+            cycle_backlight((was_dim, was_off))
+            go_to(saver_row)
+            if (stored()[2] & 1) != (was_saver & 1):
+                r.press("ok")
+            r.press("back", LONG)

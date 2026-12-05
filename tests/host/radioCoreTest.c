@@ -3210,6 +3210,11 @@ static void test_leds_section_fits_reply(void)
 #else
 	CHECK(strstr(buf, "section=leds\nleds=3\nblink.built=0\n") != NULL);
 #endif
+#if CONFIG_SCREENSAVER
+	CHECK(strstr(buf, "saver.built=1\nset.saver=") != NULL && strstr(buf, "set.backlight_off_s=") != NULL);
+#else
+	CHECK(strstr(buf, "saver.built=0\n") != NULL && strstr(buf, "set.saver=") == NULL);
+#endif
 }
 
 // A stand-in for the hotspot's SFR engine (hotspot_alt_t): only its active flag matters here

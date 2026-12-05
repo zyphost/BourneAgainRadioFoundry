@@ -49,6 +49,7 @@ is `tools/bringup.py list --radio <id>`.
 | `vox` | not written | not recorded | not recorded | not written | not recorded | not recorded | pass, needs re-run | not written |
 | `battery_save` | pass (seed) | pass (seed) | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | partial, needs re-run |
 | `standby_blink` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
+| `screensaver` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
 | `am_rx` | not recorded | ✕ | not recorded | ✕ | ✕ | ✕ | ✕ | ✕ |
 | `bcast_fm` | not recorded | ✕ | not recorded | not written | ✕ | ✕ | ✕ | ✕ |
 | `rx_ext` | not recorded | not recorded | not recorded | not recorded | not written | not recorded | not written | not recorded |
@@ -447,7 +448,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | Anti-aliased fonts | `FONT_AA` | 6,040* | 6,032* | Smooth text on color panels; the DM-32's image grew 9.5 KB with it and `FONT_XL` |
 | Larger text | `FONT_BIG` | — | — | 9x18 lists and labels on 240 px color panels (needs `FONT_AA`); 3,588 B on the DM-32 |
 | This fork's BARF boot splash | `BARF_SPLASH` | 484 | 476 | Drawn smooth (#11), in the theme's colors (#13). Switch on vs off with GCC 13.3 (csky GCC 14.2 for the DM-32UV), not the run in the header: DM-32UV 488, RT3S 484. Upstream's splash code drops out when it is on |
-| Screensaver (digital rain), Settings > Display | `SCREENSAVER` | 2,204 | 2,196 | This fork's. DM-32UV 2,644, RT3S 2,196. About 1.4 KB of RAM (1,344 B on each). Switch on vs off with GCC 13.3 (csky GCC 14.2 for the DM-32UV), not the run in the header. Off: no rows, no screen, the backlight as upstream's ([ui.md](spec/ui.md) 2.6) |
+| Screensaver (digital rain), Settings > Display | `SCREENSAVER` | 2,328 | 2,344 | This fork's. DM-32UV 2,756, RT3S 2,324. About 1.4 KB of RAM (1,344 B on each). Switch on vs off with GCC 13.3 (csky GCC 14.2 for the DM-32UV), not the run in the header. Off: no rows, no screen, the backlight as upstream's ([ui.md](spec/ui.md) 2.6) |
 | Spanish on the radio | `LANG_ES` | 28,616 | 27,068 | The first language brings the lookup and the accented letters of every font (about 7.5 KB); the rest is its text, only the strings the build compiles (a switch that is off takes its strings out of every language) |
 | Italian on the radio | `LANG_IT` | 21,376* | 20,216* | Off by default; measured with Spanish on (its text, and the hashes of strings Spanish leaves untranslated). Alone it costs about as much as Spanish |
 | French on the radio | `LANG_FR` | 18,088* | 17,024* | Off by default; measured with Spanish on, as Italian |
