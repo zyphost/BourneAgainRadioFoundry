@@ -323,6 +323,18 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return (SETTINGS_FIELD(ui_flags) & SETTINGS_UI_NO_VIBRATE) == 0;
 	case UI_SET_RX_DIM:
 		return (SETTINGS_FIELD(disp_flags) & SETTINGS_DISP_RX_DIM) != 0;
+	case UI_SET_SAVER:
+		return SETTINGS_FIELD(saver) & SETTINGS_SAVER_RAIN;
+	case UI_SET_SAVER_COLOR: {
+		uint8_t color = SETTINGS_FIELD(saver_color);
+		return color <= 8 ? color : 0;
+	}
+	case UI_SET_SAVER_SPEED:
+	case UI_SET_SAVER_DENSITY: {
+		uint8_t code = (uint8_t)((SETTINGS_FIELD(saver) >> (id == UI_SET_SAVER_SPEED ? SETTINGS_SAVER_SPEED_SHIFT :
+								    SETTINGS_SAVER_DENSITY_SHIFT)) & 3u);
+		return code <= 2 ? code : 0;
+	}
 	case UI_SET_THEME:
 	{
 #if CONFIG_UI_EXTRA_THEMES
@@ -515,6 +527,24 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 					   st->disp_flags & ~SETTINGS_DISP_RX_DIM);
 		settings_end(hal_millis());
 		return true;
+	case UI_SET_SAVER:
+		st = settings_begin();
+		st->saver = (uint8_t)(value == 1 ? st->saver | SETTINGS_SAVER_RAIN : st->saver & ~SETTINGS_SAVER_RAIN);
+		settings_end(hal_millis());
+		return true;
+	case UI_SET_SAVER_COLOR:
+		st = settings_begin();
+		st->saver_color = (uint8_t)(value >= 0 && value <= 8 ? value : 0);
+		settings_end(hal_millis());
+		return true;
+	case UI_SET_SAVER_SPEED:
+	case UI_SET_SAVER_DENSITY: {
+		unsigned shift = id == UI_SET_SAVER_SPEED ? SETTINGS_SAVER_SPEED_SHIFT : SETTINGS_SAVER_DENSITY_SHIFT;
+		st = settings_begin();
+		st->saver = (uint8_t)((st->saver & ~(3u << shift)) | ((value >= 0 && value <= 2 ? (unsigned)value : 0u) << shift));
+		settings_end(hal_millis());
+		return true;
+	}
 	case UI_SET_THEME:
 	case UI_SET_ACCENT:
 	case UI_SET_STRIP:

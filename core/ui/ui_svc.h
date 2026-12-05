@@ -465,6 +465,10 @@ typedef enum {
 	// Past the last upstream id so upstream's keep their numbers (FORK.md); kept in radio_settings_t, not in the RAM table
 	UI_SET_STANDBY_BLINK_S,	// the green LED's standby heartbeat interval, s, 0 off (Settings > Display; radio_settings_t.standby_blink_s)
 	UI_SET_RX_DIM,		// Dim during receive (Settings > Display; settings_t.disp_flags), on a display that offers it
+	UI_SET_SAVER,		// screensaver style (settings_t.saver): 0 Off, 1 Rain
+	UI_SET_SAVER_COLOR,	// 0 Theme, 1 Green, 2 Red, 3 Orange, 4 Yellow, 5 Cyan, 6 Blue, 7 Pink, 8 White (settings_t.saver_color)
+	UI_SET_SAVER_SPEED,	// 0 Medium, 1 Slow, 2 Fast (settings_t.saver bits 1-2)
+	UI_SET_SAVER_DENSITY,	// 0 Medium, 1 Sparse, 2 Dense (settings_t.saver bits 3-4)
 	UI_SET_COUNT
 } ui_setting_t;
 
