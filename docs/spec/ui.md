@@ -417,7 +417,7 @@ key or call -> full -> first time -> dim -> second time -> rain at the dim level
 |---|---|
 | Start | At the off time of Backlight Dim/Off, with Rain chosen and the radio core's battery level OK. A choice without an off time never reaches it. Not while the backlight tests (`CONFIG_BACKLIGHT_TEST`) hold the light: their screen stays in view |
 | Light | The dim level (a fifth of Brightness, at least 5 %) while it shows; never off |
-| Low battery | The off step as before: the rain doesn't start, and stops when the level drops, so a radio left on doesn't run flat. A board with no battery thresholds never reads low |
+| Low battery | The off step as before: the rain doesn't start, and stops when the level drops, so a radio left on doesn't run flat. The level reads low only on a board that sets `battery_low_mv`; a board that reads its voltage but sets no thresholds never reads low, and the rain neither refuses nor stops on it |
 | Wake by a key | Any key event ends it and the screen under it shows again. That event does nothing else (`ui_saver_key`), and neither do the repeats of a long press that woke it. PTT, MONITOR and EMERGENCY end it and act, as on a dark screen (`ui_app_key_while_dark`) |
 | Wake by the radio | Whatever lights the screen ends it in the same UI pass: a call that plays, an open squelch, the user's own transmission (`radio_view_wakes`), a banner, the emergency screen, the volume knob (`ui_app_take_wake`) |
 | Name | `saver` (`ui.screen` on the debug link). `depth` and `focus` are those of the screen under it |

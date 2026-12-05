@@ -20,13 +20,13 @@ repeated here.
 
 - New: Settings > Display > Screensaver, Off or Rain (default Off). With Rain on, the backlight's off step shows falling
   characters at the dim level instead of a black screen, and a key press brings the screen back and does nothing else.
-  A call, a banner or your own transmission ends it, and it does not start on a low battery. Backlight Dim/Off choices
+  A call, a banner or your own transmission ends it, and on a radio that warns of a low battery by its voltage it does not start on a low battery and stops when the battery goes low. Backlight Dim/Off choices
   without an off time never show it.
 - Three more rows: Rain color (Theme, Green, Red, Orange, Yellow, Cyan, Blue, Pink, White; none on a monochrome-only
   display), Rain speed (Slow, Medium, Fast) and Rain density (Sparse, Medium, Dense), all above Language. Translated
   into every catalog.
 - Switch `CONFIG_SCREENSAVER` (on by default): off, there are no rows, no screen and the backlight works as upstream's.
-  Costs about 2.3 KB of flash and 1.4 KB of RAM.
+  Costs 2.3 to 2.8 KB of flash (by radio) and 1.4 KB of RAM.
 - Settings bytes 413 (`saver`: bit 0 Rain, bits 1-2 speed, bits 3-4 density) and 414 (`saver_color`), setting ids
   164-167. An older record reads Off, Medium, Medium and the theme's color.
 - Debug link: the `leds` section (40) gains `saver.built`, `set.saver`, `set.saver_color`, `set.backlight_dim_s` and
