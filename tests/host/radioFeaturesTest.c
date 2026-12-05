@@ -727,7 +727,14 @@ static void test_battery_module(void)
 	// Backlight
 	CHECK(batt_backlight_pct(80, 30, 120, 0, BATT_OK) == 80);
 	CHECK(batt_backlight_pct(80, 30, 120, 30000, BATT_OK) == 16);
-	CHECK(batt_backlight_pct(10, 30, 120, 30000, BATT_OK) == 5);
+	// The dim step never goes under BATT_DIM_MIN_PCT (10): some backlights stay dark under about 8 %
+	CHECK(batt_backlight_pct(20, 30, 120, 30000, BATT_OK) == 10);
+	CHECK(batt_backlight_pct(30, 30, 120, 30000, BATT_OK) == 10);
+	CHECK(batt_backlight_pct(50, 30, 120, 30000, BATT_OK) == 10);
+	CHECK(batt_backlight_pct(60, 30, 120, 30000, BATT_OK) == 12);
+	CHECK(batt_backlight_pct(10, 30, 120, 30000, BATT_OK) == 10);
+	CHECK(batt_backlight_pct(5, 30, 120, 30000, BATT_OK) == 5);	// ... and never over Brightness
+	CHECK(batt_backlight_pct(20, 30, 0, 999999, BATT_OK) == 10);	// a "dim" choice holds it there
 	CHECK(batt_backlight_pct(80, 30, 120, 120000, BATT_OK) == 0);
 	CHECK(batt_backlight_pct(80, 0, 0, 999999, BATT_OK) == 80);
 	CHECK(batt_backlight_pct(80, 30, 120, 0, BATT_LOW) == BATT_DIM_PCT);

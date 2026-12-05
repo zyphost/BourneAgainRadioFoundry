@@ -18,6 +18,9 @@ typedef enum { BATT_EV_NONE, BATT_EV_LOW, BATT_EV_CRITICAL } batt_event_t;
 #define BATT_LOW_REPEAT_MS	120000	// warning again while low
 #define BATT_CRIT_REPEAT_MS	30000	// ... and while critical
 #define BATT_DIM_PCT		30	// backlight cap while the battery is low or critical
+// The dim step's floor (fork, owner's choice). On some radios a backlight level under about 8 % doesn't light the panel
+// at all (a PWM pulse too short for the backlight stage), so a fifth of a low Brightness was a dark screen
+#define BATT_DIM_MIN_PCT	10
 
 typedef struct {
 	uint8_t level;		// batt_level_t
@@ -34,8 +37,9 @@ batt_event_t batt_update(batt_t *b, uint16_t mv, uint16_t low_mv, uint16_t crit_
 // How long the battery has been critical (0 = not)
 uint32_t batt_critical_for(const batt_t *b, uint32_t now_ms);
 
-// Backlight percent: brightness while active, a fifth of it (at least 5) after dim_s without activity, off after off_s
-// (0 = never dims / never goes off), capped at BATT_DIM_PCT when the battery is low or critical
+// Backlight percent: brightness while active, a fifth of it (at least BATT_DIM_MIN_PCT, never over brightness) after
+// dim_s without activity, off after off_s (0 = never dims / never goes off), capped at BATT_DIM_PCT when the battery is
+// low or critical
 uint8_t batt_backlight_pct(uint8_t brightness, uint16_t dim_s, uint16_t off_s, uint32_t idle_ms, uint8_t level);
 
 #endif
