@@ -2019,6 +2019,9 @@ void ui_app_init(void)
 }
 
 uint8_t ui_app_brightness(void) { return ui_st.brightness; }
+#if CONFIG_SCREENSAVER
+uint8_t ui_app_battery_pct(void) { return ui_st.battery_pct; }
+#endif
 
 #if CONFIG_BACKLIGHT_TEST
 // The backlight tests hold the light: the UI task's dim and off times and key wake-ups leave it alone while held
@@ -2078,7 +2081,13 @@ void ui_apply_setting(uint8_t id, int32_t v)
 		break;
 	case UI_SET_UPDOWN_HOME: ui_st.updown = (uint8_t)(v >= 0 && v <= 2 ? v : 0); break;
 	case UI_SET_LABEL_FIRST: ui_st.label_first = v != 0; break;
-	case UI_SET_LOW_BATTERY: ui_st.low_batt_pct = (uint8_t)(v >= 0 && v <= 50 ? v : 15); batt_warned = false; break;
+	case UI_SET_LOW_BATTERY:
+		ui_st.low_batt_pct = (uint8_t)(v >= 0 && v <= 50 ? v : 15);
+		batt_warned = false;
+#if CONFIG_SCREENSAVER
+		ui_saver_setting(id, v);
+#endif
+		break;
 	case UI_SET_AUTO_OFF_MIN: ui_st.auto_off_min = clamp_u16(v); off_warned = false; break;
 	case UI_SET_PTT_LOCKED:
 		ui_st.ptt_locked = v != 0;

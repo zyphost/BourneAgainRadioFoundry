@@ -991,6 +991,19 @@ static const flow_t flows[] = {
 	  "screen=home backlight=0", 0, false },
 	{ "SV the battery going low stops it", "backlight:5 saver:1",
 	  "wait:20100 expect:screen=saver battlevel:low wait:50", "screen=home backlight=0", 0, false },
+	// The Low battery warning level (Settings > Power saving), 15 % by default, stops it as a low voltage level does,
+	// and the warning's own hysteresis (clear at the level + 3) lets it start again
+	{ "SV at the low battery warning level the light goes off instead", "backlight:5 saver:1 battery:15", "wait:21500",
+	  "screen=home backlight=0", 0, false },
+	{ "SV the battery falling to the warning level stops it", "backlight:5 saver:1 battery:50",
+	  // The warning's banner lights the screen, and the light goes off again at the off time without the rain
+	  "wait:20100 expect:screen=saver battery:15 wait:200 expect:screen=home wait:21500", "screen=home backlight=0", 0,
+	  false },
+	{ "SV the warning level's hysteresis", "backlight:5 saver:1 battery:15",
+	  "wait:21500 expect:screen=home battery:16 wait:200 expect:screen=home battery:17 wait:200 expect:screen=home "
+	  "expect:backlight=0 battery:18 wait:200", "screen=saver", 0, false },
+	{ "SV low battery warning off: the rain still runs at 10 %", "backlight:5 saver:1 lowbatt:0 battery:10",
+	  "wait:20100", "screen=saver", 0, false },
 	{ "SV never without an off time", "backlight:-10 saver:1", "wait:60000", "screen=home backlight=20", 0, false },
 	{ "SV Off: the light goes off as before", "backlight:5", "wait:20100", "screen=home backlight=0", 0, false },
 #if CONFIG_BACKLIGHT_TEST

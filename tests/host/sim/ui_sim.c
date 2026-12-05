@@ -53,6 +53,7 @@
 //   autolock:<s>        Settings > Keys > Auto lock: s seconds, 0 off
 //   battery:<pct>       the battery reads pct; offfailed: auto power off couldn't switch off
 //   poke                input activity with no key event (the debug link's wake): the backlight counts it
+//   lowbatt:<pct>       Settings > Power saving > Low battery warning: pct percent, 0 off
 //   battlevel:ok|low|critical   the radio core's battery level (view.battery): low and critical dim the backlight
 //   backlight:<s>       Settings > Display > Backlight Dim/Off: dims after s seconds and goes off after 4 x s (< 0: dims
 //                       after -s, never off; 0: neither). The backlight is modeled as ui.c sets it (expect:backlight)
@@ -3922,6 +3923,11 @@ static bool run_token(char *t, char *err, size_t len)
 	}
 	if (strcmp(t, "poke") == 0) {	// input activity that sent no key event (the debug link's wake), counted from now
 		bl_key_ms = now_ms;
+		return true;
+	}
+	if (strcmp(t, "lowbatt") == 0 && arg != NULL) {		// stored, then applied
+		ui_svc_setting_set(UI_SET_LOW_BATTERY, atoi(arg));
+		ui_apply_setting(UI_SET_LOW_BATTERY, atoi(arg));
 		return true;
 	}
 	if (strcmp(t, "battlevel") == 0 && arg != NULL) {	// no time passes: a flow's time-outs stay where they are

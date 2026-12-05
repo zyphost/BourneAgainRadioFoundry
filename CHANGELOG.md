@@ -20,9 +20,9 @@ repeated here.
 
 - New: Settings > Display > Screensaver, Off or Rain (default Off). With Rain on, the backlight's off step shows falling
   characters at the dim level instead of a black screen, and a key press brings the screen back and does nothing else.
-  A call, a banner or your own transmission ends it. On a radio that warns of a low battery by its voltage, it does
-  not start on a low battery and stops when the battery goes low. Backlight Dim/Off choices without an off time never
-  show it.
+  A call, a banner or your own transmission ends it. It does not start, and stops, when the battery falls to the
+  Low battery warning level (Settings > Power saving, 15 % by default; it clears 3 points above) or, on a radio that
+  warns of a low battery by its voltage, to that level. Backlight Dim/Off choices without an off time never show it.
 - Three more rows: Rain color (Theme, Green, Red, Orange, Yellow, Cyan, Blue, Pink, White; none on a monochrome-only
   display), Rain speed (Slow, Medium, Fast) and Rain density (Sparse, Medium, Dense), all above Language. Translated
   into every catalog.

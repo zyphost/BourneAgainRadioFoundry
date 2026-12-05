@@ -32,6 +32,8 @@ static ui_rain_t rain;
 static bool showing;
 static bool rain_on;			// Screensaver: Rain
 static uint8_t color, speed, density;	// the stored codes (ui_svc.h)
+static uint8_t low_pct;			// Settings > Power saving > Low battery warning, 0 off
+static bool batt_low;			// the battery is at the warning level: latched as battery_tick's warning is
 static uint32_t last_ms;		// the rain's last step
 // The action whose long press woke the screen: a repeating key sends repeats after it until it is released, and they
 // are the same hold, so they only woke the screen too. ACT_NONE once any other event comes
@@ -60,6 +62,11 @@ void ui_saver_setting(uint8_t id, int32_t v)
 	case UI_SET_SAVER_DENSITY:
 		density = (uint8_t)(v > UI_RAIN_MEDIUM && v <= UI_RAIN_HIGH ? v : UI_RAIN_MEDIUM);
 		break;
+	case UI_SET_LOW_BATTERY:
+		low_pct = (uint8_t)(v >= 0 && v <= 50 ? v : 15);	// as ui_apply_setting reads it
+		if (low_pct == 0)
+			batt_low = false;
+		break;
 	default:
 		break;
 	}
@@ -69,8 +76,25 @@ void ui_saver_reset(void)
 {
 	showing = false;
 	spent_long = ACT_NONE;
+	batt_low = false;
 	for (uint8_t id = UI_SET_SAVER; id <= UI_SET_SAVER_DENSITY; id++)
 		ui_saver_setting(id, ui_svc_setting_get(id));
+	ui_saver_setting(UI_SET_LOW_BATTERY, ui_svc_setting_get(UI_SET_LOW_BATTERY));
+}
+
+// At or below the Low battery warning level, with the warning's own hysteresis (battery_tick): set at the level, clear
+// 3 points above it, and 0 (unknown) changes nothing, so an emptying pack stays low
+static bool saver_batt_low(void)
+{
+	uint8_t pct = ui_app_battery_pct();
+
+	if (low_pct == 0)
+		batt_low = false;
+	else if (pct != 0 && pct <= low_pct)
+		batt_low = true;
+	else if (pct >= low_pct + 3u)
+		batt_low = false;
+	return batt_low;
 }
 
 // The rain's cells are the font's: 6x12 below the 240 px class, 8x16 from it (a 240 px panel behind a bezel draws 220,
@@ -107,8 +131,10 @@ uint8_t ui_saver_light(uint8_t pct, uint32_t now)
 	held = ui_app_backlight_hold() >= 0;	// the backlight tests have the light, and their screen must stay in view
 #endif
 
-	// A low battery keeps the off step: a radio left on must not run itself flat
-	if (pct == 0 && rain_on && !held && v != NULL && v->battery == RADIO_BATT_OK) {
+	// A low battery, by the board's voltage level or the warning's percentage, keeps the off step: a radio left on
+	// must not run itself flat
+	bool low = saver_batt_low();
+	if (pct == 0 && rain_on && !held && !low && v != NULL && v->battery == RADIO_BATT_OK) {
 		if (!showing)
 			saver_start(now);
 		// The dim level, Backlight Dim/Off's first step (a fifth of Brightness, at least 5 %)
