@@ -1,0 +1,208 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The Bourne Again RadioFoundry Authors
+// The screensaver (ui_saver.h): when it starts and ends, the key that wakes it, its frames, and how it draws the rain
+// (ui_rain.c) on any panel
+#include "ui_saver.h"
+
+#if CONFIG_SCREENSAVER
+#include "ui_rain.h"
+#include "ui_app.h"
+#include "ui_nav.h"
+#include "gfx.h"
+#include "font.h"
+#include "radio/battery.h"
+
+#define FRAME_MS	100	// at most 10 frames a second, whatever the panel
+
+// Rain color (UI_SET_SAVER_COLOR): 0 the theme's, then fixed colors, the Night themes' text colors and white
+enum { RAIN_THEME, RAIN_GREEN, RAIN_RED, RAIN_ORANGE, RAIN_YELLOW, RAIN_CYAN, RAIN_BLUE, RAIN_PINK, RAIN_WHITE };
+static const uint8_t rain_rgb[][3] = {
+	[RAIN_GREEN] = { 0, 255, 0 }, [RAIN_RED] = { 255, 0, 0 }, [RAIN_ORANGE] = { 255, 150, 0 },
+	[RAIN_YELLOW] = { 255, 230, 0 }, [RAIN_CYAN] = { 0, 230, 255 }, [RAIN_BLUE] = { 80, 140, 255 },
+	[RAIN_PINK] = { 255, 96, 192 }, [RAIN_WHITE] = { 230, 230, 230 },
+};
+// The Night themes from UI_THEME_NIGHT_GREEN on, in their order (ui_screens.h): the color of each one's text
+static const uint8_t night_rain[] = { RAIN_GREEN, RAIN_BLUE, RAIN_YELLOW, RAIN_CYAN, RAIN_PINK, RAIN_ORANGE };
+_Static_assert(sizeof night_rain == UI_THEME_NIGHT_ORANGE - UI_THEME_NIGHT_GREEN + 1, "a rain color per Night theme");
+
+static ui_rain_t rain;
+static bool showing;
+static bool rain_on;			// Screensaver: Rain
+static uint8_t color, speed, density;	// the stored codes (ui_svc.h)
+static uint32_t last_ms;		// the rain's last step
+// The action whose long press woke the screen: a repeating key sends repeats after it until it is released, and they
+// are the same hold, so they only woke the screen too. ACT_NONE once any other event comes
+static uint8_t spent_long;
+
+static void saver_end(void)
+{
+	showing = false;
+	ui_dirty();	// the screen under the rain, as it was
+}
+
+void ui_saver_setting(uint8_t id, int32_t v)
+{
+	switch (id) {
+	case UI_SET_SAVER:
+		rain_on = v == 1;
+		if (!rain_on && showing)
+			saver_end();
+		break;
+	case UI_SET_SAVER_COLOR:
+		color = (uint8_t)(v > RAIN_THEME && v <= RAIN_WHITE ? v : RAIN_THEME);
+		break;
+	case UI_SET_SAVER_SPEED:
+		speed = (uint8_t)(v > UI_RAIN_MEDIUM && v <= UI_RAIN_HIGH ? v : UI_RAIN_MEDIUM);
+		break;
+	case UI_SET_SAVER_DENSITY:
+		density = (uint8_t)(v > UI_RAIN_MEDIUM && v <= UI_RAIN_HIGH ? v : UI_RAIN_MEDIUM);
+		break;
+	default:
+		break;
+	}
+}
+
+void ui_saver_reset(void)
+{
+	showing = false;
+	spent_long = ACT_NONE;
+	for (uint8_t id = UI_SET_SAVER; id <= UI_SET_SAVER_DENSITY; id++)
+		ui_saver_setting(id, ui_svc_setting_get(id));
+}
+
+// The rain's cells are the font's: 6x12 below the 240 px class, 8x16 from it (a 240 px panel behind a bezel draws 220,
+// ui_layout_init's rule), from the set the screens' text uses (anti-aliased on a color panel where the radio has it)
+static const font_t *saver_font(void)
+{
+	bool aa = gfx_bpp() != 1;
+#if CONFIG_FONT_AA && defined(FONT_BOTH)
+	aa = aa && font_aa_on;
+#endif
+	if (gfx_width() >= 220)
+		return aa ? &font_aa_8x16 : &font_8x16;
+	return aa ? &font_aa_6x12 : &font_6x12;
+}
+
+static void saver_start(uint32_t now)
+{
+	const font_t *f = saver_font();
+	int cols = gfx_width() / f->w, rows = gfx_height() / f->h;
+
+	// Seeded from the time it starts: a test's script gives the same frames every run (ui_rain_init clamps the grid)
+	ui_rain_init(&rain, (uint8_t)cols, (uint8_t)rows, speed, density, now | 1u);
+	last_ms = now;
+	showing = true;
+	spent_long = ACT_NONE;
+	ui_dirty();
+}
+
+uint8_t ui_saver_light(uint8_t pct, uint32_t now)
+{
+	const radio_view_t *v = ui_view();
+	bool held = false;
+#if CONFIG_BACKLIGHT_TEST
+	held = ui_app_backlight_hold() >= 0;	// the backlight tests have the light, and their screen must stay in view
+#endif
+
+	// A low battery keeps the off step: a radio left on must not run itself flat
+	if (pct == 0 && rain_on && !held && v != NULL && v->battery == RADIO_BATT_OK) {
+		if (!showing)
+			saver_start(now);
+		// The dim level, Backlight Dim/Off's first step (a fifth of Brightness, at least 5 %)
+		return batt_backlight_pct(ui_app_brightness(), 1, 0, 1000, RADIO_BATT_OK);
+	}
+	if (showing)
+		saver_end();
+	return pct;
+}
+
+bool ui_saver_on(void)
+{
+	return showing;
+}
+
+bool ui_saver_key(const input_event_t *ev)
+{
+	if (!showing) {
+		if (ev->gesture == GESTURE_REPEAT && ev->action == spent_long)
+			return true;
+		spent_long = ACT_NONE;
+		return false;
+	}
+	saver_end();
+	if (ui_app_key_while_dark(ev))
+		return false;	// PTT, MONITOR and EMERGENCY act at once, as on a dark screen
+	spent_long = ev->gesture == GESTURE_LONG ? ev->action : ACT_NONE;
+	return true;
+}
+
+bool ui_saver_tick(uint32_t now)
+{
+	if (!showing || now - last_ms < FRAME_MS)
+		return false;
+	// By the time since the last step: a panel that takes longer than FRAME_MS to send a frame gets fewer frames, each
+	// further on, and the drops keep their speed
+	ui_rain_step(&rain, now - last_ms);
+	last_ms = now;
+	return true;
+}
+
+// Rain color Theme: a Night theme's own color, else green
+static const uint8_t *saver_rgb(void)
+{
+	uint8_t c = color;
+
+	if (c == RAIN_THEME) {
+		uint8_t t = ui_theme_get();
+		c = t == UI_THEME_NIGHT ? RAIN_RED :
+		    t >= UI_THEME_NIGHT_GREEN && t <= UI_THEME_NIGHT_ORANGE ? night_rain[t - UI_THEME_NIGHT_GREEN] : RAIN_GREEN;
+	}
+	return rain_rgb[c];
+}
+
+// A character from the font's bitmap pixel by pixel: that is how it is mirrored, and any coverage of an anti-aliased
+// glyph counts as ink, so its edges add no colors
+static void saver_glyph(const font_t *f, int x, int y, char ch, bool mirror, color_t c)
+{
+	int top, rows;
+	const uint8_t *g = font_glyph(f, (uint8_t)ch, &top, &rows);
+
+	if (g == NULL)
+		return;
+	int stride = (f->w * f->bpp + 7) / 8;
+	for (int gy = 0; gy < rows; gy++, g += stride)
+		for (int gx = 0; gx < f->w; gx++) {
+			unsigned ink = f->bpp == 1 ? g[gx / 8] >> (7 - gx % 8) & 1u : g[gx / 4] >> (6 - 2 * (gx % 4)) & 3u;
+			if (ink)
+				gfx_pixel(x + (mirror ? f->w - 1 - gx : gx), y + top + gy, c);
+		}
+}
+
+void ui_saver_draw(void)
+{
+	const font_t *f = saver_font();
+	const uint8_t *rgb = saver_rgb();
+	color_t shade[UI_RAIN_SHADES];
+	bool ink_only = gfx_bpp() == 1;	// a one-bit panel: ink, without the fade
+
+	ui_rain_shades(rgb[0], rgb[1], rgb[2], shade);
+	gfx_clear(0);
+	if (gfx_bpp() == 4) {
+		// The palette in the same order every frame, black, the head, the trail: gfx resends the whole panel when an
+		// entry changes, and the shades in use would otherwise take entries in a different order each frame
+		for (int i = 0; i < UI_RAIN_SHADES; i++)
+			gfx_pixel(0, 0, shade[i]);
+		gfx_pixel(0, 0, 0);
+	}
+	int x0 = (gfx_width() - rain.cols * f->w) / 2;
+	for (uint8_t c = 0; c < rain.cols; c++)
+		for (uint8_t r = 0; r <= rain.rows; r++) {	// rows + 1: the last is cut by the panel's bottom
+			char ch;
+			bool mirror;
+			int s = ui_rain_cell(&rain, c, r, &ch, &mirror);
+			if (s >= 0)
+				saver_glyph(f, x0 + c * f->w, r * f->h, ch, mirror, ink_only ? 1 : shade[s]);
+		}
+}
+
+#endif

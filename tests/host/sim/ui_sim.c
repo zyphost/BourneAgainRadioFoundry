@@ -52,6 +52,11 @@
 //   pttlocked:on|off    turns Settings > Key lock > PTT when locked on or off
 //   autolock:<s>        Settings > Keys > Auto lock: s seconds, 0 off
 //   battery:<pct>       the battery reads pct; offfailed: auto power off couldn't switch off
+//   battlevel:ok|low|critical   the radio core's battery level (view.battery): low and critical dim the backlight
+//   backlight:<s>       Settings > Display > Backlight Dim/Off: dims after s seconds and goes off after 4 x s (< 0: dims
+//                       after -s, never off; 0: neither). The backlight is modeled as ui.c sets it (expect:backlight)
+//   saver:<mode>[,<color>[,<speed>[,<density>]]]   Settings > Display > Screensaver (1 Rain) and its rows, as stored
+//                       (ui_svc.h UI_SET_SAVER..UI_SET_SAVER_DENSITY)
 //   foreign             the codeplug is another firmware's: a channel write asks first (codeplug-foreign)
 //   aeskeys             system 3 is a DMR AES one holding traffic keys 0 and 7 (the channel editor's AES key row)
 //   datadeny:<d>[,<p>]  why the channel can't send data now: view.data_deny d, packet_deny p (default d), each none,
@@ -68,7 +73,8 @@
 //   splash              draw the boot screen (put it last: nothing redraws over it)
 //   splash:loader       the same splash as the stub entry draws it, while the flashing tools have the radio
 //   shot:<name>         save the screen (sim_set_shot_dir)
-//   expect:<key>=<value>   check (see check()); value "*" = anything; shows=<text> / hides=<text>: a drawn
+//   expect:<key>=<value>   check (see check()); value "*" = anything; backlight=<pct>: the level the backlight was set
+//                          to last; shows=<text> / hides=<text>: a drawn
 //                          text contains it / none does; markafter=<text> / nomarkafter=<text>: a mark is drawn just right of it / none is;
 //                          centered=<text>: a text that contains it is centered on the screen, to a character cell
 #include <stdio.h>
@@ -93,6 +99,8 @@
 #include "hotspot/hotspot.h"
 #include "stubentry/stub_entry.h"
 #include "ui/ui_svc_aprs.h"
+#include "ui/ui_saver.h"
+#include "radio/battery.h"
 #include "codeplug/codeplug_tag.h"
 #if CONFIG_P25
 #include "p25/p25_codeplug.h"
@@ -2563,11 +2571,94 @@ static void add_message(uint32_t src, const char *text)
 static int presses;
 static sim_map_t cur_map;
 static const char *shot_dir, *shot_prefix;
+
+// The backlight as ui.c sets it after each UI pass (ui.c doesn't run here): the level batt_backlight_pct gives for the
+// time since the last key and since the radio last asked for the light, through the screensaver's hook
+static int bl_presses;			// presses at the last step: a change is a key, counted from its press
+static uint32_t bl_key_ms, bl_radio_ms;
+static bool wake_seen;			// ui_app_take_wake was true since expect:wake last read it
+static uint8_t sim_backlight;		// the level set last (expect:backlight)
+
 int sim_presses(void) { return presses; }
-void sim_count_reset(void) { presses = 0; }
+void sim_count_reset(void) { presses = bl_presses = 0; }
 void sim_set_shot_dir(const char *dir, const char *prefix) { shot_dir = dir; shot_prefix = prefix; }
 static void (*tick_hook)(uint32_t now_ms);
 void sim_set_tick_hook(void (*hook)(uint32_t now_ms)) { tick_hook = hook; }
+
+// radio_view_wakes (core/radio/radio_sm.c): what the radio does that the user would want to see lights the screen
+static bool sim_radio_wakes(void)
+{
+	if (view.hotspot)
+		return false;
+	switch (view.state) {
+	case RS_TX:
+		return !view.tx_auto;
+	case RS_TX_DENIED:
+		return true;
+	case RS_RX:
+		if (view.bcast)
+			return false;
+#if CONFIG_DMR
+		if (view.ch.mode == RADIO_MODE_DMR)
+			return view.dmr.state == RDMR_RX;
+#endif
+#if CONFIG_P25
+		if (view.ch.mode == RADIO_MODE_P25)
+			return (view.p25.flags & RADIO_P25_PLAYED) != 0;
+#endif
+#if CONFIG_NXDN
+		if (view.ch.mode == RADIO_MODE_NXDN)
+			return (view.nxdn.flags & RADIO_NXDN_PLAYED) != 0;
+#endif
+		return true;
+	default:
+		return false;
+	}
+}
+
+// The time-outs count from the end of the reset, as the UI task's from the end of its splash
+static void backlight_reset(void)
+{
+	bl_presses = presses;
+	bl_key_ms = bl_radio_ms = now_ms;
+	wake_seen = false;
+	sim_backlight = ui_app_brightness();
+}
+
+// After the tick, as in ui.c's pass. True when the screensaver started or ended: a frame is due
+static bool backlight_step(void)
+{
+	if (ui_app_take_wake()) {
+		wake_seen = true;
+		bl_radio_ms = now_ms;
+	}
+	if (sim_radio_wakes())
+		bl_radio_ms = now_ms;
+	if (presses != bl_presses) {
+		bl_presses = presses;
+		bl_key_ms = now_ms;
+	}
+	int32_t v = ui_svc_setting_get(UI_SET_BACKLIGHT_S);
+	uint16_t dim = (uint16_t)(v < 0 ? -v : v), off = (uint16_t)(v > 0 ? 4 * v : 0);
+	uint32_t idle = now_ms - bl_key_ms, since_radio = now_ms - bl_radio_ms;
+	bool changed = false;
+#if CONFIG_SCREENSAVER
+	// ui.c: while the rain shows, a key ends it with its event (ui_saver_key) and its press doesn't light the screen
+	// first. Every key here sends an event, so key activity doesn't count while it shows
+	bool saver = ui_saver_on();
+	if (saver)
+		idle = since_radio;
+#endif
+	if (since_radio < idle)
+		idle = since_radio;
+	uint8_t pct = batt_backlight_pct(ui_app_brightness(), dim, off, idle, view.battery);
+#if CONFIG_SCREENSAVER
+	pct = ui_saver_light(pct, now_ms);
+	changed = ui_saver_on() != saver;
+#endif
+	sim_backlight = pct;
+	return changed;
+}
 
 static void step(void)
 {
@@ -2607,7 +2698,10 @@ static void step(void)
 	}
 	view.hotspot = hotspot_on;
 	view.hs_power = view.power;	// as the radio core with the host's RF level at its default (FF)
-	if (ui_app_tick(&view, now_ms))
+	bool redraw = ui_app_tick(&view, now_ms);
+	if (backlight_step())
+		redraw = true;
+	if (redraw)
 		ui_app_draw();
 	if (tick_hook != NULL)
 		tick_hook(now_ms);
@@ -2826,9 +2920,13 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	memset(&crash_sim, 0, sizeof crash_sim);
 	memset(&zs_sim, 0, sizeof zs_sim);
 	ptt_blocked = false;
+#if CONFIG_BACKLIGHT_TEST
+	ui_backlight_hold(-1);	// a flow left on the backlight tests: their hold, like the screen, doesn't outlive a reset
+#endif
 	ui_app_init();
 	presses = 0;
 	advance(200);
+	backlight_reset();
 }
 
 static const struct { const char *name; uint8_t action; } keys[] = {
@@ -3076,7 +3174,12 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "volbar") == 0) snprintf(got, sizeof got, "%d", s.volbar);	// the knob's bar, -1 = none
 	else if (strcmp(key, "pttblock") == 0) snprintf(got, sizeof got, "%u", ptt_blocked);
 	else if (strcmp(key, "poweroff") == 0) snprintf(got, sizeof got, "%u", ui_app_power_off_due());
-	else if (strcmp(key, "wake") == 0) snprintf(got, sizeof got, "%u", ui_app_take_wake());	// the backlight asked for
+	else if (strcmp(key, "wake") == 0) {	// the backlight asked for (the model takes it each tick: wake_seen)
+		bool w = ui_app_take_wake();
+		snprintf(got, sizeof got, "%u", w || wake_seen);
+		wake_seen = false;
+	}
+	else if (strcmp(key, "backlight") == 0) snprintf(got, sizeof got, "%u", sim_backlight);
 	else if (strncmp(key, "set", 3) == 0 && key[3] >= '0' && key[3] <= '9')	// set<N>: ui_setting_t N's value
 		snprintf(got, sizeof got, "%d", (int)ui_svc_setting_get((uint8_t)atoi(key + 3)));
 	else if (strcmp(key, "radio_tot") == 0) snprintf(got, sizeof got, "%u", (unsigned)sim_rec.tot_s);
@@ -3717,6 +3820,7 @@ static bool run_token(char *t, char *err, size_t len)
 		view.scan = 0;
 		ui_app_init();
 		advance(200);
+		backlight_reset();
 		return true;
 	}
 	if (strcmp(t, "splash") == 0) {		// the boot screen (last in a script: nothing redraws over it)
@@ -3811,6 +3915,36 @@ static bool run_token(char *t, char *err, size_t len)
 	if (strcmp(t, "battery") == 0 && arg != NULL) {
 		battery = (uint8_t)atoi(arg);
 		advance(1100);
+		return true;
+	}
+	if (strcmp(t, "battlevel") == 0 && arg != NULL) {	// no time passes: a flow's time-outs stay where they are
+		int level = strcmp(arg, "ok") == 0 ? RADIO_BATT_OK : strcmp(arg, "low") == 0 ? RADIO_BATT_LOW :
+			    strcmp(arg, "critical") == 0 ? RADIO_BATT_CRITICAL : -1;
+		if (level < 0) {
+			snprintf(err, len, "battlevel: expected ok, low or critical, got %s", arg);
+			return false;
+		}
+		view.battery = (uint8_t)level;
+		changed();
+		return true;
+	}
+	if (strcmp(t, "backlight") == 0 && arg != NULL) {	// as the menu sets it: stored, then handed to the radio core
+		int32_t sec = atoi(arg);
+		ui_svc_setting_set(UI_SET_BACKLIGHT_S, sec);
+		ui_svc_apply(UI_SET_BACKLIGHT_S, sec);
+		return true;
+	}
+	if (strcmp(t, "saver") == 0 && arg != NULL) {	// stored, then applied, each value given
+		int v[4];
+		int n = sscanf(arg, "%d,%d,%d,%d", &v[0], &v[1], &v[2], &v[3]);
+		if (n < 1) {
+			snprintf(err, len, "bad saver %s", arg);
+			return false;
+		}
+		for (int i = 0; i < n; i++) {
+			ui_svc_setting_set((uint8_t)(UI_SET_SAVER + i), v[i]);
+			ui_apply_setting((uint8_t)(UI_SET_SAVER + i), v[i]);
+		}
 		return true;
 	}
 	if (strcmp(t, "shot") == 0 && arg != NULL) {
