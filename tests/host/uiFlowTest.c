@@ -38,6 +38,19 @@
 #define ADV_BELOW_DIAG_N	0
 #endif
 
+// Settings > Display: the screensaver's rows (mode, color, speed, density) sit between Standby blink and Language, so a
+// flow that counts up from Language passes this many more (the color row is a color-screen setting)
+#if CONFIG_SCREENSAVER && CONFIG_UI_COLOR
+#define SAVER_UPS	" up up up up"
+#define SAVER_UPS_N	4
+#elif CONFIG_SCREENSAVER
+#define SAVER_UPS	" up up up"
+#define SAVER_UPS_N	3
+#else
+#define SAVER_UPS	""
+#define SAVER_UPS_N	0
+#endif
+
 static int fails, flows_run;
 
 typedef struct {
@@ -478,12 +491,25 @@ static const flow_t flows[] = {
 	{ "S language not in this build: dimmed", "", "ok 7 2 up ok down ok",
 	  "set78=0 toast=Not_in_this_build screen=language", 7, false },
 #endif
+#if CONFIG_SCREENSAVER
+	// Settings > Display > Screensaver and its three rows (set164 mode, set165 color, set166 speed, set167 density), the
+	// rows between Standby blink and Language; each flow starts at the defaults
+	{ "S screensaver: Off by default", "", "ok 7 2 up" SAVER_UPS, "focus=Screensaver set164=0", 4 + SAVER_UPS_N, false },
+	{ "S screensaver: Rain", "", "ok 7 2 up" SAVER_UPS " ok", "set164=1 shows=Rain", 5 + SAVER_UPS_N, false },
+	{ "S rain density: Dense, then Sparse", "", "ok 7 2 up up expect:focus=Rain_density expect:set167=0 ok expect:set167=2 ok",
+	  "set167=1 shows=Sparse", 7, false },
+	{ "S rain speed: Fast", "", "ok 7 2 up up up expect:focus=Rain_speed expect:set166=0 ok", "set166=2 shows=Fast", 7, false },
+#if CONFIG_UI_COLOR
+	{ "S rain color: Green", "", "ok 7 2 up up up up expect:focus=Rain_color expect:set165=0 ok", "set165=1 shows=Green", 8,
+	  false },
+#endif
+#endif
 #if CONFIG_STANDBY_BLINK
 	// Settings > Display > Standby blink, the row above Language (set162 = UI_SET_STANDBY_BLINK_S, seconds; OK steps
 	// through Off, 2 s, 5 s, 10 s, each flow starts at the default: sim_reset)
-	{ "S standby blink: default 5 s", "", "ok 7 2 up up", "shows=Standby_blink set162=5", 5, false },
-	{ "S standby blink: Off", "", "ok 7 2 up up ok ok", "set162=0 shows=Off", 7, false },
-	{ "S standby blink: 2 s", "", "ok 7 2 up up ok ok ok", "set162=2 shows=2_s", 8, false },
+	{ "S standby blink: default 5 s", "", "ok 7 2 up" SAVER_UPS " up", "shows=Standby_blink set162=5", 5 + SAVER_UPS_N, false },
+	{ "S standby blink: Off", "", "ok 7 2 up" SAVER_UPS " up ok ok", "set162=0 shows=Off", 7 + SAVER_UPS_N, false },
+	{ "S standby blink: 2 s", "", "ok 7 2 up" SAVER_UPS " up ok ok ok", "set162=2 shows=2_s", 8 + SAVER_UPS_N, false },
 #endif
 	{ "S FM broadcast step on a radio with the receiver", "bcast", "ok 7 3 down down down down down", "shows=FM_broadcast_step",
 	  8, false },
@@ -2851,7 +2877,7 @@ static void rx_dim_checks(void)
 			continue;
 		}
 		int at_start = sim_rx_dim();
-		if (!sim_run("ok 7 2 up up up expect:shows=Dim_during_receive expect:set163=0 ok expect:set163=1", err,
+		if (!sim_run("ok 7 2 up" SAVER_UPS " up up expect:shows=Dim_during_receive expect:set163=0 ok expect:set163=1", err,
 			     sizeof err) || at_start != 0 || sim_rx_dim() != 1) {
 			printf("FAIL rx dim [%s]: %s (the hook had %d at start, %d after)\n", sim_geoms[g].name, err, at_start,
 			       sim_rx_dim());
