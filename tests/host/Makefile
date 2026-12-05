@@ -773,6 +773,11 @@ UIDEPS  := $(UIAPP) $(ABOUT_H) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fo
 TESTS   += uiFlowTest uiFlowTestNoColor uiSim
 TESTS   += uiFlowTestSatellite
 
+# The screensaver's rain engine: a pure state machine, so it builds from its own file (core/ui/ui_rain.c)
+TESTS   += uiRainTest
+uiRainTest: uiRainTest.c $(CORE)/ui/ui_rain.c $(wildcard $(CORE)/ui/*.h)
+	$(CC) $(UIFLAGS) -o $@ uiRainTest.c $(CORE)/ui/ui_rain.c
+
 uiFlowTest: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_NXDN=1 -o $@ uiFlowTest.c $(UIAPP) -lz
 
@@ -830,10 +835,11 @@ ui-sheets: uiSim
 	UI_GALLERY_COLORS="$(UI_GALLERY_COLORS)" ./uiSim --sheets out/sheets $(GEOM)
 
 run: run-ui
-run-ui: gfxTest gfxTestZh gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiSim beepReel
+run-ui: gfxTest gfxTestZh gfxFbEdgeTest uiRainTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiSim beepReel
 	./gfxTest
 	./gfxTestZh
 	./gfxFbEdgeTest
+	./uiRainTest
 	./i18nTest
 	./i18nTestNoLang
 	./i18nTestDefault
