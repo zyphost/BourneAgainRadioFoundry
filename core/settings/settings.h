@@ -271,7 +271,12 @@ typedef struct {
 	// the default of each, so an older record reads Off, medium, medium)
 	uint8_t saver;
 	uint8_t saver_color;		// 0 theme, 1..8 a fixed color (UI_SET_SAVER_COLOR); above 8 reads as 0
-	uint8_t fork_reserved[1];	// 0
+	// Dual watch's slot list (UI_DUAL_SLOTS, ui_svc_dual_slots_*): bits 0-2 the count (SETTINGS_DUAL_SLOTS_N; 0 = none
+	// stored, an older record: dual_b and dual_state are the pair), bits 3-5 the selected index; the codes follow in
+	// dual_b's encoding. dual_b and dual_state still hold the selected slot and the next, for firmware without a list
+	uint8_t dual_slots;
+	uint16_t dual_slot[5];
+	uint8_t fork_reserved[2];	// 0 (426-427: the record is a multiple of 4 bytes)
 } settings_t;
 
 // Pages: settings_t is stored as records of SETTINGS_PAGE_BYTES each (settings-store.md 2.1). Only the pages its size
@@ -295,6 +300,8 @@ typedef struct {
 #define SETTINGS_DUAL_VFO	1025u	// dual_b: 1025 the first VFO, 1026 the second
 #define SETTINGS_DUAL_ON	0x01u	// dual_state: it ran at power off, and comes back at power on
 #define SETTINGS_DUAL_B_SEL	0x02u	// ... with B selected: dual_b is then A's (the radio powers up on B)
+#define SETTINGS_DUAL_SLOTS_N	0x07u	// dual_slots: the count (0 none stored)
+#define SETTINGS_DUAL_SLOTS_SEL_SHIFT	3	// ... and the selected index above it (3 bits)
 
 // Zone shares are accepted unless the user turned them off: 0 (a record from before, or never set) and the old Ask
 // (1) both accept

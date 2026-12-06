@@ -103,7 +103,8 @@ at an upstream sync and must be renumbered then.
 | `UI_SET_RX_DIM` | `core/ui/ui_svc.h` | Dim during receive, after `UI_SET_STANDBY_BLINK_S` |
 | `UI_SET_SAVER`..`UI_SET_SAVER_DENSITY` | `core/ui/ui_svc.h` | the screensaver's style, color, speed and density (164..167), after `UI_SET_RX_DIM` |
 | Settings byte 412, `theme_x` | settings store page 1 (`core/settings/settings.h`), appended after upstream's last field | the fork theme, 0 for an upstream one. `theme` bits 0-1 keep the nearest upstream theme, and `theme_x` counts only while they still hold it, so a theme chosen in firmware without it wins. It was byte 399 until the 2026-12-02 sync, when upstream gave that byte to `aprs_cp_freq` (#1185). Upstream's next appended field lands here too: move this block after it at that sync |
-| Settings bytes 413-415, `saver`, `saver_color` and `fork_reserved[1]` | settings store page 1, after `theme_x` | the screensaver: `saver` bit 0 Rain, bits 1-2 speed, bits 3-4 density; `saver_color` 0 theme, 1..8 a fixed color; then one spare byte (0). Move them with `theme_x` when upstream appends a field |
+| Settings bytes 413-414, `saver` and `saver_color` | settings store page 1, after `theme_x` | the screensaver: `saver` bit 0 Rain, bits 1-2 speed, bits 3-4 density; `saver_color` 0 theme, 1..8 a fixed color. Move them with `theme_x` when upstream appends a field |
+| Settings byte 415 `dual_slots`, bytes 416-425 `dual_slot[5]`, bytes 426-427 `fork_reserved[2]` | settings store page 1, after `saver_color` | dual watch's slot list: `dual_slots` bits 0-2 the count (0 = none stored), bits 3-5 the selected index; `dual_slot[i]` in `dual_b`'s encoding; then two spare bytes (0), `sizeof(settings_t)` 428. Move them with `theme_x` when upstream appends a field |
 
 ## CI
 

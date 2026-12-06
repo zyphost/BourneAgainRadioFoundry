@@ -965,9 +965,11 @@ static void test_settings_layout(void)
 		{ offsetof(settings_t, theme_x), 412 },	// this fork's block (FORK.md)
 		{ offsetof(settings_t, saver), 413 },
 		{ offsetof(settings_t, saver_color), 414 },
-		{ offsetof(settings_t, fork_reserved), 415 },
+		{ offsetof(settings_t, dual_slots), 415 },
+		{ offsetof(settings_t, dual_slot), 416 },
+		{ offsetof(settings_t, fork_reserved), 426 },
 	};
-	CHECK(sizeof(settings_t) == 416);
+	CHECK(sizeof(settings_t) == 428);
 	for (unsigned i = 0; i < sizeof(offs) / sizeof(offs[0]); i++) {
 		if (offs[i].got != offs[i].want) {
 			printf("FAIL settings_t field %u at %zu, layout 1 has it at %zu\n", i, offs[i].got, offs[i].want);

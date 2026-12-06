@@ -208,6 +208,32 @@ WEAK bool ui_svc_zone_offer_channel(uint32_t serial, uint16_t i, ui_zone_offer_c
 WEAK void ui_svc_zone_offer_reject(uint32_t serial) { (void)serial; }
 WEAK bool ui_svc_zone_offer_import(uint32_t serial, uint16_t zone) { (void)serial; (void)zone; return false; }
 
+#if CONFIG_WATCH_SLOTS
+// The slot list lives in RAM here (the firmware keeps it in the settings store)
+static struct { uint16_t code[UI_DUAL_SLOTS]; uint8_t n, sel; } dual_slots_ram;
+WEAK bool ui_svc_dual_slots_load(uint16_t code[UI_DUAL_SLOTS], uint8_t *n, uint8_t *sel)
+{
+	if (dual_slots_ram.n == 0)
+		return false;
+	for (uint8_t i = 0; i < dual_slots_ram.n; i++)
+		code[i] = dual_slots_ram.code[i];
+	*n = dual_slots_ram.n;
+	*sel = dual_slots_ram.sel;
+	return true;
+}
+WEAK bool ui_svc_dual_slots_save(const uint16_t *code, uint8_t n, uint8_t sel, bool on)
+{
+	(void)on;
+	if (n < 2 || n > UI_DUAL_SLOTS || sel >= n)
+		return false;
+	for (uint8_t i = 0; i < n; i++)
+		dual_slots_ram.code[i] = code[i];
+	dual_slots_ram.n = n;
+	dual_slots_ram.sel = sel;
+	return true;
+}
+#endif
+
 // Safe defaults (P7): no auto-transmit feature on, tones on, hints on
 static int32_t settings[UI_SET_RAM_COUNT] = {
 	[UI_SET_KEY_TONES] = 1, [UI_SET_TONE_VOLUME] = 5, [UI_SET_TALK_PERMIT] = 1, [UI_SET_MESSAGE_TONE] = 1,

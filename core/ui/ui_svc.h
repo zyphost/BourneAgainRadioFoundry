@@ -368,6 +368,16 @@ bool ui_svc_zone_offer_import(uint32_t serial, uint16_t zone);
 #define UI_DUAL_CODE	0xFFFF
 #define UI_DUAL_ON	0x10000
 #define UI_DUAL_B_SEL	0x20000
+// Dual watch's slot list (settings_t.dual_slots, dual_slot): up to UI_DUAL_SLOTS codes, each as UI_SET_DUAL_B's code
+// (0 is not a code; UI_DUAL_B_VFO + n a VFO). Load: false when no list is stored (read UI_SET_DUAL_B as the pair) or the
+// stored one is out of range. Save: the list, its count and the selected index, and whether the watch runs (it comes
+// back at power on); with the watch off the list and selection stay for the next start. dual_b is kept as the selected
+// slot's next one (UI_DUAL_B_SEL clear), the pair upstream firmware reads
+#define UI_DUAL_SLOTS	RADIO_DUAL_SLOTS
+#if CONFIG_WATCH_SLOTS
+bool ui_svc_dual_slots_load(uint16_t code[UI_DUAL_SLOTS], uint8_t *n, uint8_t *sel);
+bool ui_svc_dual_slots_save(const uint16_t *code, uint8_t n, uint8_t sel, bool on);
+#endif
 
 #define UI_KEY_ROLES	9	// KEYASSIGN_ROLES (core/input/keyassign.h)
 

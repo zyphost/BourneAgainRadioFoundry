@@ -7112,7 +7112,7 @@ static void test_factory_reset(void)
 	CHECK(settings_flush());
 	n_ev = 0;
 	CHECK(ui_svc_factory_reset());
-	sim_flash_cut_after(456);	// the settings records (page 1: 196 + 4 bytes, page 0: 252 + 4, rounded up as the sizes are) go in, the native erase fails
+	sim_flash_cut_after(468);	// the settings records (page 1: 208 + 4 bytes, page 0: 252 + 4, rounded up as the sizes are) go in, the native erase fails
 	storage_job_poll();
 	sim_flash_power_on();
 	CHECK(n_ev == 1 && strstr(tr_en(last_ev.why), "native") != NULL);
@@ -12392,6 +12392,53 @@ static void detour_req(uint8_t op, uint32_t backstop_ms)
 
 // A detour (docs/spec/debuglink.md 7.4): every setting the debug link can change while one runs is back after the
 // deadline, and nothing of it was stored, not by the save timer, not by a power-off's flush
+#if CONFIG_WATCH_SLOTS
+// The slot list kept in the settings record (settings_t.dual_slots / dual_slot), and the pair kept beside it
+static void test_dual_slots_store(void)
+{
+	settings_init();
+	CHECK(sizeof(settings_t) == 428);
+	uint16_t in[UI_DUAL_SLOTS] = { 3, 7, SETTINGS_DUAL_VFO, 12 }, out[UI_DUAL_SLOTS] = { 0 };
+	uint8_t n = 0, sel = 0;
+	CHECK(!ui_svc_dual_slots_load(out, &n, &sel));	// nothing stored
+	CHECK(ui_svc_dual_slots_save(in, 4, 2, true));
+	CHECK(ui_svc_dual_slots_load(out, &n, &sel) && n == 4 && sel == 2);
+	for (int i = 0; i < 4; i++)
+		CHECK(out[i] == in[i]);
+	settings_t sv;
+	settings_read(&sv);
+	const uint8_t *raw = (const uint8_t *)&sv;
+	CHECK((raw[415] & 7) == 4 && ((raw[415] >> 3) & 7) == 2);
+	CHECK(sv.dual_b == 12 && (sv.dual_state & SETTINGS_DUAL_ON) && !(sv.dual_state & SETTINGS_DUAL_B_SEL));
+	// off keeps the list and selection
+	CHECK(ui_svc_dual_slots_save(in, 4, 2, false));
+	settings_read(&sv);
+	CHECK(!(sv.dual_state & SETTINGS_DUAL_ON) && ui_svc_dual_slots_load(out, &n, &sel) && n == 4 && sel == 2);
+	// two slots write the list too; the pair follows the selection
+	CHECK(ui_svc_dual_slots_save(in, 2, 1, true));
+	settings_read(&sv);
+	CHECK(sv.dual_slots == (2 | 1 << 3) && sv.dual_slot[1] == 7 && sv.dual_slot[2] == 0 && sv.dual_b == 3);
+	// refused: bad count, selection, code
+	CHECK(!ui_svc_dual_slots_save(in, 1, 0, true) && !ui_svc_dual_slots_save(in, UI_DUAL_SLOTS + 1, 0, true));
+	CHECK(!ui_svc_dual_slots_save(in, 3, 3, true));
+	uint16_t bad[2] = { 0, 5 };
+	CHECK(!ui_svc_dual_slots_save(bad, 2, 0, true));
+	// a stored count of 1 or a selection past the count reads as none
+	settings_t *st = settings_begin();
+	st->dual_slots = 1;
+	settings_end(0);
+	CHECK(!ui_svc_dual_slots_load(out, &n, &sel));
+	st = settings_begin();
+	st->dual_slots = (uint8_t)(3 | 3 << 3);
+	settings_end(0);
+	CHECK(!ui_svc_dual_slots_load(out, &n, &sel));
+	st = settings_begin();
+	st->dual_slots = 0;
+	settings_end(0);
+	CHECK(!ui_svc_dual_slots_load(out, &n, &sel));
+}
+#endif
+
 static void test_detour(void)
 {
 	sim_flash_create(0x40000u, &reset_map);
@@ -12731,6 +12778,9 @@ int main(void)
 	test_factory_reset();
 #if CONFIG_RADIO_DETOUR
 	test_detour();
+#if CONFIG_WATCH_SLOTS
+	test_dual_slots_store();
+#endif
 #endif
 	test_volume_step_of();
 	CHECK(rekeys == 0);	// every keying in every test above was ended before the next

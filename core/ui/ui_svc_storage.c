@@ -1299,6 +1299,44 @@ static bool take_channel(void)
 	return true;
 }
 
+#if CONFIG_WATCH_SLOTS
+bool ui_svc_dual_slots_load(uint16_t code[UI_DUAL_SLOTS], uint8_t *n, uint8_t *sel)
+{
+	uint8_t packed = SETTINGS_FIELD(dual_slots);
+	uint8_t count = packed & SETTINGS_DUAL_SLOTS_N;
+	uint8_t at = (packed >> SETTINGS_DUAL_SLOTS_SEL_SHIFT) & SETTINGS_DUAL_SLOTS_N;
+	if (count < 2 || count > UI_DUAL_SLOTS || at >= count)	// none stored, or not a list this build can hold
+		return false;
+	for (uint8_t i = 0; i < count; i++) {
+		uint16_t c = SETTINGS_FIELD(dual_slot[i]);
+		if (c == 0 || c > UI_DUAL_B_VFO2)
+			return false;
+		code[i] = c;
+	}
+	*n = count;
+	*sel = at;
+	return true;
+}
+
+bool ui_svc_dual_slots_save(const uint16_t *code, uint8_t n, uint8_t sel, bool on)
+{
+	if (n < 2 || n > UI_DUAL_SLOTS || sel >= n)
+		return false;
+	for (uint8_t i = 0; i < n; i++)
+		if (code[i] == 0 || code[i] > UI_DUAL_B_VFO2)
+			return false;
+	settings_t *st = settings_begin();
+	st->dual_slots = (uint8_t)(n | (sel << SETTINGS_DUAL_SLOTS_SEL_SHIFT));
+	for (uint8_t i = 0; i < UI_DUAL_SLOTS; i++)
+		st->dual_slot[i] = i < n ? code[i] : 0;
+	// The pair upstream firmware reads: the selected slot's next, A staying the channel the radio is on
+	st->dual_b = code[(sel + 1u) % n];
+	st->dual_state = on ? SETTINGS_DUAL_ON : 0;
+	settings_end(hal_millis());
+	return true;
+}
+#endif
+
 bool ui_svc_save_channel(void)
 {
 	return take_channel() && cp_post(save_channel_job);
