@@ -3,7 +3,7 @@
 
 # Dual watch with up to five slots: design
 
-Status: draft for the owner, 2026-12-06. Size: a project.
+Status: approved by the owner, 2026-12-06 (the list Home layout below on 2026-12-06). Size: a project.
 
 ## Intent
 
@@ -139,9 +139,11 @@ A sketch on the 160x128 class:
  VFO      446.000 ░░░░░░
 ```
 
-- **Bars** show the last strength read on that slot at its last visit or look: the scan already takes a reading at
-  each stop past the settle (`scan.c`, `stop_min_dbm`, kept for `scan_floor`). Bars count from the scan's floor, in
-  the RX meter's steps, so an empty channel reads empty and not as an uncalibrated noise floor (gotchas 17.3, 17.4).
+- **Bars** show the last strength read on that slot at its last visit or look, past the settle. Each slot keeps its
+  own floor (the lowest reading of a visit, rising 1 dB a visit while the readings stay higher), and the bars count
+  from it in 6 dB steps, so an empty channel reads empty and not as an uncalibrated noise floor (gotchas 17.3, 17.4).
+  Ruling at planning: the scan's own floor ring is fed only on digital stops and mixes every channel's band, so it
+  can't serve an FM slot or a VHF slot beside a UHF one.
   A DMR slot shows its bars while its call is being identified, and a slot found Busy on a look shows that look's
   reading. A slot not visited for more than a pass and a wait shows empty bars. The radio core publishes each slot's
   last reading and its time in the view.
@@ -157,6 +159,29 @@ A sketch on the 160x128 class:
   owner's `BARF-previews/watch-slots`. The owner approves them before the screen is built: the plan puts the radio
   core, storage and debug link first and the list Home last, and holds there for the approval. The other classes
   follow the same rules without mockups, and their gallery screens are reviewed with the PR.
+
+### Approved layout (owner, 2026-12-06)
+
+Drawn from mockups in the Dark and Night (green) themes, with this repository's fonts; the owner chose variant A on
+160x128 and approved the rest as drawn.
+
+- **Status strip:** "W3".."W5" in the chip where "DUAL" is today.
+- **240x320:** two lines a slot, 44 px each with a 1 px divider. A 40 px tag box at the left holds the slot number;
+  the selected slot's box is filled, with an arrow under the number (red while TX, green while RX, a green outline
+  while Busy). Line 1 in the 12x24 font: the name, and the PTT or TX pill at the right. Line 2 in 8x16: the frequency
+  or talk target (the caller while a call plays), six bars, and the state at the right (RX pill, Busy, "7s ago" and
+  "back 8s" in amber). Under the rows in 8x16: the state line (Receiving on 1, TALKING on 2 with the timer, Talk back
+  on 3 / back to 1 in 8s), then the last calls, up to four lines in all. The 12x24 name font is used at every count
+  (three slots would fit 16x32, but rows would then differ between W3 and W5).
+- **160x128 (variant A):** one 16 px row a slot. The arrow, the number in a box and the name (10 characters) in
+  8x16, six bars 2 px wide, the state in 6x12 at the right. One line under in 6x12: the selected slot's talk target
+  and frequency while idle, else the state line ("Talk back on 3, 1 in 8s"). With three slots the last calls fit
+  under it too.
+- **Talk back:** the hint reads "# 1 back to 1"; on 240x320 the slot to return to shows "back 8s".
+- **Night (green):** the selected slot and TX use the theme's brightest green, as the theme maps them; the words PTT,
+  TX and RX tell them apart.
+- 160x120i5 follows 160x128; 128x64 uses one line a slot in the small font and nothing under. Their gallery screens
+  are reviewed with the PR.
 
 ## Radio with a second receiver
 
