@@ -783,6 +783,7 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 	case UI_SET_DUAL_B:
 		st = settings_begin();
 		st->dual_b = (uint16_t)clamp16(value & UI_DUAL_CODE, 0, UI_DUAL_B_VFO2);
+		st->dual_slots &= (uint8_t)~SETTINGS_DUAL_SLOTS_N;	// a pair now: no list stored (the codes stay)
 		st->dual_state = (uint8_t)(((value & UI_DUAL_ON) ? SETTINGS_DUAL_ON : 0) |
 					   ((value & UI_DUAL_B_SEL) ? SETTINGS_DUAL_B_SEL : 0));
 		settings_end(hal_millis());

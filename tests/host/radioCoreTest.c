@@ -12383,15 +12383,6 @@ static void test_t3_stun(void)
 }
 #endif
 
-#if CONFIG_RADIO_DETOUR
-static void detour_req(uint8_t op, uint32_t backstop_ms)
-{
-	radio_req_t r = { RREQ_DETOUR, op, backstop_ms };
-	radio_sm_request(&sm, &r, now);
-}
-
-// A detour (docs/spec/debuglink.md 7.4): every setting the debug link can change while one runs is back after the
-// deadline, and nothing of it was stored, not by the save timer, not by a power-off's flush
 #if CONFIG_WATCH_SLOTS
 // The slot list kept in the settings record (settings_t.dual_slots / dual_slot), and the pair kept beside it
 static void test_dual_slots_store(void)
@@ -12436,9 +12427,24 @@ static void test_dual_slots_store(void)
 	st->dual_slots = 0;
 	settings_end(0);
 	CHECK(!ui_svc_dual_slots_load(out, &n, &sel));
+	// the old setter means a two-slot watch: it drops a stored list, and dual_b holds its value
+	CHECK(ui_svc_dual_slots_save(in, 3, 1, true) && ui_svc_dual_slots_load(out, &n, &sel) && n == 3);
+	CHECK(ui_svc_setting_set(UI_SET_DUAL_B, 37 | UI_DUAL_ON));
+	CHECK(!ui_svc_dual_slots_load(out, &n, &sel));
+	settings_read(&sv);
+	CHECK(sv.dual_b == 37 && (sv.dual_state & SETTINGS_DUAL_ON) && (sv.dual_slots & SETTINGS_DUAL_SLOTS_N) == 0);
 }
 #endif
 
+#if CONFIG_RADIO_DETOUR
+static void detour_req(uint8_t op, uint32_t backstop_ms)
+{
+	radio_req_t r = { RREQ_DETOUR, op, backstop_ms };
+	radio_sm_request(&sm, &r, now);
+}
+
+// A detour (docs/spec/debuglink.md 7.4): every setting the debug link can change while one runs is back after the
+// deadline, and nothing of it was stored, not by the save timer, not by a power-off's flush
 static void test_detour(void)
 {
 	sim_flash_create(0x40000u, &reset_map);
@@ -12778,9 +12784,9 @@ int main(void)
 	test_factory_reset();
 #if CONFIG_RADIO_DETOUR
 	test_detour();
+#endif
 #if CONFIG_WATCH_SLOTS
 	test_dual_slots_store();
-#endif
 #endif
 	test_volume_step_of();
 	CHECK(rekeys == 0);	// every keying in every test above was ended before the next
