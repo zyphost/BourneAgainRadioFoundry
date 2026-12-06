@@ -1087,6 +1087,11 @@ msgctxt "HINT_OK_CHOOSE_BACK"
 msgid "OK choose  Back"
 msgstr "OK choisir  Retour"
 
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_NO_VFO_FREE"
+msgid "{Both VFOs are in other slots|No VFO free}"
+msgstr "{Les deux VFO sont pris|Aucun VFO libre}"
+
 #: core/ui/ui_dual.c core/ui/ui_screens.c
 msgctxt "HOME_CHIP_AIR_BAND_AM"
 msgid "Air Band AM"
@@ -1281,11 +1286,6 @@ msgstr "Dble écoute off: "
 msgctxt "DUAL_TOAST_OFF_SCANNING"
 msgid "Dual watch off: scanning"
 msgstr "Dble écoute off: scan"
-
-#: core/ui/ui_dual.c
-msgctxt "DUAL_TOAST_NO_VFO_FREE"
-msgid "{Both VFOs are in other slots|No VFO free}"
-msgstr "{Les deux VFO sont pris|Aucun VFO libre}"
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_VFO_FOR_SLOT"

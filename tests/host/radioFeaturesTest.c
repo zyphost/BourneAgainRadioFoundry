@@ -2670,6 +2670,46 @@ static void test_watch_slots_start(void)
 	CHECK(sm.view.scan == SCAN_OFF && sm.view.dual_n == 0 && on_ref(s_other));
 }
 
+// The selected slot a channel and both VFOs other slots': Copy to VFO, a frequency for the VFO and the VFO itself are
+// refused, as there is no VFO to put it in. The watch, its selection and both VFOs stay as they were. With a VFO free
+// the copy goes to it
+static void test_watch_slots_no_vfo_free(void)
+{
+	start();
+	req(RREQ_VFO_SET, 146000000);
+	const radio_dual_ref_t first = { true, 0, sm.view.vfo_index };
+	req(RREQ_VFO, 0);
+	req(RREQ_ZONE_POS, 0);
+	dual(s_home, first, 0);
+	req(RREQ_VFO_SET, 145000000);	// the other VFO, for Home: both hold a frequency now
+	CHECK(sm.view.vfo && sm.view.vfo_index != first.pos);
+	req(RREQ_VFO, 0);
+	req(RREQ_ZONE_POS, 0);
+	const radio_dual_ref_t vfo0 = { true, 0, 0 }, vfo1 = { true, 0, 1 };
+	const radio_dual_ref_t both[] = { vfo0, vfo1, s_other };
+	slots(both, 3, 2);
+	CHECK(sm.view.scan == SCAN_DUAL && sm.view.dual_n == 3 && sm.view.dual_sel == 2);
+	uint8_t idx = sm.vfo_idx;
+	uint32_t in_use = sm.vfo_ch.rx_hz, other = sm.vfo_other.ch.rx_hz;
+	CHECK(in_use != other);
+	static const struct { uint8_t type; int32_t arg; } asks[] = {
+		{ RREQ_VFO_COPY, 0 }, { RREQ_VFO_SET, 147000000 }, { RREQ_VFO, 1 },
+	};
+	for (size_t k = 0; k < sizeof asks / sizeof asks[0]; k++) {
+		req(asks[k].type, asks[k].arg);
+		CHECK(sm.view.scan == SCAN_DUAL && sm.view.dual_n == 3 && sm.view.dual_sel == 2 && sm.dual_sel == 2);
+		CHECK(sm.vfo_idx == idx && sm.vfo_ch.rx_hz == in_use && sm.vfo_other.ch.rx_hz == other);
+	}
+	// VFO 0 a slot's, VFO 1 free: the copy goes to VFO 1 and VFO 0 keeps its frequency
+	uint32_t hz0 = idx == 0 ? in_use : other;
+	const radio_dual_ref_t one[] = { vfo0, s_home, s_other };
+	slots(one, 3, 2);
+	req(RREQ_VFO_COPY, 0);
+	CHECK(sm.view.scan == SCAN_OFF && sm.view.vfo && sm.view.vfo_index == 1 && sm.view.ch.rx_hz == 145500000);
+	CHECK(sm.vfo_other.ch.rx_hz == hz0);
+	req(RREQ_VFO, 0);
+}
+
 // No signal: the receiver visits the slots in turn, each the same
 static void test_watch_slots_round_robin(void)
 {
@@ -5411,6 +5451,7 @@ int main(void)
 	test_dual_rx2();
 #if CONFIG_WATCH_SLOTS
 	test_watch_slots_start();
+	test_watch_slots_no_vfo_free();
 	test_watch_slots_round_robin();
 	test_watch_slots_wait_looks();
 	test_watch_slots_looks_go_round();

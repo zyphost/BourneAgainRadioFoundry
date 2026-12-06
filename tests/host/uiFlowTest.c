@@ -697,6 +697,14 @@ static const flow_t flows[] = {
 	  "dual=1 n=2 sel=B apos=3 bpos=5 toast=Slot_dropped:_2", 2, false },
 	{ "W watch: a third VFO is refused", "quick 7 ctx 6 abkey vfokey abkey vfokey abkey", "vfokey",
 	  "dual=1 n=3 sel=C cvfo=0 cpos=5 avfo=1 bvfo=1 toast=Both_VFOs", 1, false },
+	// ... so is Copy to VFO, and Find's Tune VFO, there: nothing changes, PTT stays on the selected slot
+	{ "W watch: Copy to VFO with both VFOs in slots", "quick 7 ctx 6 abkey vfokey abkey vfokey abkey", "quick 4 wait:1000",
+	  "dual=1 n=3 sel=C cvfo=0 cpos=5 avfo=1 apos=1 bvfo=1 bpos=2 toast=Both_VFOs", 2, false },
+#if CONFIG_VFO_FM || CONFIG_VFO_DMR
+	{ "W watch: Tune VFO with both VFOs in slots", "quick 7 ctx 6 abkey vfokey abkey vfokey abkey",
+	  "1 4 6 5 2 ok wait:1000", "dual=1 n=3 sel=C cvfo=0 cpos=5 avfo=1 apos=1 bvfo=1 bpos=2 toast=Both_VFOs", 6,
+	  false },
+#endif
 	{ "W watch: Add slot when the zone is full", "zonesize:0,3 quick 7 ctx 6", "ctx 6", "n=3 sel=C toast=Every_channel", 2,
 	  false },
 	// The debug link's scan slots: Home shows the watch; its select is followed

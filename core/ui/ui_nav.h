@@ -177,6 +177,7 @@ void ui_dual_ab_key(void);			// the A/B key: the other channel (a toast when the
 #if CONFIG_WATCH_SLOTS
 bool ui_dual_add_slot(void);			// a slot after the last, selected (false with a toast when it can't)
 bool ui_dual_remove_slot(void);			// the selected slot goes; the one before it is selected (false: two)
+bool ui_dual_vfo_free(void);			// a VFO for the selected slot (false with a toast: other slots have both)
 #endif
 bool ui_dual_zone_step(int dir);		// the zone keys: the selected channel's zone (false: the watch is off)
 bool ui_dual_zone_home(void);			// the Home zone key: the selected channel to the first zone (same)

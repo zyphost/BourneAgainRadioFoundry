@@ -1089,6 +1089,11 @@ msgctxt "HINT_OK_CHOOSE_BACK"
 msgid "OK choose  Back"
 msgstr "OK 选  返回"
 
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_NO_VFO_FREE"
+msgid "{Both VFOs are in other slots|No VFO free}"
+msgstr "{两个 VFO 都在其他位置|无空闲 VFO}"
+
 #: core/ui/ui_dual.c core/ui/ui_screens.c
 msgctxt "HOME_CHIP_AIR_BAND_AM"
 msgid "Air Band AM"
@@ -1283,11 +1288,6 @@ msgstr "双守候关：在 "
 msgctxt "DUAL_TOAST_OFF_SCANNING"
 msgid "Dual watch off: scanning"
 msgstr "双守候关：扫描中"
-
-#: core/ui/ui_dual.c
-msgctxt "DUAL_TOAST_NO_VFO_FREE"
-msgid "{Both VFOs are in other slots|No VFO free}"
-msgstr "{两个 VFO 都在其他位置|无空闲 VFO}"
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_VFO_FOR_SLOT"

@@ -9585,17 +9585,22 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 	}
 #if CONFIG_SCAN && CONFIG_DUAL_WATCH
 	// The selected channel goes into a VFO no other slot is on: the one last used, else the other one. Chosen while
-	// the slots are known, used once the stop has the receiver back on the selected channel
+	// the slots are known, used once the stop has the receiver back on the selected channel. With three or more slots
+	// both VFOs can be other slots': then there is none to put it in, and the request is refused (the watch goes on)
 	bool to_vfo = req->type == RREQ_VFO_COPY || req->type == RREQ_VFO_SET || (req->type == RREQ_VFO && req->arg != 0);
 	int vfo_pick = -1;
 	if (to_vfo && dual_running(sm) && !sm->dual[sm->dual_sel].vfo) {
-		vfo_pick = sm->vfo_idx;
+		bool held[2] = { false, false };
 		for (uint8_t i = 0; i < sm->dual_n; i++) {
 			const radio_dual_ref_t *o = &sm->dual[i];
-			if (i != sm->dual_sel && o->vfo && o->pos == sm->vfo_idx) {
-				vfo_pick = !sm->vfo_idx;
+			if (i != sm->dual_sel && o->vfo) {
+				held[o->pos & 1u] = true;
 			}
 		}
+		if (held[0] && held[1]) {
+			return;
+		}
+		vfo_pick = held[sm->vfo_idx] ? !sm->vfo_idx : sm->vfo_idx;
 	}
 #endif
 	if ((flags & RQ_RETUNES) != 0) {

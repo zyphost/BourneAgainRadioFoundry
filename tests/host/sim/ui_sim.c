@@ -1580,9 +1580,29 @@ void radio_req_vfo_step(int8_t dir)
 	view.ch.tx_hz = vfo_tx_hz;
 	changed();
 }
+// The VFO the radio core puts the selected slot's channel in during dual watch (radio_sm_request): one no other slot
+// is on, the one last used first. -1: no watch, or the slot is a VFO itself; -2: other slots have both (three or more
+// slots), and the radio refuses the request
+static int sim_vfo_pick(void)
+{
+	if (view.scan != 3 || sim_dual[sim_sel].vfo)
+		return -1;
+	bool held[2] = { false, false };
+	for (uint8_t i = 0; i < sim_n; i++)
+		if (i != sim_sel && sim_dual[i].vfo)
+			held[sim_dual[i].pos & 1u] = true;
+	if (held[0] && held[1])
+		return -2;
+	return held[view.vfo_index] ? !view.vfo_index : view.vfo_index;
+}
 // As the radio core: off the VFO, the VFO opens on the frequency (Find's Tune VFO)
 void radio_req_vfo_set(uint32_t hz)
 {
+	int pick = sim_vfo_pick();
+	if (pick == -2)
+		return;
+	if (pick >= 0)
+		sim_vfo_use((uint8_t)pick);
 	retune();
 	sim_vfo_rx(hz);
 	if (!view.vfo)
@@ -1607,13 +1627,11 @@ uint8_t ui_svc_vfo_copy(const radio_view_t *v)
 		return VFO_COPY_NO_MODE;
 	if (v->ch.rx_hz < 136000000 || v->ch.rx_hz > 480000000 || (v->ch.rx_hz > 174000000 && v->ch.rx_hz < 400000000))
 		return VFO_COPY_OUT_OF_BAND;
-	if (view.scan == 3) {	// dual watch: a VFO no other slot is on
-		uint8_t idx = view.vfo_index;
-		for (uint8_t i = 0; i < sim_n; i++)
-			if (i != sim_sel && sim_dual[i].vfo && sim_dual[i].pos == idx)
-				idx = (uint8_t)!view.vfo_index;
-		sim_vfo_use(idx);
-	}
+	int pick = sim_vfo_pick();	// dual watch: a VFO no other slot is on
+	if (pick == -2)
+		return VFO_COPY_OK;	// the check passed; the radio core then refuses the request
+	if (pick >= 0)
+		sim_vfo_use((uint8_t)pick);
 	retune();
 	vfo_rx_hz = v->ch.rx_hz;
 	vfo_tx_hz = v->ch.tx_hz ? v->ch.tx_hz : v->ch.rx_hz;

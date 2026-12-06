@@ -1037,6 +1037,10 @@ static void zone_step(int dir)
 // own settings and the VFO opens on Home. A channel the VFO can't hold is refused with the reason, nothing changes
 static void copy_to_vfo(void)
 {
+#if CONFIG_WATCH_SLOTS
+	if (!ui_dual_vfo_free())
+		return;		// watch slots: both VFOs are other slots' (the toast says so)
+#endif
 	switch (ui_svc_vfo_copy(view)) {
 	case VFO_COPY_OK:
 		ui_go_home();

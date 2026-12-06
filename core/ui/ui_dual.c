@@ -223,6 +223,26 @@ static bool vfo_for(uint8_t i, ui_dual_ref_t *out)
 	return !taken(out, i);
 }
 
+#if CONFIG_WATCH_SLOTS
+static void toast_no_vfo(void)
+{
+	ui_toast(TR(DUAL_TOAST_NO_VFO_FREE, TEXT_ALT_OPEN "Both VFOs are in other slots" TEXT_ALT_NEXT "No VFO free"
+		    TEXT_ALT_CLOSE));
+}
+
+// Copy to VFO and Find's Tune VFO put the selected slot's channel in a VFO no other slot is on. With three or more
+// slots both can be others': the radio refuses it then, so the UI says why first. False with a toast
+bool ui_dual_vfo_free(void)
+{
+	const ui_dual_t *d = dual();
+	ui_dual_ref_t r;
+	if (!d->on || ref[d->sel].vfo || vfo_for(d->sel, &r))
+		return true;
+	toast_no_vfo();
+	return false;
+}
+#endif
+
 // The pane the radio is tuned to now, UI_DUAL_NONE for neither
 static uint8_t tuned_pane(const radio_view_t *v)
 {
@@ -1520,8 +1540,7 @@ bool ui_dual_vfo_key(void)
 		ui_dual_ref_t vfo;
 		if (!vfo_for(sel, &vfo)) {	// more slots: two others have the VFOs; this one stays as it is
 #if CONFIG_WATCH_SLOTS
-			ui_toast(TR(DUAL_TOAST_NO_VFO_FREE, TEXT_ALT_OPEN "Both VFOs are in other slots"
-				    TEXT_ALT_NEXT "No VFO free" TEXT_ALT_CLOSE));
+			toast_no_vfo();
 #endif
 			return true;
 		}
@@ -2034,8 +2053,7 @@ static void zone_select(uint16_t i, bool hold)
 		ui_dual_ref_t r;
 		if (!vfo_for(pane, &r)) {
 #if CONFIG_WATCH_SLOTS
-			ui_toast(TR(DUAL_TOAST_NO_VFO_FREE, TEXT_ALT_OPEN "Both VFOs are in other slots"
-				    TEXT_ALT_NEXT "No VFO free" TEXT_ALT_CLOSE));
+			toast_no_vfo();
 #endif
 			return;
 		}
