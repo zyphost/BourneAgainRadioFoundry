@@ -364,7 +364,7 @@ msgctxt "ZONE_TOAST_HOME_ZONE"
 msgid "Home zone: "
 msgstr "主区域： "
 
-#: core/ui/ui_app.c core/ui/ui_menus.c
+#: core/ui/ui_app.c core/ui/ui_dual.c core/ui/ui_menus.c
 msgctxt "ZONE_TOAST_ZONE"
 msgid "Zone: "
 msgstr "区域： "
@@ -1105,6 +1105,21 @@ msgid "{Can't watch that channel: pick another|Can't watch that channel}"
 msgstr "{无法守候该信道：请另选|无法守候该信道}"
 
 #: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_TALKING_ON_SLOT"
+msgid "Talking on slot "
+msgstr "通话：位置 "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_TALKING_ON_B"
+msgid "Talking on B"
+msgstr "在 B 通话"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_TALKING_ON_A"
+msgid "Talking on A"
+msgstr "在 A 通话"
+
+#: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_B_IS_CURRENT"
 msgid "B is the channel you are on: pick another"
 msgstr "B 是你当前信道：请另选"
@@ -1113,6 +1128,11 @@ msgstr "B 是你当前信道：请另选"
 msgctxt "DUAL_TOAST_ON"
 msgid "Dual watch on"
 msgstr "双守候开"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_OFF_ON_SLOT"
+msgid "Dual watch off: on slot "
+msgstr "双守候关：在位置 "
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_OFF_ON_B"
@@ -1130,14 +1150,9 @@ msgid "{Press Back again to stop dual watch|Back again: stop watch}"
 msgstr "{再按返回停止双守候|返回：停止守候}"
 
 #: core/ui/ui_dual.c
-msgctxt "DUAL_TOAST_TALKING_ON_B"
-msgid "Talking on B"
-msgstr "在 B 通话"
-
-#: core/ui/ui_dual.c
-msgctxt "DUAL_TOAST_TALKING_ON_A"
-msgid "Talking on A"
-msgstr "在 A 通话"
+msgctxt "DUAL_TOAST_TALK_BACK_ON_SLOT"
+msgid "Talk back on slot "
+msgstr "回话：位置 "
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_TALK_BACK_ON_B"
@@ -1148,6 +1163,26 @@ msgstr "在 B 回话"
 msgctxt "DUAL_TOAST_TALK_BACK_ON_A"
 msgid "Talk back on A"
 msgstr "在 A 回话"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_SLOTS_FULL"
+msgid "{Five slots at most: remove one first|Five slots at most}"
+msgstr "{最多 5 个位置：请先移除一个|最多 5 个位置}"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_ZONE_ALL_SLOTS"
+msgid "{Every channel in this zone is a slot|No free channel here}"
+msgstr "{本区域所有信道均已守候|此处无空闲信道}"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_ADDED_SLOT"
+msgid "Added slot "
+msgstr "已添加位置 "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_ANOTHER_SLOT_HAS_IT"
+msgid "{Another slot has it: pick another|Another slot has it}"
+msgstr "{其他位置已有：请另选|其他位置已有}"
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_THAT_IS_A"
@@ -1240,6 +1275,21 @@ msgid "Dual watch off: scanning"
 msgstr "双守候关：扫描中"
 
 #: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_SLOT_DROPPED"
+msgid "Slot dropped: "
+msgstr "位置已移除： "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_NO_VFO_FREE"
+msgid "{Both VFOs are in other slots|No VFO free}"
+msgstr "{两个 VFO 都在其他位置|无空闲 VFO}"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_VFO_FOR_SLOT"
+msgid "VFO for slot "
+msgstr "VFO 用于位置 "
+
+#: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_B_VFO"
 msgid "B: VFO"
 msgstr "B：VFO"
@@ -1248,6 +1298,26 @@ msgstr "B：VFO"
 msgctxt "DUAL_TOAST_A_VFO"
 msgid "A: VFO"
 msgstr "A：VFO"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_ROW_NEXT_SLOT"
+msgid "Next slot"
+msgstr "下一位置"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_ROW_CHANGE_SLOT"
+msgid "Change slot "
+msgstr "改位置 "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_ROW_REMOVE_SLOT"
+msgid "Remove slot "
+msgstr "移除位置 "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_ROW_STOP_ON_SLOT"
+msgid "Stop, stay on slot "
+msgstr "停止，留在位置 "
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_ROW_TALK_ON_B"
@@ -1285,9 +1355,19 @@ msgid "Stop, stay on A"
 msgstr "停止，留在 A"
 
 #: core/ui/ui_dual.c
+msgctxt "DUAL_ROW_ADD_SLOT"
+msgid "Add slot"
+msgstr "添加位置"
+
+#: core/ui/ui_dual.c
 msgctxt "DUAL_TITLE"
 msgid "Dual Watch"
 msgstr "双守候"
+
+#: core/ui/ui_dual.c core/ui/ui_menus.c
+msgctxt "HINT_1_6_PICK_BACK"
+msgid "1-6 pick  Back"
+msgstr "1-6 选  返回"
 
 #: core/ui/ui_dual.c core/ui/ui_menus.c
 msgctxt "HINT_1_5_PICK_BACK"
@@ -2653,11 +2733,6 @@ msgstr "区域已满"
 msgctxt "ZONE_TOAST_REMOVED_FROM"
 msgid "Removed from "
 msgstr "已移出 "
-
-#: core/ui/ui_menus.c
-msgctxt "HINT_1_6_PICK_BACK"
-msgid "1-6 pick  Back"
-msgstr "1-6 选  返回"
 
 #: core/ui/ui_menus.c
 msgctxt "ZONE_TOAST_ADDED_TO"
@@ -5615,6 +5690,11 @@ msgid ", muted"
 msgstr "，已静音"
 
 #: core/ui/ui_screens.c
+msgctxt "DUAL_HINT_OPTIONS"
+msgid "# options  Back stop"
+msgstr "# 选项  返回 停止"
+
+#: core/ui/ui_screens.c
 msgctxt "DUAL_HINT_BACK_TO_B"
 msgid "{# 1 back to B  Back stop|# 1 back to B}"
 msgstr "{# 1 回 B  返回 停止|# 1 回 B}"
@@ -5633,11 +5713,6 @@ msgstr "{# 1 在 B 通话  返回 停止|# 1 在 B 通话}"
 msgctxt "DUAL_HINT_TALK_ON_A"
 msgid "{# 1 talk on A  Back stop|# 1 talk on A}"
 msgstr "{# 1 在 A 通话  返回 停止|# 1 在 A 通话}"
-
-#: core/ui/ui_screens.c
-msgctxt "DUAL_HINT_OPTIONS"
-msgid "# options  Back stop"
-msgstr "# 选项  返回 停止"
 
 #: core/ui/ui_screens.c
 msgctxt "BANNER_HINT_OPEN"

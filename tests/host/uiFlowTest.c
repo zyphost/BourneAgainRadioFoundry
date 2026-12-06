@@ -634,6 +634,62 @@ static const flow_t flows[] = {
 	{ "11 dual watch: the zone key on the VFO", "quick 7 ctx 1 vfokey ctx 1 ctx 1", "zone+", "dual=1 sel=B bvfo=0 bzone=0 bpos=1", 1, false },
 	{ "11 dual watch: Up/Down on zone moves the selected", "ok 7 8 down down ok long:back quick 7 ctx 3 5 ok", "up",
 	  "dual=1 azone=1 bzone=0", 1, false },
+#if CONFIG_WATCH_SLOTS
+	// Watch slots (docs/ux/dual-watch.md): # 6 adds a slot on the next free channel of the selected slot's zone and
+	// selects it. The watch starts on A 3 / B 4 (TALK_BACK: A 3 / B 5), so the adds give C 5, D 6, E 7 (TALK_BACK: C 4).
+	// apos .. epos are the radio's slots, n= the UI's slot count, sel=A..E the selected slot
+	{ "W watch: add a third slot", "quick 7", "ctx 6", "dual=1 n=3 sel=C uipos=5 cpos=5 toast=Added_slot_3", 2, false },
+	{ "W watch: five slots", "quick 7 ctx 6 ctx 6", "ctx 6", "dual=1 n=5 sel=E uipos=7", 2, false },
+	{ "W watch: no sixth slot", "quick 7 ctx 6 ctx 6 ctx 6", "ctx 6", "n=5 sel=E toast=Five_slots_at_most", 2, false },
+	{ "W watch: next slot wraps", "quick 7 ctx 6", "abkey", "n=3 sel=A uipos=3 toast=Talking_on_slot_1", 1, false },
+	{ "W watch: # 1 is the next slot", "quick 7 ctx 6", "ctx 1", "n=3 sel=A uipos=3", 2, false },
+	{ "W watch: Up changes the selected slot", "quick 7 ctx 6", "up", "n=3 sel=C uipos=6 cpos=6", 1, false },
+	{ "W watch: Change slot picks for the selected one", "quick 7 ctx 6", "ctx 2 1 2 ok",
+	  "dual=1 n=3 sel=C cpos=12 apos=3 bpos=4 screen=home", 5, false },
+	{ "W watch: remove a slot", "quick 7 ctx 6", "ctx 3", "dual=1 n=2 sel=B uipos=4", 2, false },
+	{ "W watch: remove the first slot selects the last", "quick 7 ctx 6 abkey", "ctx 3", "dual=1 n=2 sel=B apos=4 bpos=5",
+	  2, false },
+	{ "W watch: stop stays on the selected slot", "quick 7 ctx 6 abkey abkey", "ctx 5",
+	  "dual=0 pos=4 toast=Dual_watch_off:_on_slot_2", 2, false },
+	{ "W watch: PTT on the selected slot", "quick 7 ctx 6 hop:a", "pttdown expect:tx=1 expect:pos=5 pttup", "sel=C uipos=5",
+	  2, false },
+	// Talk back with slots: a call that ends on another slot selects it; the way back is the slot selected before the
+	// first jump
+	{ "W watch: talk back jumps", TALK_BACK "ctx 6 abkey", "rxc:9991234,91,g rxcend", "sel=C toast=Talk_back_on_slot_3", 0,
+	  false },
+	{ "W watch: talk back returns after 10 s", TALK_BACK "ctx 6 abkey", "rxc:9991234,91,g rxcend wait:10100", "n=3 sel=A", 0,
+	  false },
+	{ "W watch: a second jump keeps the return", TALK_BACK "ctx 6 abkey",
+	  "rxc:9991234,91,g rxcend rxb:9991234,91,g rxbend wait:10100", "n=3 sel=A", 0, false },
+	{ "W watch: rotate during talk back goes back", TALK_BACK "ctx 6 abkey", "rxc:9991234,91,g rxcend abkey", "n=3 sel=A", 1,
+	  false },
+	{ "W watch: no jump while transmitting", TALK_BACK "ctx 6 abkey", "pttdown rxc:9991234,91,g rxcend pttup", "n=3 sel=A", 1,
+	  false },
+	{ "W watch: a call cut by PTT doesn't jump", TALK_BACK "ctx 6 abkey", "rxc:9991234,91,g pttdown rxcend pttup", "n=3 sel=A",
+	  1, false },
+	{ "W watch: Up during talk back ends it", TALK_BACK "ctx 6 abkey", "rxc:9991234,91,g rxcend up wait:10100",
+	  "sel=C cpos=6", 1, false },
+	{ "W watch: talk back's return slot dropped", TALK_BACK "ctx 6 abkey", "rxc:9991234,91,g rxcend cpdel:3 wait:10100",
+	  "dual=1 n=2 sel=B", 0, false },
+	// Power off and the next start keep the slots; the radio's channel goes into the selected one
+	{ "W watch: power off keeps the slots", "quick 7 ctx 6", "reboot", "dual=1 n=3 sel=C", 0, false },
+	{ "W watch: a start puts the channel in the selected slot", "quick 7 ctx 6 ctx 5 up", "quick 7",
+	  "dual=1 n=3 sel=C uipos=6", 2, false },
+	{ "W watch: a start on another slot's channel selects it", "quick 7 ctx 6 ctx 5 down down", "quick 7",
+	  "dual=1 n=3 sel=A apos=3 cpos=5", 2, false },
+	// A slot whose channel is gone is dropped; the watch goes on with the rest
+	{ "W watch: a deleted channel drops its slot", "quick 7 ctx 6", "cpdel:5 wait:1000",
+	  "dual=1 n=2 sel=B toast=Slot_dropped", 0, false },
+	{ "W watch: a third VFO is refused", "quick 7 ctx 6 abkey vfokey abkey vfokey abkey", "vfokey",
+	  "dual=1 n=3 sel=C cvfo=0 cpos=5 avfo=1 bvfo=1 toast=Both_VFOs", 1, false },
+	{ "W watch: Add slot when the zone is full", "zonesize:0,3 quick 7 ctx 6", "ctx 6", "n=3 sel=C toast=Every_channel", 2,
+	  false },
+	// The debug link's scan slots: Home shows the watch; its select is followed
+	{ "W watch: the debug link watches three", "", "dldual:5,7 wait:1000", "dual=1 n=3 bpos=5 cpos=7 toast=Dual_watch_on", 0,
+	  false },
+	{ "W watch: the debug link selects a slot", "dldual:5,7,9 wait:1000", "dlsel:c wait:1000",
+	  "dual=1 n=4 sel=C toast=Talking_on_slot_3", 0, false },
+#endif
 #if CONFIG_CHANNEL_LIST
 	// task-flows.md 12 says 3: the VFO row is first but Channels opens on the current zone (flow 2), so one Up
 	{ "C channels: every channel", "", "ok 5", "screen=channels focus=3_", 2, false },
@@ -1424,6 +1480,12 @@ static const flow_t flows_mono[] = {
 	LONG_MESSAGE_FLOWS
 	{ "2 Right steps to the next zone on Home", "", "right", "zone=1 screen=home", 1, false },
 	{ "2 Left steps back a zone", "right", "left", "zone=0 screen=home", 1, false },
+#if CONFIG_WATCH_SLOTS
+	// Left / Right on Home with dual watch: with two slots A and B, as before; with more, the previous and next slot
+	{ "W watch: two slots, Right is B", "quick 7", "right right", "dual=1 n=2 sel=B", 2, false },
+	{ "W watch: Right is the next slot", "quick 7 ctx 6", "right", "dual=1 n=3 sel=A", 1, false },
+	{ "W watch: Left is the previous slot", "quick 7 ctx 6", "left", "dual=1 n=3 sel=B uipos=4", 1, false },
+#endif
 	// The talk line on the smallest display (#336): an icon, not "PTT->" or "Reply->", so the label keeps its room
 	{ "2 the talk line: an arrow, no PTT word", "", "", "screen=home shows=TG_3100_USA hides=PTT", 0, false },
 	{ "4 reply window: a long label is cut, not dropped", "call:3101234,201,g", "", "shows=TG_201_Main_O hides=Reply", 0, false },
@@ -1450,6 +1512,9 @@ static const flow_t flows_k[] = {
 	// Dual watch on the side keys: SK2 is A/B pressed, Dual watch held; P1 / P2 (zones) and the knob act on the
 	// selected channel
 	{ "11 dual watch: SK2 pressed is A/B", "quick 7 ctx 3 5 ok", "sk2", "dual=1 sel=B", 1, false },
+#if CONFIG_WATCH_SLOTS
+	{ "W watch: SK2 pressed is the next slot", "quick 7 ctx 6", "sk2", "dual=1 n=3 sel=A", 1, false },
+#endif
 		{ "11 dual watch: SK2 pressed with the watch off", "", "sk2", "dual=0 toast=Turn_on_dual_watch_first", 1, false },
 		{ "11 dual watch: SK2 held starts it", "quick 7 ctx 3 5 ok back back", "long:sk2", "dual=1 sel=A bpos=5", 1, false },
 		{ "11 dual watch: SK2 held stops it", "quick 7 ctx 3 5 ok", "long:sk2", "dual=0", 1, false },

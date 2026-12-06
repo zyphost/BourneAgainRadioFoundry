@@ -209,6 +209,22 @@ WEAK void ui_svc_zone_offer_reject(uint32_t serial) { (void)serial; }
 WEAK bool ui_svc_zone_offer_import(uint32_t serial, uint16_t zone) { (void)serial; (void)zone; return false; }
 
 #if CONFIG_WATCH_SLOTS
+WEAK bool ui_svc_dual_slots(const ui_dual_ref_t *ref, uint8_t n, uint8_t sel)
+{
+	(void)ref; (void)n; (void)sel;
+	return false;
+}
+WEAK bool ui_svc_dual_slots_get(ui_dual_ref_t ref[UI_DUAL_SLOTS], uint8_t *n, uint8_t *sel, uint8_t *at)
+{
+	(void)ref; (void)n; (void)sel; (void)at;
+	return false;
+}
+WEAK bool ui_svc_dual_level(uint8_t slot, int16_t *lvl_dbm, int16_t *floor_dbm, uint32_t *age_ms)
+{
+	(void)slot; (void)lvl_dbm; (void)floor_dbm; (void)age_ms;
+	return false;
+}
+
 // The slot list lives in RAM here (the firmware keeps it in the settings store)
 static struct { uint16_t code[UI_DUAL_SLOTS]; uint8_t n, sel; } dual_slots_ram;
 WEAK bool ui_svc_dual_slots_load(uint16_t code[UI_DUAL_SLOTS], uint8_t *n, uint8_t *sel)
@@ -223,13 +239,18 @@ WEAK bool ui_svc_dual_slots_load(uint16_t code[UI_DUAL_SLOTS], uint8_t *n, uint8
 }
 WEAK bool ui_svc_dual_slots_save(const uint16_t *code, uint8_t n, uint8_t sel, bool on)
 {
-	(void)on;
 	if (n < 2 || n > UI_DUAL_SLOTS || sel >= n)
 		return false;
+	for (uint8_t i = 0; i < n; i++)
+		if (code[i] == 0 || code[i] > UI_DUAL_B_VFO2)
+			return false;	// not a code: refused, as the firmware does
 	for (uint8_t i = 0; i < n; i++)
 		dual_slots_ram.code[i] = code[i];
 	dual_slots_ram.n = n;
 	dual_slots_ram.sel = sel;
+	// The pair upstream firmware reads, kept as the firmware keeps it (ui_svc_storage.c): the selected slot's next, and
+	// whether the watch runs (UI_DUAL_B_SEL clear). Not through the setter: that one drops the list
+	ui_svc_ram_set(UI_SET_DUAL_B, code[(sel + 1u) % n] | (on ? UI_DUAL_ON : 0));
 	return true;
 }
 #endif

@@ -781,7 +781,7 @@ UIFLAGS := -std=gnu99 -Wall -Wextra -Wno-unused-parameter -Wshadow -g $(COVFLAGS
            '-DGFX_FB_BYTES=(320u*320u*2u)' -DGFX_MAX_ROWS=320 -DCONFIG_FONT_XL=1 -DFONT_BOTH -DGFX_INDEXED=1 -DGFX_FIT_TRACE
 UIDEPS  := $(UIAPP) $(ABOUT_H) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc sim/ui_sim.h)
 TESTS   += uiFlowTest uiFlowTestNoColor uiSim
-TESTS   += uiFlowTestSatellite uiFlowTestNoScreensaver
+TESTS   += uiFlowTestSatellite uiFlowTestNoScreensaver uiFlowTestNoWatchSlots
 
 # The screensaver's rain engine: a pure state machine, so it builds from its own file (core/ui/ui_rain.c)
 TESTS   += uiRainTest
@@ -808,6 +808,10 @@ uiFlowTestSatellite: uiFlowTest.c $(UIDEPS)
 # The same flows without the screensaver (CONFIG_SCREENSAVER=n): the backlight goes off at its off time, as upstream's
 uiFlowTestNoScreensaver: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_SCREENSAVER=0 -o $@ uiFlowTest.c $(UIAPP) -lz
+
+# The same flows without watch slots (CONFIG_WATCH_SLOTS=n): dual watch is the pair A and B, as upstream's
+uiFlowTestNoWatchSlots: uiFlowTest.c $(UIDEPS)
+	$(CC) $(UIFLAGS) -DCONFIG_WATCH_SLOTS=0 -o $@ uiFlowTest.c $(UIAPP) -lz
 
 # UI_LANG=<code> also builds that language in (CONFIG_LANG_<CODE>=1), so a gallery can render in a language that is
 # off by default: make -B uiSim UI_LANG=fr (docs/dev/translating.md). The CJK face compiles to nothing without Chinese
@@ -849,7 +853,7 @@ ui-sheets: uiSim
 	UI_GALLERY_COLORS="$(UI_GALLERY_COLORS)" ./uiSim --sheets out/sheets $(GEOM)
 
 run: run-ui
-run-ui: gfxTest gfxTestZh gfxFbEdgeTest uiRainTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiFlowTestNoScreensaver uiSim beepReel
+run-ui: gfxTest gfxTestZh gfxFbEdgeTest uiRainTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiFlowTestNoScreensaver uiFlowTestNoWatchSlots uiSim beepReel
 	./gfxTest
 	./gfxTestZh
 	./gfxFbEdgeTest
@@ -861,6 +865,7 @@ run-ui: gfxTest gfxTestZh gfxFbEdgeTest uiRainTest i18nTest i18nTestNoLang i18nT
 	./uiFlowTestNoColor
 	./uiFlowTestSatellite
 	./uiFlowTestNoScreensaver
+	./uiFlowTestNoWatchSlots
 	./uiSim --layout
 	./beepReel --out out/beep-reel --no-frames > /dev/null	# checks every beep has a scene and the scenes still run
 .PHONY: run-ui ui-gallery ui-sheets

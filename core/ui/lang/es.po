@@ -362,7 +362,7 @@ msgctxt "ZONE_TOAST_HOME_ZONE"
 msgid "Home zone: "
 msgstr "Zona base: "
 
-#: core/ui/ui_app.c core/ui/ui_menus.c
+#: core/ui/ui_app.c core/ui/ui_dual.c core/ui/ui_menus.c
 msgctxt "ZONE_TOAST_ZONE"
 msgid "Zone: "
 msgstr "Zona: "
@@ -1103,6 +1103,21 @@ msgid "{Can't watch that channel: pick another|Can't watch that channel}"
 msgstr "{No se puede escuchar ese canal: elige otro|No se puede escuchar ese canal}"
 
 #: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_TALKING_ON_SLOT"
+msgid "Talking on slot "
+msgstr "Hablando en posición "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_TALKING_ON_B"
+msgid "Talking on B"
+msgstr "Hablando en B"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_TALKING_ON_A"
+msgid "Talking on A"
+msgstr "Hablando en A"
+
+#: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_B_IS_CURRENT"
 msgid "B is the channel you are on: pick another"
 msgstr "B es el canal actual: elige otro"
@@ -1111,6 +1126,11 @@ msgstr "B es el canal actual: elige otro"
 msgctxt "DUAL_TOAST_ON"
 msgid "Dual watch on"
 msgstr "Doble escucha on"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_OFF_ON_SLOT"
+msgid "Dual watch off: on slot "
+msgstr "Doble escucha off: en posición "
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_OFF_ON_B"
@@ -1128,14 +1148,9 @@ msgid "{Press Back again to stop dual watch|Back again: stop watch}"
 msgstr "{Pulsa Atrás otra vez para parar doble escucha|Atrás otra vez: parar}"
 
 #: core/ui/ui_dual.c
-msgctxt "DUAL_TOAST_TALKING_ON_B"
-msgid "Talking on B"
-msgstr "Hablando en B"
-
-#: core/ui/ui_dual.c
-msgctxt "DUAL_TOAST_TALKING_ON_A"
-msgid "Talking on A"
-msgstr "Hablando en A"
+msgctxt "DUAL_TOAST_TALK_BACK_ON_SLOT"
+msgid "Talk back on slot "
+msgstr "Responder en posición "
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_TALK_BACK_ON_B"
@@ -1146,6 +1161,26 @@ msgstr "Responder en B"
 msgctxt "DUAL_TOAST_TALK_BACK_ON_A"
 msgid "Talk back on A"
 msgstr "Responder en A"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_SLOTS_FULL"
+msgid "{Five slots at most: remove one first|Five slots at most}"
+msgstr "{Cinco posiciones como máximo: quita una antes|Cinco posiciones máx.}"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_ZONE_ALL_SLOTS"
+msgid "{Every channel in this zone is a slot|No free channel here}"
+msgstr "{Todos los canales de esta zona están en uso|Ningún canal libre aquí}"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_ADDED_SLOT"
+msgid "Added slot "
+msgstr "Posición añadida: "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_ANOTHER_SLOT_HAS_IT"
+msgid "{Another slot has it: pick another|Another slot has it}"
+msgstr "{Ya está en otra posición: elige otro|Ya está en otra posición}"
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_THAT_IS_A"
@@ -1238,6 +1273,21 @@ msgid "Dual watch off: scanning"
 msgstr "Doble escucha off: escaneo"
 
 #: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_SLOT_DROPPED"
+msgid "Slot dropped: "
+msgstr "Posición quitada: "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_NO_VFO_FREE"
+msgid "{Both VFOs are in other slots|No VFO free}"
+msgstr "{Los dos VFO están en otras posiciones|Ningún VFO libre}"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_VFO_FOR_SLOT"
+msgid "VFO for slot "
+msgstr "VFO para posición "
+
+#: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_B_VFO"
 msgid "B: VFO"
 msgstr "B: VFO"
@@ -1246,6 +1296,26 @@ msgstr "B: VFO"
 msgctxt "DUAL_TOAST_A_VFO"
 msgid "A: VFO"
 msgstr "A: VFO"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_ROW_NEXT_SLOT"
+msgid "Next slot"
+msgstr "Siguiente posición"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_ROW_CHANGE_SLOT"
+msgid "Change slot "
+msgstr "Cambiar posición "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_ROW_REMOVE_SLOT"
+msgid "Remove slot "
+msgstr "Quitar posición "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_ROW_STOP_ON_SLOT"
+msgid "Stop, stay on slot "
+msgstr "Parar en posición "
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_ROW_TALK_ON_B"
@@ -1283,9 +1353,19 @@ msgid "Stop, stay on A"
 msgstr "Parar, quedarse en A"
 
 #: core/ui/ui_dual.c
+msgctxt "DUAL_ROW_ADD_SLOT"
+msgid "Add slot"
+msgstr "Añadir posición"
+
+#: core/ui/ui_dual.c
 msgctxt "DUAL_TITLE"
 msgid "Dual Watch"
 msgstr "Doble escucha"
+
+#: core/ui/ui_dual.c core/ui/ui_menus.c
+msgctxt "HINT_1_6_PICK_BACK"
+msgid "1-6 pick  Back"
+msgstr "1-6 elegir  Atrás"
 
 #: core/ui/ui_dual.c core/ui/ui_menus.c
 msgctxt "HINT_1_5_PICK_BACK"
@@ -2651,11 +2731,6 @@ msgstr "Zona llena"
 msgctxt "ZONE_TOAST_REMOVED_FROM"
 msgid "Removed from "
 msgstr "Quitado de "
-
-#: core/ui/ui_menus.c
-msgctxt "HINT_1_6_PICK_BACK"
-msgid "1-6 pick  Back"
-msgstr "1-6 elegir  Atrás"
 
 #: core/ui/ui_menus.c
 msgctxt "ZONE_TOAST_ADDED_TO"
@@ -5613,6 +5688,11 @@ msgid ", muted"
 msgstr ", mudo"
 
 #: core/ui/ui_screens.c
+msgctxt "DUAL_HINT_OPTIONS"
+msgid "# options  Back stop"
+msgstr "# opciones  Atrás parar"
+
+#: core/ui/ui_screens.c
 msgctxt "DUAL_HINT_BACK_TO_B"
 msgid "{# 1 back to B  Back stop|# 1 back to B}"
 msgstr "{# 1 volver a B  Atrás parar|# 1 volver a B}"
@@ -5631,11 +5711,6 @@ msgstr "{# 1 hablar en B  Atrás parar|# 1 hablar en B}"
 msgctxt "DUAL_HINT_TALK_ON_A"
 msgid "{# 1 talk on A  Back stop|# 1 talk on A}"
 msgstr "{# 1 hablar en A  Atrás parar|# 1 hablar en A}"
-
-#: core/ui/ui_screens.c
-msgctxt "DUAL_HINT_OPTIONS"
-msgid "# options  Back stop"
-msgstr "# opciones  Atrás parar"
 
 #: core/ui/ui_screens.c
 msgctxt "BANNER_HINT_OPEN"

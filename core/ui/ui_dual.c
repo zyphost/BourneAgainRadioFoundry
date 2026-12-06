@@ -4,7 +4,10 @@
 // them is selected: PTT transmits on it and the watch goes on after, and Home's keys (Up / Down, the knob, digits,
 // quick settings) act on it as they act on the one channel of the single Home. The A/B key, Left / Right or # 1
 // select the other. The panes come from the codeplug, not the radio view: the view follows the receiver, which
-// alternates between the two on a radio with one
+// alternates between the two on a radio with one.
+// With CONFIG_WATCH_SLOTS, # Add slot makes three to RADIO_DUAL_SLOTS slots, in a fixed order and numbered on screen;
+// the selection is an index. The A/B key, # 1 and Right select the next one, Left the one before. Two slots are A and
+// B exactly as above; the radio gets a pair while there are two and the list while there are more
 #include "config.h"
 #if CONFIG_DUAL_WATCH
 #include <string.h>
@@ -24,7 +27,7 @@
 #define TALK_BACK_MS	10000	// talk back: PTT stays on the other channel this long after its call or our reply
 #define PICK_ZONES	0xFFFFu	// SCR_DUAL_ZONE's "zone" for its own list of zones
 
-static ui_dual_ref_t ref[2];
+static ui_dual_ref_t ref[UI_DUAL_SLOTS];	// the slots: ref[0] A, ref[1] B, then the others
 static bool b_known;		// ref[1] holds the last B (picked, or the saved one found: b_last)
 static bool a_known;		// ref[0] holds the last A (a watch ran since power on)
 static uint32_t started_ms;
@@ -34,10 +37,11 @@ static char caller_buf[48];
 static uint32_t back_ms;	// Back pressed once on Home (0: not lately)
 static uint32_t cp_serial;	// the codeplug the panes were found in
 static bool resume;		// power on: the watch comes back if it ran at power off (UI_DUAL_ON)
-static ui_dual_ref_t chan[2];	// a pane's channel before it became the VFO: the VFO key goes back to it
-static bool chan_ok[2];
+// A pane's channel before it became the VFO: the VFO key goes back to it
+static ui_dual_ref_t chan[UI_DUAL_SLOTS];
+static bool chan_ok[UI_DUAL_SLOTS];
 #if CONFIG_ZONE_WRITE
-static uint16_t chan_num[2];	// its channel number: found again by it when the codeplug changes
+static uint16_t chan_num[UI_DUAL_SLOTS];	// its channel number: found again by it when the codeplug changes
 static uint32_t zones_seen;	// zone_edit_shifts() when the zone indexes here were last followed
 static uint32_t serial_seen;	// codeplug_serial() then (the watch on: find_again keeps its own)
 #endif
@@ -61,13 +65,33 @@ typedef struct {
 	char target_name[CODEPLUG_NAME_LEN + 1];
 #endif
 } snap_t;
-static snap_t snap[2];
-static bool refill[2];		// snap[i] changed what pane i shows
+static snap_t snap[UI_DUAL_SLOTS];
+static bool refill[UI_DUAL_SLOTS];	// snap[i] changed what pane i shows
 
 static ui_dual_t *dual(void) { return &ui_st.dual; }
 
+// The slots: 2 (A and B), or with CONFIG_WATCH_SLOTS as many as dual()->n says
+static uint8_t slots(void)
+{
+#if CONFIG_WATCH_SLOTS
+	return dual()->n;
+#else
+	return 2;
+#endif
+}
+
+// Three or more slots: numbered, rotated, added and removed (two are A and B, as without CONFIG_WATCH_SLOTS)
+#if CONFIG_WATCH_SLOTS
+#define MANY()	(slots() > 2)
+#else
+#define MANY()	false
+#endif
+
 void ui_dual_reset(void)
 {
+#if CONFIG_WATCH_SLOTS
+	dual()->n = 2;
+#endif
 	memset(ref, 0, sizeof ref);
 	b_known = false;
 	a_known = false;
@@ -111,13 +135,27 @@ static bool find_code(int32_t code, uint16_t first, ui_dual_ref_t *r)
 	return false;
 }
 
+// The saved watch of two as UI_SET_DUAL_B has it. With CONFIG_WATCH_SLOTS the UI saves the slot list (a pair too):
+// the pair is read from it when it holds two, else from the setting (with more slots, dual_b: the selected one's next)
+static int32_t saved_pair(void)
+{
+	int32_t code = ui_svc_setting_get(UI_SET_DUAL_B);
+#if CONFIG_WATCH_SLOTS
+	static uint16_t c[UI_DUAL_SLOTS];	// static: not on the UI task's stack
+	uint8_t n, sel;
+	if (ui_svc_dual_slots_load(c, &n, &sel) && n == 2)
+		code = c[!sel] | (code & UI_DUAL_ON) | (sel ? UI_DUAL_B_SEL : 0);
+#endif
+	return code;
+}
+
 // The last B: picked since power on, else the saved one (UI_SET_DUAL_B), found in A's zone first, then in any zone.
 // False: none, or its channel is gone
 static bool b_last(void)
 {
 	if (b_known)
 		return true;
-	int32_t code = ui_svc_setting_get(UI_SET_DUAL_B);
+	int32_t code = saved_pair();
 	if (code & UI_DUAL_B_SEL)
 		return false;	// the code is A's (a watch with B selected that didn't come back)
 	return b_known = find_code(code & UI_DUAL_CODE, ui_view()->zone_index, &ref[1]);
@@ -134,6 +172,19 @@ static void state_save(void)
 {
 	const ui_dual_t *d = dual();
 	uint8_t sel = d->back_to != UI_DUAL_NONE ? d->back_to : d->sel;
+#if CONFIG_WATCH_SLOTS
+	// The slot list, in order, and the selected one (stopped, two slots keep A first: a start takes the radio's
+	// channel as A). Two are a list too, so a third keeps them in place. A slot with no code (its channel couldn't be
+	// read) can't be stored: then the pair, which drops the list
+	static uint16_t code[UI_DUAL_SLOTS];	// static: not on the UI task's stack
+	for (uint8_t i = 0; i < slots(); i++)
+		code[i] = (uint16_t)pane_code(i);
+	// A variable, not the conditional in the call: with that, tools/stack_check.py joined unrelated callbacks into the
+	// UI, radio and start tasks' deepest paths (each 400-800 B over)
+	uint8_t at = d->on || MANY() ? sel : 0;
+	if ((d->on || b_known) && ui_svc_dual_slots_save(code, slots(), at, d->on))
+		return;
+#endif
 	if (!d->on)
 		ui_svc_setting_set(UI_SET_DUAL_B, b_known ? pane_code(1) : 0);
 	else
@@ -152,13 +203,23 @@ static bool ref_same(const ui_dual_ref_t *a, const ui_dual_ref_t *b)
 	return a->vfo == b->vfo && a->pos == b->pos && (a->vfo || a->zone == b->zone);
 }
 
-// The VFO for pane i: each channel has its own. The one the radio last used, unless the other pane is on it
-static ui_dual_ref_t vfo_for(uint8_t i)
+// A slot other than `except` (UI_DUAL_NONE: any) is on r. With two: the other pane is
+static bool taken(const ui_dual_ref_t *r, uint8_t except)
 {
-	uint16_t u = ui_view()->vfo_index;
-	if (ref[!i].vfo && ref[!i].pos == u)
-		u = !u;
-	return (ui_dual_ref_t){ true, 0, u };
+	for (uint8_t i = 0; i < slots(); i++)
+		if (i != except && ref_same(r, &ref[i]))
+			return true;
+	return false;
+}
+
+// The VFO for pane i: each channel has its own. The one the radio last used, unless another pane is on it. False: both
+// are other slots' (three or more slots; with two the other pane has one at most)
+static bool vfo_for(uint8_t i, ui_dual_ref_t *out)
+{
+	*out = (ui_dual_ref_t){ true, 0, ui_view()->vfo_index };
+	if (taken(out, i))
+		out->pos = !out->pos;
+	return !taken(out, i);
 }
 
 // The pane the radio is tuned to now, UI_DUAL_NONE for neither
@@ -166,7 +227,7 @@ static uint8_t tuned_pane(const radio_view_t *v)
 {
 	ui_dual_ref_t here;
 	ref_here(v, &here);
-	for (uint8_t i = 0; i < 2; i++)
+	for (uint8_t i = 0; i < slots(); i++)
 		if (ref_same(&ref[i], &here))
 			return i;
 	return UI_DUAL_NONE;
@@ -416,10 +477,24 @@ const radio_view_t *ui_dual_view(const radio_view_t *v)
 	return &mixed;
 }
 
-// Ask the radio for the watch as ref[] and sel say; false (and a toast saying what to do) when it can't
-static bool apply(uint8_t sel)
+// Ask the radio for the watch of slots r[0..n - 1], r[sel] selected: two as the pair, more as the list, and `list` (a
+// slot added or removed) the list in any case, so each slot's changes for now go with its channel. False: it can't
+static bool ask(const ui_dual_ref_t *r, uint8_t n, uint8_t sel, bool list)
 {
-	if (!ui_svc_dual(ref, sel)) {
+#if CONFIG_WATCH_SLOTS
+	if (n > 2 || list)
+		return ui_svc_dual_slots(r, n, sel);
+#else
+	(void)n;
+	(void)list;
+#endif
+	return ui_svc_dual(r, sel);
+}
+
+// The same, with sel the selected one from now; false (and a toast saying what to do) when it can't
+static bool request(const ui_dual_ref_t *r, uint8_t n, uint8_t sel, bool list)
+{
+	if (!ask(r, n, sel, list)) {
 		ui_toast(TR(DUAL_TOAST_CANT_WATCH_CHANNEL, TEXT_ALT_OPEN "Can't watch that channel: pick another"
 			    TEXT_ALT_NEXT "Can't watch that channel" TEXT_ALT_CLOSE));
 		return false;
@@ -429,20 +504,56 @@ static bool apply(uint8_t sel)
 	return true;
 }
 
+// Ask the radio for the watch as ref[] and sel say; false (and a toast saying what to do) when it can't
+static bool apply(uint8_t sel)
+{
+	return request(ref, slots(), sel, false);
+}
+
+#if CONFIG_WATCH_SLOTS
+// A toast with a slot's number or channel in it (ui_toast keeps the text, not a copy)
+static char slot_msg[CODEPLUG_NAME_LEN + 32];
+
+// A toast of `text` then slot i's number (1..n on screen), or then `name`
+static void toast_slot(const char *text, uint8_t i, const char *name)
+{
+	sbuf_t b;
+	sb_init(&b, slot_msg, sizeof slot_msg);
+	sb_str(&b, text);
+	if (name != NULL)
+		sb_str(&b, name);
+	else
+		sb_u32(&b, i + 1u, 1);
+	ui_toast(slot_msg);
+}
+#endif
+
+// PTT talks on pane i now: "Talking on A", with more slots its number
+static void toast_talking(uint8_t i)
+{
+#if CONFIG_WATCH_SLOTS
+	if (MANY()) {
+		toast_slot(TR(DUAL_TOAST_TALKING_ON_SLOT, "Talking on slot "), i, NULL);
+		return;
+	}
+#endif
+	ui_toast(i ? TR(DUAL_TOAST_TALKING_ON_B, "Talking on B") : TR(DUAL_TOAST_TALKING_ON_A, "Talking on A"));
+}
+
 // The watch is on, with ref[] as asked
 static void watch_on(ui_dual_t *d)
 {
 	d->on = true;
 	a_known = true;
-	d->both = ui_svc_receivers() > 1;
+	d->both = ui_svc_receivers() > 1 && !MANY();	// more slots: one receiver goes round them all
 	d->rx = d->last = d->back_to = UI_DUAL_NONE;
-	d->ended[0] = d->ended[1] = false;
+	memset(d->ended, 0, sizeof d->ended);
 	d->caller[0] = 0;
 	d->calls = 0;
 	memset(snap, 0, sizeof snap);
 	memset(&d->pane, 0, sizeof d->pane);
-	pane_fill(0);
-	pane_fill(1);
+	for (uint8_t i = 0; i < slots(); i++)
+		pane_fill(i);
 	cp_serial = codeplug_serial();
 	back_ms = 0;
 	state_save();
@@ -498,11 +609,14 @@ bool ui_dual_start(const ui_dual_ref_t *b)
 		ui_svc_scan(false);
 		ui_st.scanning = false;
 	}
-	if (!apply(0)) {
+	if (!request(ref, 2, 0, false)) {
 		ref[0] = keep[0];
 		ref[1] = keep[1];
 		return false;
 	}
+#if CONFIG_WATCH_SLOTS
+	d->n = 2;
+#endif
 	b_known = true;
 	watch_on(d);
 	ui_toast(TR(DUAL_TOAST_ON, "Dual watch on"));
@@ -523,6 +637,14 @@ static void stop(bool asked)
 	}
 	d->on = false;
 	d->back_to = UI_DUAL_NONE;
+#if CONFIG_WATCH_SLOTS
+	if (MANY()) {
+		// The slots keep their order and the selection: a start puts the radio's channel back in that slot
+		toast_slot(TR(DUAL_TOAST_OFF_ON_SLOT, "Dual watch off: on slot "), d->sel, NULL);
+		state_save();
+		return;
+	}
+#endif
 	ui_toast(d->sel ? TR(DUAL_TOAST_OFF_ON_B, "Dual watch off: on B") :
 		TR(DUAL_TOAST_OFF_ON_A, "Dual watch off: on A"));
 	if (d->sel) {
@@ -567,12 +689,26 @@ void ui_dual_select(uint8_t pane)
 	d->back_to = UI_DUAL_NONE;	// the user's choice ends talk back
 	if (apply(pane)) {
 		state_save();
-		ui_toast(pane ? TR(DUAL_TOAST_TALKING_ON_B, "Talking on B") :
-			TR(DUAL_TOAST_TALKING_ON_A, "Talking on A"));
+		toast_talking(pane);
 	}
 }
 
-// Talk back (the setting): a call ended on the other channel, so PTT talks there for TALK_BACK_MS, then goes back
+// The A/B key, # 1, Left / Right with more slots: the next slot or the one before (with two: the other). During talk
+// back, the slot it came from at once
+void ui_dual_rotate(int8_t dir)
+{
+	ui_dual_t *d = dual();
+	if (!d->on)
+		return;
+	uint8_t n = slots();
+	uint8_t to = (uint8_t)((d->sel + n + dir) % n);
+	if (d->back_to != UI_DUAL_NONE && d->back_to != d->sel)
+		to = d->back_to;
+	ui_dual_select(to);
+}
+
+// Talk back (the setting): a call ended on the other channel, so PTT talks there for TALK_BACK_MS, then goes back. With
+// more slots, back to the one selected before the first jump
 static void talk_back(ui_dual_t *d, uint8_t pane, uint32_t now)
 {
 	uint8_t from = d->back_to != UI_DUAL_NONE ? d->back_to : d->sel;
@@ -580,6 +716,12 @@ static void talk_back(ui_dual_t *d, uint8_t pane, uint32_t now)
 		return;
 	d->back_to = from;
 	d->back_ms = now + TALK_BACK_MS;
+#if CONFIG_WATCH_SLOTS
+	if (MANY()) {
+		toast_slot(TR(DUAL_TOAST_TALK_BACK_ON_SLOT, "Talk back on slot "), pane, NULL);
+		return;
+	}
+#endif
 	ui_toast(pane ? TR(DUAL_TOAST_TALK_BACK_ON_B, "Talk back on B") :
 		TR(DUAL_TOAST_TALK_BACK_ON_A, "Talk back on A"));
 }
@@ -597,8 +739,7 @@ static void talk_back_poll(ui_dual_t *d, const radio_view_t *v, uint32_t now)
 	uint8_t to = d->back_to;
 	d->back_to = UI_DUAL_NONE;
 	if (to != d->sel && apply(to))
-		ui_toast(to ? TR(DUAL_TOAST_TALKING_ON_B, "Talking on B") :
-			TR(DUAL_TOAST_TALKING_ON_A, "Talking on A"));
+		toast_talking(to);
 }
 
 // Pane `pane` is another channel now (it was `old`): the last call and the calls list forget it, Home shows the new one
@@ -629,6 +770,87 @@ static void pane_changed(uint8_t pane, const ui_dual_ref_t *old)
 	state_save();
 }
 
+#if CONFIG_WATCH_SLOTS
+// The next channel of the selected slot's zone (from the one after it, round the zone) that isn't a slot; a VFO's
+// zone is the one on view. False: every channel there is a slot (or can't be read)
+static bool next_free(ui_dual_ref_t *out)
+{
+	static zone_t z;	// static: not on the UI task's stack
+	static channel_t ch;
+	const ui_dual_ref_t *s = &ref[dual()->sel];
+	uint16_t zi = s->vfo ? ui_view()->zone_index : s->zone;
+	if (!codeplug_zone(zi, &z) || z.count == 0)
+		return false;
+	uint16_t start = s->vfo ? 0 : (uint16_t)(s->pos + 1u);
+	for (uint16_t j = 0; j < z.count && j < CODEPLUG_ZONE_MAX; j++) {
+		*out = (ui_dual_ref_t){ false, zi, (uint16_t)((start + j) % z.count) };
+		if (!taken(out, UI_DUAL_NONE) && codeplug_channel(z.channels[out->pos], &ch))
+			return true;
+	}
+	return false;
+}
+
+// # Add slot: a slot after the last, on the next free channel of the selected slot's zone, and selected. Talk back
+// ends (the user chose). False with a toast: five already, or no channel free there
+bool ui_dual_add_slot(void)
+{
+	ui_dual_t *d = dual();
+	uint8_t n = slots();
+	if (!d->on)
+		return false;
+	if (n >= UI_DUAL_SLOTS) {
+		ui_toast(TR(DUAL_TOAST_SLOTS_FULL, TEXT_ALT_OPEN "Five slots at most: remove one first"
+			    TEXT_ALT_NEXT "Five slots at most" TEXT_ALT_CLOSE));
+		return false;
+	}
+	if (!next_free(&ref[n])) {
+		ui_toast(TR(DUAL_TOAST_ZONE_ALL_SLOTS, TEXT_ALT_OPEN "Every channel in this zone is a slot"
+			    TEXT_ALT_NEXT "No free channel here" TEXT_ALT_CLOSE));
+		return false;
+	}
+	if (!request(ref, (uint8_t)(n + 1u), n, true))
+		return false;
+	d->n = (uint8_t)(n + 1u);
+	d->both = false;	// one receiver goes round them all
+	d->back_to = UI_DUAL_NONE;
+	chan_ok[n] = false;
+	snap[n].valid = false;
+	refill[n] = false;
+	d->ended[n] = false;
+	memset(&d->pane[n], 0, sizeof d->pane[n]);
+	pane_fill(n);
+	state_save();
+	toast_slot(TR(DUAL_TOAST_ADDED_SLOT, "Added slot "), n, NULL);
+	return true;
+}
+
+static void slot_drop(ui_dual_t *d, uint8_t i);
+
+// # Remove slot: the selected slot goes, the one before it is selected (the last for the first), and talk back ends.
+// Three or more only; two are the watch (Stop ends it). False: two, or the radio can't watch the rest
+bool ui_dual_remove_slot(void)
+{
+	ui_dual_t *d = dual();
+	uint8_t n = slots(), sel = d->sel;
+	if (!d->on || n < 3)
+		return false;
+	static ui_dual_ref_t rest[UI_DUAL_SLOTS];	// static: not on the UI task's stack
+	uint8_t m = 0;
+	for (uint8_t i = 0; i < n; i++)
+		if (i != sel)
+			rest[m++] = ref[i];
+	uint8_t to = (uint8_t)((sel + n - 2u) % (n - 1u));	// the slot before, numbered without this one
+	if (!request(rest, m, to, true))
+		return false;
+	d->sel = sel;	// slot_drop numbers it again
+	d->back_to = UI_DUAL_NONE;	// the user's choice ends talk back
+	slot_drop(d, sel);
+	state_save();
+	toast_talking(d->sel);
+	return true;
+}
+#endif
+
 // Pane `pane` becomes r (a channel of any zone, or the VFO); starts the watch when it is off. False (with a toast)
 // when it can't
 static bool set_pane(uint8_t pane, const ui_dual_ref_t *r)
@@ -636,7 +858,14 @@ static bool set_pane(uint8_t pane, const ui_dual_ref_t *r)
 	ui_dual_t *d = dual();
 	if (!d->on)
 		return ui_dual_start(r);
-	if (ref_same(r, &ref[!pane])) {
+	if (taken(r, pane)) {
+#if CONFIG_WATCH_SLOTS
+		if (MANY()) {
+			ui_toast(TR(DUAL_TOAST_ANOTHER_SLOT_HAS_IT, TEXT_ALT_OPEN "Another slot has it: pick another"
+				    TEXT_ALT_NEXT "Another slot has it" TEXT_ALT_CLOSE));
+			return false;
+		}
+#endif
 		ui_toast(pane ? TR(DUAL_TOAST_THAT_IS_A, "That is A: pick another") :
 			TR(DUAL_TOAST_THAT_IS_B, "That is B: pick another"));
 		return false;
@@ -653,11 +882,13 @@ static bool set_pane(uint8_t pane, const ui_dual_ref_t *r)
 }
 
 // Up / Down and the knob on Home: the selected channel moves through its zone (the other channel is skipped), or the
-// VFO steps its frequency
+// VFO steps its frequency. With more slots, talk back ends where the user put it (two: it goes on, as it always has)
 static void step_selected(int dir)
 {
 	ui_dual_t *d = dual();
 	ui_dual_ref_t *r = &ref[d->sel];
+	if (MANY())
+		d->back_to = UI_DUAL_NONE;
 	if (r->vfo) {
 		radio_req_vfo_step((int8_t)dir);
 		apply(d->sel);
@@ -676,10 +907,17 @@ static void step_selected(int dir)
 	ui_dual_ref_t next = *r;
 	for (uint16_t n = 0; n < z.count; n++) {
 		next.pos = (uint16_t)((next.pos + z.count + dir) % z.count);
-		if (!ref_same(&next, &ref[!d->sel]))
+		if (!taken(&next, d->sel))
 			break;
 	}
 	if (ref_same(&next, r)) {	// the zone's only other channel is the other pane's
+#if CONFIG_WATCH_SLOTS
+		if (MANY()) {
+			ui_toast(TR(DUAL_TOAST_ZONE_ALL_SLOTS, TEXT_ALT_OPEN "Every channel in this zone is a slot"
+				    TEXT_ALT_NEXT "No free channel here" TEXT_ALT_CLOSE));
+			return;
+		}
+#endif
 		ui_toast(d->sel ? TR(DUAL_TOAST_A_HAS_OTHER_CHANNEL, TEXT_ALT_OPEN "No other channel here: A has it"
 				     TEXT_ALT_NEXT "A has the other channel" TEXT_ALT_CLOSE) :
 				  TR(DUAL_TOAST_B_HAS_OTHER_CHANNEL, TEXT_ALT_OPEN "No other channel here: B has it"
@@ -729,7 +967,10 @@ bool ui_dual_home_key(const input_event_t *ev)
 	case ACT_NAV_RIGHT:
 		if (!press)
 			return false;
-		ui_dual_select(ev->action == ACT_NAV_RIGHT ? 1 : 0);
+		if (MANY())	// more slots: the next one or the one before
+			ui_dual_rotate(ev->action == ACT_NAV_RIGHT ? 1 : -1);
+		else
+			ui_dual_select(ev->action == ACT_NAV_RIGHT ? 1 : 0);
 		return true;
 	case ACT_CONTEXT:
 		if (!press || ui_st.entry)
@@ -742,13 +983,13 @@ bool ui_dual_home_key(const input_event_t *ev)
 	}
 }
 
-// The A/B key (a side key function, or a board's A/B key): the other channel. It does nothing else: the Dual watch
-// key (the same key held, on most radios) starts the watch
+// The A/B key (a side key function, or a board's A/B key): the other channel, with more slots the next one. It does
+// nothing else: the Dual watch key (the same key held, on most radios) starts the watch
 void ui_dual_ab_key(void)
 {
 	ui_dual_t *d = dual();
 	if (d->on)
-		ui_dual_select(!d->sel);
+		ui_dual_rotate(1);
 	else
 		ui_toast(TR(DUAL_TOAST_TURN_ON_FIRST, TEXT_ALT_OPEN "Turn on dual watch first"
 			TEXT_ALT_NEXT "Dual watch is off" TEXT_ALT_CLOSE));
@@ -766,7 +1007,7 @@ static void zone_to(uint16_t zi, int dir)
 		if (!codeplug_zone(zi, &z))
 			continue;
 		ui_dual_ref_t r = { false, zi, 0 };
-		while (r.pos < z.count && ref_same(&r, &ref[!d->sel]))
+		while (r.pos < z.count && taken(&r, d->sel))
 			r.pos++;
 		if (r.pos >= z.count)
 			continue;
@@ -774,7 +1015,8 @@ static void zone_to(uint16_t zi, int dir)
 			return;
 		sbuf_t b;
 		sb_init(&b, msg, sizeof msg);
-		sb_str(&b, d->sel ? TR(DUAL_TOAST_B_ZONE, "B zone: ") : TR(DUAL_TOAST_A_ZONE, "A zone: "));
+		sb_str(&b, MANY() ? TR(ZONE_TOAST_ZONE, "Zone: ") : d->sel ? TR(DUAL_TOAST_B_ZONE, "B zone: ") :
+			TR(DUAL_TOAST_A_ZONE, "A zone: "));
 		sb_str(&b, z.name);
 		ui_toast(msg);
 		return;
@@ -806,14 +1048,71 @@ bool ui_dual_zone_home(void)
 	return true;
 }
 
+#if CONFIG_WATCH_SLOTS
+// The watch from the stored list of three or more slots (a start, and power on when it ran then). The selected slot
+// follows the radio's channel: it goes into the stored selected slot, or where another slot has it, which is then the
+// selected one. A slot whose channel is gone is left out. False: no such list stored, or fewer than two slots left
+// (the pair then, as before). True: handled, started or not (a toast says why)
+static bool slots_start(ui_dual_t *d, const radio_view_t *v)
+{
+	static uint16_t code[UI_DUAL_SLOTS];	// static: not on the UI task's stack
+	static ui_dual_ref_t got[UI_DUAL_SLOTS], list[UI_DUAL_SLOTS];
+	static bool ok[UI_DUAL_SLOTS];
+	uint8_t n, sel;
+	if (!ui_svc_dual_slots_load(code, &n, &sel) || n < 3)
+		return false;
+	ui_dual_ref_t here;
+	ref_here(v, &here);
+	uint8_t at = sel;	// the slot the radio is on
+	for (uint8_t i = n; i-- > 0;) {
+		ok[i] = find_code(code[i], v->zone_index, &got[i]);
+		if (ok[i] && ref_same(&got[i], &here))
+			at = i;
+	}
+	got[at] = here;
+	ok[at] = true;
+	uint8_t m = 0, msel = 0;
+	for (uint8_t i = 0; i < n; i++) {
+		bool twice = false;
+		for (uint8_t j = 0; j < m; j++)
+			twice = twice || ref_same(&list[j], &got[i]);
+		if (!ok[i] || twice)
+			continue;
+		if (i == at)
+			msel = m;
+		list[m++] = got[i];
+	}
+	if (m < 2)
+		return false;
+	if (ui_st.scanning) {
+		ui_svc_scan(false);
+		ui_st.scanning = false;
+	}
+	if (!request(list, m, msel, false))
+		return true;
+	memcpy(ref, list, m * sizeof ref[0]);
+	d->n = m;
+	b_known = true;
+	watch_on(d);
+	ui_toast(TR(DUAL_TOAST_ON, "Dual watch on"));
+	return true;
+}
+#endif
+
 // Dual watch on with the last B (the first time, the next channel: B is changed as while it runs), or off: Quick
-// tile 7, the Dual watch key, long SK2
+// tile 7, the Dual watch key, long SK2. With three or more slots stored, those
 void ui_dual_key(void)
 {
 	ui_go_home();
 	if (dual()->on) {
 		ui_dual_stop();
-	} else if (b_last()) {
+		return;
+	}
+#if CONFIG_WATCH_SLOTS
+	if (slots_start(dual(), ui_view()))
+		return;
+#endif
+	if (b_last()) {
 		ui_dual_start(&ref[1]);
 	} else {
 		ui_dual_ref_t here, b;
@@ -922,8 +1221,7 @@ static bool watch_again(ui_dual_t *d, const radio_view_t *v)
 		if (t != UI_DUAL_NONE) {
 			d->sel = t;
 			d->back_to = UI_DUAL_NONE;
-			ui_toast(t ? TR(DUAL_TOAST_TALKING_ON_B, "Talking on B") :
-				TR(DUAL_TOAST_TALKING_ON_A, "Talking on A"));
+			toast_talking(t);
 		} else {
 			ui_dual_ref_t old = ref[d->sel];
 			ref_here(v, &ref[d->sel]);
@@ -931,7 +1229,7 @@ static bool watch_again(ui_dual_t *d, const radio_view_t *v)
 			pane_changed(d->sel, &old);
 		}
 	}
-	if (!ui_svc_dual(ref, d->sel)) {
+	if (!ask(ref, slots(), d->sel, false)) {
 		watch_lost(d, v);
 		return false;
 	}
@@ -953,7 +1251,7 @@ static void follow_zones(const ui_dual_t *d)
 		return;
 	serial_seen = codeplug_serial();
 	uint16_t out;
-	for (uint8_t i = 0; i < 2; i++) {
+	for (uint8_t i = 0; i < UI_DUAL_SLOTS; i++) {
 		if (!ref[i].vfo && zone_edit_map(zones_seen, to, ref[i].zone, &out) != ZONE_MAP_LOST)
 			ref[i].zone = out;
 		if (chan_ok[i]) {
@@ -972,11 +1270,92 @@ static void follow_zones(const ui_dual_t *d)
 }
 #endif
 
+#if CONFIG_WATCH_SLOTS
+// Where slot s is once slot i has left the list: the ones after it move down one; i itself is gone (UI_DUAL_NONE)
+static uint8_t after_drop(uint8_t s, uint8_t i)
+{
+	return s == UI_DUAL_NONE || s == i ? UI_DUAL_NONE : s > i ? (uint8_t)(s - 1u) : s;
+}
+
+// Slot i leaves the list (removed, or its channel is gone; the radio is asked for nothing here): the slots after it
+// move down one with all they hold, and its calls leave the list. If it was the selected one, the slot before it is
+// selected (the last for the first); if talk back was to go back to it, talk back ends
+static void slot_drop(ui_dual_t *d, uint8_t i)
+{
+	uint8_t n = slots(), rest = (uint8_t)(n - 1u - i);
+	memmove(&ref[i], &ref[i + 1], rest * sizeof ref[0]);
+	memmove(&chan[i], &chan[i + 1], rest * sizeof chan[0]);
+	memmove(&chan_ok[i], &chan_ok[i + 1], rest * sizeof chan_ok[0]);
+#if CONFIG_ZONE_WRITE
+	memmove(&chan_num[i], &chan_num[i + 1], rest * sizeof chan_num[0]);
+#endif
+	memmove(&snap[i], &snap[i + 1], rest * sizeof snap[0]);
+	memmove(&refill[i], &refill[i + 1], rest * sizeof refill[0]);
+	memmove(&d->pane[i], &d->pane[i + 1], rest * sizeof d->pane[0]);
+	memmove(&d->ended[i], &d->ended[i + 1], rest * sizeof d->ended[0]);
+	memmove(&d->ended_ms[i], &d->ended_ms[i + 1], rest * sizeof d->ended_ms[0]);
+	uint8_t keep = 0;
+	for (uint8_t k = 0; k < d->calls; k++) {
+		uint8_t p = after_drop(d->hist[k].pane, i);
+		if (p == UI_DUAL_NONE)
+			continue;
+		d->hist[keep] = d->hist[k];
+		d->hist[keep++].pane = p;
+	}
+	d->calls = keep;
+	d->rx = after_drop(d->rx, i);
+	d->last = after_drop(d->last, i);
+	d->back_to = after_drop(d->back_to, i);
+	d->sel = d->sel == i ? (uint8_t)((i + n - 2u) % (n - 1u)) : after_drop(d->sel, i);
+	d->n = (uint8_t)(n - 1u);
+	d->both = ui_svc_receivers() > 1 && !MANY();
+}
+
+// The codeplug changed with three or more slots: each is found again by its channel number, from its zone. A slot
+// whose channel is gone (or is now another slot's) is dropped, with a toast naming it, and the watch goes on with the
+// rest. False: fewer than two are left, or the radio can't watch them: the watch ended
+static bool find_slots_again(ui_dual_t *d)
+{
+	static bool gone[UI_DUAL_SLOTS];	// static: not on the UI task's stack
+	uint8_t n = slots(), left = 0;
+	for (uint8_t i = 0; i < n; i++) {
+		gone[i] = !ref[i].vfo && !find_code(d->pane[i].number, ref[i].zone, &ref[i]);
+		for (uint8_t j = 0; j < i && !gone[i]; j++)
+			gone[i] = !gone[j] && ref_same(&ref[j], &ref[i]);
+		left = (uint8_t)(left + !gone[i]);
+	}
+	if (left < 2) {
+		watch_lost(d, ui_view());
+		return false;
+	}
+	for (uint8_t i = n; i-- > 0;) {
+		if (gone[i]) {
+			toast_slot(TR(DUAL_TOAST_SLOT_DROPPED, "Slot dropped: "), i, d->pane[i].name);
+			slot_drop(d, i);
+		}
+	}
+	for (uint8_t i = 0; i < slots(); i++)
+		pane_fill(i);
+	if (!ask(ref, slots(), d->sel, true)) {
+		watch_lost(d, ui_view());
+		return false;
+	}
+	started_ms = ui_st.now_ms;
+	if (left < n)
+		state_save();
+	return true;
+}
+#endif
+
 // The codeplug changed (the CPS, a channel edit): the panes' channels are found again by number. False: one is gone
 // and the watch ended
 static bool find_again(ui_dual_t *d)
 {
 	cp_serial = codeplug_serial();
+#if CONFIG_WATCH_SLOTS
+	if (MANY())
+		return find_slots_again(d);
+#endif
 	for (uint8_t i = 0; i < 2; i++) {
 		if (ref[i].vfo)
 			continue;
@@ -1004,9 +1383,13 @@ static bool resume_poll(ui_dual_t *d, const radio_view_t *v)
 	if (v->hotspot || (!v->vfo && v->zone_size == 0))
 		return false;	// not on a channel yet
 	resume = false;
-	int32_t code = ui_svc_setting_get(UI_SET_DUAL_B);
+	int32_t code = saved_pair();
 	if (!(code & UI_DUAL_ON))
 		return false;
+#if CONFIG_WATCH_SLOTS
+	if (slots_start(d, v))	// three or more slots
+		return d->on;
+#endif
 	uint8_t sel = (code & UI_DUAL_B_SEL) ? 1 : 0;
 	ui_dual_ref_t other;
 	if (!find_code(code & UI_DUAL_CODE, v->zone_index, &other))
@@ -1015,6 +1398,9 @@ static bool resume_poll(ui_dual_t *d, const radio_view_t *v)
 	ref[!sel] = other;
 	if (ref_same(&ref[0], &ref[1]) || !ui_svc_dual(ref, sel))
 		return false;
+#if CONFIG_WATCH_SLOTS
+	d->n = 2;
+#endif
 	d->sel = sel;
 	started_ms = ui_st.now_ms;
 	b_known = true;
@@ -1029,11 +1415,28 @@ static bool adopt_poll(ui_dual_t *d, const radio_view_t *v)
 {
 	ui_dual_ref_t r[2];
 	uint8_t sel;
-	if (v->scan != 3 /* SCAN_DUAL */ || ui_st.now_ms - off_ms < START_GRACE_MS || !ui_svc_dual_get(r, &sel))
+	if (v->scan != 3 /* SCAN_DUAL */ || ui_st.now_ms - off_ms < START_GRACE_MS)
 		return false;
-	ref[0] = r[0];
-	ref[1] = r[1];
-	d->sel = sel ? 1 : 0;
+	if (ui_svc_dual_get(r, &sel)) {
+		ref[0] = r[0];
+		ref[1] = r[1];
+		d->sel = sel ? 1 : 0;
+#if CONFIG_WATCH_SLOTS
+		d->n = 2;
+	} else {
+		// More slots (the debug link's scan slots)
+		static ui_dual_ref_t list[UI_DUAL_SLOTS];	// static: not on the UI task's stack
+		uint8_t n, at;
+		if (!ui_svc_dual_slots_get(list, &n, &sel, &at) || n < 3 || n > UI_DUAL_SLOTS || sel >= n)
+			return false;
+		memcpy(ref, list, n * sizeof ref[0]);
+		d->n = n;
+		d->sel = sel;
+#else
+	} else {
+		return false;
+#endif
+	}
 	b_known = true;
 	started_ms = ui_st.now_ms;
 	watch_on(d);
@@ -1050,12 +1453,26 @@ bool ui_dual_vfo_key(void)
 		return false;
 	uint8_t sel = d->sel;
 	if (!ref[sel].vfo) {
-		ui_dual_ref_t vfo = vfo_for(sel);
-		if (set_pane(sel, &vfo))
-			ui_toast(sel ? TR(DUAL_TOAST_B_VFO, "B: VFO") : TR(DUAL_TOAST_A_VFO, "A: VFO"));
+		ui_dual_ref_t vfo;
+		if (!vfo_for(sel, &vfo)) {	// more slots: two others have the VFOs; this one stays as it is
+#if CONFIG_WATCH_SLOTS
+			ui_toast(TR(DUAL_TOAST_NO_VFO_FREE, TEXT_ALT_OPEN "Both VFOs are in other slots"
+				    TEXT_ALT_NEXT "No VFO free" TEXT_ALT_CLOSE));
+#endif
+			return true;
+		}
+		if (!set_pane(sel, &vfo))
+			return true;
+#if CONFIG_WATCH_SLOTS
+		if (MANY()) {
+			toast_slot(TR(DUAL_TOAST_VFO_FOR_SLOT, "VFO for slot "), sel, NULL);
+			return true;
+		}
+#endif
+		ui_toast(sel ? TR(DUAL_TOAST_B_VFO, "B: VFO") : TR(DUAL_TOAST_A_VFO, "A: VFO"));
 		return true;
 	}
-	if (chan_ok[sel] && !ref_same(&chan[sel], &ref[!sel])) {
+	if (chan_ok[sel] && !taken(&chan[sel], sel)) {
 		ui_dual_ref_t r = chan[sel];
 		if (set_pane(sel, &r))
 			ui_toast(TR(VFO_TOAST_BACK_TO_CHANNELS, "Back to channels"));
@@ -1092,12 +1509,11 @@ __attribute__((noinline)) bool ui_dual_tick(const radio_view_t *v, uint32_t now)
 	}
 	bool dirty = false;
 	// Followed even when the watch has ended since: a channel request right after the select ends it before this tick
-	if (sel_asked && v->dual_sel != d->sel) {
-		d->sel = v->dual_sel ? 1 : 0;
+	if (sel_asked && v->dual_sel != d->sel && v->dual_sel < slots()) {
+		d->sel = v->dual_sel;
 		d->back_to = UI_DUAL_NONE;
 		state_save();
-		ui_toast(d->sel ? TR(DUAL_TOAST_TALKING_ON_B, "Talking on B") :
-			TR(DUAL_TOAST_TALKING_ON_A, "Talking on A"));
+		toast_talking(d->sel);
 		dirty = true;
 	}
 	if (v->state == RS_TX)
@@ -1111,7 +1527,7 @@ __attribute__((noinline)) bool ui_dual_tick(const radio_view_t *v, uint32_t now)
 	}
 	if (v->state != RS_TX)
 		was_tx = false;
-	for (uint8_t i = 0; i < 2; i++) {
+	for (uint8_t i = 0; i < slots(); i++) {
 		if (refill[i]) {
 			refill[i] = false;
 			pane_fill(i);
@@ -1119,15 +1535,17 @@ __attribute__((noinline)) bool ui_dual_tick(const radio_view_t *v, uint32_t now)
 		}
 	}
 
-	// What each pane hears now: its own receiver's report, or the one receiver's on the pane it is tuned to
+	// What each pane hears now: its own receiver's report (two panes), or the one receiver's on the pane it is
+	// tuned to (r[0] then, r[1] the silence of the others)
 	static ui_dual_rx_t r[2];	// static: not on the UI task's stack
 	memset(r, 0, sizeof r);
 	bool own = d->both && ui_svc_dual_rx(0, &r[0]) && ui_svc_dual_rx(1, &r[1]);
+	uint8_t t = UI_DUAL_NONE;
 	if (!own) {
 		memset(r, 0, sizeof r);
-		uint8_t t = v->state == RS_RX ? tuned_pane(v) : UI_DUAL_NONE;
+		t = v->state == RS_RX ? tuned_pane(v) : UI_DUAL_NONE;
 		if (t != UI_DUAL_NONE) {
-			ui_dual_rx_t *x = &r[t];
+			ui_dual_rx_t *x = &r[0];
 			x->active = x->heard = true;
 			x->rssi_dbm = v->rssi_dbm;
 			x->dmr = shown_mode(&v->ch) == RADIO_MODE_DMR;	// a P25 or NXDN record keeps DMR
@@ -1141,9 +1559,9 @@ __attribute__((noinline)) bool ui_dual_tick(const radio_view_t *v, uint32_t now)
 	}
 	uint8_t sel0 = d->sel, back0 = d->back_to;
 	uint8_t heard = UI_DUAL_NONE;
-	for (uint8_t i = 0; i < 2; i++) {
+	for (uint8_t i = 0; i < slots(); i++) {
 		ui_dual_pane_t *p = &d->pane[i];
-		ui_dual_rx_t *x = &r[i];
+		const ui_dual_rx_t *x = own ? &r[i] : &r[i == t ? 0 : 1];
 		if (p->rx && !x->active) {
 			call_ended(d, i, now);
 			if (d->talk_back && i != d->sel && v->state != RS_TX)
@@ -1178,7 +1596,12 @@ __attribute__((noinline)) bool ui_dual_tick(const radio_view_t *v, uint32_t now)
 
 // ======================= Dual watch actions (# on Home while it runs) =======================
 
+// Numbers fixed: with three or more slots 1 is the next slot, 2 changes the selected one and 3 removes it
+#if CONFIG_WATCH_SLOTS
+enum { DA_SELECT, DA_CHANGE_A, DA_CHANGE_B, DA_CALLER, DA_STOP, DA_ADD, DA_COUNT };
+#else
 enum { DA_SELECT, DA_CHANGE_A, DA_CHANGE_B, DA_CALLER, DA_STOP, DA_COUNT };
+#endif
 
 static uint16_t actions_count(void) { return DA_COUNT; }
 
@@ -1225,6 +1648,32 @@ static void actions_item(uint16_t i, ui_item_t *it)
 	sb_init(&b, it->label, sizeof it->label);
 	sb_init(&vb, it->value, sizeof it->value);
 	item_num_set(it, (uint16_t)(i + 1u));
+#if CONFIG_WATCH_SLOTS
+	if (MANY()) {
+		uint8_t next = (uint8_t)((d->sel + 1u) % slots());
+		switch (i) {
+		case DA_SELECT:
+			sb_str(&b, TR(DUAL_ROW_NEXT_SLOT, "Next slot"));
+			pane_value(&vb, next);
+			return;
+		case DA_CHANGE_A:
+			sb_str(&b, TR(DUAL_ROW_CHANGE_SLOT, "Change slot "));
+			sb_u32(&b, d->sel + 1u, 1);
+			pane_value(&vb, d->sel);
+			return;
+		case DA_CHANGE_B:
+			sb_str(&b, TR(DUAL_ROW_REMOVE_SLOT, "Remove slot "));
+			sb_u32(&b, d->sel + 1u, 1);
+			return;
+		case DA_STOP:
+			sb_str(&b, TR(DUAL_ROW_STOP_ON_SLOT, "Stop, stay on slot "));
+			sb_u32(&b, d->sel + 1u, 1);
+			return;
+		default:
+			break;
+		}
+	}
+#endif
 	switch (i) {
 	case DA_SELECT:
 		sb_str(&b, other ? TR(DUAL_ROW_TALK_ON_B, "Talk on B") : TR(DUAL_ROW_TALK_ON_A, "Talk on A"));
@@ -1251,12 +1700,33 @@ static void actions_item(uint16_t i, ui_item_t *it)
 		sb_str(&b, d->sel ? TR(DUAL_ROW_STOP_ON_B, "Stop, stay on B") :
 			TR(DUAL_ROW_STOP_ON_A, "Stop, stay on A"));
 		break;
+#if CONFIG_WATCH_SLOTS
+	case DA_ADD:
+		sb_str(&b, TR(DUAL_ROW_ADD_SLOT, "Add slot"));
+		if (slots() >= UI_DUAL_SLOTS)
+			it->flags |= UI_ITEM_DIM;	// still picked by its number: it says why
+		break;
+#endif
 	}
 }
 
 static void actions_select(uint16_t i, bool hold)
 {
 	(void)hold;
+#if CONFIG_WATCH_SLOTS
+	if (MANY() && (i == DA_SELECT || i == DA_CHANGE_A || i == DA_CHANGE_B)) {
+		if (i == DA_CHANGE_A) {
+			ui_push(SCR_DUAL_PICK, dual()->sel);	// the picker for the selected slot
+			return;
+		}
+		ui_go_home();
+		if (i == DA_SELECT)
+			ui_dual_rotate(1);
+		else
+			ui_dual_remove_slot();
+		return;
+	}
+#endif
 	switch (i) {
 	case DA_SELECT:
 		ui_go_home();
@@ -1273,12 +1743,27 @@ static void actions_select(uint16_t i, bool hold)
 		ui_go_home();
 		ui_dual_stop();
 		break;
+#if CONFIG_WATCH_SLOTS
+	case DA_ADD:
+		if (slots() >= UI_DUAL_SLOTS) {	// the list stays: Back or another row
+			ui_toast(TR(DUAL_TOAST_SLOTS_FULL, TEXT_ALT_OPEN "Five slots at most: remove one first"
+				    TEXT_ALT_NEXT "Five slots at most" TEXT_ALT_CLOSE));
+			break;
+		}
+		if (ui_dual_add_slot())
+			ui_go_home();
+		break;
+#endif
 	}
 }
 
 const ui_scr_def_t ui_dual_screen = {
 	.name = "dual", .flags = SF_LIST | SF_NUMBERED | SF_FIELD, .prefix = TRN(DUAL_TITLE, "Dual Watch"),
+#if CONFIG_WATCH_SLOTS
+	.hint = TRN(HINT_1_6_PICK_BACK, "1-6 pick  Back"),
+#else
 	.hint = TRN(HINT_1_5_PICK_BACK, "1-5 pick  Back"),
+#endif
 	.count = actions_count, .item = actions_item, .select = actions_select,
 };
 
@@ -1351,15 +1836,24 @@ static void pick_item(uint16_t i, ui_item_t *it)
 	pick_raw_label(raw, it->label, sizeof it->label);
 	sb_init(&b, it->value, sizeof it->value);
 	ui_dual_ref_t r = { false, pick_zone, (uint16_t)(raw - 1u) };
-	// The other channel can't be picked for this pane: named so (when the watch starts, A is the channel on view)
-	ui_dual_ref_t other;
-	if (d->on)
-		other = ref[!pane];
-	else
-		ref_here(ui_view(), &other);
-	bool on_a = ref_same(&r, &other);
-	if (on_a) {
-		sb_str(&b, pane ? "A" : "B");
+	// Another slot's channel can't be picked for this pane: named so, by the slot's letter or number (when the
+	// watch starts, A is the channel on view)
+	uint8_t owner = UI_DUAL_NONE;
+	if (d->on) {
+		for (uint8_t j = 0; j < slots(); j++)
+			if (j != pane && ref_same(&r, &ref[j]))
+				owner = j;
+	} else {
+		ui_dual_ref_t here;
+		ref_here(ui_view(), &here);
+		if (ref_same(&r, &here))
+			owner = 0;
+	}
+	if (owner != UI_DUAL_NONE) {
+		if (MANY() && d->on)
+			sb_u32(&b, owner + 1u, 1);
+		else
+			sb_str(&b, owner ? "B" : "A");
 		it->flags |= UI_ITEM_DIM;
 		return;
 	}
@@ -1390,9 +1884,23 @@ static void pick_select(uint16_t i, bool hold)
 	set_pane(pane, &r);
 }
 
+// The pane's letter, with more slots its number
+static const char *pane_tag(uint8_t pane)
+{
+#if CONFIG_WATCH_SLOTS
+	static char tag[2];
+	if (MANY() && dual()->on) {
+		tag[0] = (char)('1' + pane);
+		tag[1] = 0;
+		return tag;
+	}
+#endif
+	return pane ? "B" : "A";
+}
+
 static const char *pick_title(void)
 {
-	return ui_frame()->arg ? "B" : "A";
+	return pane_tag((uint8_t)ui_frame()->arg);
 }
 
 const ui_scr_def_t ui_dual_pick_screen = {
@@ -1414,7 +1922,10 @@ static void zone_item(uint16_t i, ui_item_t *it)
 	if (i == 0) {
 		strcpy(it->label, "VFO");
 		channel_t ch;
-		if (ui_svc_vfo_get((uint8_t)vfo_for((uint8_t)ui_frame()->arg).pos, &ch)) {
+		ui_dual_ref_t vfo;
+		if (!vfo_for((uint8_t)ui_frame()->arg, &vfo))
+			it->flags |= UI_ITEM_DIM;	// both are other slots': picked, it says so
+		else if (ui_svc_vfo_get((uint8_t)vfo.pos, &ch)) {
 			sbuf_t b;
 			sb_init(&b, it->value, sizeof it->value);
 			sb_freq(&b, ch.rx_hz);
@@ -1438,7 +1949,14 @@ static void zone_select(uint16_t i, bool hold)
 	(void)hold;
 	uint8_t pane = (uint8_t)ui_frame()->arg;
 	if (i == 0) {
-		ui_dual_ref_t r = vfo_for(pane);
+		ui_dual_ref_t r;
+		if (!vfo_for(pane, &r)) {
+#if CONFIG_WATCH_SLOTS
+			ui_toast(TR(DUAL_TOAST_NO_VFO_FREE, TEXT_ALT_OPEN "Both VFOs are in other slots"
+				    TEXT_ALT_NEXT "No VFO free" TEXT_ALT_CLOSE));
+#endif
+			return;
+		}
 		ui_go_home();
 		set_pane(pane, &r);
 		return;
@@ -1452,7 +1970,7 @@ static void zone_select(uint16_t i, bool hold)
 
 static const char *zone_title(void)
 {
-	return ui_frame()->arg ? "B" : "A";
+	return pane_tag((uint8_t)ui_frame()->arg);
 }
 
 const ui_scr_def_t ui_dual_zone_screen = {

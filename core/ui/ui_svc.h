@@ -379,6 +379,16 @@ bool ui_svc_zone_offer_import(uint32_t serial, uint16_t zone);
 #if CONFIG_WATCH_SLOTS
 bool ui_svc_dual_slots_load(uint16_t code[UI_DUAL_SLOTS], uint8_t *n, uint8_t *sel);
 bool ui_svc_dual_slots_save(const uint16_t *code, uint8_t n, uint8_t sel, bool on);
+// Dual watch on n slots (2..UI_DUAL_SLOTS), visited in turn, ref[sel] the selected one (radio_req_dual_slots): each
+// slot's changes for now go with its channel when the list changes. NULL refs stop the watch on the selected slot.
+// False: the radio can't watch this list (a slot it can't read, two slots on one channel or one VFO)
+bool ui_svc_dual_slots(const ui_dual_ref_t *ref, uint8_t n, uint8_t sel);
+// The radio's dual watch now, any number of slots: its n slots, the selected one, the one the receiver is on. False:
+// it isn't watching
+bool ui_svc_dual_slots_get(ui_dual_ref_t ref[UI_DUAL_SLOTS], uint8_t *n, uint8_t *sel, uint8_t *at);
+// Slot `slot`'s last strength (dBm, 0: none yet), its own floor (dBm, 0: none yet) and how long ago it was read
+// (radio_view_t.dual_lvl). False: the watch isn't running or has no such slot
+bool ui_svc_dual_level(uint8_t slot, int16_t *lvl_dbm, int16_t *floor_dbm, uint32_t *age_ms);
 #endif
 
 #define UI_KEY_ROLES	9	// KEYASSIGN_ROLES (core/input/keyassign.h)

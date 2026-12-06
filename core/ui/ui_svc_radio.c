@@ -16,6 +16,7 @@
 #include "codeplug/codeplug_modes.h"	// channel kinds: a trunked one is never watched
 #include "input/input.h"
 #include "settings/settings.h"
+#include "hal_time.h"
 #include <string.h>
 #include "config.h"
 #if CONFIG_POSITION
@@ -267,31 +268,86 @@ bool ui_svc_scan_skip(void)
 // The radio core alternates the one receiver between the two channels (radio-features.md 2.1). The same pair again
 // only changes the selection there, so this is cheap to call on every change. Refused here, where the answer is
 // needed now (the request itself is queued): the same channel twice, a channel that can't be read
+// One channel of the watch as the radio core takes it. False: one it can't watch
+static bool dual_ref_ok(const ui_dual_ref_t *in, radio_dual_ref_t *r)
+{
+	static zone_t z;	// static: not on the UI task's stack
+	static channel_t ch;
+	// A VFO: which one, in pos
+	*r = (radio_dual_ref_t){ in->vfo, in->vfo ? 0 : in->zone, in->vfo ? (uint16_t)(in->pos & 1u) : in->pos };
+	if (r->vfo)
+		return CONFIG_VFO_FM || CONFIG_VFO_DMR;
+	// a trunked channel (P25 or Tier III) follows its system: not one to watch
+	return r->pos < CODEPLUG_ZONE_MAX && codeplug_zone(r->zone, &z) && r->pos < z.count &&
+	       codeplug_channel(z.channels[r->pos], &ch) && !codeplug_kind_trunked(ch.kind);
+}
+
+static bool dual_ref_same(const radio_dual_ref_t *a, const radio_dual_ref_t *b)
+{
+	return a->vfo == b->vfo && a->zone == b->zone && a->pos == b->pos;
+}
+
 bool ui_svc_dual(const ui_dual_ref_t ref[2], uint8_t sel)
 {
 	if (ref == NULL) {
 		radio_req_dual(NULL, 0);
 		return true;
 	}
-	static zone_t z;	// static: not on the UI task's stack
-	static channel_t ch;
 	radio_dual_ref_t r[2];
-	for (uint8_t i = 0; i < 2; i++) {
-		r[i] = (radio_dual_ref_t){ ref[i].vfo, ref[i].vfo ? 0 : ref[i].zone,
-					   ref[i].vfo ? (uint16_t)(ref[i].pos & 1u) : ref[i].pos };	// a VFO: which
-		if (r[i].vfo) {
-			if (!(CONFIG_VFO_FM || CONFIG_VFO_DMR))
-				return false;
-		} else if (r[i].pos >= CODEPLUG_ZONE_MAX || !codeplug_zone(r[i].zone, &z) || r[i].pos >= z.count ||
-			   !codeplug_channel(z.channels[r[i].pos], &ch) || codeplug_kind_trunked(ch.kind)) {
-			return false;	// a trunked channel (P25 or Tier III) follows its system: not one to watch
-		}
-	}
-	if (sel > 1 || (r[0].vfo == r[1].vfo && r[0].zone == r[1].zone && r[0].pos == r[1].pos))
+	for (uint8_t i = 0; i < 2; i++)
+		if (!dual_ref_ok(&ref[i], &r[i]))
+			return false;
+	if (sel > 1 || dual_ref_same(&r[0], &r[1]))
 		return false;
 	radio_req_dual(r, sel);
 	return true;
 }
+
+#if CONFIG_WATCH_SLOTS
+// As ui_svc_dual, a list: each slot checked here, as the answer is needed now; no two on one channel or one VFO (each
+// VFO is a slot at most once, so at most two slots are VFOs)
+bool ui_svc_dual_slots(const ui_dual_ref_t *ref, uint8_t n, uint8_t sel)
+{
+	if (ref == NULL) {
+		radio_req_dual_slots(NULL, 0, 0);
+		return true;
+	}
+	static radio_dual_ref_t r[RADIO_DUAL_SLOTS];	// static: not on the UI task's stack
+	if (n < 2 || n > RADIO_DUAL_SLOTS || sel >= n)
+		return false;
+	for (uint8_t i = 0; i < n; i++) {
+		if (!dual_ref_ok(&ref[i], &r[i]))
+			return false;
+		for (uint8_t j = 0; j < i; j++)
+			if (dual_ref_same(&r[j], &r[i]))
+				return false;
+	}
+	radio_req_dual_slots(r, n, sel);
+	return true;
+}
+
+bool ui_svc_dual_slots_get(ui_dual_ref_t ref[UI_DUAL_SLOTS], uint8_t *n, uint8_t *sel, uint8_t *at)
+{
+	static radio_dual_ref_t r[RADIO_DUAL_SLOTS];	// static: not on the UI task's stack
+	if (!radio_get_dual_slots(r, n, sel, at) || *n > RADIO_DUAL_SLOTS)
+		return false;
+	for (uint8_t i = 0; i < *n; i++)
+		ref[i] = (ui_dual_ref_t){ r[i].vfo, r[i].zone, r[i].pos };
+	return true;
+}
+
+bool ui_svc_dual_level(uint8_t slot, int16_t *lvl_dbm, int16_t *floor_dbm, uint32_t *age_ms)
+{
+	radio_view_t *const v = &ui_svc_view;
+	radio_get_view(v);
+	if (v->scan != 3 /* SCAN_DUAL */ || slot >= v->dual_n)
+		return false;
+	*lvl_dbm = v->dual_lvl[slot];
+	*floor_dbm = v->dual_floor[slot];
+	*age_ms = hal_millis() - v->dual_lvl_ms[slot];
+	return true;
+}
+#endif
 
 bool ui_svc_dual_get(ui_dual_ref_t ref[2], uint8_t *sel)
 {

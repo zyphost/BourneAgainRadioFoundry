@@ -71,12 +71,17 @@ typedef struct {
 typedef struct {
 	bool on;
 	bool both;		// the radio hears both at once (two receivers); else it alternates and can miss a call
-	uint8_t sel;		// the selected pane, 0 A or 1 B: PTT transmits on it, keys and quick settings act on it
+	uint8_t sel;		// the selected pane, 0 A or 1 B (with more slots, 0..n - 1): PTT transmits on it, keys
+				// and quick settings act on it
+#if CONFIG_WATCH_SLOTS
+	uint8_t n;		// the slots, pane[0..n - 1]: 2 (A and B), up to RADIO_DUAL_SLOTS (1..n on screen)
+#endif
 	uint8_t rx;		// the pane whose call is heard now, UI_DUAL_NONE (pane[].rx: every pane receiving)
 	uint8_t last;		// the pane the last call came in on, UI_DUAL_NONE
 	uint32_t last_ms;	// when that call ended
-	bool ended[2];		// a call has ended on pane i since the watch started (or its channel last changed)
-	uint32_t ended_ms[2];	// ... when the last one there ended: each pane says how long ago
+	bool ended[RADIO_DUAL_SLOTS];		// a call has ended on pane i since the watch started (or its channel
+						// last changed)
+	uint32_t ended_ms[RADIO_DUAL_SLOTS];	// ... when the last one there ended: each pane says how long ago
 	char caller[48];	// the current or last caller: "Joe Smith TG 91", "FM signal"
 	uint8_t calls;		// calls in hist[]
 	struct {
@@ -84,7 +89,8 @@ typedef struct {
 		uint32_t ms;	// when it ended
 		char caller[48];
 	} hist[4];		// the last calls, newest first: Home lists them where there is room
-	ui_dual_pane_t pane[2];
+	ui_dual_pane_t pane[RADIO_DUAL_SLOTS];	// a pane per slot (Home draws two: with more slots, the selected
+						// one and the one after it)
 	bool talk_back;		// the setting: after a call on the other channel, PTT talks there a while
 	uint8_t back_to;	// talk back running: the pane selected before it, UI_DUAL_NONE when none runs
 	uint32_t back_ms;	// ... when it goes back (moved on by a call or a transmission there)
