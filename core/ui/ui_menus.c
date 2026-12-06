@@ -6875,6 +6875,25 @@ static const set_item_t s_sigtones[] = {
 static const int16_t v_blink[] = { 0, 2, 5, 10 };
 static const tr_id_t n_blink[] = { TRN(VALUE_OFF, "Off"), TRX(VALUE_2_S, "2 s"), TRX(VALUE_5_S, "5 s"), TRX(VALUE_10_S, "10 s") };
 #endif
+// The screensaver (the backlight's off step as falling characters): its mode, color, speed and density. A value past
+// these, set over the debug link, shows as its number
+#if CONFIG_SCREENSAVER
+static const int16_t v_saver[] = { 0, 1 };
+static const tr_id_t n_saver[] = { TRN(VALUE_OFF, "Off"), TRN(SET_VALUE_SAVER_RAIN, "Rain") };
+#if CONFIG_UI_COLOR
+static const int16_t v_saver_color[] = { 0, 1, 2, 3, 4, 5, 6, 7, 8 };
+static const tr_id_t n_saver_color[] = { TRN(SET_LABEL_THEME, "Theme"), TRN(SET_VALUE_COLOR_GREEN, "Green"),
+	TRN(SET_VALUE_ACCENT_RED, "Red"), TRN(SET_VALUE_ACCENT_ORANGE, "Orange"), TRN(SET_VALUE_ACCENT_YELLOW, "Yellow"),
+	TRN(SET_VALUE_COLOR_CYAN, "Cyan"), TRN(SET_VALUE_COLOR_BLUE, "Blue"), TRN(SET_VALUE_ACCENT_PINK, "Pink"),
+	TRN(SET_VALUE_COLOR_WHITE, "White") };
+#endif
+// Slow, Medium, Fast and Sparse, Medium, Dense are stored 1, 0, 2 (Medium is the zero default), listed in order
+static const int16_t v_rain_speed[] = { 1, 0, 2 };
+static const tr_id_t n_rain_speed[] = { TRN(SET_VALUE_RAIN_SLOW, "Slow"), TRN(SET_VALUE_RAIN_MEDIUM, "Medium"),
+	TRN(SET_VALUE_RAIN_FAST, "Fast") };
+static const tr_id_t n_rain_density[] = { TRN(SET_VALUE_RAIN_SPARSE, "Sparse"), TRN(SET_VALUE_RAIN_MEDIUM, "Medium"),
+	TRN(SET_VALUE_RAIN_DENSE, "Dense") };
+#endif
 static const set_item_t s_display[] = {
 	NUMBER(TRN(SET_LABEL_BRIGHTNESS, "Brightness"), "backlight", UI_SET_BRIGHTNESS, 10, 100, 10, "%"),
 	LIST(TRN(SET_LABEL_BACKLIGHT_DIM_OFF, "Backlight Dim/Off"), "timeout", UI_SET_BACKLIGHT_S, v_backlight,
@@ -6896,6 +6915,18 @@ static const set_item_t s_display[] = {
 	       UI_SET_RX_DIM),
 #if CONFIG_STANDBY_BLINK
 	LIST(TRN(SET_LABEL_STANDBY_BLINK, "Standby blink"), "LED heartbeat light on", UI_SET_STANDBY_BLINK_S, v_blink, n_blink),
+#endif
+#if CONFIG_SCREENSAVER
+	// After the rows already there (the fork's, below upstream's) and above Language, which stays last
+	LIST(TRN(SET_LABEL_SCREENSAVER, "Screensaver"), "screen saver digital rain idle", UI_SET_SAVER, v_saver, n_saver),
+#if CONFIG_UI_COLOR
+	LIST(TRN(SET_LABEL_RAIN_COLOR, "Rain color"), "screensaver digital rain", UI_SET_SAVER_COLOR, v_saver_color,
+		n_saver_color),
+#endif
+	LIST(TRN(SET_LABEL_RAIN_SPEED, "Rain speed"), "screensaver digital rain", UI_SET_SAVER_SPEED, v_rain_speed,
+		n_rain_speed),
+	LIST(TRN(SET_LABEL_RAIN_DENSITY, "Rain density"), "screensaver digital rain", UI_SET_SAVER_DENSITY, v_rain_speed,
+		n_rain_density),
 #endif
 	// Last, so the rows above keep their places; its search words are "language" in other languages, for a user who
 	// can't read the English

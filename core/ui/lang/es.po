@@ -4008,6 +4008,61 @@ msgid "Idle steps"
 msgstr "Pasos libre"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_SAVER_RAIN"
+msgid "Rain"
+msgstr "Lluvia"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_THEME"
+msgid "Theme"
+msgstr "Tema"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_COLOR_GREEN"
+msgid "Green"
+msgstr "Verde"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_COLOR_CYAN"
+msgid "Cyan"
+msgstr "Cian"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_COLOR_BLUE"
+msgid "Blue"
+msgstr "Azul"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_COLOR_WHITE"
+msgid "White"
+msgstr "Blanco"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_RAIN_SLOW"
+msgid "Slow"
+msgstr "Lenta"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_RAIN_MEDIUM"
+msgid "Medium"
+msgstr "Media"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_RAIN_FAST"
+msgid "Fast"
+msgstr "Rápida"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_RAIN_SPARSE"
+msgid "Sparse"
+msgstr "Dispersa"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_RAIN_DENSE"
+msgid "Dense"
+msgstr "Densa"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_BRIGHTNESS"
 msgid "Brightness"
 msgstr "Brillo"
@@ -4016,11 +4071,6 @@ msgstr "Brillo"
 msgctxt "SET_LABEL_BACKLIGHT_DIM_OFF"
 msgid "Backlight Dim/Off"
 msgstr "Luz tenue/apagada"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_THEME"
-msgid "Theme"
-msgstr "Tema"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_HIGHLIGHT_COLOR"
@@ -4051,6 +4101,26 @@ msgstr "Atenuar al recibir"
 msgctxt "SET_LABEL_STANDBY_BLINK"
 msgid "Standby blink"
 msgstr "Parpadeo en espera"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_SCREENSAVER"
+msgid "Screensaver"
+msgstr "Salvapantallas"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_RAIN_COLOR"
+msgid "Rain color"
+msgstr "Color lluvia"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_RAIN_SPEED"
+msgid "Rain speed"
+msgstr "Velocidad lluvia"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_RAIN_DENSITY"
+msgid "Rain density"
+msgstr "Densidad lluvia"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_LANGUAGE"

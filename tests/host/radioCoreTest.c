@@ -3210,6 +3210,11 @@ static void test_leds_section_fits_reply(void)
 #else
 	CHECK(strstr(buf, "section=leds\nleds=3\nblink.built=0\n") != NULL);
 #endif
+#if CONFIG_SCREENSAVER
+	CHECK(strstr(buf, "saver.built=1\nset.saver=") != NULL && strstr(buf, "set.backlight_off_s=") != NULL);
+#else
+	CHECK(strstr(buf, "saver.built=0\n") != NULL && strstr(buf, "set.saver=") == NULL);
+#endif
 }
 
 // A stand-in for the hotspot's SFR engine (hotspot_alt_t): only its active flag matters here
@@ -6228,6 +6233,26 @@ static void test_ui_settings(void)
 	CHECK(l1[0] == 0 && l2[0] == 0);
 	req(RREQ_CLEAR_TEMP, 0);
 	run(20);
+
+	// The screensaver (this fork's): byte 413 holds Rain (bit 0), speed (bits 1-2) and density (bits 3-4), byte 414 the color
+	CHECK(ui_svc_setting_get(UI_SET_SAVER) == 0 && ui_svc_setting_get(UI_SET_SAVER_COLOR) == 0);	// a new record
+	CHECK(ui_svc_setting_set(UI_SET_SAVER, 1) && ui_svc_setting_set(UI_SET_SAVER_SPEED, 2) &&
+	      ui_svc_setting_set(UI_SET_SAVER_DENSITY, 1) && ui_svc_setting_set(UI_SET_SAVER_COLOR, 6));
+	settings_t *sav = settings_begin();
+	bool packed = sav->saver == (1u | 2u << 1 | 1u << 3) && sav->saver_color == 6;
+	settings_end(0);
+	CHECK(packed);
+	CHECK(ui_svc_setting_get(UI_SET_SAVER_SPEED) == 2 && ui_svc_setting_get(UI_SET_SAVER_DENSITY) == 1);
+	CHECK(ui_svc_setting_set(UI_SET_SAVER_SPEED, 0) && ui_svc_setting_get(UI_SET_SAVER) == 1 &&
+	      ui_svc_setting_get(UI_SET_SAVER_DENSITY) == 1);	// other bits kept
+	CHECK(ui_svc_setting_set(UI_SET_SAVER_COLOR, 9) && ui_svc_setting_get(UI_SET_SAVER_COLOR) == 0);	// out of range: 0
+	CHECK(ui_svc_setting_set(UI_SET_SAVER_DENSITY, 3) && ui_svc_setting_get(UI_SET_SAVER_DENSITY) == 0);
+	sav = settings_begin();
+	sav->saver = (uint8_t)(3u << 1);		// a stored speed of 3 reads 0
+	settings_end(0);
+	CHECK(ui_svc_setting_get(UI_SET_SAVER_SPEED) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_SAVER, 0) && ui_svc_setting_set(UI_SET_SAVER_SPEED, 0) &&
+	      ui_svc_setting_set(UI_SET_SAVER_DENSITY, 0) && ui_svc_setting_set(UI_SET_SAVER_COLOR, 0));
 }
 
 // ---- The DMR data service on the radio core (radio_sm.c's data glue): what it lets out, keyed like PTT, and the

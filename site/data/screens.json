@@ -122,6 +122,12 @@
     "USB_NETWORK"
    ]
   },
+  "saver": {
+   "group": "home",
+   "needs": [
+    "SCREENSAVER"
+   ]
+  },
   "home_temporary": {
    "group": "home",
    "needs": []

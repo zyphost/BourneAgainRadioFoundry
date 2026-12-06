@@ -4010,6 +4010,61 @@ msgid "Idle steps"
 msgstr "空闲步骤"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_SAVER_RAIN"
+msgid "Rain"
+msgstr "数码"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_THEME"
+msgid "Theme"
+msgstr "主题"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_COLOR_GREEN"
+msgid "Green"
+msgstr "森林"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_COLOR_CYAN"
+msgid "Cyan"
+msgstr "青"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_COLOR_BLUE"
+msgid "Blue"
+msgstr "蓝"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_COLOR_WHITE"
+msgid "White"
+msgstr "白"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_RAIN_SLOW"
+msgid "Slow"
+msgstr "低速"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_RAIN_MEDIUM"
+msgid "Medium"
+msgstr "中"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_RAIN_FAST"
+msgid "Fast"
+msgstr "高速"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_RAIN_SPARSE"
+msgid "Sparse"
+msgstr "少"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_RAIN_DENSE"
+msgid "Dense"
+msgstr "多"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_BRIGHTNESS"
 msgid "Brightness"
 msgstr "亮度"
@@ -4018,11 +4073,6 @@ msgstr "亮度"
 msgctxt "SET_LABEL_BACKLIGHT_DIM_OFF"
 msgid "Backlight Dim/Off"
 msgstr "背光变暗/关闭"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_LABEL_THEME"
-msgid "Theme"
-msgstr "主题"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_HIGHLIGHT_COLOR"
@@ -4053,6 +4103,26 @@ msgstr "接收时调暗"
 msgctxt "SET_LABEL_STANDBY_BLINK"
 msgid "Standby blink"
 msgstr "待机亮光"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_SCREENSAVER"
+msgid "Screensaver"
+msgstr "屏保"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_RAIN_COLOR"
+msgid "Rain color"
+msgstr "屏保颜色"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_RAIN_SPEED"
+msgid "Rain speed"
+msgstr "屏保速度"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_RAIN_DENSITY"
+msgid "Rain density"
+msgstr "屏保密度"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_LANGUAGE"

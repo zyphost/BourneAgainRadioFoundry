@@ -126,17 +126,31 @@ static bool keyrun_keyed(void)
 
 // The "leds" section: the LEDs the core drives (bit 0 green, bit 1 red) and, in a build with the standby blink
 // (CONFIG_STANDBY_BLINK), the blinks shown (a 500 ms blink can fall between two reads, so a test counts them) and the
-// interval. blink.built says which. Its own section: the features section fills a reply
+// interval. blink.built says which. After them the screensaver's (CONFIG_SCREENSAVER; saver.built says which): its
+// settings byte and the backlight times it follows, as stored. Its own section: the features section fills a reply
 void debuglink_view_leds(const radio_view_t *v, dl_text_t *t)
 {
-#if CONFIG_STANDBY_BLINK
+#if CONFIG_STANDBY_BLINK || CONFIG_SCREENSAVER
 	radio_settings_t s;
 
 	radio_get_settings(&s);
+#endif
+#if CONFIG_STANDBY_BLINK
 	dl_text(t, "leds=%u\nblink.built=1\nled.blinks=%u\nset.standby_blink_s=%u\n", v->leds, v->led_blinks,
 		s.standby_blink_s);
 #else
 	dl_text(t, "leds=%u\nblink.built=0\n", v->leds);
+#endif
+#if CONFIG_SCREENSAVER
+	// The bytes as stored: bit 0 Rain, bits 1-2 speed, bits 3-4 density (settings.h); the times as the radio uses them
+	const settings_t *cfg = settings_begin();
+	unsigned saver = cfg->saver, color = cfg->saver_color;
+
+	settings_end(hal_millis());	// nothing changed: nothing to save
+	dl_text(t, "saver.built=1\nset.saver=%u\nset.saver_color=%u\nset.backlight_dim_s=%u\nset.backlight_off_s=%u\n",
+		saver, color, (unsigned)s.backlight_dim_s, (unsigned)s.backlight_off_s);
+#else
+	dl_text(t, "saver.built=0\n");
 #endif
 }
 

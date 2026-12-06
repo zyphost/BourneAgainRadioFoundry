@@ -65,6 +65,11 @@ switch = "STANDBY_BLINK"
 spec = "docs/spec/radio-features.md"
 source = ["core/radio/radio_sm.c", "core/ui/ui_menus.c", "core/debuglink/debuglink_view_radio.c"]
 
+[feature.screensaver]
+switch = "SCREENSAVER"
+spec = "docs/spec/ui.md"
+source = ["core/ui/ui_saver.c", "core/ui/ui_rain.c", "core/debuglink/debuglink_view_radio.c"]
+
 [feature.am_rx]
 switch = "AM_RX"
 hardware = "an AM-capable receiver for the air band"
