@@ -224,6 +224,10 @@ spec = "docs/spec/radio-features.md"
 switch = "DUAL_WATCH"
 spec = "docs/spec/radio-features.md"
 
+[feature.watch_slots]
+switch = "WATCH_SLOTS"
+spec = "docs/spec/radio-features.md"
+
 [feature.beep]
 switch = "BEEP"
 spec = "docs/spec/radio-features.md"

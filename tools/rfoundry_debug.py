@@ -215,7 +215,7 @@ VIEW_SECTIONS = ["core", "channel", "dmr", "dmr_call", "dmr_stats", "hotspot", "
                  "storage", "dmr_ext", "dmr_data_stats", "roam", "aprs", "aprs_set", "dmr_ip", "net", "snmp", "usrp",
                  "sfr", "tasks", "crash", "watchdog", "reset", "air", "net_svc", "net_link", "cps", "board", "audio", "t3",
                  "t3_svc", "t3_roam", "voice_cap", "t3_msg", "t3_ra", "p25", "p25_trunk", "nxdn", "power",
-                 "leds", "dmrip"]
+                 "leds", "dmrip", "watch"]
 
 OP_CHANNEL_STEP, OP_ZONE_POS, OP_ZONE, OP_VFO, OP_VFO_SET, OP_VFO_STEP, OP_POWER, OP_SQUELCH, OP_BANDWIDTH, \
     OP_TONE, OP_MONITOR, OP_CLEAR_TEMP, OP_REPLY_CANCEL, OP_HOTSPOT_EXIT, OP_DMR_TARGET, OP_DMR_CONTACT, \
@@ -252,7 +252,7 @@ DTMF_DIGITS = "0123456789*#ABCD"
 VOLUME_KNOB = 0xFF
 OP_PPP = 28
 ROAM_CMDS = {"zone_off": 0, "zone_on": 1, "zone_toggle": 2, "now": 3, "lock": 4, "unlock": 5, "lock_toggle": 6}
-SCAN_CMDS = {"stop": 0, "zone": 1, "vfo": 2, "dual": 3, "cancel": 4, "nuisance": 5, "toggle": 6, "select": 7}
+SCAN_CMDS = {"stop": 0, "zone": 1, "vfo": 2, "dual": 3, "cancel": 4, "nuisance": 5, "toggle": 6, "select": 7, "slots": 8}
 BEEPS = {"key": 1, "error": 2, "tx_permit": 3, "tx_deny": 4, "call_end": 5, "tot_warn": 6, "battery_low": 7,
          "battery_crit": 8, "scan_hold": 9}
 SWEEP = 13      # the speaker test's sweep (beep.h BEEP_SWEEP): not a beep a user hears, so not in BEEPS
@@ -1394,13 +1394,21 @@ class DebugLink:
         self.radio(OP_USB_NET_SETTINGS, struct.pack("<BI", flags, ip))
 
     def scan(self, cmd, pos=None):
-        """Scan: stop | zone | vfo | dual (pos = the second channel) | cancel | nuisance | toggle | select (pos = 0 A,
-        1 B: the dual watch channel that position, zone and VFO requests then change)."""
+        """Scan: stop | zone | vfo | dual (pos = the second channel) | cancel | nuisance | toggle | select (pos = the
+        dual watch slot, 0 A .. 4 E, the one position, zone and VFO requests then change) | slots (pos = 1 to 4 zone
+        positions: slot 1 is the current channel, as dual, then these in the current zone; slot 1 is selected)."""
         c = SCAN_CMDS[cmd] if isinstance(cmd, str) else cmd
         if c == SCAN_CMDS["dual"]:
             self.radio(OP_SCAN, bytes([c]) + struct.pack("<H", pos))
         elif c == SCAN_CMDS["select"]:
             self.radio(OP_SCAN, bytes([c, pos]))
+        elif c == SCAN_CMDS["slots"]:
+            if not 1 <= len(pos) <= 4:
+                raise DebugLinkError("scan slots: 1 to 4 positions")
+            v = self.view(["core"])
+            here = (1, 0, int(v["vfo_index"])) if int(v["vfo"]) else (0, int(v["zone_index"]), int(v["zone_pos"]))
+            refs = [here] + [(0, int(v["zone_index"]), int(p)) for p in pos]
+            self.radio(OP_SCAN, bytes([c, len(refs)]) + b"".join(struct.pack("<BHH", *r) for r in refs))
         else:
             self.radio(OP_SCAN, bytes([c]))
 
@@ -2194,11 +2202,16 @@ def cmd_radio(link, a):
         link.dmr_target_clear()
     elif op == "privacy":             # privacy off | moto KEY | anytone KEY
         link.dmr_privacy(args[0], int(args[1], 0) if len(args) > 1 else 0)
-    elif op == "scan":                # scan stop|zone|vfo|dual POS|cancel|nuisance|toggle|select a|b
+    elif op == "scan":                # scan stop|zone|vfo|dual POS|cancel|nuisance|toggle|select a..e|1..5|slots POS..
         if args[:1] == ["select"]:
-            if len(args) < 2 or args[1].lower() not in ("a", "b"):
-                raise SystemExit("scan select a|b")
-            link.scan("select", "ab".index(args[1].lower()))
+            slot = args[1].lower() if len(args) > 1 else ""
+            if slot not in list("abcde") + list("12345"):
+                raise SystemExit("scan select a..e|1..5")
+            link.scan("select", "abcde".index(slot) if slot in "abcde" else int(slot) - 1)
+        elif args[:1] == ["slots"]:
+            if not 2 <= len(args) <= 5:
+                raise SystemExit("scan slots POS [POS ...]  (1 to 4 positions of the current zone)")
+            link.scan("slots", [int(a, 0) for a in args[1:]])
         else:
             link.scan(args[0] if args else "toggle", num(1) if args[:1] == ["dual"] else None)
     elif op == "scan-vfo":            # scan-vfo LO_MHZ HI_MHZ

@@ -3217,6 +3217,40 @@ static void test_leds_section_fits_reply(void)
 #endif
 }
 
+// The watch section with five slots, every key at its longest, must fit the reply as it goes on the wire (as the leds
+// section's test above). Without the switch it says so and nothing else
+static void test_watch_section_fits(void)
+{
+	static char buf[4 * DL_REPLY_MAX];
+	const size_t room = DL_VIEW_ROOM(DL_REPLY_MAX);
+	dl_text_t t;
+	start();
+	radio_view_t v = sm.view;
+#if CONFIG_WATCH_SLOTS
+	sm.scan.kind = SCAN_DUAL;
+	sm.dual_n = RADIO_DUAL_SLOTS;
+	sm.dual_sel = sm.dual_at = RADIO_DUAL_SLOTS - 1;
+	v.dual_busy = 0xFF;
+	for (uint8_t i = 0; i < RADIO_DUAL_SLOTS; i++) {
+		sm.dual[i] = (radio_dual_ref_t){ false, 65535, 65535 };
+		v.dual_lvl[i] = v.dual_floor[i] = INT16_MIN;
+		v.dual_lvl_ms[i] = now + 1u;	// an age of 4294967295 ms
+	}
+#endif
+	dl_text_init(&t, buf, sizeof buf);
+	dl_text(&t, DL_VIEW_HEADER, "watch");
+	debuglink_view_watch(&v, &t);
+	printf("watch section with its header: %zu of %zu bytes\n", t.len, room);
+	CHECK(t.len <= room && !t.full);
+#if CONFIG_WATCH_SLOTS
+	CHECK(strstr(buf, "section=watch\nwatch.built=1\nwatch.n=5\nwatch.sel=4\nwatch.at=4\nwatch.busy=255\n") != NULL);
+	CHECK(strstr(buf, "watch.5=65535:65535\nwatch.5.lvl=-32768\nwatch.5.floor=-32768\nwatch.5.age_ms=4294967295\n") != NULL);
+#else
+	CHECK(strcmp(buf, "section=watch\nwatch.built=0\n") == 0);
+#endif
+	sm.scan.kind = SCAN_OFF;
+}
+
 // A stand-in for the hotspot's SFR engine (hotspot_alt_t): only its active flag matters here
 static bool fake_alt_on;
 static bool fa_active(void) { return fake_alt_on; }
@@ -12644,6 +12678,7 @@ int main(void)
 	test_standby_blink_stored();
 	test_standby_blink_debuglink();
 	test_leds_section_fits_reply();
+	test_watch_section_fits();
 #if CONFIG_STANDBY_BLINK && CONFIG_SCAN
 	test_standby_blink_scan();
 #endif

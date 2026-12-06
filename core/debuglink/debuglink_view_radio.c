@@ -154,6 +154,36 @@ void debuglink_view_leds(const radio_view_t *v, dl_text_t *t)
 #endif
 }
 
+// The "watch" section: dual watch's slots and what the receiver read on each (docs/spec/debuglink.md). Its own section:
+// five slots with their readings fill most of a reply. watch.built=0 and nothing else in a build without the switch.
+// n is 0 while the watch is off; sel and at are 0-based; busy is dual.busy's mask. Per slot k (1-based): its channel
+// (zone:position, or vfo0/vfo1), lvl in dBm at the last reading (0 none), floor (0 none) and the age of that reading
+void debuglink_view_watch(const radio_view_t *v, dl_text_t *t)
+{
+#if CONFIG_WATCH_SLOTS
+	radio_dual_ref_t ref[RADIO_DUAL_SLOTS];
+	uint8_t n = 0, sel = 0, at = 0;
+	uint32_t now = hal_millis();
+
+	if (!radio_get_dual_slots(ref, &n, &sel, &at)) {
+		n = 0;
+	}
+	dl_text(t, "watch.built=1\nwatch.n=%u\nwatch.sel=%u\nwatch.at=%u\nwatch.busy=%u\n", n, sel, at, v->dual_busy);
+	for (uint8_t i = 0; i < n; i++) {
+		if (ref[i].vfo) {
+			dl_text(t, "watch.%u=vfo%u\n", i + 1u, ref[i].pos);
+		} else {
+			dl_text(t, "watch.%u=%u:%u\n", i + 1u, ref[i].zone, ref[i].pos);
+		}
+		dl_text(t, "watch.%u.lvl=%d\nwatch.%u.floor=%d\nwatch.%u.age_ms=%u\n", i + 1u, v->dual_lvl[i], i + 1u,
+			v->dual_floor[i], i + 1u, v->dual_lvl[i] != 0 ? (unsigned)(now - v->dual_lvl_ms[i]) : 0u);
+	}
+#else
+	(void)v;
+	dl_text(t, "watch.built=0\n");
+#endif
+}
+
 void debuglink_view_radio(const radio_view_t *v, dl_text_t *t)
 {
 	static const char *const kinds[] = { "off", "zone", "vfo", "dual" };
@@ -329,21 +359,43 @@ static bool set_one(radio_settings_t *s, uint8_t id, uint16_t v)
 // SCAN's own command after the radio_scan_cmd_t ones: dual watch selects A (0) or B (1), the pair kept. The UI follows
 // (view.dual_sel), and the channel, zone and VFO requests then act on that one
 #define DL_SCAN_DUAL_SELECT	7u
+#define DL_SCAN_DUAL_SLOTS	8u
 
 uint8_t debuglink_radio_feature_op(uint8_t op, const uint8_t *a, uint16_t len)
 {
 	switch (op) {
 	case DL_OP_SCAN:
 		if (len >= 1 && a[0] == DL_SCAN_DUAL_SELECT) {
-			radio_dual_ref_t ref[2];
-			uint8_t sel, at;
-			if (len < 2 || a[1] > 1) {
+			radio_dual_ref_t ref[RADIO_DUAL_SLOTS];
+			uint8_t n, sel, at;
+			if (len < 2 || a[1] >= RADIO_DUAL_SLOTS) {
 				return DL_ST_BAD_ARG;
 			}
-			if (!CONFIG_DUAL_WATCH || !radio_get_dual(ref, &sel, &at)) {
+			if (!CONFIG_DUAL_WATCH || !radio_get_dual_slots(ref, &n, &sel, &at)) {
 				return DL_ST_UNAVAILABLE;	// not built, or the watch is off
 			}
-			radio_req_dual(ref, a[1]);
+			if (a[1] >= n) {
+				return DL_ST_BAD_ARG;
+			}
+			radio_req_dual_slots(ref, n, a[1]);
+			return DL_ST_OK;
+		}
+		if (len >= 1 && a[0] == DL_SCAN_DUAL_SLOTS) {
+			// u8 count (2..5) then count x { u8 vfo, u16 zone, u16 pos } (LE), slot 1 first, the selected: slot 1
+			radio_dual_ref_t ref[RADIO_DUAL_SLOTS];
+			if (len < 2 || a[1] < 2 || a[1] > RADIO_DUAL_SLOTS || len != 2u + 5u * a[1]) {
+				return DL_ST_BAD_ARG;
+			}
+			if (!CONFIG_WATCH_SLOTS) {
+				return DL_ST_UNAVAILABLE;
+			}
+			for (uint8_t i = 0; i < a[1]; i++) {
+				const uint8_t *r = &a[2 + 5u * i];
+				ref[i].vfo = r[0] != 0;
+				ref[i].zone = (uint16_t)(r[1] | (r[2] << 8));
+				ref[i].pos = (uint16_t)(r[3] | (r[4] << 8));
+			}
+			radio_req_dual_slots(ref, a[1], 0);
 			return DL_ST_OK;
 		}
 		if (len < 1 || a[0] > RSCAN_TOGGLE) {

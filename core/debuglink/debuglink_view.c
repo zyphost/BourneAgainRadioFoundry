@@ -611,6 +611,7 @@ static const char *const section_names[DL_VIEW_COUNT] = { "core", "channel", "dm
 #if CONFIG_DEBUGLINK_DMRIP
 						  "dmrip",
 #endif
+						  "watch",
 };
 
 const char *debuglink_view_name(uint8_t section)
@@ -760,6 +761,9 @@ void debuglink_view_section(uint8_t section, const radio_view_t *v, dl_text_t *t
 		debuglink_view_dmrip(t);
 		break;
 #endif
+	case DL_VIEW_WATCH:
+		debuglink_view_watch(v, t);
+		break;
 	case DL_VIEW_USRP:
 #if CONFIG_NET_USRP
 		usrp_net_view(t);

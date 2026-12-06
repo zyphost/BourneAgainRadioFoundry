@@ -44,6 +44,7 @@ static uint32_t now;
 static struct {
 	uint32_t rx_hz;
 	int16_t floor_dbm;	// the strength reading with no signal (0 = -125)
+	int16_t settle_dbm;	// the reading in the first 50 ms after a tune, the last stop's (0 = none)
 	uint32_t rx_ms;		// when rx() last tuned
 	subtone_t rx_tone;
 	int rx_calls;
@@ -141,6 +142,9 @@ static void r_status(radio_status_t *st)
 			st->rssi_dbm = hw.sig[i].dbm != 0 ? hw.sig[i].dbm : -80;
 			st->tone_ok = hw.rx_tone.type == TONE_NONE || same_tone(hw.rx_tone, hw.sig[i].tone);
 		}
+	}
+	if (hw.settle_dbm != 0 && now - hw.rx_ms < 50) {
+		st->rssi_dbm = hw.settle_dbm;
 	}
 }
 static void r_audio(bool on) { hw.audio = on; }
@@ -2951,6 +2955,80 @@ static void test_watch_slots_ptt_selected(void)
 
 // A radio with a second receiver: two slots use it as before (test_dual_rx2); three or more alternate the main
 // receiver over all of them and leave the second one off
+// Run until the receiver has left slot i `n` more times (at most ms), counting a leave at each change of slot
+static void slots_leave(uint8_t i, int n, uint32_t ms)
+{
+	uint8_t at = sm.dual_at;
+	for (uint32_t t = 0; t < ms && n > 0; t += 5) {
+		run(5);
+		if (sm.dual_at != at) {
+			n -= at == i;
+			at = sm.dual_at;
+		}
+	}
+}
+
+// Each slot's strength: the readings after the settle, a look's, and the floor that creeps up a dB a visit
+static void test_watch_slots_levels(void)
+{
+	start();
+	req(RREQ_ZONE_POS, 0);
+	hw.floor_dbm = -120;
+	hw.settle_dbm = -40;	// the first 50 ms after each tune read the last stop's level: not a reading
+	const radio_dual_ref_t three[] = { s_home, s_other, s_last };
+	slots(three, 3, 0);
+	CHECK(sm.view.dual_lvl[0] == 0 && sm.view.dual_floor[0] == 0);
+	for (uint8_t i = 0; i < 3; i++) {
+		slots_leave(i, 1, 2000);
+	}
+	for (uint8_t i = 0; i < 3; i++) {
+		slots_leave(i, 1, 2000);
+	}
+	for (uint8_t i = 0; i < 3; i++) {
+		CHECK(sm.view.dual_lvl[i] == -120 && sm.view.dual_floor[i] == -120);
+		CHECK(now - sm.view.dual_lvl_ms[i] < 1000);
+	}
+
+	// Slot 0 reads -80 (no carrier: the strength alone): its level follows, its floor starts to rise
+	signal_on(0, 146520000, 120, no_tone);
+	hw.sig[0].dbm = -80;
+	slots_leave(0, 1, 2000);
+	CHECK(sm.view.dual_lvl[0] == -80 && sm.view.dual_floor[0] == -119);
+	CHECK(sm.view.dual_lvl[1] == -120 && sm.view.dual_floor[1] == -120);
+	hw.sig[0].hz = 0;
+
+	// Slot 1 reads -110 on every visit: its floor rises a dB a visit, and stops at the reading
+	hw.floor_dbm = -110;
+	for (int k = 1; k <= 3; k++) {
+		slots_leave(1, 1, 2000);
+		CHECK(sm.view.dual_lvl[1] == -110 && sm.view.dual_floor[1] == -120 + k);
+	}
+	slots_leave(1, 12, 20000);
+	CHECK(sm.view.dual_floor[1] == -110);
+
+	// A look in the wait after a call: Last has a signal the look reads
+	dual_stop();
+	hw.settle_dbm = 0;
+	hw.floor_dbm = -120;
+	settings(set_dual_delay_3s);
+	slots(three, 3, 0);
+	signal_on(0, 145500000, 30, no_tone);
+	hw.sig[0].dbm = -70;
+	for (int t = 0; t < 160 && !(sm.dual_at == 1 && sm.view.scan_phase == SCAN_PH_HOLD); t++) {
+		run(25);
+	}
+	CHECK(sm.dual_at == 1 && sm.view.dual_lvl[1] == -70);
+	run(100);
+	hw.sig[0].hz = 0;
+	signal_on(1, 146580000, 30, no_tone);
+	hw.sig[1].dbm = -55;
+	uint8_t looks[16];
+	slots_looks(1, looks, 16, 4000);
+	CHECK(sm.view.dual_lvl[2] == -55 && now - sm.view.dual_lvl_ms[2] < 4000);
+	hw.sig[1].hz = 0;
+	dual_stop();
+}
+
 static void test_watch_slots_no_rx2(void)
 {
 	start();
@@ -5310,6 +5388,7 @@ int main(void)
 	test_watch_slots_keep();
 	test_watch_slots_ptt_selected();
 	test_watch_slots_no_rx2();
+	test_watch_slots_levels();
 #endif
 #endif
 	test_tot_and_beeps();

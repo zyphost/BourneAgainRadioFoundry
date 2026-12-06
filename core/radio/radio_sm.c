@@ -4757,12 +4757,56 @@ static void dual_keep_drop(radio_sm_t *sm)
 
 // Tune channel i (the VFO with its own settings), with its changes for now. False when it can't be read now (the
 // codeplug changed)
+#if CONFIG_WATCH_SLOTS
+// The receiver leaves slot dual_at (a tune): its floor takes the visit's lowest reading, a step up from the last
+// floor at most, so one strong visit doesn't raise it and a quiet band's floor follows the noise up slowly. The next
+// visit's settle starts at the tune
+static void dual_visit_end(radio_sm_t *sm, uint32_t now_ms)
+{
+	uint8_t i = sm->dual_at;
+	if (sm->dual_vis && i < RADIO_DUAL_SLOTS) {
+		int16_t lo = sm->dual_vis_min, f = sm->view.dual_floor[i], up = (int16_t)(f + 1);
+		f = f == 0 || lo < f ? lo : (up < lo ? up : lo);
+		if (f != sm->view.dual_floor[i]) {
+			sm->view.dual_floor[i] = f;
+			changed(sm);
+		}
+	}
+	sm->dual_vis = false;
+	sm->dual_tune_ms = now_ms;
+}
+
+// Every poll of a dual watch: the strength the receiver reads on slot dual_at, once the retune has settled (a reading
+// just after it is the last channel's). Any mode, FM too; the scan's own level (scan_level) is another feed
+static void dual_sample(radio_sm_t *sm, const radio_status_t *st, uint32_t now_ms)
+{
+	uint8_t i = sm->dual_at;
+	if (st->rssi_dbm == 0 || i >= sm->dual_n || now_ms - sm->dual_tune_ms < SCAN_SETTLE_MS) {
+		return;
+	}
+	radio_view_t *v = &sm->view;
+	int move = st->rssi_dbm - v->dual_lvl[i];
+	if (v->dual_lvl[i] == 0 || move >= RADIO_RSSI_DEADBAND_DB || move <= -RADIO_RSSI_DEADBAND_DB) {
+		changed(sm);
+	}
+	v->dual_lvl[i] = st->rssi_dbm;
+	v->dual_lvl_ms[i] = now_ms;
+	if (!sm->dual_vis || st->rssi_dbm < sm->dual_vis_min) {
+		sm->dual_vis_min = st->rssi_dbm;
+	}
+	sm->dual_vis = true;
+}
+#endif
+
 static bool dual_tune(radio_sm_t *sm, uint8_t i, uint32_t now_ms)
 {
 	const radio_dual_ref_t *r = &sm->dual[i];
 	channel_t ch;
 #if CONFIG_DUAL_WATCH
 	sm->dual_peek = false;	// a look at the other channel ends with any tune (dual_wait_service starts one after)
+#if CONFIG_WATCH_SLOTS
+	dual_visit_end(sm, now_ms);
+#endif
 	if (sm->dual_at != i && dual_here(sm, sm->dual_at)) {
 		dual_keep_save(sm, sm->dual_at);
 	}
@@ -5272,6 +5316,15 @@ static void dual_start(radio_sm_t *sm, const radio_dual_ref_t *ref, uint8_t n, u
 		}
 	}
 #endif
+#if CONFIG_WATCH_SLOTS
+	for (uint8_t i = 0; i < RADIO_DUAL_SLOTS; i++) {
+		if (i >= n || !running || !dual_same(&sm->dual[i], &ref[i])) {
+			sm->view.dual_lvl[i] = sm->view.dual_floor[i] = 0;	// another channel: its readings went with it
+			sm->view.dual_lvl_ms[i] = 0;
+		}
+	}
+	sm->dual_vis = false;
+#endif
 	for (uint8_t i = 0; i < n; i++) {
 		sm->dual[i] = ref[i];
 	}
@@ -5499,6 +5552,11 @@ static bool dmr_strength_heard(const radio_sm_t *sm, int16_t rssi_dbm)
 static void scan_service(radio_sm_t *sm, const radio_status_t *st, uint32_t now_ms)
 {
 	scan_t *sc = &sm->scan;
+#if CONFIG_WATCH_SLOTS
+	if (sc->kind == SCAN_DUAL) {
+		dual_sample(sm, st, now_ms);
+	}
+#endif
 #if CONFIG_DUAL_WATCH
 	if (sc->kind == SCAN_DUAL && board.rx2 != NULL && sm->dual_n == 2 && rx2_service(sm, now_ms)) {
 		scan_publish(sm);

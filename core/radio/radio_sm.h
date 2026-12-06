@@ -422,6 +422,13 @@ typedef struct {
 	bool dual_peek_heard;
 	uint8_t dual_wait_at;
 	uint8_t dual_look;
+#if CONFIG_WATCH_SLOTS
+	// The receiver's visit to slot dual_at (a stop, a hold, a look): when it was tuned there, the lowest reading since
+	// the settle, and whether there was one (view.dual_floor takes it when the receiver leaves)
+	uint32_t dual_tune_ms;
+	int16_t dual_vis_min;
+	bool dual_vis;
+#endif
 	uint32_t dual_wait_ms;
 #endif
 #endif

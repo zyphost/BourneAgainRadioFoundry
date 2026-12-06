@@ -467,6 +467,8 @@ typedef struct {
 #define RADIO_LED_GREEN		0x01u	// radio_view_t.leds
 #define RADIO_LED_RED		0x02u
 
+// Dual watch's most slots: with CONFIG_WATCH_SLOTS a list of up to five, else the pair
+#define RADIO_DUAL_SLOTS	(CONFIG_WATCH_SLOTS ? 5 : 2)
 typedef struct {
 	radio_state_t state;
 	uint8_t tx_deny;	// tx_deny_t, while RS_TX_DENIED
@@ -524,6 +526,14 @@ typedef struct {
 	uint8_t dual_sel;	// dual watch: the selected slot as last asked for, 0..dual_n - 1 (0 A, 1 B); the UI
 				// follows a change it didn't ask for (the debug link)
 	uint8_t dual_n;		// dual watch: its slots, 2..RADIO_DUAL_SLOTS; 0 while it is off
+#if CONFIG_WATCH_SLOTS
+	// Each slot's strength, from the receiver's own readings while it was on the slot (a stop, a hold, a look) from
+	// SCAN_SETTLE_MS after the tune, in every mode. lvl: dBm at the last reading, 0 none. floor: the lowest reading of
+	// its visits, creeping up 1 dB a visit, 0 none. lvl_ms: when it was read (the radio's clock)
+	int16_t dual_lvl[RADIO_DUAL_SLOTS];
+	int16_t dual_floor[RADIO_DUAL_SLOTS];
+	uint32_t dual_lvl_ms[RADIO_DUAL_SLOTS];
+#endif
 	uint8_t dual_stops;	// counts dual watch stops by radio_req_scan (stop, cancel, toggle): the UI keeps it off
 	// FM extras
 	bool tot_warning;	// TX: the time-out is near (tot_warn_s)
@@ -751,8 +761,6 @@ typedef struct {
 	uint16_t zone, pos;	// a channel: zone index and position in it; a VFO: pos is which, 0 or 1
 } radio_dual_ref_t;
 void radio_req_dual(const radio_dual_ref_t ref[2], uint8_t sel);
-// Dual watch's most slots: with CONFIG_WATCH_SLOTS a list of up to five, else the pair
-#define RADIO_DUAL_SLOTS	(CONFIG_WATCH_SLOTS ? 5 : 2)
 // Dual watch on n slots (2..RADIO_DUAL_SLOTS), visited in turn: as radio_req_dual, ref[sel] the selected one. No two
 // slots on one channel or one VFO. The same list again only changes the selection. NULL: stop on the selected slot.
 // Without CONFIG_WATCH_SLOTS, radio_req_dual's pair
