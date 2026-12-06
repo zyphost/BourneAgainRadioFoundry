@@ -105,6 +105,7 @@
 #include "stubentry/stub_entry.h"
 #include "ui/ui_svc_aprs.h"
 #include "ui/ui_saver.h"
+#include "ui/ui_watch.h"
 #include "radio/battery.h"
 #include "codeplug/codeplug_tag.h"
 #if CONFIG_P25
@@ -3232,6 +3233,11 @@ static bool check(const char *kv, char *err, size_t len)
 		snprintf(got, sizeof got, "%u", sim_dual[key[0] - 'a'].vfo);
 #if CONFIG_WATCH_SLOTS
 	else if (strcmp(key, "n") == 0) snprintf(got, sizeof got, "%u", ui_st.dual.n);
+	else if (strcmp(key, "bars") == 0) {	// the list Home: each slot's lit bars as last drawn, "600"
+		for (uint8_t i = 0; i < ui_st.dual.n && i < RADIO_DUAL_SLOTS; i++)
+			got[i] = (char)('0' + ui_watch_drawn[i]);
+		got[ui_st.dual.n < RADIO_DUAL_SLOTS ? ui_st.dual.n : RADIO_DUAL_SLOTS] = 0;
+	}
 #endif
 	else if (strcmp(key, "bfreq") == 0) snprintf(got, sizeof got, "%u", (unsigned)ui_st.dual.pane[1].rx_hz);
 	// What the UI works from (ui_view): in dual watch, the selected channel wherever the receiver is

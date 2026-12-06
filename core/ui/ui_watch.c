@@ -33,6 +33,10 @@ bool ui_watch_stale(uint32_t age_ms, uint8_t n, uint16_t delay_ms)
 // and what of it fits the display: static, Home is drawn on one of the UI task's deepest paths
 static char wb[96], wf[48];
 
+#ifdef GFX_FIT_TRACE
+uint8_t ui_watch_drawn[RADIO_DUAL_SLOTS];
+#endif
+
 // Where a form puts things: the row font, a row's height, the name's left edge, the bars (left edge, a bar's width,
 // pitch and height) and where the state may start
 typedef struct {
@@ -233,18 +237,28 @@ static void row_one(const radio_view_t *v, const ui_state_t *s, int i, int y, co
 	const char *num = ui_dual_tag(d, i);
 	gfx_text(rf, aw + 1 + (tw - gfx_text_width(rf, num) + 1) / 2, y + (rh - rf->h) / 2, num, tfg);
 
+	// The state: PTT (TX) on the selected slot, always, so where PTT goes stays plain; RX beside it when a call comes
+	// in there, the bars and the name moving left to make room (the two-slot Home shortens the name the same way)
+	int barsw = BARS * fm->pitch - 1, gap = fm->sx - fm->bx - barsw, bx = fm->bx;
+	if (tx || sel) {
+		int px = pill_right(w, y, rh, tx ? "TX" : "PTT", tx ? ui_col.pill_fg : ui_col.bg,
+				    tx ? ui_col.tx : ui_col.fg);
+		if (rx)
+			px = pill_right(px - gap, y, rh, "RX", ui_col.pill_dark_fg, ui_col.rx);
+		if (px - gap - barsw < bx)
+			bx = px - gap - barsw;
+	} else {
+		row_state(s, i, rx, y, rh, fm->sx, false);
+	}
+
 	// The name: in the row's font, the small one where only that fits it whole
 	color_t nc = row_name(s, i, tx, rx);
-	int room = fm->bx - sm->w / 2 - fm->nx;
+	int room = bx - sm->w / 2 - fm->nx;
 	const font_t *nf = gfx_text_width(rf, wb) > room && gfx_text_width(sm, wb) <= room ? sm : rf;
 	gfx_text_fit(nf, wb, room, wf, sizeof wf);
 	gfx_text(nf, fm->nx, y + (rh - rf->h) / 2 + rf->ascent - nf->ascent, wf, nc);
 
-	bars(fm->bx, y + (rh - fm->bh) / 2, fm->seg, fm->pitch, fm->bh, lit);
-	if (tx || (sel && !rx))
-		pill_right(w, y, rh, tx ? "TX" : "PTT", tx ? ui_col.pill_fg : ui_col.bg, tx ? ui_col.tx : ui_col.fg);
-	else
-		row_state(s, i, rx, y, rh, fm->sx, false);
+	bars(bx, y + (rh - fm->bh) / 2, fm->seg, fm->pitch, fm->bh, lit);
 }
 
 // Under the rows: what is going on (a transmission, talk back, a call coming in; under one-line rows while idle, the
@@ -388,6 +402,9 @@ __attribute__((noinline)) void ui_draw_home_watch(const radio_view_t *v, const u
 	for (int i = 0; i < d->n; i++, y += fm.rh) {
 		const ui_dual_pane_t *p = &d->pane[i];
 		uint8_t lit = ui_watch_stale(p->age_ms, d->n, delay) ? 0 : ui_watch_bars(p->lvl_dbm, p->floor_dbm);
+#ifdef GFX_FIT_TRACE
+		ui_watch_drawn[i] = lit;
+#endif
 		if (two) {
 			row_two(v, s, i, y, fm.rh, &fm, lit);
 			if (i + 1 < d->n)

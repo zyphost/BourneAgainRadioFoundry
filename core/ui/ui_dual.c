@@ -1702,9 +1702,6 @@ static void caller_age(sbuf_t *b, const char *caller, uint32_t ms)
 	sb_str(b, TEXT_ALT_CLOSE);
 }
 
-// A row's channel: "5 Metro DMR", the name alone, then the number alone, so a longer label ("Change slot 3") stays
-// whole on a narrow display. The name alone only where the value has room for all three (a 16-letter name past
-// channel 999 leaves none)
 static void pane_value(sbuf_t *b, uint8_t i)
 {
 	const ui_dual_pane_t *p = &dual()->pane[i];
@@ -1712,20 +1709,23 @@ static void pane_value(sbuf_t *b, uint8_t i)
 		sb_str(b, "VFO ");
 		sb_freq(b, p->rx_hz);
 	} else {
-		char num[6];
-		sbuf_t nb;
-		sb_init(&nb, num, sizeof num);
-		sb_u32(&nb, p->number, 1);
 		sb_str(b, TEXT_ALT_OPEN);
-		sb_str(b, num);
+		sb_u32(b, p->number, 1);
 		sb_chr(b, ' ');
 		sb_str(b, p->name);
-		if ((size_t)(b->end - b->p) >= strlen(num) + strlen(p->name) + 3) {
-			sb_str(b, TEXT_ALT_NEXT);
-			sb_str(b, p->name);
-		}
 		sb_str(b, TEXT_ALT_NEXT);
-		sb_str(b, num);
+		sb_str(b, p->name);
+#if CONFIG_WATCH_SLOTS
+		// With more slots the rows say "Change slot 3": the number alone last, so the label stays whole on a narrow
+		// display. Only where the item's value holds all three (a 16-letter name past channel 999 doesn't)
+		size_t digits = 1;
+		for (uint32_t n = p->number; n >= 10u; n /= 10u)
+			digits++;
+		if (MANY() && 2u * (digits + strlen(p->name)) + 6u <= sizeof ((ui_item_t *)0)->value) {
+			sb_str(b, TEXT_ALT_NEXT);
+			sb_u32(b, p->number, 1);
+		}
+#endif
 		sb_str(b, TEXT_ALT_CLOSE);
 	}
 }

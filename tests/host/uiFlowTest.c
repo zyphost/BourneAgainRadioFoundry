@@ -710,6 +710,18 @@ static const flow_t flows[] = {
 	  "screen=home n=5 rx=A shows=W5 shows=Busy", 0, false },
 	{ "W watch: list Home, the way back during talk back", TALK_BACK "ctx 6 abkey", "rxc:9991234,91,g rxcend wait:4000",
 	  "screen=home sel=C shows=#_1_back_to_1", 0, false },
+	// A slot's bars as drawn: lit until its reading is older than a pass and the wait (3 x 1.5 s + 1 s), then empty
+	// with no other event, from the refresh once a second
+	{ "W watch: list Home, a slot's bars", "quick 7 ctx 6", "lvl:a,-80 wait:5200", "screen=home n=3 bars=600", 0,
+	  false },
+	{ "W watch: list Home, bars of an old reading go empty", "quick 7 ctx 6", "lvl:a,-80 wait:6600",
+	  "screen=home n=3 bars=000", 0, false },
+	// Two slots' # actions as before the list: a long name keeps its name-only form (the number alone is for three)
+	{ "W watch: two slots' actions keep the channel name", "worst quick 7", "ctx",
+	  "screen=dual shows=North_Link_TS2_B hides=Change_slot", 1, false },
+	// The selected slot receiving: PTT stays beside RX
+	{ "W watch: list Home, a call on the selected slot", "quick 7 ctx 6 ctx 6 ctx 6", "rxe:9991234,91,g",
+	  "screen=home n=5 sel=E rx=E shows=PTT shows=RX", 0, false },
 #endif
 #if CONFIG_CHANNEL_LIST
 	// task-flows.md 12 says 3: the VFO row is first but Channels opens on the current zone (flow 2), so one Up
