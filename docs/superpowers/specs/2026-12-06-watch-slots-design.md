@@ -10,7 +10,7 @@ Status: draft for the owner, 2026-12-06. Size: a project.
 The owner uses PMG (Primary Memory Group) on two Yaesu radios. Up to five channels are watched for activity. One
 screen shows all five, each with its own signal bars, so traffic is easy to see. The owner can move between the five
 easily, and PTT transmits on the one in use. When a channel gets traffic, the radio jumps to it, so a reply is one PTT
-press. The owner wants the same on this fork's radios (DM-32UV, RT3S): "essentially making Dual Watch a 5-slot".
+press. The owner wants the same on this fork's two radios (a 240x320 one and a 160x128 one): "essentially making Dual Watch a 5-slot".
 
 It is designed from the owner's description of how the feature behaves in use. No other firmware's code or
 documentation beyond that description was read (clean room).
@@ -58,7 +58,7 @@ Two is assumed throughout: `radio_dual_ref_t ref[2]` in the API, `dual[2]` and `
 | Approach | Trade-off | Chosen |
 |---|---|---|
 | A. Grow dual watch itself to 2-5 slots | One code path: DMR call detection, Busy looks, talk back and per-slot changes come along. Cheapest in flash (estimate 4-6 KB). Our changes sit inside upstream's dual watch code, so syncs that touch it have conflicts to resolve by hand (upstream changed `ui_dual.c` 9 times in November) | **Yes** (owner) |
-| B. A separate fork-owned "watch 5" mode beside dual watch | Upstream's code untouched, easy syncs. A second copy of most of dual watch, about 8-12 KB, which may not fit the RT3S beside the screensaver; upstream's dual watch fixes don't reach it | No |
+| B. A separate fork-owned "watch 5" mode beside dual watch | Upstream's code untouched, easy syncs. A second copy of most of dual watch, about 8-12 KB, which may not fit the 160x128 radio beside the screensaver; upstream's dual watch fixes don't reach it | No |
 | C. Keep dual watch at two and cycle B through slots 2-5 from the UI | Cheap, but the hop timing would be guessed by the UI, and a call on a slot not in the pair at the time is missed | No |
 
 ## Behavior
@@ -67,7 +67,7 @@ Decided by the owner:
 
 - **Start and stop** as dual watch: `*` `7`, hold SK2, Back twice. Slot 1 is the channel the radio is on. The radio
   remembers the slots over power off.
-- **Rotate.** The key that switches A and B today (SK2 press, Left / Right on the DM-32UV, the A/B key, `#` `1`) moves
+- **Rotate.** The key that switches A and B today (SK2 press, Left / Right on the 240x320 radio, the A/B key, `#` `1`) moves
   PTT to the next slot (Left: the previous one).
 - **Up / Down** and the knob change the selected slot's channel, as they change A or B now. That is also how a slot is
   filled.
@@ -128,7 +128,7 @@ reverse video). Under the rows, as room allows: the state line and the last call
 | Heard recently | "Heard 7s ago" where it fits, as dual watch shows it |
 | Transmitting | TX, red |
 
-A sketch on the 160x128 class (RT3S):
+A sketch on the 160x128 class:
 
 ```
  W5                 12:41
@@ -146,10 +146,10 @@ A sketch on the 160x128 class (RT3S):
   reading. A slot not visited for more than a pass and a wait shows empty bars. The radio core publishes each slot's
   last reading and its time in the view.
 - **The bars are checked on both radios first.** The plan's first task reads each slot's strength over the debug
-  link on the DM-32UV and the RT3S, empty and with a signal, FM and DMR. If the readings don't tell a signal from an
+  link on both of the fork's radios, empty and with a signal, FM and DMR. If the readings don't tell a signal from an
   empty channel on a radio, its rows show the states only (RX, Busy, Heard) and the owner is told before the screen
   is built.
-- **Per display class**, as dual-watch.md 3.2 does for two: 240x320 (DM-32UV) has room for two lines per slot and the
+- **Per display class**, as dual-watch.md 3.2 does for two: 240x320 has room for two lines per slot and the
   last calls; 160x128 and 160x120i5 one line per slot and one line under; 128x64 one line per slot in the small font
   and nothing under. The layout never uses a smaller font for a row than the normal Home uses for it, except on 128x64
   where five rows need the small font.
@@ -194,9 +194,9 @@ One rule: **the stored list is all the slots in slot order, and the selection is
 
 - `CONFIG_WATCH_SLOTS`, needs `CONFIG_DUAL_WATCH`, on by default in this fork (`config/features.mk`,
   `core/config.h`). Off: dual watch is exactly upstream's, the arrays sized for two.
-- Estimate 4-6 KB of flash. The RT3S has about 23 KB free with the screensaver. Measure it and add its row to the
+- Estimate 4-6 KB of flash. The 160x128 radio has about 23 KB free with the screensaver. Measure it and add its row to the
   feature matrix.
-- The RT3S's maximal CI build (every switch on) has almost no room. If it doesn't fit, that build leaves one more
+- That radio's maximal CI build (every switch on) has almost no room. If it doesn't fit, that build leaves one more
   switch out (`MAXIMAL_SKIP`). The images people flash are unchanged by that.
 - RAM: three more `radio_dual_keep_t` and refs. Measure it.
 

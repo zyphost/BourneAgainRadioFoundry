@@ -45,8 +45,8 @@ simulator and gallery), Python HIL tests in `tests/hil`, `tools/rfoundry_debug.p
 - Every new user-visible string uses `TR(KEY, "English")` and is translated into every catalog
   (`python3 tools/i18n.py --sync`); keys named `AREA_ROLE_MEANING`.
 - Build with the venv and ccache: `export PATH=~/.venvs/rfoundry/bin:$PATH ARM_GCC_DIR=$HOME/opt/ccache-arm/
-  CSKY_GCC_DIR=$HOME/toolchains/ccache-csky/`. Firmware: `make BOARD=dm32 VARIANT=amateur -j4`,
-  `make BOARD=mduv380 -j4`. Remove `build/t-*` and `build/ci` when done.
+  CSKY_GCC_DIR=$HOME/toolchains/ccache-csky/`. Firmware: the fork's two radio images (the
+  owner's local notes, Builds), switch on and off. Remove `build/t-*` and `build/ci` when done.
 - No radio is touched (flash, debug link) except in Task 3, and only when the owner says so.
 - Every commit message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
@@ -117,7 +117,7 @@ simulator and gallery), Python HIL tests in `tests/hil`, `tools/rfoundry_debug.p
 - [ ] **Step 4: Run and see them pass**, plus the variants:
   `make -C tests/host -j4 radioFeaturesTest radioFeaturesTestNoWatchSlots radioFeaturesTestNoDual radioCoreTest` and
   run each binary. Expected: each ends `PASSED`, 0 warnings.
-- [ ] **Step 5: Firmware builds** `make BOARD=dm32 VARIANT=amateur -j4` and `make BOARD=mduv380 -j4`, then each with
+- [ ] **Step 5: Firmware builds** the fork's two radio images, then each with
   `CONFIG_WATCH_SLOTS=n BUILD=build/t-nows-<board>`. Expected: 0 warnings.
 - [ ] **Step 6: Commit** "Dual watch: a list of up to five slots in the radio core (CONFIG_WATCH_SLOTS)".
 
@@ -181,7 +181,7 @@ No code is committed until the owner answers. Do both parts, then report and wai
 - [ ] **Step 1: Mockups.**
   - Write `$CLAUDE_JOB_DIR/tmp/watch/watch_mock.py`, modeled on `$CLAUDE_JOB_DIR/tmp/rain/rain_mock.py`, which renders
     with this repository's fonts.
-  - Draw the list Home on 240x320 (DM-32UV) and 160x128 (RT3S) in the Night (green) and Dark themes:
+  - Draw the list Home on 240x320 and 160x128 in the Night (green) and Dark themes:
     - three idle slots;
     - five slots with slot 2 selected, RX on slot 1 and Busy on slot 4;
     - TX on the selected slot;
@@ -368,13 +368,13 @@ existing dual flow must pass unchanged.
   per class, decisions dated 2026-12-06), `docs/spec/radio-features.md` 2.1, `docs/user/12-scan.md`,
   `docs/build-config.md`, `docs/feature-matrix.md` (its generator if it has one), `FORK.md` (view section 42 and the
   upstream files this changes), `CHANGELOG.md` (an entry on top)
-- Modify if needed: the RT3S's and DM-32UV's `MAXIMAL_SKIP` in their `config.mk`
+- Modify if needed: the two fork radios' `MAXIMAL_SKIP` in their `config.mk`
 
 - [ ] **Step 1: Docs**, then `python3 tools/check_doc_links.py` and `python3 tools/check_generic.py`. Expected: 0
   broken links, no radio named.
 - [ ] **Step 2: Measure** flash and RAM for both radios, switch on and off (`make ... CONFIG_WATCH_SLOTS=n
   BUILD=build/t-ws`). Put the numbers in the CHANGELOG and the feature matrix.
-- [ ] **Step 3: CI.** `JOBS=4 tools/ci.sh --quick --board dm32,mduv380` (the venv first on PATH). If a maximal build
+- [ ] **Step 3: CI.** `JOBS=4 tools/ci.sh --quick --board <the two fork boards>` (the venv first on PATH). If a maximal build
   overflows, add the next `MAXIMAL_SKIP` entry (FORK.md, CI) and re-run. Expected: "ci: all checks passed". Then
   `rm -rf build/ci build/t-*`.
 - [ ] **Step 4: Commit** "Dual watch slots: docs, feature matrix, changelog".
