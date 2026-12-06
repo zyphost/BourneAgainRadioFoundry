@@ -817,12 +817,11 @@ static void pane_changed(uint8_t pane, const ui_dual_ref_t *old)
 }
 
 #if CONFIG_WATCH_SLOTS
-// The next channel of the selected slot's zone (from the one after it, round the zone) that isn't a slot; a VFO's
-// zone is the one on view. False: every channel there is a slot (or can't be read)
+// The next channel of the selected slot's zone (from the one after it, round the zone) that isn't a slot and that the
+// radio can watch (read, not trunked); a VFO's zone is the one on view. False: no such channel there
 static bool next_free(ui_dual_ref_t *out)
 {
 	static zone_t z;	// static: not on the UI task's stack
-	static channel_t ch;
 	const ui_dual_ref_t *s = &ref[dual()->sel];
 	uint16_t zi = s->vfo ? ui_view()->zone_index : s->zone;
 	if (!codeplug_zone(zi, &z) || z.count == 0)
@@ -830,7 +829,7 @@ static bool next_free(ui_dual_ref_t *out)
 	uint16_t start = s->vfo ? 0 : (uint16_t)(s->pos + 1u);
 	for (uint16_t j = 0; j < z.count && j < CODEPLUG_ZONE_MAX; j++) {
 		*out = (ui_dual_ref_t){ false, zi, (uint16_t)((start + j) % z.count) };
-		if (!taken(out, UI_DUAL_NONE) && codeplug_channel(z.channels[out->pos], &ch))
+		if (!taken(out, UI_DUAL_NONE) && ui_svc_dual_can_watch(out))
 			return true;
 	}
 	return false;

@@ -640,6 +640,9 @@ static const flow_t flows[] = {
 	// apos .. epos are the radio's slots, n= the UI's slot count, sel=A..E the selected slot
 	{ "W watch: add a third slot", "quick 7", "ctx 6", "dual=1 n=3 sel=C uipos=5 cpos=5 toast=Added_slot_3", 2, false },
 	{ "W watch: five slots", "quick 7 ctx 6 ctx 6", "ctx 6", "dual=1 n=5 sel=E uipos=7", 2, false },
+	// A channel the radio can't watch (trunked) is passed over
+	{ "W watch: add a slot past a trunked channel", "cptrunk:5 quick 7", "ctx 6",
+	  "dual=1 n=3 sel=C cpos=6 uipos=6 toast=Added_slot_3", 2, false },
 	{ "W watch: no sixth slot", "quick 7 ctx 6 ctx 6 ctx 6", "ctx 6", "n=5 sel=E toast=Five_slots_at_most", 2, false },
 	{ "W watch: next slot wraps", "quick 7 ctx 6", "abkey", "n=3 sel=A uipos=3 toast=Talking_on_slot_1", 1, false },
 	{ "W watch: # 1 is the next slot", "quick 7 ctx 6", "ctx 1", "n=3 sel=A uipos=3", 2, false },
