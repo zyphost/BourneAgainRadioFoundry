@@ -3029,6 +3029,37 @@ static void test_watch_slots_levels(void)
 	dual_stop();
 }
 
+// A slot held at a steady level keeps its reading's age fresh in what is published: the view changes (serial) at least
+// every second, so a screen following it, and a slot marked stale by its age, see the reading is current
+static void test_watch_slots_steady_age(void)
+{
+	start();
+	req(RREQ_ZONE_POS, 0);
+	const radio_dual_ref_t three[] = { s_home, s_other, s_last };
+	slots(three, 3, 0);
+	signal_on(0, 145500000, 30, no_tone);
+	hw.sig[0].dbm = -70;
+	for (int t = 0; t < 160 && !(sm.dual_at == 1 && sm.view.scan_phase == SCAN_PH_HOLD); t++) {
+		run(25);
+	}
+	CHECK(sm.dual_at == 1 && sm.view.scan_phase == SCAN_PH_HOLD);
+	run(300);
+	int changes = 0;
+	uint32_t serial = sm.serial;
+	uint32_t worst = 0;
+	for (int t = 0; t < 3000; t += 25) {
+		run(25);
+		changes += sm.serial != serial;
+		serial = sm.serial;
+		if (now - sm.view.dual_lvl_ms[1] > worst) {
+			worst = now - sm.view.dual_lvl_ms[1];
+		}
+	}
+	CHECK(sm.dual_at == 1 && sm.view.dual_lvl[1] == -70 && changes >= 2 && worst < 200);
+	hw.sig[0].hz = 0;
+	dual_stop();
+}
+
 static void test_watch_slots_no_rx2(void)
 {
 	start();
@@ -5389,6 +5420,7 @@ int main(void)
 	test_watch_slots_ptt_selected();
 	test_watch_slots_no_rx2();
 	test_watch_slots_levels();
+	test_watch_slots_steady_age();
 #endif
 #endif
 	test_tot_and_beeps();

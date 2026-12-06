@@ -4786,7 +4786,10 @@ static void dual_sample(radio_sm_t *sm, const radio_status_t *st, uint32_t now_m
 	}
 	radio_view_t *v = &sm->view;
 	int move = st->rssi_dbm - v->dual_lvl[i];
-	if (v->dual_lvl[i] == 0 || move >= RADIO_RSSI_DEADBAND_DB || move <= -RADIO_RSSI_DEADBAND_DB) {
+	// A steady level announces itself too once a second: what shows the age (and marks a slot stale by it) redraws
+	if (v->dual_lvl[i] == 0 || move >= RADIO_RSSI_DEADBAND_DB || move <= -RADIO_RSSI_DEADBAND_DB ||
+	    now_ms - sm->dual_pub_ms >= 1000u) {
+		sm->dual_pub_ms = now_ms;
 		changed(sm);
 	}
 	v->dual_lvl[i] = st->rssi_dbm;

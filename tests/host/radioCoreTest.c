@@ -3225,6 +3225,7 @@ static void test_watch_section_fits(void)
 	const size_t room = DL_VIEW_ROOM(DL_REPLY_MAX);
 	dl_text_t t;
 	start();
+	CHECK(DL_VIEW_DMRIP == 41 && DL_VIEW_WATCH == 42);	// the host tool's VIEW_SECTIONS counts them in every build
 	radio_view_t v = sm.view;
 #if CONFIG_WATCH_SLOTS
 	sm.scan.kind = SCAN_DUAL;

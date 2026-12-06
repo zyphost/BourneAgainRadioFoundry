@@ -60,10 +60,9 @@ enum {
 	DL_VIEW_NXDN,		// NXDN on the channel: the call, settings, the provider's fit, engine counters (debuglink_view_nxdn.c)
 	DL_VIEW_POWER,		// the power levels' drives and the DMR PA key-up (were in DL_VIEW_CORE until view version 6)
 	DL_VIEW_LEDS,		// the LEDs the core drives, the standby blink count and interval (debuglink_view_radio.c)
-	// New sections go above: dmrip, only in builds with the switch, stays last so no other section's number moves
-#if CONFIG_DEBUGLINK_DMRIP
+	// New sections go above: dmrip keeps its number in every build (one without CONFIG_DEBUGLINK_DMRIP prints only
+	// dmrip.built=0), so the sections after it and the host tool's list don't move with the switch
 	DL_VIEW_DMRIP,		// the debug link over the air: its counters and the detour (debuglink_dmrip.c)
-#endif
 	DL_VIEW_WATCH,		// dual watch's slots and each one's strength (debuglink_view_radio.c); fork-owned, after dmrip
 	DL_VIEW_COUNT
 };

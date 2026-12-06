@@ -426,6 +426,7 @@ typedef struct {
 	// The receiver's visit to slot dual_at (a stop, a hold, a look): when it was tuned there, the lowest reading since
 	// the settle, and whether there was one (view.dual_floor takes it when the receiver leaves)
 	uint32_t dual_tune_ms;
+	uint32_t dual_pub_ms;		// the last time a reading announced itself (changed)
 	int16_t dual_vis_min;
 	bool dual_vis;
 #endif
