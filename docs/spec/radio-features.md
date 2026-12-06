@@ -695,9 +695,9 @@ switch.
 
 ### 5.3 Backlight
 
-`radio_backlight_pct(brightness, idle_ms)`: the UI's brightness, dimmed to a fifth (at least 5 %) after
-`backlight_dim_s` without input, off after `backlight_off_s`, capped at 30 % while the battery is low or critical.
-The UI owns the backlight and calls it; the radio core doesn't drive the backlight itself.
+`radio_backlight_pct(brightness, idle_ms)`: the UI's brightness, dimmed to a fifth (at least 10 %, and never above the
+brightness) after `backlight_dim_s` without input, off after `backlight_off_s`, capped at 30 % while the battery is low
+or critical. The UI owns the backlight and calls it; the radio core doesn't drive the backlight itself.
 
 Either time 0 means never: `backlight_dim_s` 0 never dims, `backlight_off_s` 0 never turns the backlight off, so a
 dim time with off 0 dims and stays on. The UI's setting (`UI_SET_BACKLIGHT_S`, Settings > Display > Backlight

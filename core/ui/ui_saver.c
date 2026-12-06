@@ -137,7 +137,7 @@ uint8_t ui_saver_light(uint8_t pct, uint32_t now)
 	if (pct == 0 && rain_on && !held && !low && v != NULL && v->battery == RADIO_BATT_OK) {
 		if (!showing)
 			saver_start(now);
-		// The dim level, Backlight Dim/Off's first step (a fifth of Brightness, at least 5 %)
+		// The dim level, Backlight Dim/Off's first step (a fifth of Brightness, at least BATT_DIM_MIN_PCT)
 		return batt_backlight_pct(ui_app_brightness(), 1, 0, 1000, RADIO_BATT_OK);
 	}
 	if (showing)

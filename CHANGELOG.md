@@ -35,6 +35,16 @@ repeated here.
   untested on a radio until the owner flashes it.
 - CI: the maximal build (every switch on) of the two 720 KB radios leaves Italian out (`MAXIMAL_SKIP`) to fit with the
   screensaver; the images people flash are unchanged.
+### Dim step at least 10 % (#18)
+
+2026-12-05. All radios.
+
+- The backlight's dim step (Settings > Display > Backlight Dim/Off) is a fifth of Brightness, now at least 10 %
+  instead of 5 %, and never brighter than Brightness itself. Every Brightness of 50 % or less dims to 10 %.
+- Why: with the UV380 family's backlight driver, a level under 8 % gets the shortest pulse, which the backlight on
+  some of those radios doesn't respond to, so Brightness 30 % or less dimmed to a dark screen (checked on the owner's
+  radio: 30 % dark, 40 % readable).
+- The low-battery cap (30 %) and the off step are unchanged.
 
 ### CI on GitHub Actions (#16)
 

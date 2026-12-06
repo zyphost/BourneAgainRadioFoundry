@@ -846,13 +846,14 @@ def _saver_rows(r):
 @pytest.mark.needs_switch("SCREENSAVER")
 @pytest.mark.needs_switch("UI_SETTINGS")
 def test_screensaver(home):
-    """Settings > Display: Backlight Dim/Off 5s/20s and Screensaver Rain, then long BACK to Home and wait: the rain shows
-    (ui.screen saver) with the backlight at the dim level, and one key only wakes: Home, not a screen deeper."""
+    """Settings > Display: Backlight Dim/Off 5s/20s and Screensaver Rain, then long BACK to Home and wait: the rain
+    shows (ui.screen saver) with the backlight at the dim level, and one key only wakes: Home, not a screen deeper."""
     r = home
     leds = r.link.view(["leds"])
     if leds.get("saver.built") != "1":
         skip("not_built", "built without CONFIG_SCREENSAVER (no saver.built=1 in the leds section)")
-    was_dim, was_off, was_saver = (as_int(leds.get(k)) for k in ("set.backlight_dim_s", "set.backlight_off_s", "set.saver"))
+    was_dim, was_off, was_saver = (as_int(leds.get(k))
+                                   for k in ("set.backlight_dim_s", "set.backlight_off_s", "set.saver"))
 
     def stored():
         v = r.link.view(["leds"])
@@ -894,7 +895,8 @@ def test_screensaver(home):
         wait_screen(r, "home")
         v = r.wait_for(lambda x: x.get("ui.screen") == "saver", timeout=40.0, sections=("link",), what="the rain")
         brightness = as_int(r.link.view(["audio"]).get("set.brightness"), 0)
-        want = max(brightness // 5, 5) if brightness else 1
+        # The dim level: a fifth of Brightness, at least BATT_DIM_MIN_PCT (10, core/radio/battery.h), never above it
+        want = max(brightness // 5, min(brightness, 10)) if brightness else 1
         got = as_int(v.get("ui.backlight"), 0)
         assert got == want if brightness else got > 0, f"backlight {got}, expected {want}"
         # Raw key: r.press would wake the radio first and end the rain before the key
