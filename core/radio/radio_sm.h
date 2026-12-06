@@ -183,6 +183,9 @@ typedef enum {
 	RREQ_VFO_COPY,		// the channel's settings into the VFO, and open it (CONFIG_VFO); no-op in the VFO
 	RREQ_DTMF,		// arg: the digit (ASCII) in bits 7:0, bit 8 = key down (0 = up)
 	RREQ_DUAL,		// dual watch (CONFIG_DUAL_WATCH): arg channel A, arg2 channel B, radio_dual_arg()
+#if CONFIG_WATCH_SLOTS
+	RREQ_DUAL_SLOTS,	// dual watch on a list of slots: arg = the selected one; the list: radio_sm_dual_slots
+#endif
 	RREQ_RETUNE,		// tune the current frequency again (the reference trim changed: radio/ref_trim.h)
 	RREQ_VFO_TX,		// arg: the VFO's TX Hz, 0 = simplex (its RX frequency)
 	RREQ_WAKE,		// radio_task.c: tick now (a DMR transmission ended: dmr_call_set_wake); never radio_sm_request
@@ -280,7 +283,8 @@ typedef struct {
 	uint8_t scan_kind;		// the scan or dual watch running (scan_kind_t), started again on the return
 	uint8_t dual_sel;
 	uint32_t scan_lo_hz, scan_hi_hz;	// SCAN_VFO: its range
-	radio_dual_ref_t dual[2];	// SCAN_DUAL: its pair
+	radio_dual_ref_t dual[RADIO_DUAL_SLOTS];	// SCAN_DUAL: its slots
+	uint8_t dual_n;
 #endif
 #if CONFIG_P25
 	radio_p25_settings_t p25;
@@ -394,7 +398,8 @@ typedef struct {
 	bool tot_warned;		// the time-out warning sounded for this transmission
 #if CONFIG_SCAN
 	scan_t scan;
-	radio_dual_ref_t dual[2];	// SCAN_DUAL: the two channels
+	radio_dual_ref_t dual[RADIO_DUAL_SLOTS];	// SCAN_DUAL: its slots, dual_n of them (the last ones while it is off)
+	uint8_t dual_n;
 	uint8_t dual_sel;		// ... the selected one (PTT)
 	uint8_t dual_at;		// ... the one the receiver is on
 	// Zone scan, an FM stop about to hold on a signal that may be digital (scan_mixed): the FM stop, while the scan
@@ -405,16 +410,18 @@ typedef struct {
 	bool scan_twin_digital;
 #if CONFIG_DUAL_WATCH
 	bool rx2_on;			// the second receiver (board.rx2) holds the other channel; the main one stays on dual_sel
-	// Each channel's changes for now (P7), kept while the receiver is on the other one: a hop reloads the channel
-	// from the codeplug, which would drop them. Valid until the user stops the watch or the channel changes
-	radio_dual_keep_t dual_keep[2];
+	// Each slot's changes for now (P7), kept while the receiver is on another one: a hop reloads the channel from the
+	// codeplug, which would drop them. Valid until the user stops the watch or the slot's channel changes
+	radio_dual_keep_t dual_keep[RADIO_DUAL_SLOTS];
 	uint32_t rx2_try_ms;		// last time it was given the other channel, or found down
 	uint32_t rx2_refresh_ms;	// last time its settings went again
 	int8_t rx2_audio_out;		// last board.rx2->audio(), -1 = none yet
-	// One receiver, in the wait after a signal: on the other channel for a look (scan.tuned_ms its start), the wait's
-	// start to go back to, and whether this look heard a signal
+	// One receiver, in the wait after a signal: on another slot for a look (scan.tuned_ms its start), the wait's
+	// start and slot to go back to, the slot the next look visits, and whether this look heard a signal
 	bool dual_peek;
 	bool dual_peek_heard;
+	uint8_t dual_wait_at;
+	uint8_t dual_look;
 	uint32_t dual_wait_ms;
 #endif
 #endif
@@ -650,6 +657,11 @@ extern radio_roam_detail_t radio_roamd;	// roaming's detail; view.roam is its br
 #endif
 void radio_sm_init(radio_sm_t *sm, uint32_t now_ms);
 void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms);
+#if CONFIG_WATCH_SLOTS
+// Dual watch on n slots (radio_req_dual_slots): RREQ_DUAL_SLOTS with the list a request can't carry. NULL: stop on
+// the selected slot
+void radio_sm_dual_slots(radio_sm_t *sm, const radio_dual_ref_t *ref, uint8_t n, uint8_t sel, uint32_t now_ms);
+#endif
 // Every RADIO_POLL_MS: status, squelch, audio, LEDs, TX time-out
 void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms);
 

@@ -92,9 +92,15 @@ static channel_t shared_vfo[2];		// the VFOs' settings (radio_get_vfo), under vi
 static bool shared_vfo_ok[2];
 #endif
 #if CONFIG_SCAN
-static radio_dual_ref_t shared_dual[2];	// dual watch (radio_get_dual), under view_lock
-static uint8_t shared_dual_sel, shared_dual_at;
+static radio_dual_ref_t shared_dual[RADIO_DUAL_SLOTS];	// dual watch (radio_get_dual_slots), under view_lock
+static uint8_t shared_dual_n, shared_dual_sel, shared_dual_at;
 static bool shared_dual_on;
+#endif
+#if CONFIG_WATCH_SLOTS
+// radio_req_dual_slots -> the radio task, under view_lock: a request carries two channels at most, so the list waits
+// here. The newest is the one taken; a request after it finds the same list, which only changes the selection
+static radio_dual_ref_t pending_dual[RADIO_DUAL_SLOTS];
+static uint8_t pending_dual_n;
 #endif
 static volatile uint32_t shared_serial;
 static volatile bool power_off_busy;	// radio_req_power_off until the radio core is done
@@ -182,8 +188,8 @@ static void publish(void)
 #endif
 #if CONFIG_SCAN
 	shared_dual_on = sm.scan.kind == SCAN_DUAL;
-	shared_dual[0] = sm.dual[0];
-	shared_dual[1] = sm.dual[1];
+	memcpy(shared_dual, sm.dual, sizeof(shared_dual));
+	shared_dual_n = sm.dual_n;
 	shared_dual_sel = sm.dual_sel;
 	shared_dual_at = sm.dual_at;
 #endif
@@ -307,6 +313,17 @@ static void radio_task(void *arg)
 				} else if (req.type == RREQ_SETTINGS) {
 					apply_pending_settings();
 				}
+#if CONFIG_WATCH_SLOTS
+				else if (req.type == RREQ_DUAL_SLOTS) {
+					radio_dual_ref_t ref[RADIO_DUAL_SLOTS];
+					uint8_t n;
+					xSemaphoreTake(view_lock, portMAX_DELAY);
+					memcpy(ref, pending_dual, sizeof(ref));
+					n = pending_dual_n;
+					xSemaphoreGive(view_lock);
+					radio_sm_dual_slots(&sm, ref, n, (uint8_t)req.arg, hal_millis());
+				}
+#endif
 #if CONFIG_SATELLITE_TLE
 				else if (req.type == RREQ_SATELLITE_TRACK) {
 					satellite_request(req.arg != 0, (uint8_t)req.arg2, hal_millis());
@@ -837,6 +854,29 @@ void radio_req_dual(const radio_dual_ref_t ref[2], uint8_t sel)
 	post_pair(RREQ_DUAL, (int32_t)radio_dual_arg(&ref[0], sel == 0), radio_dual_arg(&ref[1], sel != 0), 0);
 }
 
+void radio_req_dual_slots(const radio_dual_ref_t *ref, uint8_t n, uint8_t sel)
+{
+	if (ref == NULL) {
+		radio_req_dual(NULL, sel);
+		return;
+	}
+	if (n < 2 || n > RADIO_DUAL_SLOTS) {
+		return;
+	}
+#if CONFIG_WATCH_SLOTS
+	if (view_lock == NULL) {
+		return;
+	}
+	xSemaphoreTake(view_lock, portMAX_DELAY);
+	memcpy(pending_dual, ref, n * sizeof(*ref));
+	pending_dual_n = n;
+	xSemaphoreGive(view_lock);
+	post(RREQ_DUAL_SLOTS, sel, 0);
+#else
+	radio_req_dual(ref, sel);
+#endif
+}
+
 bool radio_get_vfo(uint8_t index, channel_t *out)
 {
 #if CONFIG_DUAL_WATCH
@@ -865,11 +905,34 @@ bool radio_get_dual(radio_dual_ref_t ref[2], uint8_t *sel, uint8_t *at)
 	ref[1] = shared_dual[1];
 	*sel = shared_dual_sel;
 	*at = shared_dual_at;
+	bool on = shared_dual_on && shared_dual_n == 2;
+	xSemaphoreGive(view_lock);
+	return on;
+#else
+	(void)ref;
+	(void)sel;
+	(void)at;
+	return false;
+#endif
+}
+
+bool radio_get_dual_slots(radio_dual_ref_t ref[RADIO_DUAL_SLOTS], uint8_t *n, uint8_t *sel, uint8_t *at)
+{
+#if CONFIG_SCAN
+	if (view_lock == NULL) {
+		return false;
+	}
+	xSemaphoreTake(view_lock, portMAX_DELAY);
+	memcpy(ref, shared_dual, sizeof(shared_dual));
+	*n = shared_dual_n;
+	*sel = shared_dual_sel;
+	*at = shared_dual_at;
 	bool on = shared_dual_on;
 	xSemaphoreGive(view_lock);
 	return on;
 #else
 	(void)ref;
+	(void)n;
 	(void)sel;
 	(void)at;
 	return false;

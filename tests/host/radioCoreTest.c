@@ -4653,6 +4653,19 @@ void radio_req_dual(const radio_dual_ref_t ref[2], uint8_t sel)
 	}
 	radio_sm_request(&sm, &r, now);
 }
+// As radio_task.c: the list straight to the radio core (the task stages it), or without the switch the pair
+void radio_req_dual_slots(const radio_dual_ref_t *ref, uint8_t n, uint8_t sel)
+{
+	if (ref == NULL) {
+		radio_req_dual(NULL, sel);
+	} else if (n >= 2 && n <= RADIO_DUAL_SLOTS) {
+#if CONFIG_WATCH_SLOTS
+		radio_sm_dual_slots(&sm, ref, n, sel, now);
+#else
+		radio_req_dual(ref, sel);
+#endif
+	}
+}
 bool radio_get_vfo(uint8_t index, channel_t *out)
 {
 	if (index == sm.vfo_idx) {
@@ -4666,6 +4679,14 @@ bool radio_get_dual(radio_dual_ref_t ref[2], uint8_t *sel, uint8_t *at)
 {
 	ref[0] = sm.dual[0];
 	ref[1] = sm.dual[1];
+	*sel = sm.dual_sel;
+	*at = sm.dual_at;
+	return sm.scan.kind == SCAN_DUAL && sm.dual_n == 2;
+}
+bool radio_get_dual_slots(radio_dual_ref_t ref[RADIO_DUAL_SLOTS], uint8_t *n, uint8_t *sel, uint8_t *at)
+{
+	memcpy(ref, sm.dual, sizeof(sm.dual));
+	*n = sm.dual_n;
 	*sel = sm.dual_sel;
 	*at = sm.dual_at;
 	return sm.scan.kind == SCAN_DUAL;

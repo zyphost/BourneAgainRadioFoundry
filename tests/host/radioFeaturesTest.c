@@ -2576,6 +2576,254 @@ static void test_dual_rx2(void)
 	r2.active = false;
 	board.rx2 = NULL;
 }
+
+#if CONFIG_WATCH_SLOTS
+// ---- Watch slots (CONFIG_WATCH_SLOTS): dual watch on a list of 2 to RADIO_DUAL_SLOTS channels, visited in turn ----
+static void slots(const radio_dual_ref_t *ref, uint8_t n, uint8_t sel) { radio_sm_dual_slots(&sm, ref, n, sel, now); }
+
+// Zone positions as slots: Home 146.520, Other 145.500, Skip 147.000 (dual watch ignores skip flags), Last 146.580
+static const radio_dual_ref_t s_home = { false, 0, 0 }, s_other = { false, 0, 4 }, s_skip = { false, 0, 2 },
+			      s_last = { false, 0, 6 };
+
+// A list the radio core refuses: the watch (or no watch) and its list stay as they were
+static bool slots_refused(const radio_dual_ref_t *ref, uint8_t n, uint8_t sel)
+{
+	radio_dual_ref_t was[RADIO_DUAL_SLOTS];
+	memcpy(was, sm.dual, sizeof(was));
+	uint8_t scan = sm.view.scan, dn = sm.view.dual_n, ds = sm.view.dual_sel, at = sm.dual_at;
+	slots(ref, n, sel);
+	return sm.view.scan == scan && sm.view.dual_n == dn && sm.view.dual_sel == ds && sm.dual_at == at &&
+	       memcmp(was, sm.dual, sizeof(was)) == 0;
+}
+
+static void test_watch_slots_start(void)
+{
+	start();
+	add(8, "Far", 445900000, RADIO_MODE_FM);
+	memset(&zone2, 0, sizeof(zone2));
+	strcpy(zone2.name, "Far zone");
+	zone2.count = 1;
+	zone2.channels[0] = 8;
+	nzones = 2;
+	const radio_dual_ref_t far = { false, 1, 0 }, vfo0 = { true, 0, 0 }, vfo1 = { true, 0, 1 }, vfo2 = { true, 0, 2 };
+	CHECK(RADIO_DUAL_SLOTS == 5);
+
+	// Nothing running: a bad list starts nothing
+	req(RREQ_ZONE_POS, 0);
+	const radio_dual_ref_t twice[] = { s_home, s_other, far, s_other };
+	CHECK(slots_refused(twice, 4, 0) && sm.view.scan == SCAN_OFF && sm.view.dual_n == 0);
+
+	// Three slots across zones, the second selected: the receiver stays on the first, the channel it was on
+	const radio_dual_ref_t three[] = { s_home, far, s_other };
+	slots(three, 3, 1);
+	CHECK(sm.view.scan == SCAN_DUAL && sm.view.dual_n == 3 && sm.view.dual_sel == 1);
+	CHECK(sm.dual_n == 3 && sm.dual_sel == 1 && sm.dual_at == 0 && on_ref(s_home));
+
+	// Refused, the watch unchanged: one slot, six, a channel twice, a third VFO, both slots on one VFO, a selection
+	// past the end
+	const radio_dual_ref_t six[] = { s_home, s_other, s_skip, s_last, far, { false, 0, 1 } };
+	CHECK(slots_refused(six, 1, 0));
+	CHECK(slots_refused(six, 6, 0));
+	CHECK(slots_refused(twice, 4, 1));
+	const radio_dual_ref_t three_vfo[] = { vfo0, s_home, vfo1, vfo2 };
+	CHECK(slots_refused(three_vfo, 4, 1));
+	const radio_dual_ref_t vfo_again[] = { vfo0, s_home, vfo1, vfo0 };
+	CHECK(slots_refused(vfo_again, 4, 1));
+	const radio_dual_ref_t one_vfo[] = { vfo1, s_home, vfo1 };
+	CHECK(slots_refused(one_vfo, 3, 1));
+	CHECK(slots_refused(three, 3, 3));
+	CHECK(sm.view.scan == SCAN_DUAL && sm.view.dual_n == 3 && sm.view.dual_sel == 1);
+
+	// Two slots on VFOs, one each, are fine
+	const radio_dual_ref_t two_vfo[] = { s_home, vfo0, vfo1 };
+	slots(two_vfo, 3, 0);
+	CHECK(sm.view.scan == SCAN_DUAL && sm.view.dual_n == 3 && sm.dual[2].vfo && sm.dual[2].pos == 1);
+
+	// The same list again only changes the selection (no retune)
+	slots(three, 3, 1);
+	CHECK(on_ref(s_home));
+	int rx = hw.rx_calls;
+	slots(three, 3, 2);
+	CHECK(hw.rx_calls == rx && sm.view.dual_sel == 2 && sm.dual_sel == 2 && sm.view.dual_n == 3);
+
+	// More slots and fewer while it runs: the receiver stays where it is
+	const radio_dual_ref_t five[] = { s_home, far, s_other, s_skip, s_last };
+	slots(five, 5, 4);
+	CHECK(sm.view.scan == SCAN_DUAL && sm.view.dual_n == 5 && sm.view.dual_sel == 4 && on_ref(s_home));
+	CHECK(hw.rx_calls == rx);
+	slots(five, 3, 1);
+	CHECK(sm.view.dual_n == 3 && sm.view.dual_sel == 1 && on_ref(s_home) && hw.rx_calls == rx);
+
+	// Stop: on the selected slot, the count goes
+	dual_stop();
+	CHECK(sm.view.scan == SCAN_OFF && sm.view.dual_n == 0 && on_ref(far));
+	// ... and with no list (as radio_req_dual_slots(NULL, ...))
+	req(RREQ_ZONE, 0);
+	slots(three, 3, 2);
+	CHECK(sm.view.dual_n == 3);
+	slots(NULL, 0, 0);
+	CHECK(sm.view.scan == SCAN_OFF && sm.view.dual_n == 0 && on_ref(s_other));
+}
+
+// No signal: the receiver visits the slots in turn, each the same
+static void test_watch_slots_round_robin(void)
+{
+	start();
+	req(RREQ_ZONE_POS, 0);
+	const radio_dual_ref_t four[] = { s_home, s_other, s_skip, s_last };
+	const uint32_t hz[] = { 146520000, 145500000, 147000000, 146580000 };
+	slots(four, 4, 0);
+	CHECK(sm.view.scan == SCAN_DUAL && sm.dual_at == 0);
+	uint8_t seen[8];
+	int hops = 0;
+	bool stray = false;
+	seen[hops++] = sm.dual_at;
+	for (int t = 0; t < 400 && hops < 8; t++) {
+		run(25);
+		stray |= !on_ref(four[sm.dual_at]) || hw.rx_hz != hz[sm.dual_at] || sm.view.scan_phase != SCAN_PH_LISTEN;
+		if (sm.dual_at != seen[hops - 1]) {
+			seen[hops++] = sm.dual_at;
+		}
+	}
+	CHECK(hops == 8 && !stray && sm.view.scan == SCAN_DUAL && sm.view.dual_busy == 0);
+	for (int i = 0; i < hops; i++) {
+		CHECK(seen[i] == i % 4);
+	}
+	dual_stop();
+}
+
+// The wait after a call on one slot looks at each of the others in turn, never at its own; a signal found is shown
+// (dual_busy), not played, and the rotation goes on from the slot after the call's when the wait ends
+static void test_watch_slots_wait_looks(void)
+{
+	start();
+	req(RREQ_ZONE_POS, 0);
+	settings(set_dual_delay_3s);
+	const radio_dual_ref_t four[] = { s_home, s_other, s_skip, s_last };
+	slots(four, 4, 0);
+
+	// A call on slot 2 (Skip): held and played there
+	signal_on(0, 147000000, 30, no_tone);
+	for (int t = 0; t < 160 && !(sm.dual_at == 2 && sm.view.scan_phase == SCAN_PH_HOLD); t++) {
+		run(25);
+	}
+	CHECK(sm.dual_at == 2 && sm.view.scan_phase == SCAN_PH_HOLD && sm.view.state == RS_RX && hw.audio);
+	run(100);
+	// It ends, and Home (slot 0) has a signal: only a look can find it
+	hw.sig[0].hz = 0;
+	signal_on(1, 146520000, 30, no_tone);
+	uint8_t looks[16];
+	int nl = 0;
+	bool was = false, played = false, held = false, busy0 = false;
+	for (int t = 0; t < 200 && (sm.dual_at == 2 || sm.dual_peek); t++) {
+		run(25);
+		if (sm.dual_peek && !was && nl < 16) {
+			looks[nl++] = sm.dual_at;
+		}
+		was = sm.dual_peek;
+		played |= sm.dual_at == 0 && (hw.audio || sm.view.state == RS_RX);
+		held |= sm.dual_at != 2 && sm.view.scan_phase == SCAN_PH_HOLD;
+		busy0 |= !sm.dual_peek && sm.dual_at == 2 && sm.view.dual_busy == 1;
+	}
+	CHECK(nl >= 6 && !played && !held && busy0);
+	static const uint8_t order[] = { 3, 0, 1 };
+	for (int i = 0; i < nl; i++) {
+		CHECK(looks[i] == order[i % 3]);
+	}
+	// The wait ends: the rotation goes on to slot 3, then slot 0, which holds and plays; its mark goes
+	CHECK(sm.dual_at == 3 && sm.view.scan_phase == SCAN_PH_LISTEN && sm.view.dual_busy == 1);
+	for (int t = 0; t < 40 && sm.dual_at != 0; t++) {
+		run(25);
+	}
+	run(300);
+	CHECK(sm.dual_at == 0 && sm.view.scan_phase == SCAN_PH_HOLD && sm.view.state == RS_RX && hw.audio);
+	CHECK(sm.view.dual_busy == 0);
+	hw.sig[1].hz = 0;
+	dual_stop();
+}
+
+// Each slot's changes for now stay with it over the hops
+static void test_watch_slots_keep(void)
+{
+	start();
+	req(RREQ_ZONE_POS, 0);
+	const radio_dual_ref_t four[] = { s_home, s_other, s_skip, s_last };
+	slots(four, 4, 1);
+	CHECK(on_ref(s_home));
+	uint8_t pw = sm.view.power;
+	// Power asked for with slot 1 selected: tuned there first, as PTT is
+	req(RREQ_POWER, 1);
+	CHECK(on_ref(s_other) && sm.view.power != pw && sm.view.temp == RADIO_TEMP_POWER);
+	uint8_t p1 = sm.view.power;
+	// Slot 3 selected (the same list): its own
+	slots(four, 4, 3);
+	req(RREQ_POWER, 2);
+	CHECK(on_ref(s_last) && sm.view.power != pw && sm.view.power != p1 && sm.view.temp == RADIO_TEMP_POWER);
+	uint8_t p3 = sm.view.power;
+	for (int pass = 0; pass < 2; pass++) {
+		CHECK(wait_on(s_home, 2500) && sm.view.power == pw && sm.view.temp == 0);
+		CHECK(wait_on(s_other, 2500) && sm.view.power == p1 && sm.view.temp == RADIO_TEMP_POWER);
+		CHECK(wait_on(s_skip, 2500) && sm.view.power == pw && sm.view.temp == 0);
+		CHECK(wait_on(s_last, 2500) && sm.view.power == p3 && sm.view.temp == RADIO_TEMP_POWER);
+	}
+	CHECK(sm.view.scan == SCAN_DUAL);
+	dual_stop();
+}
+
+// PTT talks on the selected slot wherever the receiver is, and the watch goes on
+static void test_watch_slots_ptt_selected(void)
+{
+	start();
+	req(RREQ_ZONE_POS, 0);
+	const radio_dual_ref_t three[] = { s_home, s_other, s_last };
+	slots(three, 3, 0);
+	CHECK(wait_on(s_last, 2500) && sm.dual_at == 2);
+	req(RREQ_PTT, 1);
+	CHECK(on_ref(s_home) && sm.dual_at == 0 && sm.view.state == RS_TX && hw.tx_hz == 146520000);
+	CHECK(sm.view.scan == SCAN_DUAL && sm.view.dual_n == 3);
+	run(1000);
+	CHECK(on_ref(s_home) && sm.view.state == RS_TX);
+	req(RREQ_PTT, 0);
+	run(50);
+	CHECK(sm.view.scan == SCAN_DUAL && sm.view.scan_phase == SCAN_PH_RESUME && sm.dual_at == 0);
+	CHECK(wait_on(s_other, 2500) && wait_on(s_last, 2500));
+	// Slot 2 selected, the receiver on slot 1
+	slots(three, 3, 2);
+	CHECK(wait_on(s_other, 2500));
+	req(RREQ_PTT, 1);
+	CHECK(on_ref(s_last) && sm.dual_at == 2 && sm.view.state == RS_TX && hw.tx_hz == 146580000);
+	req(RREQ_PTT, 0);
+	CHECK(wait_on(s_home, 2500) && sm.view.scan == SCAN_DUAL);
+	dual_stop();
+}
+
+// A radio with a second receiver: two slots use it as before (test_dual_rx2); three or more alternate the main
+// receiver over all of them and leave the second one off
+static void test_watch_slots_no_rx2(void)
+{
+	start();
+	memset(&r2, 0, sizeof(r2));
+	r2.up = true;
+	board.rx2 = &fake_rx2;
+	req(RREQ_ZONE_POS, 0);
+	const radio_dual_ref_t three[] = { s_home, s_other, s_last };
+	slots(three, 3, 0);
+	CHECK(sm.view.scan == SCAN_DUAL && sm.view.dual_n == 3 && !sm.view.rx2 && !r2.on && r2.tunes == 0);
+	CHECK(wait_on(s_other, 2500) && wait_on(s_last, 2500) && wait_on(s_home, 2500));
+	run(RADIO_RX2_RETRY_MS + 200);
+	CHECK(sm.view.scan == SCAN_DUAL && !sm.view.rx2 && !r2.on && r2.tunes == 0);
+	// Two: the second receiver has the slot not selected
+	slots(three, 2, 0);
+	CHECK(sm.view.dual_n == 2 && sm.view.rx2 && r2.on && r2.t.rx_hz == 145500000 && on_ref(s_home));
+	// Three again: it stops, and the main receiver alternates
+	int stops = r2.stops;
+	slots(three, 3, 0);
+	CHECK(sm.view.dual_n == 3 && !sm.view.rx2 && !r2.on && r2.stops == stops + 1);
+	CHECK(wait_on(s_last, 2500) && !sm.view.rx2);
+	dual_stop();
+	board.rx2 = NULL;
+}
+#endif
 #else
 // Without it: the debug link's dual watch in the current zone, which PTT ends as any scan; radio_req_dual does nothing
 static void test_dual_watch(void)
@@ -4900,6 +5148,14 @@ int main(void)
 	test_dual_wait();
 	test_dual_requests();
 	test_dual_rx2();
+#if CONFIG_WATCH_SLOTS
+	test_watch_slots_start();
+	test_watch_slots_round_robin();
+	test_watch_slots_wait_looks();
+	test_watch_slots_keep();
+	test_watch_slots_ptt_selected();
+	test_watch_slots_no_rx2();
+#endif
 #endif
 	test_tot_and_beeps();
 	test_beep_follows_volume();
