@@ -2581,9 +2581,10 @@ static void test_dual_rx2(void)
 // ---- Watch slots (CONFIG_WATCH_SLOTS): dual watch on a list of 2 to RADIO_DUAL_SLOTS channels, visited in turn ----
 static void slots(const radio_dual_ref_t *ref, uint8_t n, uint8_t sel) { radio_sm_dual_slots(&sm, ref, n, sel, now); }
 
-// Zone positions as slots: Home 146.520, Other 145.500, Skip 147.000 (dual watch ignores skip flags), Last 146.580
+// Zone positions as slots: Home 146.520, Other 145.500, Skip 147.000 (dual watch ignores skip flags), Last 146.580,
+// Tone 146.940 (CTCSS 100.0)
 static const radio_dual_ref_t s_home = { false, 0, 0 }, s_other = { false, 0, 4 }, s_skip = { false, 0, 2 },
-			      s_last = { false, 0, 6 };
+			      s_last = { false, 0, 6 }, s_tone = { false, 0, 1 };
 
 // A list the radio core refuses: the watch (or no watch) and its list stay as they were
 static bool slots_refused(const radio_dual_ref_t *ref, uint8_t n, uint8_t sel)
@@ -2693,7 +2694,7 @@ static void test_watch_slots_round_robin(void)
 }
 
 // The wait after a call on one slot looks at each of the others in turn, never at its own; a signal found is shown
-// (dual_busy), not played, and the rotation goes on from the slot after the call's when the wait ends
+// (dual_busy), not played, and is the first slot the receiver goes to when the wait ends
 static void test_watch_slots_wait_looks(void)
 {
 	start();
@@ -2730,15 +2731,166 @@ static void test_watch_slots_wait_looks(void)
 	for (int i = 0; i < nl; i++) {
 		CHECK(looks[i] == order[i % 3]);
 	}
-	// The wait ends: the rotation goes on to slot 3, then slot 0, which holds and plays; its mark goes
-	CHECK(sm.dual_at == 3 && sm.view.scan_phase == SCAN_PH_LISTEN && sm.view.dual_busy == 1);
-	for (int t = 0; t < 40 && sm.dual_at != 0; t++) {
-		run(25);
-	}
+	// The wait ends: the receiver goes to slot 0, whose signal a look found (before slot 3), holds and plays; its
+	// mark goes
+	CHECK(sm.dual_at == 0 && sm.view.dual_busy == 0);
 	run(300);
 	CHECK(sm.dual_at == 0 && sm.view.scan_phase == SCAN_PH_HOLD && sm.view.state == RS_RX && hw.audio);
-	CHECK(sm.view.dual_busy == 0);
 	hw.sig[1].hz = 0;
+	dual_stop();
+}
+
+// Run until the receiver leaves slot `wait` for good (not a look), at most ms; each look's slot into looks[]
+static int slots_looks(uint8_t wait, uint8_t *looks, int max, uint32_t ms)
+{
+	int nl = 0;
+	bool was = false;
+	for (uint32_t t = 0; t < ms && (sm.dual_at == wait || sm.dual_peek); t += 25) {
+		run(25);
+		if (sm.dual_peek && !was && nl < max) {
+			looks[nl++] = sm.dual_at;
+		}
+		was = sm.dual_peek;
+	}
+	return nl;
+}
+
+// The default wait has room for two looks: replies that keep coming within it still get every other slot looked at,
+// the looks going on round the slots from one wait to the next
+static void test_watch_slots_looks_go_round(void)
+{
+	start();
+	req(RREQ_ZONE_POS, 0);
+	CHECK(sm.set.dual_delay_ms == RADIO_DUAL_DELAY_MS);
+	const radio_dual_ref_t five[] = { s_home, s_other, s_skip, s_tone, s_last };
+	slots(five, 5, 0);
+	// A call on slot 1 (Other), held there
+	signal_on(0, 145500000, 30, no_tone);
+	for (int t = 0; t < 160 && !(sm.dual_at == 1 && sm.view.scan_phase == SCAN_PH_HOLD); t++) {
+		run(25);
+	}
+	CHECK(sm.dual_at == 1 && sm.view.scan_phase == SCAN_PH_HOLD);
+	run(100);
+	hw.sig[0].hz = 0;
+	// The first wait: two looks, then the reply while the receiver is back on slot 1
+	uint8_t looks[8];
+	int nl = 0;
+	bool was = false;
+	for (int t = 0; t < 60 && !(nl == 2 && !sm.dual_peek); t++) {
+		run(25);
+		if (sm.dual_peek && !was && nl < 8) {
+			looks[nl++] = sm.dual_at;
+		}
+		was = sm.dual_peek;
+	}
+	CHECK(nl == 2 && sm.dual_at == 1 && sm.view.scan_phase == SCAN_PH_RESUME);
+	signal_on(0, 145500000, 30, no_tone);
+	run(300);
+	CHECK(sm.dual_at == 1 && sm.view.scan_phase == SCAN_PH_HOLD);
+	hw.sig[0].hz = 0;
+	// The second wait goes on where the first one's looks stopped
+	nl += slots_looks(1, looks + nl, 8 - nl, 2000);
+	CHECK(nl == 4);
+	static const uint8_t order[] = { 2, 3, 4, 0 };
+	for (int i = 0; i < nl && i < 4; i++) {
+		CHECK(looks[i] == order[i]);
+	}
+	CHECK(sm.view.scan == SCAN_DUAL);
+	dual_stop();
+}
+
+// A list that adds, removes or moves slots: each slot's changes for now and Busy mark go with its channel. The pair
+// asked for as a pair (RREQ_DUAL) stays by position, as it always has
+static void test_watch_slots_keep_follows(void)
+{
+	start();
+	req(RREQ_ZONE_POS, 0);
+	const radio_dual_ref_t four[] = { s_home, s_other, s_skip, s_last };
+	slots(four, 4, 0);
+	uint8_t pw = sm.view.power, sq = sm.view.squelch;
+	int8_t d = sq < RADIO_SQUELCH_MAX ? 1 : -1;
+	// Slot 0 power +1, slot 1 power +2, slot 2 squelch, slot 3 power +1 and squelch
+	req(RREQ_POWER, 1);
+	CHECK(on_ref(s_home) && sm.view.temp == RADIO_TEMP_POWER);
+	uint8_t p1 = sm.view.power;
+	slots(four, 4, 1);
+	req(RREQ_POWER, 2);
+	CHECK(on_ref(s_other) && sm.view.power != pw && sm.view.power != p1);
+	slots(four, 4, 2);
+	req(RREQ_SQUELCH, d);
+	CHECK(on_ref(s_skip) && sm.view.temp == RADIO_TEMP_SQUELCH);
+	uint8_t sq1 = sm.view.squelch;
+	slots(four, 4, 3);
+	req(RREQ_POWER, 1);
+	req(RREQ_SQUELCH, d);
+	CHECK(on_ref(s_last) && sm.view.power == p1 && sm.view.squelch == sq1);
+	CHECK(wait_on(s_home, 2500) && sm.view.power == p1 && sm.view.temp == RADIO_TEMP_POWER);
+	// A Busy mark on Last (as a look in a wait leaves it)
+	sm.view.dual_busy = 1u << 3;
+
+	// Slot 1 removed: the slots after it keep their own, Other's change is gone; a new channel at the end has none
+	const radio_dual_ref_t moved[] = { s_home, s_skip, s_last, s_tone };
+	slots(moved, 4, 0);
+	CHECK(sm.view.dual_n == 4 && sm.view.dual_busy == 1u << 2);
+	const uint8_t want_pw[] = { p1, pw, p1, pw }, want_sq[] = { sq, sq1, sq1, sq };
+	for (int pass = 0; pass < 2; pass++) {
+		for (uint8_t i = 0; i < 4; i++) {
+			CHECK(wait_on(moved[i], 2500) && sm.view.power == want_pw[i] && sm.view.squelch == want_sq[i]);
+		}
+	}
+	// Moved round: they still go with their channels
+	const radio_dual_ref_t round[] = { s_last, s_tone, s_home, s_skip };
+	slots(round, 4, 1);
+	const uint8_t round_pw[] = { p1, pw, p1, pw }, round_sq[] = { sq1, sq, sq, sq1 };
+	for (uint8_t i = 0; i < 4; i++) {
+		CHECK(wait_on(round[i], 2500) && sm.view.power == round_pw[i] && sm.view.squelch == round_sq[i]);
+	}
+	// Down to two (Last, Tone), then the two swapped: Last keeps its own
+	slots(round, 2, 1);
+	CHECK(sm.view.dual_n == 2 && wait_on(s_last, 2500) && sm.view.power == p1 && sm.view.squelch == sq1);
+	const radio_dual_ref_t swapped[] = { s_tone, s_last };
+	slots(swapped, 2, 0);
+	CHECK(wait_on(s_tone, 2500) && wait_on(s_last, 2500) && sm.view.power == p1 && sm.view.squelch == sq1);
+	// The pair swapped back as a pair (the receiver on Tone): by position, as before: Last's are dropped
+	CHECK(wait_on(s_tone, 2500));
+	dual(s_last, s_tone, 0);
+	CHECK(sm.view.dual_n == 2 && on_ref(s_tone) && wait_on(s_last, 2500));
+	CHECK(sm.view.power == pw && sm.view.squelch == sq && sm.view.temp == 0);
+	dual_stop();
+}
+
+// The wait ends with a Busy mark: the receiver goes first to the first marked slot after the wait's, then on in turn
+static void test_watch_slots_busy_first(void)
+{
+	start();
+	req(RREQ_ZONE_POS, 0);
+	settings(set_dual_delay_3s);
+	const radio_dual_ref_t five[] = { s_home, s_other, s_skip, s_tone, s_last };
+	slots(five, 5, 0);
+	// A call on slot 1 (Other); when it ends, Last (slot 4) has a signal a look finds
+	signal_on(0, 145500000, 30, no_tone);
+	for (int t = 0; t < 160 && !(sm.dual_at == 1 && sm.view.scan_phase == SCAN_PH_HOLD); t++) {
+		run(25);
+	}
+	CHECK(sm.dual_at == 1 && sm.view.scan_phase == SCAN_PH_HOLD);
+	run(100);
+	hw.sig[0].hz = 0;
+	signal_on(1, 146580000, 30, no_tone);
+	uint8_t looks[16];
+	int nl = slots_looks(1, looks, 16, 4000);
+	bool at4 = false;
+	for (int i = 0; i < nl; i++) {
+		at4 |= looks[i] == 4;
+	}
+	CHECK(at4 && nl >= 4);
+	// The wait is over: slot 4 next, not slot 2; it holds and plays there, and its mark goes
+	CHECK(sm.dual_at == 4 && !sm.dual_peek && sm.view.dual_busy == 0);
+	run(300);
+	CHECK(sm.dual_at == 4 && sm.view.scan_phase == SCAN_PH_HOLD && sm.view.state == RS_RX && hw.audio);
+	// ... then on in turn from there: after its own wait, slot 0
+	hw.sig[1].hz = 0;
+	slots_looks(4, looks, 16, 4000);
+	CHECK(sm.dual_at == 0 && sm.view.scan == SCAN_DUAL);
 	dual_stop();
 }
 
@@ -5152,6 +5304,9 @@ int main(void)
 	test_watch_slots_start();
 	test_watch_slots_round_robin();
 	test_watch_slots_wait_looks();
+	test_watch_slots_looks_go_round();
+	test_watch_slots_keep_follows();
+	test_watch_slots_busy_first();
 	test_watch_slots_keep();
 	test_watch_slots_ptt_selected();
 	test_watch_slots_no_rx2();
