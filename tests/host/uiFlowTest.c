@@ -680,6 +680,21 @@ static const flow_t flows[] = {
 	// A slot whose channel is gone is dropped; the watch goes on with the rest
 	{ "W watch: a deleted channel drops its slot", "quick 7 ctx 6", "cpdel:5 wait:1000",
 	  "dual=1 n=2 sel=B toast=Slot_dropped", 0, false },
+	// A slot found again but no longer one to watch (its channel now trunked) is dropped too; the watch goes on
+	{ "W watch: a channel turned trunked drops its slot", "quick 7 ctx 6 ctx 6", "cptrunk:5 wait:1000",
+	  "dual=1 n=3 sel=C apos=3 bpos=4 cpos=6 uipos=6 toast=Slot_dropped", 0, false },
+	{ "W watch: the selected slot turned trunked selects the one before", "quick 7 ctx 6 ctx 6", "cptrunk:6 wait:1000",
+	  "dual=1 n=3 sel=C apos=3 bpos=4 cpos=5 uipos=5 toast=Slot_dropped", 0, false },
+	// Moved (the debug link) to a channel it can't watch: the radio stays there and the watch ends, as with two
+	{ "W watch: moved to a trunked channel, the watch ends", "quick 7 ctx 6 cptrunk:9", "dlpos:9 wait:1000",
+	  "dual=0 uipos=9 toast=Dual_watch_off:_on", 0, false },
+	{ "W watch: two slots dropped at once are both named", "quick 7 ctx 6 ctx 6", "zonesize:0,4 wait:1000",
+	  "dual=1 n=2 sel=B apos=3 bpos=4 toast=Slots_dropped:_3,_4", 0, false },
+	{ "W watch: a codeplug write renumbers the slots", "quick 7 ctx 6", "cpwrite wait:1000",
+	  "dual=1 n=3 sel=C apos=4 bpos=5 cpos=6", 0, false },
+	// A start leaves out a stored slot whose channel is gone, and says so
+	{ "W watch: a start leaves out a slot whose channel is gone", "quick 7 ctx 6 ctx 5 cpdel:4", "quick 7",
+	  "dual=1 n=2 sel=B apos=3 bpos=5 toast=Slot_dropped:_2", 2, false },
 	{ "W watch: a third VFO is refused", "quick 7 ctx 6 abkey vfokey abkey vfokey abkey", "vfokey",
 	  "dual=1 n=3 sel=C cvfo=0 cpos=5 avfo=1 bvfo=1 toast=Both_VFOs", 1, false },
 	{ "W watch: Add slot when the zone is full", "zonesize:0,3 quick 7 ctx 6", "ctx 6", "n=3 sel=C toast=Every_channel", 2,

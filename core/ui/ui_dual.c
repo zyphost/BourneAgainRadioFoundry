@@ -526,6 +526,31 @@ static void toast_slot(const char *text, uint8_t i, const char *name)
 		sb_u32(&b, i + 1u, 1);
 	ui_toast(slot_msg);
 }
+
+// The slots in `gone` (bits, numbered as before they left) were dropped: one by `name` (its channel's) when known,
+// else by number; several by number, all of them
+static void toast_dropped(uint8_t gone, const char *name)
+{
+	sbuf_t b;
+	sb_init(&b, slot_msg, sizeof slot_msg);
+	bool one = (gone & (gone - 1u)) == 0;
+	if (one)
+		sb_str(&b, TR(DUAL_TOAST_SLOT_DROPPED, "Slot dropped: "));
+	else
+		sb_str(&b, TR(DUAL_TOAST_SLOTS_DROPPED, "Slots dropped: "));
+	if (one && name != NULL && name[0] != '\0') {
+		sb_str(&b, name);
+	} else {
+		for (uint8_t i = 0, k = 0; i < UI_DUAL_SLOTS; i++) {
+			if ((gone >> i & 1u) == 0)
+				continue;
+			if (k++ > 0)
+				sb_str(&b, ", ");
+			sb_u32(&b, i + 1u, 1);
+		}
+	}
+	ui_toast(slot_msg);
+}
 #endif
 
 // PTT talks on pane i now: "Talking on A", with more slots its number
@@ -825,6 +850,7 @@ bool ui_dual_add_slot(void)
 }
 
 static void slot_drop(ui_dual_t *d, uint8_t i);
+static bool drop_slots(ui_dual_t *d, uint8_t gone, uint8_t keep);
 
 // # Remove slot: the selected slot goes, the one before it is selected (the last for the first), and talk back ends.
 // Three or more only; two are the watch (Stop ends it). False: two, or the radio can't watch the rest
@@ -1051,8 +1077,9 @@ bool ui_dual_zone_home(void)
 #if CONFIG_WATCH_SLOTS
 // The watch from the stored list of three or more slots (a start, and power on when it ran then). The selected slot
 // follows the radio's channel: it goes into the stored selected slot, or where another slot has it, which is then the
-// selected one. A slot whose channel is gone is left out. False: no such list stored, or fewer than two slots left
-// (the pair then, as before). True: handled, started or not (a toast says why)
+// selected one. A slot whose channel is gone or can't be watched is left out, and the toast names it. False: no such
+// list stored, or fewer than two slots left (the pair then, as before). True: handled, started or not (a toast says
+// why)
 static bool slots_start(ui_dual_t *d, const radio_view_t *v)
 {
 	static uint16_t code[UI_DUAL_SLOTS];	// static: not on the UI task's stack
@@ -1065,17 +1092,19 @@ static bool slots_start(ui_dual_t *d, const radio_view_t *v)
 	ref_here(v, &here);
 	uint8_t at = sel;	// the slot the radio is on
 	for (uint8_t i = n; i-- > 0;) {
-		ok[i] = find_code(code[i], v->zone_index, &got[i]);
+		ok[i] = find_code(code[i], v->zone_index, &got[i]) && ui_svc_dual_can_watch(&got[i]);
 		if (ok[i] && ref_same(&got[i], &here))
 			at = i;
 	}
 	got[at] = here;
 	ok[at] = true;
-	uint8_t m = 0, msel = 0;
+	uint8_t m = 0, msel = 0, gone = 0;
 	for (uint8_t i = 0; i < n; i++) {
 		bool twice = false;
 		for (uint8_t j = 0; j < m; j++)
 			twice = twice || ref_same(&list[j], &got[i]);
+		if (!ok[i])
+			gone = (uint8_t)(gone | 1u << i);
 		if (!ok[i] || twice)
 			continue;
 		if (i == at)
@@ -1094,7 +1123,10 @@ static bool slots_start(ui_dual_t *d, const radio_view_t *v)
 	d->n = m;
 	b_known = true;
 	watch_on(d);
-	ui_toast(TR(DUAL_TOAST_ON, "Dual watch on"));
+	if (gone != 0)
+		toast_dropped(gone, NULL);	// by their stored numbers: a gone channel has no name
+	else
+		ui_toast(TR(DUAL_TOAST_ON, "Dual watch on"));
 	return true;
 }
 #endif
@@ -1216,7 +1248,7 @@ static bool watch_again(ui_dual_t *d, const radio_view_t *v)
 		ui_toast(TR(DUAL_TOAST_OFF_SCANNING, "Dual watch off: scanning"));
 		return false;
 	}
-	uint8_t t = tuned_pane(v);
+	uint8_t t = tuned_pane(v), moved = UI_DUAL_NONE, n = slots();
 	if (!was_tx && t != d->sel) {
 		if (t != UI_DUAL_NONE) {
 			d->sel = t;
@@ -1227,9 +1259,19 @@ static bool watch_again(ui_dual_t *d, const radio_view_t *v)
 			ref_here(v, &ref[d->sel]);
 			d->back_to = UI_DUAL_NONE;
 			pane_changed(d->sel, &old);
+			moved = d->sel;
 		}
 	}
-	if (!ask(ref, slots(), d->sel, false)) {
+#if CONFIG_WATCH_SLOTS
+	// With three or more, a slot the radio can't watch any more leaves; the channel the radio was moved to stays
+	if (MANY() && !drop_slots(d, 0, moved)) {
+		watch_lost(d, v);
+		return false;
+	}
+#else
+	(void)moved;
+#endif
+	if (!ask(ref, slots(), d->sel, slots() < n)) {
 		watch_lost(d, v);
 		return false;
 	}
@@ -1311,28 +1353,49 @@ static void slot_drop(ui_dual_t *d, uint8_t i)
 	d->both = ui_svc_receivers() > 1 && !MANY();
 }
 
-// The codeplug changed with three or more slots: each is found again by its channel number, from its zone. A slot
-// whose channel is gone (or is now another slot's) is dropped, with a toast naming it, and the watch goes on with the
-// rest. False: fewer than two are left, or the radio can't watch them: the watch ended
-static bool find_slots_again(ui_dual_t *d)
+// With three or more slots: the slots in `gone` (bits) and any other the radio can't watch now (its channel not there
+// or trunked, or another slot's) leave the list, with one toast naming them; slot `keep` (UI_DUAL_NONE: none) stays
+// whatever it holds (the channel the user just put the radio on: the radio then refuses it, as with two). The radio
+// is asked for nothing here. False, with nothing dropped: fewer than two would be left
+static bool drop_slots(ui_dual_t *d, uint8_t gone, uint8_t keep)
 {
-	static bool gone[UI_DUAL_SLOTS];	// static: not on the UI task's stack
 	uint8_t n = slots(), left = 0;
 	for (uint8_t i = 0; i < n; i++) {
-		gone[i] = !ref[i].vfo && !find_code(d->pane[i].number, ref[i].zone, &ref[i]);
-		for (uint8_t j = 0; j < i && !gone[i]; j++)
-			gone[i] = !gone[j] && ref_same(&ref[j], &ref[i]);
-		left = (uint8_t)(left + !gone[i]);
+		if (i != keep && (gone >> i & 1u) == 0) {
+			bool twice = false;
+			for (uint8_t j = 0; j < i; j++)
+				twice = twice || ((gone >> j & 1u) == 0 && ref_same(&ref[j], &ref[i]));
+			if (twice || !ui_svc_dual_can_watch(&ref[i]))
+				gone = (uint8_t)(gone | 1u << i);
+		}
+		left = (uint8_t)(left + ((gone >> i & 1u) == 0));
 	}
-	if (left < 2) {
+	if (left < 2)
+		return false;
+	if (gone == 0)
+		return true;
+	uint8_t first = 0;
+	while ((gone >> first & 1u) == 0)
+		first++;
+	toast_dropped(gone, d->pane[first].name);
+	for (uint8_t i = n; i-- > 0;)
+		if (gone >> i & 1u)
+			slot_drop(d, i);
+	return true;
+}
+
+// The codeplug changed with three or more slots: each is found again by its channel number, from its zone. A slot
+// whose channel is gone, can't be watched or is now another slot's is dropped (drop_slots) and the watch goes on with
+// the rest. False: fewer than two are left, or the radio can't watch them: the watch ended
+static bool find_slots_again(ui_dual_t *d)
+{
+	uint8_t n = slots(), gone = 0;
+	for (uint8_t i = 0; i < n; i++)
+		if (!ref[i].vfo && !find_code(d->pane[i].number, ref[i].zone, &ref[i]))
+			gone = (uint8_t)(gone | 1u << i);
+	if (!drop_slots(d, gone, UI_DUAL_NONE)) {
 		watch_lost(d, ui_view());
 		return false;
-	}
-	for (uint8_t i = n; i-- > 0;) {
-		if (gone[i]) {
-			toast_slot(TR(DUAL_TOAST_SLOT_DROPPED, "Slot dropped: "), i, d->pane[i].name);
-			slot_drop(d, i);
-		}
 	}
 	for (uint8_t i = 0; i < slots(); i++)
 		pane_fill(i);
@@ -1341,7 +1404,7 @@ static bool find_slots_again(ui_dual_t *d)
 		return false;
 	}
 	started_ms = ui_st.now_ms;
-	if (left < n)
+	if (slots() < n)
 		state_save();
 	return true;
 }

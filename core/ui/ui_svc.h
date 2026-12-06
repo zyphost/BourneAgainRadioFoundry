@@ -383,6 +383,9 @@ bool ui_svc_dual_slots_save(const uint16_t *code, uint8_t n, uint8_t sel, bool o
 // slot's changes for now go with its channel when the list changes. NULL refs stop the watch on the selected slot.
 // False: the radio can't watch this list (a slot it can't read, two slots on one channel or one VFO)
 bool ui_svc_dual_slots(const ui_dual_ref_t *ref, uint8_t n, uint8_t sel);
+// Whether the radio can watch ref as a slot: the check ui_svc_dual and ui_svc_dual_slots make of each one (a channel
+// that is there and not trunked, or a VFO the build has)
+bool ui_svc_dual_can_watch(const ui_dual_ref_t *ref);
 // The radio's dual watch now, any number of slots: its n slots, the selected one, the one the receiver is on. False:
 // it isn't watching
 bool ui_svc_dual_slots_get(ui_dual_ref_t ref[UI_DUAL_SLOTS], uint8_t *n, uint8_t *sel, uint8_t *at);

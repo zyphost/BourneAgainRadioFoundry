@@ -214,6 +214,11 @@ WEAK bool ui_svc_dual_slots(const ui_dual_ref_t *ref, uint8_t n, uint8_t sel)
 	(void)ref; (void)n; (void)sel;
 	return false;
 }
+WEAK bool ui_svc_dual_can_watch(const ui_dual_ref_t *ref)
+{
+	(void)ref;
+	return false;
+}
 WEAK bool ui_svc_dual_slots_get(ui_dual_ref_t ref[UI_DUAL_SLOTS], uint8_t *n, uint8_t *sel, uint8_t *at)
 {
 	(void)ref; (void)n; (void)sel; (void)at;

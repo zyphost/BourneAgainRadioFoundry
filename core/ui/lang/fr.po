@@ -1103,6 +1103,16 @@ msgid "{Can't watch that channel: pick another|Can't watch that channel}"
 msgstr "{Ecoute imp.: choisir autre|Ecoute imp. canal}"
 
 #: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_SLOT_DROPPED"
+msgid "Slot dropped: "
+msgstr "Position retirée: "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_SLOTS_DROPPED"
+msgid "Slots dropped: "
+msgstr "Positions retirées: "
+
+#: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_TALKING_ON_SLOT"
 msgid "Talking on slot "
 msgstr "Émission sur position "
@@ -1271,11 +1281,6 @@ msgstr "Dble écoute off: "
 msgctxt "DUAL_TOAST_OFF_SCANNING"
 msgid "Dual watch off: scanning"
 msgstr "Dble écoute off: scan"
-
-#: core/ui/ui_dual.c
-msgctxt "DUAL_TOAST_SLOT_DROPPED"
-msgid "Slot dropped: "
-msgstr "Position retirée: "
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_NO_VFO_FREE"

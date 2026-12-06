@@ -1105,6 +1105,16 @@ msgid "{Can't watch that channel: pick another|Can't watch that channel}"
 msgstr "{无法守候该信道：请另选|无法守候该信道}"
 
 #: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_SLOT_DROPPED"
+msgid "Slot dropped: "
+msgstr "位置已移除： "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_SLOTS_DROPPED"
+msgid "Slots dropped: "
+msgstr "位置已移除： "
+
+#: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_TALKING_ON_SLOT"
 msgid "Talking on slot "
 msgstr "通话：位置 "
@@ -1273,11 +1283,6 @@ msgstr "双守候关：在 "
 msgctxt "DUAL_TOAST_OFF_SCANNING"
 msgid "Dual watch off: scanning"
 msgstr "双守候关：扫描中"
-
-#: core/ui/ui_dual.c
-msgctxt "DUAL_TOAST_SLOT_DROPPED"
-msgid "Slot dropped: "
-msgstr "位置已移除： "
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_NO_VFO_FREE"

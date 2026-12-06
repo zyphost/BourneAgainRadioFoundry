@@ -326,6 +326,12 @@ bool ui_svc_dual_slots(const ui_dual_ref_t *ref, uint8_t n, uint8_t sel)
 	return true;
 }
 
+bool ui_svc_dual_can_watch(const ui_dual_ref_t *ref)
+{
+	static radio_dual_ref_t r;	// static: not on the UI task's stack
+	return dual_ref_ok(ref, &r);
+}
+
 bool ui_svc_dual_slots_get(ui_dual_ref_t ref[UI_DUAL_SLOTS], uint8_t *n, uint8_t *sel, uint8_t *at)
 {
 	static radio_dual_ref_t r[RADIO_DUAL_SLOTS];	// static: not on the UI task's stack

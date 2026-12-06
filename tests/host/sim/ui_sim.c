@@ -27,8 +27,8 @@
 //                       more positions, scan slots (B, C ...)
 //   dlstop              the debug link's scan stop (dual watch: ends on the selected channel, view.dual_stops)
 //   dlsel:a..e          the debug link selects a slot of the dual watch (view.dual_sel); no UI tick after it
-//   cpwrite, cpdel:<n>, zonesize:<z>,<n>   the codeplug is written: channel 40 first in zone 0, channel n deleted,
-//                       zone z cut to n channels
+//   cpwrite, cpdel:<n>, zonesize:<z>,<n>, cptrunk:<n>   the codeplug is written: channel 40 first in zone 0, channel
+//                       n deleted, zone z cut to n channels, channel n made a trunked (Tier III) one
 //   zonejob:<z>         another task (an import) deletes zone z (0-based) through the zone storage job
 //   fmrx / fmrxend      an FM signal opens / closes the squelch
 //   p25rx:<src>,<dst>[,u|e|o]   a P25 call (CONFIG_P25 builds): u a unit call, e encrypted, o another talk group
@@ -1016,7 +1016,7 @@ static bool sim_zone_builtin(uint16_t index, zone_t *out);
 
 uint16_t codeplug_zone_count(void) { return sim_zones_edited ? sim_zn : 3; }
 
-// A codeplug written while the radio runs (cpwrite, cpdel:N, zonesize:Z,N): codeplug_serial() moves on
+// A codeplug written while the radio runs (cpwrite, cpdel:N, zonesize:Z,N, cptrunk:N): codeplug_serial() moves on
 static uint32_t sim_cp_serial;
 static bool sim_cp_insert;		// cpwrite: zone 0 starts with channel 40, its other channels one position down
 static uint16_t sim_cp_deleted;		// cpdel:N: channel N is in no zone
@@ -2141,6 +2141,14 @@ static bool sim_same(const ui_dual_ref_t *a, const ui_dual_ref_t *b)
 {
 	return a->vfo == b->vfo && a->pos == b->pos && (a->vfo || a->zone == b->zone);
 }
+// A channel the radio can watch, as the core checks each one: there, and not trunked (it follows its system)
+static bool sim_watchable(const ui_dual_ref_t *r)
+{
+	zone_t z;
+	channel_t c;
+	return r->vfo || (codeplug_zone(r->zone, &z) && r->pos < z.count && codeplug_channel(z.channels[r->pos], &c) &&
+			  !codeplug_kind_trunked(c.kind));
+}
 bool ui_svc_dual_get(ui_dual_ref_t ref[2], uint8_t *sel)
 {
 	if (view.scan != 3 || sim_n > 2)
@@ -2185,11 +2193,8 @@ bool ui_svc_dual(const ui_dual_ref_t ref[2], uint8_t sel)
 		return true;
 	}
 	for (int i = 0; i < 2; i++) {
-		if (!ref[i].vfo) {
-			zone_t z;
-			if (!codeplug_zone(ref[i].zone, &z) || ref[i].pos >= z.count)
-				return false;
-		}
+		if (!sim_watchable(&ref[i]))
+			return false;
 		if (!sim_same(&sim_dual[i], &ref[i]))
 			sim_keep_ok[i] = false;
 	}
@@ -2202,8 +2207,8 @@ bool ui_svc_dual(const ui_dual_ref_t ref[2], uint8_t sel)
 	return true;
 }
 #if CONFIG_WATCH_SLOTS
-// The list, as radio_req_dual_slots: refused as the core refuses it (a slot twice, a channel not there); each slot's
-// changes for now (and its busy bit) go with its channel, wherever it is in the new list
+// The list, as radio_req_dual_slots: refused as the core refuses it (a slot twice, a channel not there or trunked);
+// each slot's changes for now (and its busy bit) go with its channel, wherever it is in the new list
 bool ui_svc_dual_slots(const ui_dual_ref_t *ref, uint8_t n, uint8_t sel)
 {
 	if (ref == NULL)
@@ -2211,11 +2216,8 @@ bool ui_svc_dual_slots(const ui_dual_ref_t *ref, uint8_t n, uint8_t sel)
 	if (n < 2 || n > RADIO_DUAL_SLOTS || sel >= n)
 		return false;
 	for (uint8_t i = 0; i < n; i++) {
-		if (!ref[i].vfo) {
-			zone_t z;
-			if (!codeplug_zone(ref[i].zone, &z) || ref[i].pos >= z.count)
-				return false;
-		}
+		if (!sim_watchable(&ref[i]))
+			return false;
 		for (uint8_t j = 0; j < i; j++)
 			if (sim_same(&ref[i], &ref[j]))
 				return false;
@@ -2246,6 +2248,10 @@ bool ui_svc_dual_slots(const ui_dual_ref_t *ref, uint8_t n, uint8_t sel)
 	sim_n = n;
 	sim_watch(sel);
 	return true;
+}
+bool ui_svc_dual_can_watch(const ui_dual_ref_t *ref)
+{
+	return sim_watchable(ref);
 }
 bool ui_svc_dual_slots_get(ui_dual_ref_t ref[UI_DUAL_SLOTS], uint8_t *n, uint8_t *sel, uint8_t *at)
 {
@@ -3562,11 +3568,25 @@ static bool run_token(char *t, char *err, size_t len)
 		return true;
 	}
 	if (strcmp(t, "cpwrite") == 0 || (strcmp(t, "cpdel") == 0 && arg != NULL) ||
-			(strcmp(t, "zonesize") == 0 && arg != NULL)) {	// the codeplug changes under the radio
+			(strcmp(t, "zonesize") == 0 && arg != NULL) ||
+			(strcmp(t, "cptrunk") == 0 && arg != NULL)) {	// the codeplug changes under the radio
 		if (t[2] == 'w') {
 			sim_cp_insert = true;
 		} else if (t[2] == 'd') {
 			sim_cp_deleted = (uint16_t)atoi(arg);
+		} else if (t[2] == 't') {
+			channel_t c;
+			uint16_t n = (uint16_t)atoi(arg);
+			if (!codeplug_channel(n, &c)) {
+				snprintf(err, len, "bad %s", t);
+				return false;
+			}
+			c.kind = CODEPLUG_KIND_DMR_TRUNK;
+			if (sim_write(n, &c) < 0) {
+				snprintf(err, len, "no room for %s", t);
+				return false;
+			}
+			sim_rec.codeplug_writes--;	// not a write of the UI's
 		} else {
 			unsigned zi = 0, n = 0;
 			if (sscanf(arg, "%u,%u", &zi, &n) == 2 && zi < 3)
