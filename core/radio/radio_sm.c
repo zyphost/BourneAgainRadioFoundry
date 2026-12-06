@@ -8737,6 +8737,17 @@ static bool dmr_mic_gate(void)
 }
 #endif
 
+#if CONFIG_DMR_ROAMING
+// noinline: inlined, its config copy lands in radio_sm_init's frame, which stays on the start task's stack under the
+// rest of the set-up, its deepest path (make stack-check, docs/dev/stack-check.md)
+static void __attribute__((noinline)) roam_start(radio_sm_t *sm)
+{
+	roam_cfg_t rc;
+	roam_cfg_of(&sm->set, &rc);
+	roam_init(&sm->roam, &rc);
+}
+#endif
+
 void radio_sm_init(radio_sm_t *sm, uint32_t now_ms)
 {
 	settings_t st;
@@ -8794,9 +8805,7 @@ void radio_sm_init(radio_sm_t *sm, uint32_t now_ms)
 	t3m.killed = false;	// a start: the kill is the settings' (dmr_killed) from here on
 #endif
 #if CONFIG_DMR_ROAMING
-	roam_cfg_t rc;
-	roam_cfg_of(&sm->set, &rc);
-	roam_init(&sm->roam, &rc);
+	roam_start(sm);
 	memcpy(sm->roam_zones, st.roam_zones, sizeof(sm->roam_zones));
 	sm->roam_dirty = true;
 #endif
