@@ -167,6 +167,7 @@ without its label, for the cursor's steps. With 1024 channels a key took 0.34 s 
 | About | `about` | Settings > My radio > About, and Settings > Advanced > About: a text page (`ui_draw_text_page`) in the smallest font, word-wrapped and never shortened, Up / Down / the knob scroll a line. `SF_NO_STRIP`: no status strip while the radio is idle (the owner's request); RX or TX draws it again, so the TX / RX pill still shows (P2) |
 | Message text | `message-read` | The Full message row, first in a message (`message`) whose text the screen shortens: the sender, the age and the whole text on a text page as About's (no dim labels: the sender wrote the colons). Whether the row is there is decided when the message opens, so the rows never shift under the cursor. PTT calls the sender |
 | Hardware | `hwopt` | Settings > Advanced > Hardware, only on a radio with hardware options (`hal/hal_hwopt.h`, such as a board revision) the board didn't detect (`HWOPT_ST_HIDDEN` rows are left out, and with none left the row is too): each option with the stored choice, "Not set" in the warning color while the board asks for it (`HWOPT_ST_ASK`). OK shows the next choice (marked `*` until stored), long OK stores it; the toast says "Stored: restart to apply" when a restart is still due (a board without a state hook: whenever the option applies from the next start-up). The simulator has no options, so the gallery has no picture of it |
+| Screensaver | `saver` | the backlight's off time with Settings > Display > Screensaver on Rain (2.6). Not on the stack: it covers the screen that was showing, which the waking key brings back as it was |
 
 The gallery (section 7) shows every screen at every display class.
 
@@ -402,6 +403,57 @@ characters (`tools/cjkfont.py`). It needs an advance width and row pitch of its 
 screen that draws words needs checking at the new pitch. The generated 16x16 face is cropped there and cannot be
 reused, so a board with such a panel keeps `CONFIG_LANG_ZH` unsupported until a face with a suitable license exists.
 
+### 2.6 Screensaver
+
+With `CONFIG_SCREENSAVER` and Settings > Display > Screensaver on Rain (`UI_SET_SAVER`), the backlight's off step
+shows digital rain instead: falling characters at the dim level, until a key or the radio wakes the screen. Off (the
+default), the light goes off as it always has.
+
+```
+key or call -> full -> first time -> dim -> second time -> rain at the dim level, until woken
+```
+
+| Rule | |
+|---|---|
+| Start | At the off time of Backlight Dim/Off, with Rain chosen and the radio core's battery level OK. A choice without an off time never reaches it. Not while the backlight tests (`CONFIG_BACKLIGHT_TEST`) hold the light: their screen stays in view |
+| Light | The dim level (a fifth of Brightness, at least 10 %) while it shows; never off |
+| Low battery | The off step as before: the rain doesn't start, and stops when the battery is at the Low battery warning level (Settings > Power saving, `UI_SET_LOW_BATTERY`, 5-30 %, 0 off) or the radio core's level is low, so a radio left on doesn't run flat. The percentage has the warning's own hysteresis (`ui_saver_light`): low when `0 < battery_pct <= level`, clear at `level + 3`, unchanged while the percentage is unknown (0). A level of 0 never sets it. The core's level reads low only on a board that sets `battery_low_mv`, so the percentage is the stop on a board without it |
+| Wake by a key | Any key event ends it and the screen under it shows again. That event does nothing else (`ui_saver_key`), and neither do the repeats of a long press that woke it. PTT, MONITOR and EMERGENCY end it and act, as on a dark screen (`ui_app_key_while_dark`) |
+| Wake by the radio | Whatever lights the screen ends it in the same UI pass: a call that plays, an open squelch, the user's own transmission (`radio_view_wakes`), a banner, the emergency screen, the volume knob (`ui_app_take_wake`) |
+| Name | `saver` (`ui.screen` on the debug link). `depth` and `focus` are those of the screen under it |
+
+**A key's press.** The input layer counts a key as activity from its press (`input_idle_ms`), but its event comes at
+the release, or at the long-press time. If the light came on at the press, the rain would end before the event, and
+the event would act on the screen under it. So while the rain shows, `ui.c` lets only the radio light the screen as
+long as a key is held or its event waits (input idle under 200 ms, or `input_pending`). Input that sends no event,
+such as the debug link's wake, lights it once input has been quiet for 200 ms.
+
+**An overlay state.** The screensaver is a state of `ui_app` (`core/ui/ui_saver.c`), as hotspot mode is, not a frame
+on the stack: the stack, its focus and a typed entry stay as they were. `ui_app_tick` asks only for its frames while it
+shows, and `draw_screen` draws only the rain. `ui.c` passes its backlight target through `ui_saver_light`, which starts
+and ends the rain and returns the level to set. The host simulator runs the same path (section 7). The rain itself is
+`core/ui/ui_rain.c`: pure and seeded, so the tests and the gallery get the same frames every run.
+
+| The look | |
+|---|---|
+| Grid | Character cells of the font: 6x12 below the 240 px class, 8x16 from it (a 240 px panel behind a bezel draws 220), centered. A column has one cell more than fits, the last cut by the bottom. At most 40 columns and 26 rows |
+| Drops | At most one a column. Its head is the color pulled toward white; its trail fades in six steps. Each drop moves at 0.6 to 1.4 times the speed |
+| Characters | Digits, capital letters and `$+-*/=<>:.`, about half drawn mirrored. A new one as the head enters a cell, and a few change in place each step |
+| Speed | Slow 5, Medium 10, Fast 20 rows a second |
+| Density | Each 50 ms step an idle column starts a drop with chance 1.5 %, 4 % or 10 % (Sparse, Medium, Dense); trails 4-9, 6-14 or 10-22 rows |
+| Color | Rain color: Theme (a Night theme's own color, the color of its text; green under any other theme), Green, Red, Orange, Yellow, Cyan, Blue, Pink, White |
+| Background | Black. A one-bit panel draws the rain in ink, without the fade |
+| First frame | Seeded from the time it starts and run 10 s ahead, so the screen is already full |
+
+**Pacing.** At most one frame every 100 ms (`ui_saver_tick`). The rain steps by the time since its last frame, at most
+1 s in one call, so a panel that takes longer to send a frame gets fewer frames and the drops keep their speed.
+
+**Palette.** On a 16-color panel the rain uses 8 entries: black, the head and the six trail shades, claimed in that
+order at the start of every frame. gfx resends the whole panel when an entry changes color (section 5), and the shades
+a frame happens to draw first would otherwise take the entries in a different order each frame. Glyphs are drawn
+pixel by pixel from the font's bitmap, which is how they are mirrored, and any coverage of an anti-aliased glyph counts
+as ink, so its edges add no colors.
+
 ## 3. Key meanings
 
 The same on every screen (information-architecture.md, key maps 7.1 to 7.5):
@@ -569,7 +621,7 @@ link time. `ui_svc_features()` ORs the bits each package reports.
 | `UI_SET_DMR_ID` | storage-cps | `ui_svc_storage.c`: the codeplug's own DMR ID (`codeplug_dmr_id`); a set (1..`CODEPLUG_DMR_ID_MAX`) posts a storage job that calls `codeplug_set_dmr_id`, and the radio core takes the new ID when `codeplug_serial()` changes. A CPS read shows it |
 | `ui_svc_vibrate` patterns (message, call, emergency), `UI_FEAT_VIBRATE` | radio-features | `ui_svc_radio.c` (CONFIG_VIBRATE): a table from `UI_VIBE_*` to `VIBE_*` for `radio_req_vibrate`; the feature bit when the board has `hal_power_t.vibrate` (`radio-features.md` 4.1). Weak no-op otherwise |
 | `ui_svc_ptt_block`, `ui_svc_emergency_active` | input / dmr-ext | `ui_svc_radio.c`: `input_set_ptt_block`; `ui_svc_emergency.c`: `dmr_emergency_state` |
-| backlight dim / off | radio-features | `ui.c`: `radio_backlight_pct` (dims on a low battery too); full again on a key, a banner or the emergency screen (`ui_app_take_wake`) and while `radio_view_wakes` (radio-features.md 5.3) |
+| backlight dim / off | radio-features | `ui.c`: `radio_backlight_pct` (dims on a low battery too); full again on a key, a banner or the emergency screen (`ui_app_take_wake`) and while `radio_view_wakes` (radio-features.md 5.3). With `CONFIG_SCREENSAVER` the level goes through `ui_saver_light`: at the off time with Screensaver on Rain and the battery OK, the rain at the dim level instead (2.6) |
 | `ui_svc_msg_*`, `ui_svc_radio_check`, `ui_svc_call_alert`, `ui_svc_poll`, `ui_svc_feat_data` | dmr-data | `ui_svc_data.c` on `dmr_data_api.h`; `ui_svc_msg_delete` is `sms_inbox_delete` |
 | `ui_svc_position` | the position service (`ui_svc_position.c`, `position_gps`): the board GPS's last fix and satellite count, false while it is off or silent for a minute | stub (no `CONFIG_GPS`): "No GPS, or it is off"; the GPS settings are dimmed with "No GPS on this radio" on boards without `CAP_GPS` or whose module wasn't heard at start-up |
 | USB mode (Tools > USB network) | hostlink | `hostlink_network_mode`, `hostlink_request_usb_network` (with `CONFIG_USB_NETWORK` and `CONFIG_HOSTLINK`) |
@@ -607,6 +659,7 @@ A zone share offer's banner has no timer (`ui_banner_t.hold`): it stays over eve
 | `CONFIG_GPS_SKY` | = GPS and APRS | Tools > Position is a page of text instead of the GPS screen (2.3) and the satellite sentences aren't read (about 5.2 KB, 176 B of RAM) |
 | `CONFIG_LANG_ES` | y | Spanish is listed dimmed in Settings > Display > Language (2.5); without any language the lookup and the fonts' Latin-1 glyphs are left out |
 | `CONFIG_UI_COLOR` | y (n on a board with a monochrome panel) | Settings > Display has no Theme, Highlight color or Filled status bar row and the screen keeps the dark theme's colors (about 600 B). For radios whose only screen is monochrome |
+| `CONFIG_SCREENSAVER` | y | this fork's screensaver (2.6) is left out: no Display rows, no `saver` screen, and the backlight goes off at its off time. The settings stay stored, so a choice survives a reflash |
 
 Screens for features that are off (`CONFIG_DMR`, `CONFIG_HOTSPOT`, `CONFIG_VFO_FM`, `CONFIG_VFO_DMR`, `CONFIG_SCAN`, data features) are
 left out or dimmed with the feature. Some radios' default images have only a few KB free (`docs/feature-matrix.md`); the UI was about 50 KB when last measured (`gfx` + fonts about 11 KB, screens and behavior the rest). The frame buffer (40 KB by default) bounds the display: 240x320 at
@@ -677,11 +730,15 @@ draw the anti-aliased fonts (`CONFIG_FONT_AA`), and `240x320i10x5` the larger te
 | `offfailed` | the auto power off didn't cut the power (`UI_EV_POWER_OFF_FAILED`) |
 | `worst` | worst-case codeplug content from here on (`sim_worst`: 16-character names, 8-digit talkgroups, 7-digit IDs, channels 985-1024, 80-channel zones) |
 | `power:<n>` | the radio's power level index |
-| `expect:<key>=<value>` | check: `screen focus depth count zone pos vfo freq mode tx txid txpriv talk locked query banner toast power sq ts cc temporary writes checks sent text scanning privacy hearall monitor hotspot beeps radio_tot radio_backlight beep pttblock poweroff wake usbnet set<id>` (`wake` 1 when a banner or the emergency screen asked for the backlight since the last check, `beep` the last beep kind, `set<id>` a setting's stored value; `_` = space, `*` = anything) |
+| `backlight:<s>` | Settings > Display > Backlight Dim/Off, set directly: dims after s seconds and goes off after 4 × s; below 0 dims after -s and never goes off. The simulator sets the backlight after each tick as `ui.c` does (`expect:backlight`) |
+| `saver:<mode>[,<color>[,<speed>[,<density>]]]` | the screensaver's settings as stored (`UI_SET_SAVER`..`UI_SET_SAVER_DENSITY`; 1 Rain), set directly (2.6) |
+| `battlevel:ok\|low\|critical` | the radio core's battery level (`radio_view_t.battery`); no time passes |
+| `expect:<key>=<value>` | check: `screen focus depth count zone pos vfo freq mode tx txid txpriv talk locked query banner toast power sq ts cc temporary writes checks sent text scanning privacy hearall monitor hotspot beeps radio_tot radio_backlight beep pttblock poweroff wake backlight usbnet set<id>` (`wake` 1 when a banner or the emergency screen asked for the backlight since the last check, `backlight` the level the backlight was set to last, `beep` the last beep kind, `set<id>` a setting's stored value; `_` = space, `*` = anything) |
 
 `uiFlowTest` runs every task flow of `task-flows.md` with the press budgets of `usability-tests.md` on four display
 and key map pairs (K at 160x120i5, M at 128x64, V at 128x64, K at 240x320) plus the few-key fallbacks and the
 front panel alone (P at 128x64: no digits, the panel's key names in the hints).
+`uiFlowTestNoScreensaver` runs them built without `CONFIG_SCREENSAVER`.
 A crawler then visits every reachable screen and checks the rules that hold everywhere: BACK leaves every screen, long
 BACK reaches Home, long QUICK locks on Home and nowhere else, long CONTEXT opens the talk target picker on a DMR channel, the status strip is drawn (except About while idle),
 PTT shows TX, and every field-use screen is at most 3 presses deep. The crawler runs with K, M, F and P. The About check scrolls the page to its end at

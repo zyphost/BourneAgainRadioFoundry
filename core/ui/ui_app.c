@@ -24,6 +24,7 @@
 #include "input/input.h"
 #include "radio/tones.h"
 #include "config.h"
+#include "ui_saver.h"		// the fork's screensaver (CONFIG_SCREENSAVER)
 #include "codeplug/codeplug_modes.h"	// CODEPLUG_KIND_NONE
 #if CONFIG_HOTSPOT || (CONFIG_USB_NETWORK && CONFIG_HOSTLINK)
 #include "hostlink/hostlink.h"
@@ -1995,6 +1996,9 @@ void ui_app_init(void)
 	for (uint8_t i = 0; i < sizeof ui_ids; i++)
 		ui_apply_setting(ui_ids[i], ui_svc_setting_get(ui_ids[i]));
 	ui_apply_setting(UI_SET_RX_DIM, ui_svc_setting_get(UI_SET_RX_DIM));	// this fork's (hal_display_t.set_backlight_rx_dim)
+#if CONFIG_SCREENSAVER
+	ui_saver_reset();
+#endif
 	lock_armed = false;
 	knob_last = -1;
 	ptt_held = false;
@@ -2015,6 +2019,9 @@ void ui_app_init(void)
 }
 
 uint8_t ui_app_brightness(void) { return ui_st.brightness; }
+#if CONFIG_SCREENSAVER
+uint8_t ui_app_battery_pct(void) { return ui_st.battery_pct; }
+#endif
 
 #if CONFIG_BACKLIGHT_TEST
 // The backlight tests hold the light: the UI task's dim and off times and key wake-ups leave it alone while held
@@ -2074,7 +2081,13 @@ void ui_apply_setting(uint8_t id, int32_t v)
 		break;
 	case UI_SET_UPDOWN_HOME: ui_st.updown = (uint8_t)(v >= 0 && v <= 2 ? v : 0); break;
 	case UI_SET_LABEL_FIRST: ui_st.label_first = v != 0; break;
-	case UI_SET_LOW_BATTERY: ui_st.low_batt_pct = (uint8_t)(v >= 0 && v <= 50 ? v : 15); batt_warned = false; break;
+	case UI_SET_LOW_BATTERY:
+		ui_st.low_batt_pct = (uint8_t)(v >= 0 && v <= 50 ? v : 15);
+		batt_warned = false;
+#if CONFIG_SCREENSAVER
+		ui_saver_setting(id, v);
+#endif
+		break;
 	case UI_SET_AUTO_OFF_MIN: ui_st.auto_off_min = clamp_u16(v); off_warned = false; break;
 	case UI_SET_PTT_LOCKED:
 		ui_st.ptt_locked = v != 0;
@@ -2093,6 +2106,11 @@ void ui_apply_setting(uint8_t id, int32_t v)
 		if (board.display != NULL && board.display->set_backlight_rx_dim != NULL)
 			board.display->set_backlight_rx_dim(v != 0);
 		break;
+#if CONFIG_SCREENSAVER
+	case UI_SET_SAVER ... UI_SET_SAVER_DENSITY:
+		ui_saver_setting(id, v);
+		break;
+#endif
 	case UI_SET_LANGUAGE:
 		if (!lang_set(lang_find(v)))
 			lang_set(LANG_ENGLISH);	// a language this image was built without
@@ -2155,6 +2173,10 @@ static void call_back_key(void)
 
 void ui_app_key(const input_event_t *ev)
 {
+#if CONFIG_SCREENSAVER
+	if (ui_saver_key(ev))
+		return;		// it only woke the screen
+#endif
 #if CONFIG_DUAL_WATCH
 	// The UI task refreshes the radio's view before a key, in place: where the last tick left the view on it (the
 	// receiver was on the selected channel), the receiver may be on the other one now. The selected channel's
@@ -2786,6 +2808,10 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 		last_refresh = now;
 		dirty = true;
 	}
+#if CONFIG_SCREENSAVER
+	if (ui_saver_on())
+		dirty = ui_saver_tick(now);	// only the rain is on the screen: its frames, nothing else
+#endif
 	bool d = dirty;
 	return d;
 }
@@ -2813,6 +2839,12 @@ void ui_app_draw(void)
 
 static void draw_screen(void)
 {
+#if CONFIG_SCREENSAVER
+	if (ui_saver_on()) {
+		ui_saver_draw();
+		return;
+	}
+#endif
 #if CONFIG_HOTSPOT
 	if (in_hotspot() && !(CONFIG_DIAG && hs_diag)) {
 		hotspot_get_view(&hs_view);
@@ -2853,6 +2885,10 @@ void ui_app_status(ui_app_status_t *s)
 #if CONFIG_HOTSPOT
 	if (in_hotspot())
 		s->screen = "hotspot";
+#endif
+#if CONFIG_SCREENSAVER
+	if (ui_saver_on())
+		s->screen = "saver";	// over whatever screen is under it
 #endif
 	s->depth = sp;
 	s->focus = stack[sp].scr == SCR_QUICK ? ui_st.quick_focus : stack[sp].focus;

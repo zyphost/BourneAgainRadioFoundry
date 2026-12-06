@@ -53,6 +53,9 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "home_locked", "long:quick 5" },
 	{ "home_usb_ip", "usbnet:on" },
 	{ "home_usb_ip_up", "usbnet:up" },
+#if CONFIG_SCREENSAVER
+	{ "saver", "backlight:5 saver:1 wait:21000" },	// the backlight's off step, as rain (ui.md 2.6)
+#endif
 	{ "rx_group", "rx:9991234,91,g,Q1ABC_Joe_-_Boston,_MA" },
 	{ "rx_private", "rx:9995678,0,p" },
 	{ "tx", "pttdown" },
@@ -523,6 +526,9 @@ static const struct { const char *name; unsigned flags; } gallery_color[] = {
 #endif
 	{ "channels", G_COLORS | G_THEMES },	// the focus row in the color
 	{ "settings_display", G_THEMES },
+#if CONFIG_SCREENSAVER
+	{ "saver", G_COLOR },	// the rain's shades are color; a one-bit panel draws ink
+#endif
 };
 
 static unsigned gallery_flags(size_t i)

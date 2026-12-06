@@ -14,6 +14,27 @@ repeated here.
 
 ## Unreleased
 
+### Screensaver: digital rain (#17)
+
+2026-12-04.
+
+- New: Settings > Display > Screensaver, Off or Rain (default Off). With Rain on, the backlight's off step shows falling
+  characters at the dim level instead of a black screen, and a key press brings the screen back and does nothing else.
+  A call, a banner or your own transmission ends it. It does not start, and stops, when the battery falls to the
+  Low battery warning level (Settings > Power saving, 15 % by default; it clears 3 points above) or, on a radio that
+  warns of a low battery by its voltage, to that level. Backlight Dim/Off choices without an off time never show it.
+- Three more rows: Rain color (Theme, Green, Red, Orange, Yellow, Cyan, Blue, Pink, White; none on a monochrome-only
+  display), Rain speed (Slow, Medium, Fast) and Rain density (Sparse, Medium, Dense), all above Language. Translated
+  into every catalog.
+- Switch `CONFIG_SCREENSAVER` (on by default): off, there are no rows, no screen and the backlight works as upstream's.
+  Costs 2.3 to 2.8 KB of flash (by radio) and 1.4 KB of RAM.
+- Settings bytes 413 (`saver`: bit 0 Rain, bits 1-2 speed, bits 3-4 density) and 414 (`saver_color`), setting ids
+  164-167. An older record reads Off, Medium, Medium and the theme's color.
+- Debug link: the `leds` section (40) gains `saver.built`, `set.saver`, `set.saver_color`, `set.backlight_dim_s` and
+  `set.backlight_off_s`; `ui.screen` is `saver` while the rain shows. The HIL test `test_screensaver` is opt-in and
+  untested on a radio until the owner flashes it.
+- CI: the maximal build (every switch on) of the two 720 KB radios leaves Italian out (`MAXIMAL_SKIP`) to fit with the
+  screensaver; the images people flash are unchanged.
 ### Dim step at least 10 % (#18)
 
 2026-12-05. All radios.
