@@ -383,11 +383,11 @@ uint8_t debuglink_radio_feature_op(uint8_t op, const uint8_t *a, uint16_t len)
 		if (len >= 1 && a[0] == DL_SCAN_DUAL_SLOTS) {
 			// u8 count (2..5) then count x { u8 vfo, u16 zone, u16 pos } (LE), slot 1 first, the selected: slot 1
 			radio_dual_ref_t ref[RADIO_DUAL_SLOTS];
+			if (!CONFIG_WATCH_SLOTS) {
+				return DL_ST_UNAVAILABLE;	// first: without it RADIO_DUAL_SLOTS is 2, and 3..5 aren't bad
+			}
 			if (len < 2 || a[1] < 2 || a[1] > RADIO_DUAL_SLOTS || len != 2u + 5u * a[1]) {
 				return DL_ST_BAD_ARG;
-			}
-			if (!CONFIG_WATCH_SLOTS) {
-				return DL_ST_UNAVAILABLE;
 			}
 			for (uint8_t i = 0; i < a[1]; i++) {
 				const uint8_t *r = &a[2 + 5u * i];

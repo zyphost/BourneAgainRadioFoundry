@@ -3252,6 +3252,31 @@ static void test_watch_section_fits(void)
 	sm.scan.kind = SCAN_OFF;
 }
 
+#if CONFIG_DUAL_WATCH
+// The debug link's SCAN slots (op 8: a count, then { vfo u8, zone u16, pos u16 } a slot): three slots watched in a
+// build with CONFIG_WATCH_SLOTS. Without it the command is unavailable whatever the count, as the other switched
+// commands are, not a bad argument
+static void test_dl_scan_slots(void)
+{
+	setup_codeplug();
+	start();
+	req(RREQ_ZONE_POS, 0);
+	static const uint8_t three[] = { 8, 3, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 3, 0 };	// Local 1, 2, 4
+	static const uint8_t two[] = { 8, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0 };
+	uint8_t st = debuglink_radio_feature_op(DL_OP_SCAN, three, sizeof three);
+#if CONFIG_WATCH_SLOTS
+	CHECK(st == DL_ST_OK && sm.view.scan == SCAN_DUAL && sm.view.dual_n == 3 && sm.view.dual_sel == 0);
+	CHECK(debuglink_radio_feature_op(DL_OP_SCAN, three, sizeof three - 1) == DL_ST_BAD_ARG);
+	CHECK(debuglink_radio_feature_op(DL_OP_SCAN, two, sizeof two) == DL_ST_OK && sm.view.dual_n == 2);
+	req(RREQ_DUAL, 0);
+#else
+	CHECK(st == DL_ST_UNAVAILABLE && sm.view.scan == SCAN_OFF);
+	CHECK(debuglink_radio_feature_op(DL_OP_SCAN, two, sizeof two) == DL_ST_UNAVAILABLE);
+#endif
+	CHECK(sm.view.scan == SCAN_OFF);
+}
+#endif
+
 // A stand-in for the hotspot's SFR engine (hotspot_alt_t): only its active flag matters here
 static bool fake_alt_on;
 static bool fa_active(void) { return fake_alt_on; }
@@ -12733,6 +12758,9 @@ int main(void)
 	test_standby_blink_debuglink();
 	test_leds_section_fits_reply();
 	test_watch_section_fits();
+#if CONFIG_DUAL_WATCH
+	test_dl_scan_slots();
+#endif
 #if CONFIG_STANDBY_BLINK && CONFIG_SCAN
 	test_standby_blink_scan();
 #endif

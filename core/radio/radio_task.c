@@ -98,7 +98,9 @@ static bool shared_dual_on;
 #endif
 #if CONFIG_WATCH_SLOTS
 // radio_req_dual_slots -> the radio task, under view_lock: a request carries two channels at most, so the list waits
-// here. The newest is the one taken; a request after it finds the same list, which only changes the selection
+// here. The newest is the one taken; a request after it finds the same list, which only changes the selection. Only
+// the newest is kept: the debug link's select (the running list, another slot) staged while a UI list change waits
+// here makes both requests take the running list, so the UI's change is lost. Accepted for a debug tool
 static radio_dual_ref_t pending_dual[RADIO_DUAL_SLOTS];
 static uint8_t pending_dual_n;
 #endif

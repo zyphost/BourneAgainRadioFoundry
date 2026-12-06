@@ -360,6 +360,13 @@ radioCoreTestNoStandbyBlink: $(RCORE) $(wildcard $(CORE)/radio/*.h) $(wildcard $
                              $(CORE)/dmr/dmrDataService.h $(CORE)/ui/ui_svc.h
 	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 -DCONFIG_STANDBY_BLINK=0 -o $@ $(RCORE) -lm
 
+# The same without watch slots (CONFIG_WATCH_SLOTS=0): dual watch is a pair, the debug link's watch section says
+# watch.built=0 and its SCAN slots is unavailable
+TESTS   += radioCoreTestNoWatchSlots
+radioCoreTestNoWatchSlots: $(RCORE) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dmr/call/*.h) \
+                           $(CORE)/dmr/dmrDataService.h $(CORE)/ui/ui_svc.h
+	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 -DCONFIG_WATCH_SLOTS=0 -o $@ $(RCORE) -lm
+
 # The same with air band receive off (CONFIG_AM_RX=0)
 TESTS   += radioCoreTestNoAm
 radioCoreTestNoAm: $(RCORE) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dmr/call/*.h) $(CORE)/dmr/dmrDataService.h \
@@ -544,13 +551,14 @@ boardBandTest: boardBandTest.c $(ROOT)/hal/board.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ boardBandTest.c
 
 run: run-core
-run-core: radioCoreTest radioCoreTestNoVfoDmr radioCoreTestNoThemes radioCoreTestNoStandbyBlink radioCoreTestNoAm radioCoreTestP25 radioCoreTestP25T radioCoreTestNxdn radioCoreTestP25Nxdn radioCoreTestAprs radioCoreTestAprsDmr radioFeaturesTest radioFeaturesTestNoDual radioFeaturesTestNoWatchSlots roamTest radioListenBandsTest inputTest switchFollowTest aprsRadioTest quadratureTest serialmicTest miclevelTest resampleTest \
+run-core: radioCoreTest radioCoreTestNoVfoDmr radioCoreTestNoThemes radioCoreTestNoStandbyBlink radioCoreTestNoWatchSlots radioCoreTestNoAm radioCoreTestP25 radioCoreTestP25T radioCoreTestNxdn radioCoreTestP25Nxdn radioCoreTestAprs radioCoreTestAprsDmr radioFeaturesTest radioFeaturesTestNoDual radioFeaturesTestNoWatchSlots roamTest radioListenBandsTest inputTest switchFollowTest aprsRadioTest quadratureTest serialmicTest miclevelTest resampleTest \
           rx2LinkTest keyassignTest volumePotTest powerSwitchTest powerKeyTest boardBandTest batteryTest
 	./aprsRadioTest
 	./radioCoreTest
 	./radioCoreTestNoVfoDmr
 	./radioCoreTestNoThemes
 	./radioCoreTestNoStandbyBlink
+	./radioCoreTestNoWatchSlots
 	./radioCoreTestNoAm
 	./radioCoreTestP25
 	./radioCoreTestNxdn
