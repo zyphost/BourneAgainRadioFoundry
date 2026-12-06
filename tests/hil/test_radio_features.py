@@ -43,7 +43,7 @@ Pass criteria:
   zone_pos the new B.
 - test_watch_slots_debug_link: (zone of 3+ channels, a build with watch.built=1) SCAN slots on the next two positions:
   within 3 s watch.at takes 0, 1 and 2, watch.n=3 and each watch.k.lvl is non-zero; SCAN select 3: watch.sel=2
-  within 1 s; SCAN stop.
+  within 1 s; SCAN stop. Leaves these three slots stored (the debug link can't restore the stored list).
 - test_tx_inhibit (radio_tx): set.tx_inhibit=1, PTT: tx_deny=inhibit, the state never shows tx; input.ptt_downs
   counts the press and the debug log has "input: PTT down (host".
 - test_tx_limit (radio_tx): the test TX limit (RADIO op 35) set to block, then to a list without the VFO's
@@ -433,7 +433,11 @@ def test_dual_watch_debug_link(radio):
 @pytest.mark.feature("watch_slots")
 def test_watch_slots_debug_link(radio):
     """Three watch slots through the debug link: the receiver visits all of them, each has a strength reading, and
-    SCAN select 3 selects the third."""
+    SCAN select 3 selects the third.
+
+    Leaves the radio's stored slots changed: the UI adopts the watch and saves its three slots, so the next dual watch
+    start brings back these three, not what was stored before. The debug link can't read or restore the stored slot
+    list, so the test can't put it back."""
     need_scan(radio)
     size = on_channel(radio, 3)
     if radio.link.view(["watch"]).get("watch.built") != "1":

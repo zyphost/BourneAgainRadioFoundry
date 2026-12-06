@@ -99,8 +99,9 @@ Proposed (the builder's or the author's call, for the owner to check):
   selected one; not offered at two slots, where Stop is the way out). The exact numbering of the `#` menu is left to
   the builder, with two slots keeping today's items and numbers.
 - **A slot can't repeat another's channel**, as A can't be B today. At most two slots are VFOs, one per VFO.
-- **The status strip** shows the slot count with three or more ("W3" .. "W5"; "DUAL" stays for two). Builder's call on
-  the exact text, translated.
+- **The status strip** shows the slot count with three or more ("W3" .. "W5"; "DUAL" stays for two). Decided at the
+  final review: "W3" .. "W5" stay untranslated, like the PTT, TX and MON chips (a letter and a digit, short in every
+  language).
 - **Slot order is fixed** with three or more slots. Rows never move on screen; rotating, a talk back jump or a
   stop moves only the PTT mark. Slots visit, list and number in that order (`select 1..5` names a row). Remove slot
   closes the gap. Two slots keep today's A/B rules (B becomes A at a stop with B selected).

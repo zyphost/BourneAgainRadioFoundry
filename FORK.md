@@ -117,10 +117,11 @@ resolve a conflict in these against `docs/ux/dual-watch.md` section 8 and `docs/
 |---|---|---|
 | Radio core | `core/radio/radio.h`, `radio_sm.c`, `radio_sm.h`, `radio_task.c` | `RADIO_DUAL_SLOTS`, the slot list API (`radio_req_dual_slots`, `radio_get_dual_slots`), `dual[]` and `dual_keep[]` sized by it, the rotation and looks over N slots, each slot's level and floor in the view |
 | Settings | `core/settings/settings.h`, `settings.c` | bytes 415-427 (above) |
-| UI, dual watch | `core/ui/ui_dual.c`, `ui_screens.c`, `ui_screens.h`, `ui_nav.h` | slots in place of A and B on the paths that can have three or more, the `#` actions, talk back with a return slot, the drop rule, the strip chip, `ui_draw_home_dual` handing off to the list Home (`core/ui/ui_watch.c`, new) |
+| UI, dual watch | `core/ui/ui_dual.c`, `ui_screens.c`, `ui_screens.h`, `ui_nav.h`, `ui_app.c`, `ui_find.c` | slots in place of A and B on the paths that can have three or more, the `#` actions, talk back with a return slot, the drop rule, the strip chip, `ui_draw_home_dual` handing off to the list Home (`core/ui/ui_watch.c`, new); Copy to VFO and Find's Tune VFO ask `ui_dual_vfo_free` first |
 | UI services | `core/ui/ui_svc.h`, `ui_svc_radio.c`, `ui_svc_stub.c`, `ui_svc_storage.c` | `ui_svc_dual_slots`, `_get`, `_level`, `_slots_load`, `_slots_save` |
 | Debug link | `core/debuglink/debuglink.h`, `debuglink_view.c`, `debuglink_view_radio.c`, `tools/rfoundry_debug.py` | view section 42, RADIO op 20 cmd 7 and 8, `scan slots`, `select 1..5` |
 | Build | `config/features.mk`, `core/config.h`, `boards/rt10/config.mk` (`BOARD_UNSUPPORTED`) | `CONFIG_WATCH_SLOTS` |
+| Site | `site/data/screens.json`, `site/i18n/*.json` | the list Home and watch actions screens of the gallery, and their names |
 | Tests and docs | `tests/host/*`, `tests/hil/*`, `docs/spec/{radio-features,debuglink,settings-store}.md`, `docs/ux/dual-watch.md`, `docs/user/12-scan.md`, `docs/build-config.md`, `docs/feature-matrix.md`, the translation catalogs | flows, HIL, the gallery |
 
 ## CI

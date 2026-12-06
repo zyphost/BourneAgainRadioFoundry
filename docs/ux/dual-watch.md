@@ -242,7 +242,8 @@ addition: `#` **6** Add slot. The rest of this section is for three to five.
 
 - **Slots, not A and B.** Slot 1 is the channel the radio was on when the watch started. Each slot is any channel of
   any zone, or a VFO. A slot can't repeat another's channel. At most two slots are VFOs, one per VFO ("Both VFOs are in
-  other slots" says no to a third).
+  other slots" says no to a third). With both VFOs in other slots, Copy to VFO and Find's Tune VFO on the selected
+  slot say the same and change nothing.
 - **Order is fixed.** Rows never move: rotating, a talk back jump or a stop moves only the PTT mark. Remove slot closes
   the gap.
 - **The selected slot follows the radio's channel.** Up / Down, the knob, digits and the picker change the selected
@@ -272,16 +273,16 @@ The **#** actions, with the number of slots shown in each row:
 
 | Key | Two slots | Three to five |
 |---|---|---|
-| **1** | Talk on B (or A) | Next slot |
+| **1** | Talk on B (or A) | Next slot; during talk back, Back to slot N (the slot it returns to) |
 | **2** | Change A | Change slot N (the picker, for the selected slot) |
 | **3** | Change B | Remove slot N (the one before it is selected; after the first, the last) |
 | **4** | Caller | Caller |
 | **5** | Stop, stay on A (or B) | Stop, stay on slot N |
 | **6** | Add slot | Add slot (dim at five) |
 
-Add slot takes the next channel of the selected slot's zone that isn't a slot yet, and selects it, so Up / Down can
-change it. At five slots, or with every channel of the zone already a slot, it says so and does nothing. Remove slot at
-three slots leaves two, which then show the two-slot Home.
+Add slot takes the next channel of the selected slot's zone that isn't a slot yet and can be watched (a trunked channel
+is passed over), and selects it, so Up / Down can change it. At five slots, or with every channel of the zone already a
+slot, it says so and does nothing. Remove slot at three slots leaves two, which then show the two-slot Home.
 
 ### 8.3 Home
 
@@ -310,8 +311,8 @@ line per slot, as large as fits. Gallery: `home_watch3`, `home_watch5_rx_busy`, 
 Known limits:
 
 - On 160x128 and 160x120i5 a name over 10 letters is drawn in the small font where that fits it whole, else cut.
-- On 160x128 and 128x64 a VFO slot that isn't selected shows "VFO" without its frequency. The 160 px classes show
-  the selected slot's frequency in the line under the rows.
+- On 160x128, 160x120i5 and 128x64 a VFO slot that isn't selected shows "VFO" without its frequency. The 160 px
+  classes show the selected slot's frequency in the line under the rows.
 - On the narrow classes the selected slot, while it receives, shows RX and PTT but its bars move left or go, as the
   pills need the room.
 - `back 8s` on the slot talk back returns to is on two-line rows only; the 160 px classes say it in the line under
@@ -326,7 +327,7 @@ With **Settings > Talk > Dual watch talk back** on, a call that ends on a slot o
   restarts the 10 s.
 - A call ending on a third slot during talk back moves the selection there; the slot to return to stays the first.
 - **#** **1**, the A/B key, SK2, Left or Right during talk back return at once and end it. The hint says
-  "# 1 back to N".
+  "# 1 back to N", and `#` row 1 says "Back to slot N".
 - Up / Down, a channel picked, or a select over the debug link end it where the user put the selection, without the
   return.
 - If the slot to return to is removed or dropped, talk back ends and the selection stays.
@@ -335,9 +336,9 @@ With **Settings > Talk > Dual watch talk back** on, a call that ends on a slot o
 ### 8.5 A slot that can't be watched
 
 When a codeplug write removes a slot's channel, or turns it into a trunked channel the radio can't watch, with three or
-more slots that slot is dropped, with a toast naming it ("Slot dropped: " and the channel's name, or its number), and the watch goes on. Slots are found again
-by channel number first, as B is today. Fewer than two left ends the watch. With two slots today's rules apply (the
-radio's channel replaces a gone one, or the watch stops with today's message).
+more slots that slot is dropped, with a toast naming it ("Slot dropped: " and the channel's name, or its number), and
+the watch goes on. Slots are found again by channel number first, as B is today. Fewer than two left ends the watch.
+With two slots today's rules apply (the radio's channel replaces a gone one, or the watch stops with today's message).
 
 ### 8.6 Press budgets (uiFlowTest)
 
@@ -362,7 +363,8 @@ Two-slot budgets in section 6 are unchanged.
 3. The key that switched A and B now moves PTT to the next slot (Left: the previous one). With two slots Left and
    Right still select A and B.
 4. Talk back returns to the slot selected before the first jump, 10 s after the last call or reply.
-5. Bars come from each slot's own floor, not the scan's. The first task read them on both fork radios.
+5. Bars come from each slot's own floor, not the scan's. They were designed from the host model; the readings on both
+   fork radios are taken before the merge. A radio that fails them gets a state-only fallback (no bars).
 6. 240x320: two lines a slot with the 12x24 name font at every count. 160x128: one 16 px row (variant A, 8x16 row
    font, 2 px bars). Night (green): PTT and TX use the same green, told apart by their words.
 7. A radio with a second receiver alternates one receiver over three or more slots.

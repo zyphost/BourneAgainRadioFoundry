@@ -608,7 +608,8 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 #if CONFIG_DUAL_WATCH
 	const char *dw = TR(TOP_CHIP_DUAL, "DUAL");
 #if CONFIG_WATCH_SLOTS
-	static const char *const wn[] = { "W3", "W4", "W5" };	// three or more slots: their count
+	// Three or more slots: their count. Not translated, like the PTT, TX and MON chips: short in every language
+	static const char *const wn[] = { "W3", "W4", "W5" };
 	if (s->dual.n > 2 && s->dual.n - 3u < sizeof wn / sizeof wn[0])
 		dw = wn[s->dual.n - 3u];
 #endif

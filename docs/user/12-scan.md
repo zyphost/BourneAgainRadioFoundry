@@ -180,10 +180,11 @@ the same, and the knob still steps the channel.
 ### Three to five slots
 
 In this fork, dual watch can hold up to five channels, called slots and numbered 1 to 5. Press **#**, **6** (**Add
-slot**) to add one: it takes the next channel of the selected slot's zone that isn't a slot yet and selects it, so
-**Up** / **Down** can change it. The radio visits the slots in turn and holds on a call. Slot 1 is the channel you
-started on. Each slot is any channel of any zone, or a VFO. At most two slots are VFOs, one per VFO. A channel can't be
-in two slots. The slots are kept when you switch the radio off.
+slot**) to add one: it takes the next channel of the selected slot's zone that isn't a slot yet, passing over a trunked
+channel, and selects it, so **Up** / **Down** can change it. The radio visits the slots in turn and holds on a call.
+Slot 1 is the channel you started on. Each slot is any channel of any zone, or a VFO. At most two slots are VFOs, one
+per VFO. When two other slots have both VFOs, the VFO key, Copy to VFO and Find's Tune VFO say "Both VFOs are in other
+slots" and change nothing. A channel can't be in two slots. The slots are kept when you switch the radio off.
 
 With three or more slots Home is a list, one row per slot: its number, name (a VFO slot says VFO), frequency or talk
 target, signal bars and state. The selected slot has a filled number and the **PTT** pill: that is where **PTT** talks.
@@ -206,7 +207,7 @@ The **#** actions with three or more slots:
 
 | # | Action | Does |
 |---|---|---|
-| 1 | Next slot | Selects the next slot |
+| 1 | Next slot | Selects the next slot. During talk back it says Back to slot N and returns there |
 | 2 | Change slot N | Opens the picker for the selected slot |
 | 3 | Remove slot N | Removes the selected slot; the one before it is selected |
 | 4 | Caller | The actions for the last caller |
