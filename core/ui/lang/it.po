@@ -142,7 +142,7 @@ msgctxt "TALK_TOAST_TALKING_TO"
 msgid "Talking to "
 msgstr "Parli con "
 
-#: core/ui/ui_app.c core/ui/ui_menus.c core/ui/ui_screens.c
+#: core/ui/ui_app.c core/ui/ui_menus.c core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "EMPTY_NO_CALLS_HEARD"
 msgid "No calls heard yet"
 msgstr "Nessuna chiamata ancora"
@@ -5572,12 +5572,12 @@ msgctxt "ACTIVITY_STATE_SQUELCH_OPEN"
 msgid "Squelch open"
 msgstr "Squelch aperto"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "STATE_RECEIVING"
 msgid "Receiving"
 msgstr "Ricezione"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "STATE_SENDING"
 msgid "SENDING"
 msgstr "INVIO"
@@ -5662,17 +5662,17 @@ msgctxt "DUAL_BODY_HEARD"
 msgid "Heard "
 msgstr "Sentito "
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "DUAL_STATE_BUSY"
 msgid "Busy"
 msgstr "Occupato"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "DUAL_STATE_SENDING_ON"
 msgid "SENDING on "
 msgstr "INVIO su "
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "DUAL_STATE_TALKING_ON"
 msgid "TALKING on "
 msgstr "TX su "
@@ -5682,7 +5682,7 @@ msgctxt "DUAL_STATE_RECEIVING_ON_BOTH"
 msgid "Receiving on A and B"
 msgstr "Ricezione su A e B"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "DUAL_STATE_RECEIVING_ON"
 msgid "Receiving on "
 msgstr "Ricezione su "
@@ -5691,11 +5691,6 @@ msgstr "Ricezione su "
 msgctxt "DUAL_STATE_MUTED"
 msgid ", muted"
 msgstr ", muto"
-
-#: core/ui/ui_screens.c
-msgctxt "DUAL_HINT_OPTIONS"
-msgid "# options  Back stop"
-msgstr "# opzioni  Indietro ferma"
 
 #: core/ui/ui_screens.c
 msgctxt "DUAL_HINT_BACK_TO_B"
@@ -5716,6 +5711,11 @@ msgstr "{# 1 parla su B  Indietro ferma|# 1 parla su B}"
 msgctxt "DUAL_HINT_TALK_ON_A"
 msgid "{# 1 talk on A  Back stop|# 1 talk on A}"
 msgstr "{# 1 parla su A  Indietro ferma|# 1 parla su A}"
+
+#: core/ui/ui_screens.c core/ui/ui_watch.c
+msgctxt "DUAL_HINT_OPTIONS"
+msgid "# options  Back stop"
+msgstr "# opzioni  Indietro ferma"
 
 #: core/ui/ui_screens.c
 msgctxt "BANNER_HINT_OPEN"
@@ -6011,3 +6011,38 @@ msgstr "Zona non leggibile qui"
 msgctxt "SHARE_ERR_OFFER_GONE"
 msgid "The offer is gone"
 msgstr "L'offerta non c'è più"
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_STATE_BACK"
+msgid "back "
+msgstr "ritorno "
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_STATE_TALK_BACK_ON"
+msgid "Talk back on "
+msgstr "Rispondi su "
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_STATE_BACK_TO"
+msgid "back to "
+msgstr "torna a "
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_PART_IN"
+msgid " in "
+msgstr " tra "
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_PART_COMMA"
+msgid ", "
+msgstr ", "
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_HINT_BACK_TO"
+msgid "# 1 back to "
+msgstr "# 1 torna a "
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_HINT_BACK_STOP"
+msgid "  Back stop"
+msgstr "  Indietro ferma"

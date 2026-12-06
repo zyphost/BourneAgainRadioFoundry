@@ -731,6 +731,8 @@ endif
 # UI drawing: text helpers, changed-row flushing, Home and quick settings at each display class (out/*.ppm to look at)
 UI      := $(CORE)/ui/gfx.c $(CORE)/ui/fonts.c $(CORE)/ui/fmt.c $(CORE)/ui/i18n.c $(CORE)/ui/ui_screens.c $(CORE)/ui/ui_splash_barf.c $(CORE)/ui/ui_svc_stub.c \
            $(CORE)/dmr/trunk/t3_sys.c
+# The list Home of three to five watch slots (CONFIG_WATCH_SLOTS): Home's drawing hands it three or more
+UI      += $(CORE)/ui/ui_watch.c
 TESTS   += gfxTest
 
 gfxTest: gfxTest.c $(UI) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc)
@@ -787,6 +789,12 @@ TESTS   += uiFlowTestSatellite uiFlowTestNoScreensaver uiFlowTestNoWatchSlots
 TESTS   += uiRainTest
 uiRainTest: uiRainTest.c $(CORE)/ui/ui_rain.c $(wildcard $(CORE)/ui/*.h)
 	$(CC) $(UIFLAGS) -o $@ uiRainTest.c $(CORE)/ui/ui_rain.c
+
+# The list Home of watch slots (core/ui/ui_watch.c): a slot's bars from its level and floor, and when its reading is too
+# old to show
+TESTS   += uiWatchTest
+uiWatchTest: uiWatchTest.c $(UIDEPS)
+	$(CC) $(UIFLAGS) -o $@ uiWatchTest.c $(UIAPP) -lz
 
 uiFlowTest: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_NXDN=1 -o $@ uiFlowTest.c $(UIAPP) -lz
@@ -853,11 +861,12 @@ ui-sheets: uiSim
 	UI_GALLERY_COLORS="$(UI_GALLERY_COLORS)" ./uiSim --sheets out/sheets $(GEOM)
 
 run: run-ui
-run-ui: gfxTest gfxTestZh gfxFbEdgeTest uiRainTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiFlowTestNoScreensaver uiFlowTestNoWatchSlots uiSim beepReel
+run-ui: gfxTest gfxTestZh gfxFbEdgeTest uiRainTest uiWatchTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiFlowTestNoScreensaver uiFlowTestNoWatchSlots uiSim beepReel
 	./gfxTest
 	./gfxTestZh
 	./gfxFbEdgeTest
 	./uiRainTest
+	./uiWatchTest
 	./i18nTest
 	./i18nTestNoLang
 	./i18nTestDefault

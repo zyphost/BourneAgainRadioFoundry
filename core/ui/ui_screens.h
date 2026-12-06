@@ -65,6 +65,12 @@ typedef struct {
 	bool busy;		// one receiver: a look in the wait after a call on the other pane found a signal here (not
 				// played; the watch comes here when the wait ends)
 	int16_t rssi_dbm;
+#if CONFIG_WATCH_SLOTS
+	// Three or more slots: the slot's last strength read and its own floor (dBm, 0: none yet), and how long ago it was
+	// read (ui_svc_dual_level): the list Home's bars (ui_watch.c)
+	int16_t lvl_dbm, floor_dbm;
+	uint32_t age_ms;
+#endif
 	char caller[48];	// the call coming in: "Joe Smith TG 91" (with a shorter alternate, font.h)
 } ui_dual_pane_t;
 
@@ -288,7 +294,18 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s);
 // Home while dual watch runs: both channels, each with its frequency, which one PTT uses (PTT) and which one a call is
 // coming in on (RX) or came in on last (Heard)
 void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s);
+// Pieces of it the list Home of three to five slots draws too (ui_watch.c): slot i's tag ("A", "B", with more slots
+// its number); its first-row text (the name, the VFO's frequency or the digits typed into it); the selected channel's
+// arrow; one call of the list under the slots; a text right-aligned at x_end, whole or one of its alternates, if it
+// fits right of min_x (returns its left edge, x_end when it doesn't)
+const char *ui_dual_tag(const ui_dual_t *d, int i);
+void ui_dual_name(const ui_state_t *s, int i, char *buf, size_t len);
+void ui_dual_arrow(int x, int y, int ah, int aw, color_t c);
+void ui_dual_call(int y, const char *tag, const char *caller, uint32_t age_ms, color_t c);
+int ui_dual_right(const font_t *rf, int x_end, int y, int row_h, int min_x, const char *text, color_t c);
 #endif
+// On the air without PTT: the DMR stack sends data (ARS, SMS, a position, the IP gateway, a roaming probe)
+bool ui_sending_data(const radio_view_t *v);
 void ui_draw_quick(const radio_view_t *v, const ui_state_t *s);
 #if CONFIG_HOTSPOT
 // Hotspot mode (hostlink in MMDVM mode): frequencies, color code, TX / RX, last call, how to leave

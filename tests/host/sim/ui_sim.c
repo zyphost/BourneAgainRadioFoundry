@@ -22,6 +22,7 @@
 //   hop:a..e            the same just before the next key or pttdown, with no UI pass between: the key reads the
 //                       view as the radio left it
 //   busy:a..e|none      dual watch: the radio's mark for a signal found on that slot in the wait after a call
+//   lvl:a..e,<dbm>[,<floor>]  watch slots: the radio read the slot's strength now (dBm), over its floor (-120 dBm)
 //   dlpos:<n>           another task (the debug link) asks the radio for position n of the zone
 //   dldual:<n>[,<m>..]  the debug link's scan dual: the radio watches the channel it is on (A) and position n; with
 //                       more positions, scan slots (B, C ...)
@@ -3748,6 +3749,22 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(100);
 		return true;
 	}
+#if CONFIG_WATCH_SLOTS
+	if (strcmp(t, "lvl") == 0 && arg != NULL) {	// watch slots: a slot's strength read now, over its floor
+		char slot = 0;
+		int dbm = 0, floor_dbm = -120;
+		if (sscanf(arg, "%c,%d,%d", &slot, &dbm, &floor_dbm) < 2 || slot < 'a' || slot >= 'a' + RADIO_DUAL_SLOTS) {
+			snprintf(err, len, "bad %s", t);
+			return false;
+		}
+		view.dual_lvl[slot - 'a'] = (int16_t)dbm;
+		view.dual_floor[slot - 'a'] = (int16_t)floor_dbm;
+		view.dual_lvl_ms[slot - 'a'] = now_ms;
+		changed();
+		advance(100);
+		return true;
+	}
+#endif
 	if (strcmp(t, "dlmode") == 0 && arg != NULL) {	// the debug link sets the mode (DMR_FIELDS): fm, dmr, p25 or nxdn
 		ui_svc_mode(strcmp(arg, "p25") == 0 ? RADIO_MODE_P25 : strcmp(arg, "nxdn") == 0 ? RADIO_MODE_NXDN :
 			    strcmp(arg, "dmr") == 0 ? RADIO_MODE_DMR : RADIO_MODE_FM);

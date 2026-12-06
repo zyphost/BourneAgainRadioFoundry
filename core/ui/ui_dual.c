@@ -21,6 +21,7 @@
 #include "codeplug/codeplug_modes.h"
 #include "radio/radio_am.h"
 #include "radio/radio_bands.h"
+#include "ui_watch.h"
 
 #define START_GRACE_MS	500	// the radio view may still show no watch this soon after asking for one
 #define BACK_AGAIN_MS	2000	// Back on Home, then Back again within this: the watch stops
@@ -1646,6 +1647,21 @@ __attribute__((noinline)) bool ui_dual_tick(const radio_view_t *v, uint32_t now)
 		p->rx = x->active;
 		p->heard = x->heard;
 		p->rssi_dbm = x->rssi_dbm;
+#if CONFIG_WATCH_SLOTS
+		// Three or more slots: the slot's last reading, for the list Home's bars. Redrawn when its bars change; the
+		// refresh once a second shows a reading going stale (ui_watch_stale)
+		if (MANY()) {
+			int16_t lvl = 0, fl = 0;
+			uint32_t age = 0;
+			if (!ui_svc_dual_level(i, &lvl, &fl, &age))
+				lvl = fl = 0;
+			if (ui_watch_bars(lvl, fl) != ui_watch_bars(p->lvl_dbm, p->floor_dbm))
+				dirty = true;
+			p->lvl_dbm = lvl;
+			p->floor_dbm = fl;
+			p->age_ms = age;
+		}
+#endif
 	}
 	if (heard != d->rx) {
 		d->rx = heard;
@@ -1686,6 +1702,9 @@ static void caller_age(sbuf_t *b, const char *caller, uint32_t ms)
 	sb_str(b, TEXT_ALT_CLOSE);
 }
 
+// A row's channel: "5 Metro DMR", the name alone, then the number alone, so a longer label ("Change slot 3") stays
+// whole on a narrow display. The name alone only where the value has room for all three (a 16-letter name past
+// channel 999 leaves none)
 static void pane_value(sbuf_t *b, uint8_t i)
 {
 	const ui_dual_pane_t *p = &dual()->pane[i];
@@ -1693,12 +1712,20 @@ static void pane_value(sbuf_t *b, uint8_t i)
 		sb_str(b, "VFO ");
 		sb_freq(b, p->rx_hz);
 	} else {
+		char num[6];
+		sbuf_t nb;
+		sb_init(&nb, num, sizeof num);
+		sb_u32(&nb, p->number, 1);
 		sb_str(b, TEXT_ALT_OPEN);
-		sb_u32(b, p->number, 1);
+		sb_str(b, num);
 		sb_chr(b, ' ');
 		sb_str(b, p->name);
+		if ((size_t)(b->end - b->p) >= strlen(num) + strlen(p->name) + 3) {
+			sb_str(b, TEXT_ALT_NEXT);
+			sb_str(b, p->name);
+		}
 		sb_str(b, TEXT_ALT_NEXT);
-		sb_str(b, p->name);
+		sb_str(b, num);
 		sb_str(b, TEXT_ALT_CLOSE);
 	}
 }
@@ -1947,18 +1974,10 @@ static void pick_select(uint16_t i, bool hold)
 	set_pane(pane, &r);
 }
 
-// The pane's letter, with more slots its number
+// The pane's letter, with more slots its number (as Home tags it, while the watch runs)
 static const char *pane_tag(uint8_t pane)
 {
-#if CONFIG_WATCH_SLOTS
-	static char tag[2];
-	if (MANY() && dual()->on) {
-		tag[0] = (char)('1' + pane);
-		tag[1] = 0;
-		return tag;
-	}
-#endif
-	return pane ? "B" : "A";
+	return dual()->on ? ui_dual_tag(dual(), pane) : pane ? "B" : "A";
 }
 
 static const char *pick_title(void)

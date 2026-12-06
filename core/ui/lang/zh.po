@@ -144,7 +144,7 @@ msgctxt "TALK_TOAST_TALKING_TO"
 msgid "Talking to "
 msgstr "正在呼叫 "
 
-#: core/ui/ui_app.c core/ui/ui_menus.c core/ui/ui_screens.c
+#: core/ui/ui_app.c core/ui/ui_menus.c core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "EMPTY_NO_CALLS_HEARD"
 msgid "No calls heard yet"
 msgstr "暂无通话记录"
@@ -5574,12 +5574,12 @@ msgctxt "ACTIVITY_STATE_SQUELCH_OPEN"
 msgid "Squelch open"
 msgstr "静噪打开"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "STATE_RECEIVING"
 msgid "Receiving"
 msgstr "接收中"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "STATE_SENDING"
 msgid "SENDING"
 msgstr "发送中"
@@ -5664,17 +5664,17 @@ msgctxt "DUAL_BODY_HEARD"
 msgid "Heard "
 msgstr "收到 "
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "DUAL_STATE_BUSY"
 msgid "Busy"
 msgstr "忙"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "DUAL_STATE_SENDING_ON"
 msgid "SENDING on "
 msgstr "正在发送于 "
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "DUAL_STATE_TALKING_ON"
 msgid "TALKING on "
 msgstr "正在通话于 "
@@ -5684,7 +5684,7 @@ msgctxt "DUAL_STATE_RECEIVING_ON_BOTH"
 msgid "Receiving on A and B"
 msgstr "正在接收 A 和 B"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "DUAL_STATE_RECEIVING_ON"
 msgid "Receiving on "
 msgstr "正在接收 "
@@ -5693,11 +5693,6 @@ msgstr "正在接收 "
 msgctxt "DUAL_STATE_MUTED"
 msgid ", muted"
 msgstr "，已静音"
-
-#: core/ui/ui_screens.c
-msgctxt "DUAL_HINT_OPTIONS"
-msgid "# options  Back stop"
-msgstr "# 选项  返回 停止"
 
 #: core/ui/ui_screens.c
 msgctxt "DUAL_HINT_BACK_TO_B"
@@ -5718,6 +5713,11 @@ msgstr "{# 1 在 B 通话  返回 停止|# 1 在 B 通话}"
 msgctxt "DUAL_HINT_TALK_ON_A"
 msgid "{# 1 talk on A  Back stop|# 1 talk on A}"
 msgstr "{# 1 在 A 通话  返回 停止|# 1 在 A 通话}"
+
+#: core/ui/ui_screens.c core/ui/ui_watch.c
+msgctxt "DUAL_HINT_OPTIONS"
+msgid "# options  Back stop"
+msgstr "# 选项  返回 停止"
 
 #: core/ui/ui_screens.c
 msgctxt "BANNER_HINT_OPEN"
@@ -6013,3 +6013,38 @@ msgstr "本机无法识别该区域"
 msgctxt "SHARE_ERR_OFFER_GONE"
 msgid "The offer is gone"
 msgstr "该邀请已失效"
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_STATE_BACK"
+msgid "back "
+msgstr "返回 "
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_STATE_TALK_BACK_ON"
+msgid "Talk back on "
+msgstr "回话于 "
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_STATE_BACK_TO"
+msgid "back to "
+msgstr "返回 "
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_PART_IN"
+msgid " in "
+msgstr " 余 "
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_PART_COMMA"
+msgid ", "
+msgstr "， "
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_HINT_BACK_TO"
+msgid "# 1 back to "
+msgstr "# 1 回 "
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_HINT_BACK_STOP"
+msgid "  Back stop"
+msgstr "  返回 停止"

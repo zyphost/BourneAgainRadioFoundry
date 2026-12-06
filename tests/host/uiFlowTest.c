@@ -704,6 +704,12 @@ static const flow_t flows[] = {
 	  false },
 	{ "W watch: the debug link selects a slot", "dldual:5,7,9 wait:1000", "dlsel:c wait:1000",
 	  "dual=1 n=4 sel=C toast=Talking_on_slot_3", 0, false },
+	// Three slots or more: Home lists them, each with its bars and state (ui_watch.c)
+	{ "W watch: list Home", "quick 7", "ctx 6", "screen=home n=3 shows=W3 shows=PTT", 2, false },
+	{ "W watch: list Home, RX and Busy", "quick 7 ctx 6 ctx 6 ctx 6", "rxa:9991234,91,g busy:d",
+	  "screen=home n=5 rx=A shows=W5 shows=Busy", 0, false },
+	{ "W watch: list Home, the way back during talk back", TALK_BACK "ctx 6 abkey", "rxc:9991234,91,g rxcend wait:4000",
+	  "screen=home sel=C shows=#_1_back_to_1", 0, false },
 #endif
 #if CONFIG_CHANNEL_LIST
 	// task-flows.md 12 says 3: the VFO row is first but Channels opens on the current zone (flow 2), so one Up
