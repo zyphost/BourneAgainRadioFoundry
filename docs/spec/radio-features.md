@@ -154,6 +154,25 @@ refuses a trunked channel (P25 or Tier III) at once; a mode the board can't rece
 the watch doesn't start. The panes name the mode and show no tone or bandwidth for it, and don't show the caller of a
 P25 or NXDN call.
 
+#### Three to five slots (CONFIG_WATCH_SLOTS)
+
+This fork's dual watch takes 2 to 5 slots. `radio_req_dual_slots(ref, n, sel)` names them, in slot order, with the
+selected one; `radio_req_dual` is the two-slot form and behaves as above. `radio_get_dual_slots(ref, n, sel, at)` returns
+the list and the slot the receiver is on. The view's `dual_sel` is 0..4, `dual_busy` has a bit per slot, and the view
+carries each slot's last reading (`dual_lvl`, `dual_floor`, `dual_lvl_ms`; debug link section 42, `watch`). With the
+switch off the arrays hold two and the rules above are the whole story.
+
+| Rule | What happens |
+|---|---|
+| One receiver | The receiver visits the slots in turn, 1 to N, each the scan's dwell, and holds on a signal as with two. A radio with a second receiver alternates its first one over all of them when there are three or more; the second is not used (two slots: 2.2 as before) |
+| The wait after a call | The receiver stays on the slot for `dual_delay_ms` and looks at the other slots in turn, one per look, from the one after the held slot. The position in that rotation carries across waits, so with four or five slots each slot is looked at in time. A look that finds a signal sets that slot's bit in `dual_busy`; one that hears nothing clears it. Busy slots are looked at first |
+| Each slot's changes | Each slot keeps its changes for now over every hop (`dual_keep[]`). Keeping follows the slot's channel, not its index: removing a slot in the middle leaves the later slots their changes |
+| Two VFO slots at most | There are two VFOs, so at most two slots are VFOs, one per VFO. A request with a third is refused |
+| No repeats | A slot can't have another slot's channel, as A can't be B |
+| Strength per slot | Any poll of the main receiver on a slot, from `SCAN_SETTLE_MS` after the tune, records its level and when. Each slot has its own floor: the lowest reading of a visit, rising 1 dB a visit while readings stay higher, so an empty channel reads empty on any band. The scan's own floor ring is fed on digital stops only and mixes every band, so it isn't used. Level and floor 0 mean no reading. A two-slot watch on a radio with a second receiver (`dual.both`) reads 0 for the slot on that receiver |
+| Select | `select 1..5` over the debug link, or `radio_req_dual_slots` with the same list and another `sel`. A slot past the end is BAD_ARG |
+| Stop | As with two, on the selected slot; the list stays for the UI to start again |
+
 ### 2.2 A second receiver
 
 A board with a second receiver sets `board.rx2` (`hal/hal_rx2.h`; the GD-88's second SoC, over the link in

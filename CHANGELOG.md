@@ -14,6 +14,34 @@ repeated here.
 
 ## Unreleased
 
+### Dual watch with up to five slots (#19)
+
+2026-12-06. Radios with dual watch.
+
+- New: dual watch holds up to five slots, not two. **#** **6** (Add slot) adds one; the radio visits them in turn and
+  holds on a call. Each slot is any channel or a VFO (two VFO slots at most, one per VFO) and keeps its own changes for
+  now. With two slots nothing changes except the new **#** **6**.
+- With three to five slots Home is a list: number, name, frequency or talk target, six signal bars and the state (PTT,
+  RX, Busy, TX, how long ago) for each slot, with the strip saying W3 to W5. The bars come from a floor each slot keeps,
+  so an empty channel reads empty. On the 240x320 radios two lines a slot; on 160x128 one 16 px row.
+- Keys: A/B, SK2 and **#** **1** go to the next slot, Left to the previous one (with two slots Left and Right still
+  select A and B). **#** actions with three or more: 1 Next slot, 2 Change slot N, 3 Remove slot N, 4 Caller, 5 Stop,
+  6 Add slot.
+- Talk back follows a call to any slot and returns to the slot selected before the first jump 10 s after the last call
+  or reply there. A slot that can't be watched any more (a codeplug write) is dropped with a toast.
+- A radio with a second receiver alternates its first one over three or more slots.
+- Limits: on 160x128 a name over 10 letters uses the small font, an unselected VFO slot shows "VFO" without its
+  frequency, and a selected slot that is receiving shows RX and PTT but no bars.
+- Switch `CONFIG_WATCH_SLOTS` (on with `CONFIG_DUAL_WATCH`): off, dual watch is upstream's two channels. Costs 9,996 B of
+  flash and 2,304 B of RAM on the 240x320 radio, 9,776 B and 2,096 B on the 160x128 one (switch on vs off, same commit).
+- Settings bytes 415 (`dual_slots`: count and selected slot) and 416-425 (`dual_slot[5]`), 426-427 spare;
+  `settings_t` is 428 bytes. `dual_b` and `dual_state` are still written, so an older firmware starts a plain two-slot
+  watch. FORK.md lists the upstream files this changes.
+- Debug link: view section 42 `watch` (slots, selection, each slot's level, floor and age; the `dmrip` section 41 now
+  exists in every build so 42 never moves), `radio scan slots POS...` and `select 1..5`. The HIL tests
+  `test_watch_slots_debug_link` and the UI one are opt-in and untested on a radio until the owner flashes it.
+- CI: no `MAXIMAL_SKIP` change; the 160x128 radio's maximal build still fits (9.5 KB free).
+
 ### Screensaver: digital rain (#17)
 
 2026-12-04.
