@@ -1303,6 +1303,11 @@ msgid "A: VFO"
 msgstr "A: VFO"
 
 #: core/ui/ui_dual.c
+msgctxt "DUAL_ROW_BACK_TO_SLOT"
+msgid "Back to slot "
+msgstr "Torna a posizione "
+
+#: core/ui/ui_dual.c
 msgctxt "DUAL_ROW_NEXT_SLOT"
 msgid "Next slot"
 msgstr "Posizione successiva"

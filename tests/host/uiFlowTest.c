@@ -663,6 +663,9 @@ static const flow_t flows[] = {
 	  "rxc:9991234,91,g rxcend rxb:9991234,91,g rxbend wait:10100", "n=3 sel=A", 0, false },
 	{ "W watch: rotate during talk back goes back", TALK_BACK "ctx 6 abkey", "rxc:9991234,91,g rxcend abkey", "n=3 sel=A", 1,
 	  false },
+	// ... and # 1 says so: back to slot 1, not the next slot (D)
+	{ "W watch: # 1 during talk back is the way back", TALK_BACK "ctx 6 ctx 6 abkey rxc:9991234,91,g rxcend",
+	  "ctx expect:shows=Back_to_slot_1 1", "n=4 sel=A", 2, false },
 	{ "W watch: no jump while transmitting", TALK_BACK "ctx 6 abkey", "pttdown rxc:9991234,91,g rxcend pttup", "n=3 sel=A", 1,
 	  false },
 	{ "W watch: a call cut by PTT doesn't jump", TALK_BACK "ctx 6 abkey", "rxc:9991234,91,g pttdown rxcend pttup", "n=3 sel=A",

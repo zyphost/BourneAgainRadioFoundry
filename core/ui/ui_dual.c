@@ -1762,6 +1762,12 @@ static void actions_item(uint16_t i, ui_item_t *it)
 		uint8_t next = (uint8_t)((d->sel + 1u) % slots());
 		switch (i) {
 		case DA_SELECT:
+			if (d->back_to != UI_DUAL_NONE && d->back_to != d->sel) {	// talk back: ui_dual_rotate goes there
+				sb_str(&b, TR(DUAL_ROW_BACK_TO_SLOT, "Back to slot "));
+				sb_u32(&b, d->back_to + 1u, 1);
+				pane_value(&vb, d->back_to);
+				return;
+			}
 			sb_str(&b, TR(DUAL_ROW_NEXT_SLOT, "Next slot"));
 			pane_value(&vb, next);
 			return;
