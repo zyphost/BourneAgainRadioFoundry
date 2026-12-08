@@ -4995,8 +4995,19 @@ static void test_position(void)
 #if CONFIG_SATELLITE_TLE
 	CHECK(!position_save_gps(now));
 #endif
+#if CONFIG_GPS_CLOCK
+	uint32_t clk_date, clk_utc;
+	CHECK(!position_utc_fix(&clk_date, &clk_utc, now));	// before rmc_void: nothing heard
+#endif
 	position_nmea(rmc_void, strlen(rmc_void), true, now);
+#if CONFIG_GPS_CLOCK
+	CHECK(!position_utc_fix(&clk_date, &clk_utc, now));	// a time without a fix doesn't count
+#endif
 	position_nmea(gga, strlen(gga), true, now);
+#if CONFIG_GPS_CLOCK
+	CHECK(position_utc_fix(&clk_date, &clk_utc, now) && clk_date == 230394u && clk_utc == 123519u);
+	CHECK(!position_utc_fix(&clk_date, &clk_utc, now + POSITION_STALE_MS));	// stale
+#endif
 	position_fix_t merged_fix;
 #if CONFIG_SATELLITE_TLE
 	uint32_t gps_date, gps_utc;

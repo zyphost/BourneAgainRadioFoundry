@@ -246,13 +246,16 @@ uint8_t position_fix_for_satellite(position_fix_t *out, uint32_t now_ms)
 	return src;
 }
 
-bool position_utc_fields(uint32_t *date_ddmmyy, uint32_t *utc_hms, uint32_t now_ms)
+#endif
+#if CONFIG_SATELLITE_TLE || CONFIG_GPS_CLOCK
+// Current date and UTC from a fresh GPS or host NMEA stream; need_fix: only while that source has a position fix
+static bool utc_fields(uint32_t *date_ddmmyy, uint32_t *utc_hms, uint32_t now_ms, bool need_fix)
 {
 	if (date_ddmmyy == NULL || utc_hms == NULL)
 		return false;
 	LOCK();
 #if CONFIG_GPS
-	if (!p.gps_off && p.gps.utc_date_valid && p.gps.utc_time_valid &&
+	if (!p.gps_off && (!need_fix || p.gps.valid) && p.gps.utc_date_valid && p.gps.utc_time_valid &&
 	    (int32_t)(now_ms - p.gps.utc_date_ms) < (int32_t)POSITION_STALE_MS &&
 	    (int32_t)(now_ms - p.gps.utc_time_ms) < (int32_t)POSITION_STALE_MS) {
 		*date_ddmmyy = p.gps.f.date;
@@ -262,7 +265,7 @@ bool position_utc_fields(uint32_t *date_ddmmyy, uint32_t *utc_hms, uint32_t now_
 	}
 #endif
 #if CONFIG_POSITION_HOST
-	if (p.host.utc_date_valid && p.host.utc_time_valid &&
+	if ((!need_fix || p.host.valid) && p.host.utc_date_valid && p.host.utc_time_valid &&
 	    (int32_t)(now_ms - p.host.utc_date_ms) < (int32_t)POSITION_STALE_MS &&
 	    (int32_t)(now_ms - p.host.utc_time_ms) < (int32_t)POSITION_STALE_MS) {
 		*date_ddmmyy = p.host.f.date;
@@ -273,6 +276,19 @@ bool position_utc_fields(uint32_t *date_ddmmyy, uint32_t *utc_hms, uint32_t now_
 #endif
 	UNLOCK();
 	return false;
+}
+#endif
+
+#if CONFIG_SATELLITE_TLE
+bool position_utc_fields(uint32_t *date_ddmmyy, uint32_t *utc_hms, uint32_t now_ms)
+{
+	return utc_fields(date_ddmmyy, utc_hms, now_ms, false);
+}
+#endif
+#if CONFIG_GPS_CLOCK
+bool position_utc_fix(uint32_t *date_ddmmyy, uint32_t *utc_hms, uint32_t now_ms)
+{
+	return utc_fields(date_ddmmyy, utc_hms, now_ms, true);
 }
 #endif
 

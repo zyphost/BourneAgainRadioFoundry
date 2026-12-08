@@ -403,6 +403,10 @@
 #ifndef CONFIG_GPS_SKY
 #define CONFIG_GPS_SKY			CONFIG_GPS
 #endif
+// The date and UTC time above item 1 of the OK menu, from a GPS (or a computer's NMEA) with a fix. Needs GPS
+#ifndef CONFIG_GPS_CLOCK
+#define CONFIG_GPS_CLOCK		CONFIG_GPS
+#endif
 #ifndef CONFIG_NET_KISS
 #define CONFIG_NET_KISS			(CONFIG_NET_TCP && CONFIG_APRS_AFSK)
 #endif
@@ -601,6 +605,9 @@
 #endif
 #if CONFIG_GPS_SKY && !CONFIG_GPS
 #error "CONFIG_GPS_SKY needs CONFIG_GPS"
+#endif
+#if CONFIG_GPS_CLOCK && !CONFIG_GPS
+#error "CONFIG_GPS_CLOCK needs CONFIG_GPS"
 #endif
 #if CONFIG_P25_TRUNK && !CONFIG_P25
 #error "CONFIG_P25_TRUNK needs CONFIG_P25"

@@ -24,6 +24,7 @@ CONFIG_GPS ?= n
 CONFIG_NET_USRP ?= n
 BOARD_UNSUPPORTED += GPS	# no GPS receiver, and no room inside for one (owner, 2026-10-22)
 BOARD_UNSUPPORTED += GPS_SKY	# needs the GPS receiver (above)
+BOARD_UNSUPPORTED += GPS_CLOCK	# needs the GPS receiver (above)
 # What the hardware can do but this radio's driver or glue doesn't yet, the same way: off by default, and off in ci's
 # maximal configuration too
 BOARD_NOT_WRITTEN += AUDIO_PROBE	# the probe's audio tap (board.audio_tap) isn't written for this radio

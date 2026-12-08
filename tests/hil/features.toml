@@ -342,6 +342,12 @@ hardware = "a GPS receiver"
 spec = "docs/spec/position.md"
 source = ["core/position/nmea_sky.c", "core/ui/ui_gps.c"]
 
+[feature.gps_clock]
+switch = "GPS_CLOCK"
+hardware = "a GPS receiver"
+spec = "docs/spec/position.md"
+manual = ["Outdoors with a GPS fix, press OK on Home: the date and UTC time show above item 1"]
+
 # ── Host link and USB ──
 
 [feature.usb]
