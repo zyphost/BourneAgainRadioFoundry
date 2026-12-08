@@ -4353,6 +4353,11 @@ msgid "Save GPS position"
 msgstr "Salva posizione GPS"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_TIME_OFFSET"
+msgid "Time offset"
+msgstr "Differenza oraria"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_HOTSPOT_ALLOWED"
 msgid "Hotspot allowed"
 msgstr "Hotspot permesso"

@@ -498,6 +498,7 @@ typedef enum {
 	UI_SET_SAVER_SPEED,	// 0 Medium, 1 Slow, 2 Fast (settings_t.saver bits 1-2)
 	UI_SET_SAVER_DENSITY,	// 0 Medium, 1 Sparse, 2 Dense (settings_t.saver bits 3-4)
 	UI_SET_WATCH_UPDOWN,	// Up/Down selects slot: 1 a short press in dual watch selects a slot (settings_t.watch_flags)
+	UI_SET_TIME_OFFSET,	// the GPS clock's offset from UTC in minutes, -720..840 in steps of 15 (settings_t.time_offset_q)
 	UI_SET_COUNT
 } ui_setting_t;
 

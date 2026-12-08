@@ -6362,6 +6362,19 @@ static void test_ui_settings(void)
 	sav->watch_flags = 0;
 	settings_end(0);
 	CHECK(packed);
+
+	// Time offset (this fork's): byte 427, quarter hours; outside -48..56 reads 0
+	CHECK(ui_svc_setting_get(UI_SET_TIME_OFFSET) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_TIME_OFFSET, -360) && ui_svc_setting_get(UI_SET_TIME_OFFSET) == -360);
+	sav = settings_begin(); packed = sav->time_offset_q == -24; settings_end(0); CHECK(packed);
+	CHECK(ui_svc_setting_set(UI_SET_TIME_OFFSET, 840) && ui_svc_setting_get(UI_SET_TIME_OFFSET) == 840);
+	CHECK(!ui_svc_setting_set(UI_SET_TIME_OFFSET, 855) && ui_svc_setting_get(UI_SET_TIME_OFFSET) == 840);
+	CHECK(!ui_svc_setting_set(UI_SET_TIME_OFFSET, 10));	// not a quarter hour
+	sav = settings_begin(); sav->time_offset_q = 0x7F; settings_end(0);
+	CHECK(ui_svc_setting_get(UI_SET_TIME_OFFSET) == 0);
+	sav = settings_begin(); sav->time_offset_q = (int8_t)0x80; settings_end(0);
+	CHECK(ui_svc_setting_get(UI_SET_TIME_OFFSET) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_TIME_OFFSET, 0));
 }
 
 // ---- The DMR data service on the radio core (radio_sm.c's data glue): what it lets out, keyed like PTT, and the

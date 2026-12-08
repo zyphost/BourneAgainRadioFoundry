@@ -11,6 +11,7 @@
 #include "ui_svc.h"
 #include "ui_svc_aprs.h"
 #include "ui_screens.h"
+#include "ui_clock.h"
 #include "aprs/aprs_fmt.h"
 #include "font.h"
 #include "fmt.h"
@@ -7002,6 +7003,9 @@ static const set_item_t s_location[] = {
 	ACTION(TRN(SAVE_GPS_POSITION, "Save GPS position"), "save current GPS fix as fixed fallback", SA_SAVE_GPS_POS),
 #endif
 #endif
+#if CONFIG_GPS_CLOCK
+	NUMBER(TRN(SET_LABEL_TIME_OFFSET, "Time offset"), "clock UTC time zone", UI_SET_TIME_OFFSET, -720, 840, 15, NULL),
+#endif
 };
 static const set_item_t s_connections[] = {
 	TOGGLE(TRN(SET_LABEL_HOTSPOT_ALLOWED, "Hotspot allowed"), "MMDVM", UI_SET_HOTSPOT_AUTO),
@@ -7541,6 +7545,12 @@ static void set_value_text(const set_item_t *s, int32_t v, char *out, size_t len
 #if CONFIG_REF_TRIM
 		if (s->id == UI_SET_REF_TRIM) {
 			sb_ppm(&b, v);
+			break;
+		}
+#endif
+#if CONFIG_GPS_CLOCK
+		if (s->id == UI_SET_TIME_OFFSET) {
+			ui_clock_zone(&b, (int16_t)v);
 			break;
 		}
 #endif

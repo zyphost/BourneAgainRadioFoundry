@@ -741,6 +741,7 @@ UI      := $(CORE)/ui/gfx.c $(CORE)/ui/fonts.c $(CORE)/ui/fmt.c $(CORE)/ui/i18n.
            $(CORE)/dmr/trunk/t3_sys.c
 # The list Home of three to five watch slots (CONFIG_WATCH_SLOTS): Home's drawing hands it three or more
 UI      += $(CORE)/ui/ui_watch.c
+UI      += $(CORE)/ui/ui_clock.c
 TESTS   += gfxTest
 
 gfxTest: gfxTest.c $(UI) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc)

@@ -968,7 +968,7 @@ static void test_settings_layout(void)
 		{ offsetof(settings_t, dual_slots), 415 },
 		{ offsetof(settings_t, dual_slot), 416 },
 		{ offsetof(settings_t, watch_flags), 426 },
-		{ offsetof(settings_t, fork_reserved), 427 },
+		{ offsetof(settings_t, time_offset_q), 427 },
 	};
 	CHECK(sizeof(settings_t) == 428);
 	for (unsigned i = 0; i < sizeof(offs) / sizeof(offs[0]); i++) {
