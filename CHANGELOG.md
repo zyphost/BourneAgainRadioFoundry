@@ -14,7 +14,7 @@ repeated here.
 
 ## Unreleased
 
-### GPS clock on the OK menu
+### GPS clock on the OK menu (#20)
 
 2026-12-08. Radios with a GPS receiver.
 
