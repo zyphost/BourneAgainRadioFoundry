@@ -691,6 +691,12 @@
     "WATCH_SLOTS"
    ]
   },
+  "home_watch5_heard": {
+   "group": "home",
+   "needs": [
+    "WATCH_SLOTS"
+   ]
+  },
   "home_watch5_rx_busy": {
    "group": "home",
    "needs": [
