@@ -1304,6 +1304,17 @@ static const flow_t flows[] = {
 #if CONFIG_SATELLITE_TLE
 	{ "L save GPS without a fix", "ok 7 5 down down down down", "ok", "toast=No_current_GPS_fix focus=Save_GPS_position", 1, false },
 #endif
+#if CONFIG_GPS_CLOCK
+	// Time offset, the last row: Up/Down step it 15 minutes; typed digits would only build a positive value, so the
+	// row ignores them
+#if CONFIG_SATELLITE_TLE
+	{ "L time offset ignores typed digits", "ok 7 5 down down down down down ok", "3 6 0 ok", "tzoff=0 focus=Time_offset", 4, false },
+	{ "L time offset steps by Down", "ok 7 5 down down down down down ok", "down down down down ok", "tzoff=-60", 5, false },
+#else
+	{ "L time offset ignores typed digits", "ok 7 5 down down down down ok", "3 6 0 ok", "tzoff=0 focus=Time_offset", 4, false },
+	{ "L time offset steps by Down", "ok 7 5 down down down down ok", "down down down down ok", "tzoff=-60", 5, false },
+#endif
+#endif
 	{ "L fixed position page", "ok 7 5 down down", "ok", "screen=fixed-pos", 1, false },
 	{ "L no fixed position yet", "ok 7 5 down down", "ok", "shows=Not_set", 1, false },
 	{ "L fixed position found by latitude", "", "5 2 8 4 8 8 3 3", "shows=Fixed_position", 8, false },

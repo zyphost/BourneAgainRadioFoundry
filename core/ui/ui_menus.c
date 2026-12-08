@@ -7832,6 +7832,12 @@ static bool group_key(const input_event_t *ev)
 	// Digits type the value (a key, a level): each one appended, starting over when the number would be too big
 	if (ev->action >= ACT_DIGIT_0 && ev->action <= ACT_DIGIT_9 &&
 			(ev->gesture == GESTURE_PRESS || ev->gesture == GESTURE_LONG)) {
+#if CONFIG_GPS_CLOCK
+		// Typed digits can only build a positive value (a time zone west of UTC is negative) and the range is in
+		// minutes while the row shows a zone: the row is set with Up/Down and the knob only
+		if (s->id == UI_SET_TIME_OFFSET)
+			return true;
+#endif
 		int32_t d = ev->action - ACT_DIGIT_0;
 		int32_t v = set_typed ? set_value * 10 + d : d;
 		set_value = v > hi ? d : v;
