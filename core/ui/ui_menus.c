@@ -6742,6 +6742,7 @@ static const tr_id_t n_keyfn_hold[] = { TRN(VALUE_DEFAULT, "Default"), TRN(KEYFN
 static const int16_t v_updown[] = { 0, 1, 2 };
 static const tr_id_t n_updown[] = { TRN(SET_VALUE_UPDOWN_CHANNEL, "Channel"), TRN(WORD_ZONE, "Zone"),
 	TRN(KEYFN_VALUE_TALK_TARGET, "Talk target") };
+
 #if CONFIG_VFO
 // 1 step = 10 Hz
 static const int16_t v_step[] = { 0, 250, 500, 625,
@@ -6957,6 +6958,10 @@ static const set_item_t s_talk[] = {
 	TOGGLE(TRN(SET_LABEL_DUAL_TALK_BACK, "Dual watch talk back"), "reply other channel A B", UI_SET_DUAL_TALK_BACK),
 	LIST(TRN(SET_LABEL_DUAL_DELAY, "Dual watch delay"), "resume wait reply A B", UI_SET_DUAL_DELAY_MS, v_dual_wait,
 		n_dual_wait),
+#endif
+#if CONFIG_WATCH_SLOTS
+	TOGGLE(TRN(SET_LABEL_UP_DOWN_SELECTS_SLOT, "Up/Down selects slot"), "dual watch keys slot channel",
+		UI_SET_WATCH_UPDOWN),
 #endif
 #if CONFIG_SFR
 	LIST(TRN(SET_LABEL_SFR_RECEIVE, "SFR receive"), "single frequency repeater both copies dual-path rx",

@@ -30,6 +30,8 @@ repeated here.
 - Keys: A/B, SK2 and **#** **1** go to the next slot, Left to the previous one (with two slots Left and Right still
   select A and B). **#** actions with three or more: 1 Next slot (during talk back, Back to slot N), 2 Change slot N,
   3 Remove slot N, 4 Caller, 5 Stop, 6 Add slot.
+- Settings > Talk > Up/Down selects slot (off by default, as before): on, a short press of Up / Down selects the slot
+  above or below; held, they still step the selected slot's channel, and the knob does too.
 - Talk back follows a call to any slot and returns to the slot selected before the first jump 10 s after the last call
   or reply there. A slot that can't be watched any more (a codeplug write) is dropped with a toast.
 - A radio with a second receiver alternates its first one over three or more slots.

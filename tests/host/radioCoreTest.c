@@ -6334,6 +6334,23 @@ static void test_ui_settings(void)
 	CHECK(ui_svc_setting_get(UI_SET_SAVER_SPEED) == 0);
 	CHECK(ui_svc_setting_set(UI_SET_SAVER, 0) && ui_svc_setting_set(UI_SET_SAVER_SPEED, 0) &&
 	      ui_svc_setting_set(UI_SET_SAVER_DENSITY, 0) && ui_svc_setting_set(UI_SET_SAVER_COLOR, 0));
+
+	// Up/Down selects slot (this fork's): byte 426 bit 0; the other bits kept, an older record (0) reads Off
+	CHECK(ui_svc_setting_get(UI_SET_WATCH_UPDOWN) == 0);
+	sav = settings_begin();
+	sav->watch_flags = 0x80u;
+	settings_end(0);
+	CHECK(ui_svc_setting_set(UI_SET_WATCH_UPDOWN, 1) && ui_svc_setting_get(UI_SET_WATCH_UPDOWN) == 1);
+	sav = settings_begin();
+	packed = sav->watch_flags == (0x80u | SETTINGS_WATCH_UPDOWN_SLOT);
+	settings_end(0);
+	CHECK(packed);
+	CHECK(ui_svc_setting_set(UI_SET_WATCH_UPDOWN, 0) && ui_svc_setting_get(UI_SET_WATCH_UPDOWN) == 0);
+	sav = settings_begin();
+	packed = sav->watch_flags == 0x80u;
+	sav->watch_flags = 0;
+	settings_end(0);
+	CHECK(packed);
 }
 
 // ---- The DMR data service on the radio core (radio_sm.c's data glue): what it lets out, keyed like PTT, and the

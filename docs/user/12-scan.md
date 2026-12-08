@@ -195,13 +195,14 @@ reading shows empty bars. On the smaller displays:
 
 - A name over 10 letters is shown in a smaller font where it fits, or cut.
 - A VFO slot that isn't selected shows "VFO" without its frequency on the 160 px wide screens and the smallest one.
-- The selected slot, while it receives, shows RX and PTT but may have no bars.
+- The selected slot, while it transmits, shows TX but may have no bars.
 
 | Key | Does |
 |---|---|
 | **A/B** key, **SK2** (a press), **Right**, **#**, **1** | The next slot |
 | **Left** | The previous slot (with two slots, **Left** and **Right** still select A and B) |
 | **Up** / **Down**, the knob | The selected slot's channel moves through its zone |
+| **Up** / **Down** with **Up/Down selects slot** on | A short press selects the slot above or below; held, they move the selected slot's channel. The knob still moves the channel |
 | **PTT** | Talks on the selected slot |
 
 The **#** actions with three or more slots:

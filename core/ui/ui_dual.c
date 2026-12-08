@@ -991,6 +991,18 @@ bool ui_dual_home_key(const input_event_t *ev)
 	case ACT_NAV_DOWN:
 		if (!nav || ui_st.entry)
 			return false;
+#if CONFIG_WATCH_SLOTS
+		// Settings > Talk > Up/Down selects slot. A short press selects the slot above or below, as Left /
+		// Right do; held, the keys still do what Up/Down on Home says, so the channel stays a hold away
+		if (ui_st.watch_updown && press) {
+			bool down = ev->action == ACT_NAV_DOWN;
+			if (MANY())
+				ui_dual_rotate(down ? 1 : -1);
+			else
+				ui_dual_select(down ? 1 : 0);
+			return true;
+		}
+#endif
 		if (ui_st.updown == 1)	// Settings > Keys > Up/Down: Zone
 			ui_dual_zone_step(ev->action == ACT_NAV_UP ? 1 : -1);
 #if CONFIG_DMR

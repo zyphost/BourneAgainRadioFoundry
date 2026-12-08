@@ -494,6 +494,7 @@ typedef enum {
 	UI_SET_SAVER_COLOR,	// 0 Theme, 1 Green, 2 Red, 3 Orange, 4 Yellow, 5 Cyan, 6 Blue, 7 Pink, 8 White (settings_t.saver_color)
 	UI_SET_SAVER_SPEED,	// 0 Medium, 1 Slow, 2 Fast (settings_t.saver bits 1-2)
 	UI_SET_SAVER_DENSITY,	// 0 Medium, 1 Sparse, 2 Dense (settings_t.saver bits 3-4)
+	UI_SET_WATCH_UPDOWN,	// Up/Down selects slot: 1 a short press in dual watch selects a slot (settings_t.watch_flags)
 	UI_SET_COUNT
 } ui_setting_t;
 

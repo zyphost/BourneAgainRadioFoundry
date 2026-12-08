@@ -4280,6 +4280,11 @@ msgid "Dual watch delay"
 msgstr "双守候延时"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_UP_DOWN_SELECTS_SLOT"
+msgid "Up/Down selects slot"
+msgstr "上下键选位置"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_SFR_RECEIVE"
 msgid "SFR receive"
 msgstr "单频中继接收"

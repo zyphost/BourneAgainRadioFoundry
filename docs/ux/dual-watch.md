@@ -266,6 +266,7 @@ addition: `#` **6** Add slot. The rest of this section is for three to five.
 | **A/B** key, **SK2** (press), **Right**, **#** **1** | The next slot (after 5, slot 1) |
 | **Left** | The previous slot. With two slots Left and Right still select A and B |
 | **Up / Down**, the knob | The selected slot's channel, as for A or B |
+| **Up / Down** with Settings > Talk > Up/Down selects slot on | A short press selects the slot above or below, as Left / Right do (with two slots Up is A, Down is B). Held, they step the channel as above (or the zone or talk target, as Up/Down on Home says). The knob still steps the channel. Off by default: owner, 2026-12-08 |
 | **PTT** | Transmits on the selected slot; the watch goes on |
 | **#** | The actions below |
 

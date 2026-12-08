@@ -181,7 +181,9 @@ Drawn from mockups in the Dark and Night (green) themes, with this repository's 
   fit under it too; with five, the last call takes that one line once there is one.
 - **Owner, 2026-12-08, after using it:** no PTT pill (the filled box and the arrow already mark where PTT goes, and the
   pill cramped the selected slot's row while it received); "7s ago" on every slot a call was heard on, not only the
-  last one's; with five slots on 160x128, the last call in the line under the rows.
+  last one's; with five slots on 160x128, the last call in the line under the rows. Also a setting, Settings > Talk >
+  Up/Down selects slot (off by default): on, a short Up / Down press selects the slot above or below and a held one
+  still steps the channel (settings byte 426 `watch_flags`).
 - **Talk back:** the hint reads "# 1 back to 1"; on 240x320 the slot to return to shows "back 8s".
 - **Night (green):** the selected slot and TX use the theme's brightest green, as the theme maps them; the arrow and
   the words TX and RX tell them apart.

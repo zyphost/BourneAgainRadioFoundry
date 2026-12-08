@@ -276,7 +276,8 @@ typedef struct {
 	// dual_b's encoding. dual_b and dual_state still hold the selected slot and the next, for firmware without a list
 	uint8_t dual_slots;
 	uint16_t dual_slot[5];
-	uint8_t fork_reserved[2];	// 0 (426-427: the record is a multiple of 4 bytes)
+	uint8_t watch_flags;		// dual watch keys (SETTINGS_WATCH_*; 0 in an older record: as before)
+	uint8_t fork_reserved[1];	// 0 (427: the record is a multiple of 4 bytes)
 } settings_t;
 
 // Pages: settings_t is stored as records of SETTINGS_PAGE_BYTES each (settings-store.md 2.1). Only the pages its size
@@ -448,6 +449,8 @@ static inline void settings_set_tones_off(settings_t *s, uint8_t off)
 #define SETTINGS_SAVER_RAIN		0x01u	// digital rain in place of the backlight's off step
 #define SETTINGS_SAVER_SPEED_SHIFT	1	// 0 medium, 1 slow, 2 fast (3 reads as 0)
 #define SETTINGS_SAVER_DENSITY_SHIFT	3	// 0 medium, 1 sparse, 2 dense (3 reads as 0)
+// settings_t.watch_flags (this fork's):
+#define SETTINGS_WATCH_UPDOWN_SLOT	0x01u	// Up/Down selects slot: a short press selects the slot above or below
 
 // The vocoder's mic options in settings_t.accent bits 6-7: no byte was left for them, and a record from before reads
 // as 0, noise reduction on and AGC off

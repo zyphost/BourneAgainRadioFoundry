@@ -4278,6 +4278,11 @@ msgid "Dual watch delay"
 msgstr "Retardo doble escucha"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_UP_DOWN_SELECTS_SLOT"
+msgid "Up/Down selects slot"
+msgstr "Arr/Ab: posición"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_SFR_RECEIVE"
 msgid "SFR receive"
 msgstr "Recepción SFR"

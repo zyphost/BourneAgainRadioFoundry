@@ -79,6 +79,8 @@ typedef struct {
 	{ "7 PTT in Full message calls the sender", "msg:9991234," LONG_TEXT " wait:9000 ok 2 ok ok", "ptt", \
 	  "txid=9991234 txpriv=1", 1, false },
 #define TALK_BACK	"ok 7 3 down down down down down down down down down down ok long:back quick 7 ctx 3 5 ok "	// on, and A 3 / B 5
+// Settings > Talk > Up/Down selects slot: On (the row after Dual watch delay)
+#define UPDOWN_SLOT	"ok 7 3 down down down down down down down down down down down down ok long:back "
 
 static const flow_t flows[] = {
 #if CONFIG_SATELLITE_TLE
@@ -719,6 +721,16 @@ static const flow_t flows[] = {
 	{ "W watch: the debug link selects a slot", "dldual:5,7,9 wait:1000", "dlsel:c wait:1000",
 	  "dual=1 n=4 sel=C toast=Talking_on_slot_3", 0, false },
 	// Three slots or more: Home lists them, each with its bars and state (ui_watch.c)
+	// Settings > Talk > Up/Down selects slot. A short press selects the slot above or below, as Left / Right
+	// do; held, Up / Down still step the selected slot's channel (5, past A 3 and B 4, to 2)
+	{ "W watch: Up/Down set to Slot, Up is the slot above", UPDOWN_SLOT "quick 7 ctx 6", "up",
+	  "dual=1 n=3 sel=B uipos=4", 1, false },
+	{ "W watch: Up/Down set to Slot, two slots: Down is B", UPDOWN_SLOT "quick 7", "down", "dual=1 n=2 sel=B", 1,
+	  false },
+	{ "W watch: Up/Down set to Slot, held steps the channel", UPDOWN_SLOT "quick 7 ctx 6", "long:down",
+	  "dual=1 n=3 sel=C uipos=2", 1, false },
+	{ "W watch: Up/Down as on Home, the default: Up steps the channel", "quick 7 ctx 6", "up",
+	  "dual=1 n=3 sel=C uipos=6", 1, false },
 	{ "W watch: list Home", "quick 7", "ctx 6", "screen=home n=3 shows=W3 hides=PTT", 2, false },
 	{ "W watch: list Home, RX and Busy", "quick 7 ctx 6 ctx 6 ctx 6", "rxa:9991234,91,g busy:d",
 	  "screen=home n=5 rx=A shows=W5 shows=Busy", 0, false },
