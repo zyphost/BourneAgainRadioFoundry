@@ -1663,6 +1663,11 @@ msgid "Channels: not in this build"
 msgstr "Canaux non supportés"
 
 #: core/ui/ui_menus.c
+msgctxt "CLOCK_NO_GPS_TIME"
+msgid "No GPS time"
+msgstr "Pas d'heure GPS"
+
+#: core/ui/ui_menus.c
 msgctxt "HINT_1_7_OPEN_BACK"
 msgid "1-7 open  Back"
 msgstr "1-7 ouvrir  Retour"

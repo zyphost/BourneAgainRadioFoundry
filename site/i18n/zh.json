@@ -362,6 +362,8 @@
  "screen.hotspot_info": "热点详情",
  "screen.hotspot": "热点模式",
  "screen.hub": "菜单",
+ "screen.hub_clock": "OK菜单：UTC的GPS日期和时间",
+ "screen.hub_clock_offset": "OK菜单：按时区偏移的GPS日期和时间",
  "screen.message_view": "阅读消息",
  "screen.message_long": "长消息：显示全文",
  "screen.message_read": "长消息的全文",

@@ -1307,13 +1307,8 @@ static const flow_t flows[] = {
 #if CONFIG_GPS_CLOCK
 	// Time offset, the last row: Up/Down step it 15 minutes; typed digits would only build a positive value, so the
 	// row ignores them
-#if CONFIG_SATELLITE_TLE
-	{ "L time offset ignores typed digits", "ok 7 5 down down down down down ok", "3 6 0 ok", "tzoff=0 focus=Time_offset", 4, false },
-	{ "L time offset steps by Down", "ok 7 5 down down down down down ok", "down down down down ok", "tzoff=-60", 5, false },
-#else
-	{ "L time offset ignores typed digits", "ok 7 5 down down down down ok", "3 6 0 ok", "tzoff=0 focus=Time_offset", 4, false },
-	{ "L time offset steps by Down", "ok 7 5 down down down down ok", "down down down down ok", "tzoff=-60", 5, false },
-#endif
+	{ "L time offset ignores typed digits", "gps:fix ok 7 5 up ok", "3 6 0 ok", "tzoff=0 focus=Time_offset", 4, false },
+	{ "L time offset steps by Down", "gps:fix ok 7 5 up ok", "down down down down ok", "tzoff=-60", 5, false },
 #endif
 	{ "L fixed position page", "ok 7 5 down down", "ok", "screen=fixed-pos", 1, false },
 	{ "L no fixed position yet", "ok 7 5 down down", "ok", "shows=Not_set", 1, false },
@@ -1334,6 +1329,17 @@ static const flow_t flows[] = {
 	{ "G GPS signal page", "ok 6 2", "3", "shows=9_of_14_in_the_fix", 1, false },
 	{ "G GPS grid page", "ok 6 2", "4", "shows=FN42li", 1, false },
 	{ "G GPS pages wrap", "ok 6 2", "up down", "shows=Status", 2, false },
+#if CONFIG_GPS_CLOCK
+	// The GPS date and time above item 1 of the OK menu (ui_menus.c hub_body)
+	{ "G clock: UTC above item 1", "gps:fix clock:081226,194200 ok", "", "screen=hub shows=2026-12-08_19:42_UTC", 0, false },
+	{ "G clock: an offset moves the date", "gps:fix clock:081226,034200 timeoffset:-360 ok", "",
+	  "shows=2026-12-07_21:42_UTC-6", 0, false },
+	{ "G clock: no fix", "gps:search ok", "", "screen=hub shows=No_GPS_time", 0, false },
+	{ "G clock: no GPS, no line", "ok", "", "screen=hub hides=No_GPS_time", 0, false },
+	{ "G clock: digits still open their rows", "gps:fix clock:081226,194200 ok", "1", "screen=contacts", 1, false },
+	{ "G clock: the setting", "gps:fix clock:081226,194200 ok 7 5 up ok", "down down down down ok long:back ok",
+	  "shows=18:42_UTC-1", 7, false },
+#endif
 	{ "A KISS on USB", "ok 6 8", "up up up up ok", "aprs_kiss=1", 5, false },
 	// SSID: the last row (set once); OK steps up and wraps, a long OK steps back
 	{ "A SSID shows the default", "ok 6 8", "up", "focus=SSID shows=7 aprs_ssid=7", 1, false },
@@ -1555,6 +1561,9 @@ static const flow_t satellite_small_detail_flows[] = {
 // GD-77 key map on its 128x64 monochrome screen only (it has the Left / Right arrow keys)
 static const flow_t flows_mono[] = {
 	LONG_MESSAGE_FLOWS
+#if CONFIG_GPS_CLOCK
+	{ "G clock: UTC above item 1", "gps:fix clock:081226,194200 ok", "", "screen=hub shows=19:42_UTC", 0, false },
+#endif
 	{ "2 Right steps to the next zone on Home", "", "right", "zone=1 screen=home", 1, false },
 	{ "2 Left steps back a zone", "right", "left", "zone=0 screen=home", 1, false },
 #if CONFIG_WATCH_SLOTS

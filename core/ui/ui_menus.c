@@ -145,9 +145,36 @@ static void hub_select(uint16_t i, bool hold)
 	ui_push(scr[e], 0);
 }
 
+#if CONFIG_GPS_CLOCK
+// The GPS date and time above item 1, only on a radio with a GPS receiver: the longest of the three forms that fits
+// the screen's width on one line
+static const char *hub_body(void)
+{
+	static char line[40];
+	if (!board_has_gps())
+		return NULL;
+	uint32_t date, hms;
+	ui_clock_t c;
+	int16_t off = (int16_t)ui_svc_setting_get(UI_SET_TIME_OFFSET);
+	if (!ui_svc_clock(&date, &hms) || !ui_clock_local(date, hms, off, &c))
+		return TR(CLOCK_NO_GPS_TIME, "No GPS time");
+	for (uint8_t form = 0; form <= 2; form++) {
+		sbuf_t b;
+		sb_init(&b, line, sizeof line);
+		ui_clock_text(&b, &c, off, form);
+		if (form == 2 || gfx_text_width(ui_layout.small, line) <= gfx_width())
+			break;
+	}
+	return line;
+}
+#endif
+
 static const ui_scr_def_t hub_screen = {
 	.name = "hub", .flags = SF_LIST | SF_NUMBERED | SF_FIELD, .hint = TRN(HINT_1_7_OPEN_BACK, "1-7 open  Back"),
 	.count = hub_count, .item = hub_item, .select = hub_select,
+#if CONFIG_GPS_CLOCK
+	.body = hub_body,
+#endif
 };
 
 // ======================= Actions on a station or talkgroup =======================

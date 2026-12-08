@@ -2430,6 +2430,21 @@ enum { SIM_GPS_NONE, SIM_GPS_SEARCH, SIM_GPS_FIX };
 static uint8_t sim_gps;
 static const hal_gps_t sim_gps_hal;	// every hook NULL: fitted, always on
 
+#if CONFIG_GPS_CLOCK
+// "clock:DDMMYY,HHMMSS" is the UTC date and time the GPS gives, "clock:none" (the default) none
+static bool sim_clock_ok;
+static uint32_t sim_clock_date, sim_clock_hms;
+
+bool ui_svc_clock(uint32_t *date_ddmmyy, uint32_t *utc_hms)
+{
+	if (!sim_clock_ok)
+		return false;
+	*date_ddmmyy = sim_clock_date;
+	*utc_hms = sim_clock_hms;
+	return true;
+}
+#endif
+
 bool ui_svc_position(ui_position_t *out)
 {
 	memset(out, 0, sizeof(*out));
@@ -3017,6 +3032,9 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 		ui_svc_setting_set((ui_setting_t)id, 0);
 	ui_svc_setting_set(UI_SET_WATCH_UPDOWN, 0);
 	ui_svc_setting_set(UI_SET_TIME_OFFSET, 0);
+#if CONFIG_GPS_CLOCK
+	sim_clock_ok = false;
+#endif
 	rx_dim_state = -1;
 	ui_svc_setting_set(UI_SET_POS_SOURCE, 0);
 	ui_svc_setting_set(UI_SET_POS_FIXED_LAT, 0);
@@ -4204,6 +4222,19 @@ static bool run_token(char *t, char *err, size_t len)
 		}
 		return true;
 	}
+#if CONFIG_GPS_CLOCK
+	if (strcmp(t, "clock") == 0 && arg != NULL) {	// clock:none, clock:DDMMYY,HHMMSS (above ui_svc_clock)
+		unsigned d, h;
+		sim_clock_ok = sscanf(arg, "%6u,%6u", &d, &h) == 2;
+		sim_clock_date = d;
+		sim_clock_hms = h;
+		return true;
+	}
+	if (strcmp(t, "timeoffset") == 0 && arg != NULL) {	// timeoffset:MIN (Settings > Location > Time offset)
+		ui_svc_setting_set(UI_SET_TIME_OFFSET, atoi(arg));
+		return true;
+	}
+#endif
 	if (strcmp(t, "gps") == 0 && arg != NULL) {	// gps:none, gps:off, gps:search, gps:fix (above ui_svc_position)
 		// Settings > Location > GPS: flows share the store
 		ui_svc_setting_set(UI_SET_GPS, strcmp(arg, "off") != 0);

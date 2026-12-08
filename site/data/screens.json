@@ -755,6 +755,18 @@
    "group": "tools",
    "needs": []
   },
+  "hub_clock": {
+   "group": "tools",
+   "needs": [
+    "GPS_CLOCK"
+   ]
+  },
+  "hub_clock_offset": {
+   "group": "tools",
+   "needs": [
+    "GPS_CLOCK"
+   ]
+  },
   "tools": {
    "group": "tools",
    "needs": []
