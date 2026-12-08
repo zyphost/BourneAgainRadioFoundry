@@ -105,8 +105,11 @@ at an upstream sync and must be renumbered then.
 | `UI_SET_SAVER`..`UI_SET_SAVER_DENSITY` | `core/ui/ui_svc.h` | the screensaver's style, color, speed and density (164..167), after `UI_SET_RX_DIM` |
 | Settings byte 412, `theme_x` | settings store page 1 (`core/settings/settings.h`), appended after upstream's last field | the fork theme, 0 for an upstream one. `theme` bits 0-1 keep the nearest upstream theme, and `theme_x` counts only while they still hold it, so a theme chosen in firmware without it wins. It was byte 399 until the 2026-12-02 sync, when upstream gave that byte to `aprs_cp_freq` (#1185). Upstream's next appended field lands here too: move this block after it at that sync |
 | Settings bytes 413-414, `saver` and `saver_color` | settings store page 1, after `theme_x` | the screensaver: `saver` bit 0 Rain, bits 1-2 speed, bits 3-4 density; `saver_color` 0 theme, 1..8 a fixed color. Move them with `theme_x` when upstream appends a field |
-| Settings byte 415 `dual_slots`, bytes 416-425 `dual_slot[5]`, byte 426 `watch_flags`, byte 427 `fork_reserved[1]` | settings store page 1, after `saver_color` | dual watch's slot list: `dual_slots` bits 0-2 the count (0 = none stored), bits 3-5 the selected index; `dual_slot[i]` in `dual_b`'s encoding; `watch_flags` bit 0 Up/Down selects slot; then one spare byte (0), `sizeof(settings_t)` 428. Move them with `theme_x` when upstream appends a field |
+| Settings byte 415 `dual_slots`, bytes 416-425 `dual_slot[5]`, byte 426 `watch_flags` | settings store page 1, after `saver_color` | dual watch's slot list: `dual_slots` bits 0-2 the count (0 = none stored), bits 3-5 the selected index; `dual_slot[i]` in `dual_b`'s encoding; `watch_flags` bit 0 Up/Down selects slot. Byte 427 is the next row. Move them with `theme_x` when upstream appends a field |
 | `UI_SET_WATCH_UPDOWN` | `core/ui/ui_svc.h` | Up/Down selects slot (Settings > Talk, 0 Off, 1 On), after `UI_SET_SAVER_DENSITY` |
+| Settings byte 427, `time_offset_q` | settings store page 1, after `watch_flags` | the GPS clock's offset from UTC in quarter hours, int8 -48..56 (outside reads 0). It was `fork_reserved[1]`, the last spare byte of the fork's block: the next fork setting grows the record past `sizeof(settings_t)` 428. Move it with `theme_x` when upstream appends a field |
+| `UI_SET_TIME_OFFSET` | `core/ui/ui_svc.h` | Settings > Location > Time offset, in minutes (-720..840, step 15), after `UI_SET_WATCH_UPDOWN` |
+| `SF_BODY_LINE` | `core/ui/ui_nav.h`, screen flag 0x80 | a one-line list body drawn without the separator (the Hub's clock line). Upstream could take 0x80 for another flag: renumber this one then |
 
 ## Upstream files this fork changes
 
@@ -121,8 +124,9 @@ resolve a conflict in these against `docs/ux/dual-watch.md` section 8 and `docs/
 | UI, dual watch | `core/ui/ui_dual.c`, `ui_screens.c`, `ui_screens.h`, `ui_nav.h`, `ui_app.c`, `ui_find.c` | slots in place of A and B on the paths that can have three or more, the `#` actions, talk back with a return slot, the drop rule, the strip chip, `ui_draw_home_dual` handing off to the list Home (`core/ui/ui_watch.c`, new); Copy to VFO and Find's Tune VFO ask `ui_dual_vfo_free` first |
 | UI services | `core/ui/ui_svc.h`, `ui_svc_radio.c`, `ui_svc_stub.c`, `ui_svc_storage.c` | `ui_svc_dual_slots`, `_get`, `_level`, `_slots_load`, `_slots_save` |
 | Debug link | `core/debuglink/debuglink.h`, `debuglink_view.c`, `debuglink_view_radio.c`, `tools/rfoundry_debug.py` | view section 42, RADIO op 20 cmd 7 and 8, `scan slots`, `select 1..5` |
-| Build | `config/features.mk`, `core/config.h`, `boards/rt10/config.mk` (`BOARD_UNSUPPORTED`) | `CONFIG_WATCH_SLOTS` |
+| Build | `config/features.mk`, `core/config.h`, `boards/rt10/config.mk` (`BOARD_UNSUPPORTED`) | `CONFIG_WATCH_SLOTS`, `CONFIG_GPS_CLOCK` (also in every board's `BOARD_UNSUPPORTED` that lists GPS) |
 | Site | `site/data/screens.json`, `site/i18n/*.json` | the list Home and watch actions screens of the gallery, and their names |
+| GPS clock (`CONFIG_GPS_CLOCK`, 2026-12-08) | `core/position/position.c`, `core/ui/ui_menus.c`, `ui_app.c`, `ui_nav.h`, `ui_screens.h`, `ui_svc*.c`, `core/settings/settings.*`, `docs/spec/{position,ui,settings-store}.md` | `position_utc_fix`, the Hub's `body` and `SF_BODY_LINE`, Settings > Location > Time offset, byte 427 |
 | Tests and docs | `tests/host/*`, `tests/hil/*`, `docs/spec/{radio-features,debuglink,settings-store}.md`, `docs/ux/dual-watch.md`, `docs/user/12-scan.md`, `docs/build-config.md`, `docs/feature-matrix.md`, the translation catalogs | flows, HIL, the gallery |
 
 ## CI

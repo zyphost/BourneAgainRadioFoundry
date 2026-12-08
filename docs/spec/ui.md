@@ -116,6 +116,28 @@ link's `ui.screen`), flags, and callbacks for list rows, SELECT, CONTEXT, the ta
 a body, raw keys, drawing and entry. List screens need only `count` and `item`; the generic list code does focus,
 scrolling, numbered shortcuts (`SF_NUMBERED`: 1-9, then 0 for the 10th row; later rows have none), T9 filtering (`SF_FILTER`), and the long-press target.
 
+A list screen's `body` callback draws text above the rows. The rows scroll under it. A body is separated from the rows
+by a line, 2 px. `SF_BODY_LINE` (0x80) marks a body that is one line and draws it without the separator, so the rows keep
+the places they have without a body: a reading, not a note. Only the Hub's clock line uses it.
+
+The Hub's clock line (`CONFIG_GPS_CLOCK`, `ui_clock.c`) shows the date and time from `ui_svc_clock()`, which is
+`position_utc_fix()`: UTC, and only while the position source has a fix ([position.md](position.md)). The offset is
+`time_offset_q` ([settings-store.md](settings-store.md)), added with the date rolling over at local midnight; no
+daylight saving. The line takes the longest form that fits the panel:
+
+| Form | Example |
+|---|---|
+| Date and time | `2026-12-08 19:42 UTC`, `2026-12-07 21:42 UTC-6`, `2026-12-08 01:12 UTC+5:30` |
+| Short date | `12-08 19:42 UTC-6` |
+| Time only | `19:42 UTC-6` |
+| No time | "No GPS time" (no fix, or no sentence for 60 s) |
+
+A radio without a GPS receiver (`board_has_gps()`) has no body, so its Hub is as without the switch. The minute is the
+last sentence's, with no interpolation. Row numbers, digit keys and focus do not change. A 160x120 panel with an inset
+scrolls to its seventh row. Settings > Location > Time offset (`UI_SET_TIME_OFFSET`) is the last row of that screen:
+Up, Down and the knob step it by 15 minutes from -12:00 to +14:00 (typed digits are ignored), shown "UTC", "UTC-6",
+"UTC+5:30".
+
 A filtered list's rows are raw rows (`raw_count`, `raw_label`) that have a label and, with keys typed, match them.
 With keys typed the list is the first `UI_FILTER_MAX` (128) matches. With none it is every row: the first 126 are kept
 in an index, and in a longer list its last two slots are a cursor (its row and raw row) stepped over the raw rows, so a list of 1024 contacts
@@ -133,7 +155,7 @@ without its label, for the cursor's steps. With 1024 channels a key took 0.34 s 
 |---|---|---|
 | Home | `home` | start, long BACK from anywhere |
 | Quick settings | `quick` | QUICK (`*`), or long SELECT on a radio without a QUICK key |
-| Hub | `hub` | SELECT on Home: 1 Contacts, 2 Messages, 3 Recent, 4 Zones, 5 Channels, 6 Tools, 7 Settings (0 Last caller on a radio without CONTEXT) |
+| Hub | `hub` | SELECT on Home: 1 Contacts, 2 Messages, 3 Recent, 4 Zones, 5 Channels, 6 Tools, 7 Settings (0 Last caller on a radio without CONTEXT). With `CONFIG_GPS_CLOCK` on a radio with a GPS receiver, a clock line above item 1 (below) |
 | Find | `find` | a digit on Home |
 | Actions | `actions` | CONTEXT (`#`) on a person, a talkgroup, the last caller, a message |
 | Recent | `recent` | Hub 3 |

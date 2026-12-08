@@ -14,6 +14,24 @@ repeated here.
 
 ## Unreleased
 
+### GPS clock on the OK menu
+
+2026-12-08. Radios with a GPS receiver.
+
+- New: the OK menu shows the date and time above item 1, `2026-12-08 19:42 UTC`, from the GPS (or a computer's GPS over
+  USB) and only while it has a fix. Without one, or a minute after the last sentence, it reads "No GPS time". On a narrow
+  screen the year, then the date, is dropped. The rows keep their numbers and places; a 160x120 panel with an inset
+  scrolls to item 7. A radio without a GPS receiver is unchanged.
+- Settings > Location > Time offset, last row: -12:00 to +14:00 in 15-minute steps with Up, Down or the knob, shown
+  "UTC", "UTC-6", "UTC+5:30". UTC by default. No daylight saving: change it by hand.
+- Switch `CONFIG_GPS_CLOCK` (on with `CONFIG_GPS`). Costs 836 B of flash and 40 B of RAM on the 240x320 radio, 720 B and
+  48 B on the 160x128 one (switch on vs off, same commit).
+- Settings byte 427 (`time_offset_q`, quarter hours) takes the last spare byte of the fork's block: the next fork
+  setting grows the record. New screen flag `SF_BODY_LINE` (0x80) and settings id `UI_SET_TIME_OFFSET`; FORK.md lists
+  them.
+- Simulator and tests: `clock:` and `timeoffset:` script keys, `expect:tzoff`, gallery screens `hub_clock` and
+  `hub_clock_offset`.
+
 ### Dual watch with up to five slots (#19)
 
 2026-12-06. Radios with dual watch.
