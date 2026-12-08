@@ -157,11 +157,12 @@ static const char *hub_body(void)
 	ui_clock_t c;
 	int16_t off = (int16_t)ui_svc_setting_get(UI_SET_TIME_OFFSET);
 	if (!ui_svc_clock(&date, &hms) || !ui_clock_local(date, hms, off, &c))
-		return TR(CLOCK_NO_GPS_TIME, "No GPS time");
+		return TR(HUB_STATE_NO_GPS_TIME, "No GPS time");
 	for (uint8_t form = 0; form <= 2; form++) {
 		sbuf_t b;
 		sb_init(&b, line, sizeof line);
 		ui_clock_text(&b, &c, off, form);
+		// The narrowest form is drawn even when it doesn't fit: the last resort
 		if (form == 2 || gfx_text_width(ui_layout.small, line) <= gfx_width())
 			break;
 	}
@@ -7687,6 +7688,9 @@ static const char *set_why_not(const set_item_t *s)
 	case UI_SET_GPS:
 	case UI_SET_POS_FORMAT:
 	case UI_SET_POS_SEND_S:
+#if CONFIG_GPS_CLOCK
+	case UI_SET_TIME_OFFSET:
+#endif
 		return board_has_gps() ? NULL : TR(SET_WHY_NO_GPS_ON_RADIO, "No GPS on this radio");
 	case UI_SET_POS_DMR_CALLS:
 		return CONFIG_DMR_GPS ? NULL : TR(WHY_DMR_POSITION_NOT_IN_BUILD, "DMR position: not in this build");

@@ -117,8 +117,9 @@ a body, raw keys, drawing and entry. List screens need only `count` and `item`; 
 scrolling, numbered shortcuts (`SF_NUMBERED`: 1-9, then 0 for the 10th row; later rows have none), T9 filtering (`SF_FILTER`), and the long-press target.
 
 A list screen's `body` callback draws text above the rows. The rows scroll under it. A body is separated from the rows
-by a line, 2 px. `SF_BODY_LINE` (0x80) marks a body that is one line and draws it without the separator, so the rows keep
-the places they have without a body: a reading, not a note. Only the Hub's clock line uses it.
+by a line, 2 px. `SF_BODY_LINE` (0x80) marks a body that is one line and draws it without the separator, so the screen keeps
+the row count and the row numbers it has without a body (the separator's 2 px would push the seventh row off a 160x128
+panel); the rows sit one text line lower: a reading, not a note. Only the Hub's clock line uses it.
 
 The Hub's clock line (`CONFIG_GPS_CLOCK`, `ui_clock.c`) shows the date and time from `ui_svc_clock()`, which is
 `position_utc_fix()`: UTC, and only while the position source has a fix ([position.md](position.md)). The offset is
@@ -134,7 +135,7 @@ daylight saving. The line takes the longest form that fits the panel:
 
 A radio without a GPS receiver (`board_has_gps()`) has no body, so its Hub is as without the switch. The minute is the
 last sentence's, with no interpolation. Row numbers, digit keys and focus do not change. A 160x120 panel with an inset
-scrolls to its seventh row. Settings > Location > Time offset (`UI_SET_TIME_OFFSET`) is the last row of that screen:
+scrolls to its seventh row. Settings > Location > Time offset (`UI_SET_TIME_OFFSET`) is the last row of Settings > Location:
 Up, Down and the knob step it by 15 minutes from -12:00 to +14:00 (typed digits are ignored), shown "UTC", "UTC-6",
 "UTC+5:30".
 
@@ -754,12 +755,15 @@ draw the anti-aliased fonts (`CONFIG_FONT_AA`), and `240x320i10x5` the larger te
 | `power:<n>` | the radio's power level index |
 | `backlight:<s>` | Settings > Display > Backlight Dim/Off, set directly: dims after s seconds and goes off after 4 × s; below 0 dims after -s and never goes off. The simulator sets the backlight after each tick as `ui.c` does (`expect:backlight`) |
 | `saver:<mode>[,<color>[,<speed>[,<density>]]]` | the screensaver's settings as stored (`UI_SET_SAVER`..`UI_SET_SAVER_DENSITY`; 1 Rain), set directly (2.6) |
+| `clock:<DDMMYY>,<HHMMSS>\|none` | the UTC date and time the GPS gives the Hub's clock line (`none`, the default: no time) |
+| `timeoffset:<min>` | Settings > Location > Time offset, in minutes (`expect:tzoff`) |
 | `battlevel:ok\|low\|critical` | the radio core's battery level (`radio_view_t.battery`); no time passes |
-| `expect:<key>=<value>` | check: `screen focus depth count zone pos vfo freq mode tx txid txpriv talk locked query banner toast power sq ts cc temporary writes checks sent text scanning privacy hearall monitor hotspot beeps radio_tot radio_backlight beep pttblock poweroff wake backlight usbnet set<id>` (`wake` 1 when a banner or the emergency screen asked for the backlight since the last check, `backlight` the level the backlight was set to last, `beep` the last beep kind, `set<id>` a setting's stored value; `_` = space, `*` = anything) |
+| `expect:<key>=<value>` | check: `screen focus depth count zone pos vfo freq mode tx txid txpriv talk locked query banner toast power sq ts cc temporary writes checks sent text scanning privacy hearall monitor hotspot beeps radio_tot radio_backlight beep pttblock poweroff wake backlight usbnet tzoff set<id>` (`tzoff` the time offset in minutes, `wake` 1 when a banner or the emergency screen asked for the backlight since the last check, `backlight` the level the backlight was set to last, `beep` the last beep kind, `set<id>` a setting's stored value; `_` = space, `*` = anything) |
 
 `uiFlowTest` runs every task flow of `task-flows.md` with the press budgets of `usability-tests.md` on four display
 and key map pairs (K at 160x120i5, M at 128x64, V at 128x64, K at 240x320) plus the few-key fallbacks and the
-front panel alone (P at 128x64: no digits, the panel's key names in the hints).
+front panel alone (P at 128x64: no digits, the panel's key names in the hints). With `CONFIG_GPS_CLOCK` the clock-line
+fit flows also run at 160x128 and 240x320 (`flows_clock_fit`).
 `uiFlowTestNoScreensaver` runs them built without `CONFIG_SCREENSAVER`.
 A crawler then visits every reachable screen and checks the rules that hold everywhere: BACK leaves every screen, long
 BACK reaches Home, long QUICK locks on Home and nowhere else, long CONTEXT opens the talk target picker on a DMR channel, the status strip is drawn (except About while idle),

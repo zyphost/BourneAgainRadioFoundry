@@ -1663,7 +1663,7 @@ msgid "Channels: not in this build"
 msgstr "Canali: non in questa build"
 
 #: core/ui/ui_menus.c
-msgctxt "CLOCK_NO_GPS_TIME"
+msgctxt "HUB_STATE_NO_GPS_TIME"
 msgid "No GPS time"
 msgstr "Ora GPS assente"
 

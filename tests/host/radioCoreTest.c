@@ -5037,7 +5037,15 @@ static void test_position(void)
 	CHECK(saved_cfg.fix_lat == up.lat_e7 && saved_cfg.fix_lon == up.lon_e7 && saved_cfg.fix_alt_m == up.alt_m);
 	uint32_t auto_fallback_now = now + POSITION_STALE_MS;
 #if CONFIG_POSITION_HOST
+#if CONFIG_GPS_CLOCK
+	// The host's NMEA feeds the clock too; the board's GPS is stale by now, and a host time without a fix doesn't count
+	position_nmea(rmc_void, strlen(rmc_void), false, auto_fallback_now);
+	CHECK(!position_utc_fix(&clk_date, &clk_utc, auto_fallback_now));
+#endif
 	position_nmea(rmc, strlen(rmc), false, auto_fallback_now);
+#if CONFIG_GPS_CLOCK
+	CHECK(position_utc_fix(&clk_date, &clk_utc, auto_fallback_now) && clk_date == 230394u);
+#endif
 #endif
 	saved_cfg.pref = POSITION_AUTO;
 	position_set_cfg(&saved_cfg, now);

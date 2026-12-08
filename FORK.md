@@ -109,7 +109,7 @@ at an upstream sync and must be renumbered then.
 | `UI_SET_WATCH_UPDOWN` | `core/ui/ui_svc.h` | Up/Down selects slot (Settings > Talk, 0 Off, 1 On), after `UI_SET_SAVER_DENSITY` |
 | Settings byte 427, `time_offset_q` | settings store page 1, after `watch_flags` | the GPS clock's offset from UTC in quarter hours, int8 -48..56 (outside reads 0). It was `fork_reserved[1]`, the last spare byte of the fork's block: the next fork setting grows the record past `sizeof(settings_t)` 428. Move it with `theme_x` when upstream appends a field |
 | `UI_SET_TIME_OFFSET` | `core/ui/ui_svc.h` | Settings > Location > Time offset, in minutes (-720..840, step 15), after `UI_SET_WATCH_UPDOWN` |
-| `SF_BODY_LINE` | `core/ui/ui_nav.h`, screen flag 0x80 | a one-line list body drawn without the separator (the Hub's clock line). Upstream could take 0x80 for another flag: renumber this one then |
+| `SF_BODY_LINE` | `core/ui/ui_nav.h`, screen flag 0x80 | a one-line list body drawn without the separator (the Hub's clock line). 0x80 is the last bit of `ui_scr_def_t.flags` (`uint8_t`): if upstream takes it, widen `flags` to `uint16_t` and move this flag to 0x100 |
 
 ## Upstream files this fork changes
 
@@ -126,7 +126,7 @@ resolve a conflict in these against `docs/ux/dual-watch.md` section 8 and `docs/
 | Debug link | `core/debuglink/debuglink.h`, `debuglink_view.c`, `debuglink_view_radio.c`, `tools/rfoundry_debug.py` | view section 42, RADIO op 20 cmd 7 and 8, `scan slots`, `select 1..5` |
 | Build | `config/features.mk`, `core/config.h`, `boards/rt10/config.mk` (`BOARD_UNSUPPORTED`) | `CONFIG_WATCH_SLOTS`, `CONFIG_GPS_CLOCK` (also in every board's `BOARD_UNSUPPORTED` that lists GPS) |
 | Site | `site/data/screens.json`, `site/i18n/*.json` | the list Home and watch actions screens of the gallery, and their names |
-| GPS clock (`CONFIG_GPS_CLOCK`, 2026-12-08) | `core/position/position.c`, `core/ui/ui_menus.c`, `ui_app.c`, `ui_nav.h`, `ui_screens.h`, `ui_svc*.c`, `core/settings/settings.*`, `docs/spec/{position,ui,settings-store}.md` | `position_utc_fix`, the Hub's `body` and `SF_BODY_LINE`, Settings > Location > Time offset, byte 427 |
+| GPS clock (`CONFIG_GPS_CLOCK`, 2026-12-08) | `core/position/position.{c,h}`, `core/ui/ui_menus.c`, `ui_app.c`, `ui_nav.h`, `ui_screens.{c,h}` (`ui_draw_list`'s separator, `ui_list_rows`, the quick-list initializer), `ui_svc.h`, `ui_svc_position.c`, `ui_svc_storage.c`, `ui_svc_stub.c`, `core/settings/settings.h`, `core/config.h`, `docs/spec/{position,ui,settings-store}.md` | `position_utc_fix`, the Hub's `body` and `SF_BODY_LINE`, Settings > Location > Time offset, byte 427 |
 | Tests and docs | `tests/host/*`, `tests/hil/*`, `docs/spec/{radio-features,debuglink,settings-store}.md`, `docs/ux/dual-watch.md`, `docs/user/12-scan.md`, `docs/build-config.md`, `docs/feature-matrix.md`, the translation catalogs | flows, HIL, the gallery |
 
 ## CI

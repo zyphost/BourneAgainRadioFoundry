@@ -20,7 +20,7 @@ repeated here.
 
 - New: the OK menu shows the date and time above item 1, `2026-12-08 19:42 UTC`, from the GPS (or a computer's GPS over
   USB) and only while it has a fix. Without one, or a minute after the last sentence, it reads "No GPS time". On a narrow
-  screen the year, then the date, is dropped. The rows keep their numbers and places; a 160x120 panel with an inset
+  screen the year, then the date, is dropped. The rows keep their numbers and their count (they sit one text line lower); a 160x120 panel with an inset
   scrolls to item 7. A radio without a GPS receiver is unchanged.
 - Settings > Location > Time offset, last row: -12:00 to +14:00 in 15-minute steps with Up, Down or the knob, shown
   "UTC", "UTC-6", "UTC+5:30". UTC by default. No daylight saving: change it by hand.

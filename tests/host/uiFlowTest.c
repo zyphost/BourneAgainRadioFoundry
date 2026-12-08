@@ -1308,6 +1308,7 @@ static const flow_t flows[] = {
 	// Time offset, the last row: Up/Down step it 15 minutes; typed digits would only build a positive value, so the
 	// row ignores them
 	{ "L time offset ignores typed digits", "gps:fix ok 7 5 up ok", "3 6 0 ok", "tzoff=0 focus=Time_offset", 4, false },
+	{ "L time offset dimmed without a GPS", "ok 7 5 up up up up", "ok", "focus=Time_offset toast=No_GPS_on_this_radio", 5, false },
 	{ "L time offset steps by Down", "gps:fix ok 7 5 up ok", "down down down down ok", "tzoff=-60", 5, false },
 #endif
 	{ "L fixed position page", "ok 7 5 down down", "ok", "screen=fixed-pos", 1, false },
@@ -1558,7 +1559,6 @@ static const flow_t satellite_small_detail_flows[] = {
 };
 #endif
 
-// GD-77 key map on its 128x64 monochrome screen only (it has the Left / Right arrow keys)
 #if CONFIG_GPS_CLOCK
 // The displays with room for seven rows and the clock line (160x120i5 and 128x64 scroll): the line takes no row's place
 static const flow_t flows_clock_fit[] = {
@@ -1566,10 +1566,12 @@ static const flow_t flows_clock_fit[] = {
 };
 #endif
 
+// GD-77 key map on its 128x64 monochrome screen only (it has the Left / Right arrow keys)
 static const flow_t flows_mono[] = {
 	LONG_MESSAGE_FLOWS
 #if CONFIG_GPS_CLOCK
-	{ "G clock: UTC above item 1", "gps:fix clock:081226,194200 ok", "", "screen=hub shows=19:42_UTC", 0, false },
+	{ "G clock: date, time and offset (form 1)", "gps:fix clock:081226,194200 timeoffset:765 ok", "",
+	  "screen=hub shows=12-09_08:27_UTC+12:45", 0, false },
 #endif
 	{ "2 Right steps to the next zone on Home", "", "right", "zone=1 screen=home", 1, false },
 	{ "2 Left steps back a zone", "right", "left", "zone=0 screen=home", 1, false },
@@ -1807,6 +1809,9 @@ static const flow_t flows_k[] = {
 
 // Few-key radios (7.5): fallbacks
 static const flow_t flows_f[] = {
+#if CONFIG_GPS_CLOCK
+	{ "F clock: Last caller still first", "gps:fix clock:081226,194200 ok", "", "screen=hub focus=Last_caller shows=19:42", 0, false },
+#endif
 	{ "F next channel", "", "up", "pos=4", 1, false },
 	{ "F quick settings (long OK)", "", "long:ok", "screen=quick", 1, false },
 	{ "F last caller (Hub item 0)", CALLER, "ok ok ptt", "txid=91", 3, false },
