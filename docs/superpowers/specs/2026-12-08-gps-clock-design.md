@@ -57,13 +57,13 @@ press from Home.
 
 - Daylight saving rules, time zone names, the radio's real-time clock, setting a clock, seconds.
 - The time on Home or in the status strip.
-- The DM-32UV's GPS fix problem (its notes say it has never been seen to get one).
+- A radio whose GPS has never been seen to get a fix (one of the owner's two).
 
 ## Anti-goals
 
 - A wrong time shown as if right (hence the fix requirement).
 - Menu rows that move or change number.
-- More flash than needed on the RT3S (98 % full): everything behind the switch.
+- More flash than needed on the owner's fuller radio (98 % full): everything behind the switch.
 
 ## Approaches considered
 
