@@ -170,7 +170,8 @@ static const char *hub_body(void)
 #endif
 
 static const ui_scr_def_t hub_screen = {
-	.name = "hub", .flags = SF_LIST | SF_NUMBERED | SF_FIELD, .hint = TRN(HINT_1_7_OPEN_BACK, "1-7 open  Back"),
+	.name = "hub", .flags = SF_LIST | SF_NUMBERED | SF_FIELD | SF_BODY_LINE,
+	.hint = TRN(HINT_1_7_OPEN_BACK, "1-7 open  Back"),
 	.count = hub_count, .item = hub_item, .select = hub_select,
 #if CONFIG_GPS_CLOCK
 	.body = hub_body,

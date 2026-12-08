@@ -3511,7 +3511,8 @@ int ui_list_rows(const ui_list_t *l)
 {
 	int y = list_top(NULL, NULL, l, false);
 	if (l->body != NULL)
-		y = wrap_text(ui_layout.small, l->body, y, y + (ui_layout.hint_y - y) / 2 + ui_layout.small->h, false, 0) + 2;
+		y = wrap_text(ui_layout.small, l->body, y, y + (ui_layout.hint_y - y) / 2 + ui_layout.small->h, false, 0) +
+		    (l->body_line ? 0 : 2);
 	int n = (ui_layout.hint_y - y) / ui_layout.row_h;
 	return n < 1 ? 1 : n;
 }
@@ -3526,7 +3527,7 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 	int y_end = list_bottom(s);
 	if (l->body != NULL) {
 		y = wrap_text(f, l->body, y, list_body_end(l, y, y_end), true, ui_col.fg);
-		if (l->count) {
+		if (l->count && !l->body_line) {
 			gfx_hline(0, y, w, ui_col.line);
 			y += 2;
 		}
@@ -3970,7 +3971,7 @@ static void __attribute__((noinline)) draw_quick_list(const radio_view_t *v, con
 	ui_list_t l = { TR(QUICK_TITLE, "Quick"), v->vfo ? "VFO" : v->ch.name, NULL, NULL, UI_QUICK_TILES,
 		quick_list_focus, &top,
 			quick_list_item, NULL, split_hint != NULL ? split_hint :
-				TR(QUICK_HINT, "1-9 change  Hold OK save") };
+				TR(QUICK_HINT, "1-9 change  Hold OK save"), false };
 	ui_draw_list(v, s, &l);
 }
 

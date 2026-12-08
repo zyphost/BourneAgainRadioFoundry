@@ -1559,6 +1559,13 @@ static const flow_t satellite_small_detail_flows[] = {
 #endif
 
 // GD-77 key map on its 128x64 monochrome screen only (it has the Left / Right arrow keys)
+#if CONFIG_GPS_CLOCK
+// The displays with room for seven rows and the clock line (160x120i5 and 128x64 scroll): the line takes no row's place
+static const flow_t flows_clock_fit[] = {
+	{ "G clock: the line pushes no row off", "gps:fix clock:081226,194200 ok", "", "shows=Settings", 0, false },
+};
+#endif
+
 static const flow_t flows_mono[] = {
 	LONG_MESSAGE_FLOWS
 #if CONFIG_GPS_CLOCK
@@ -3304,6 +3311,12 @@ int main(void)
 	const sim_geom_t *satellite_small_geom = sim_geom_find("128x64");
 	for (size_t i = 0; i < sizeof satellite_small_detail_flows / sizeof satellite_small_detail_flows[0]; i++)
 		run_flow(&satellite_small_detail_flows[i], satellite_small_geom, SIM_MAP_M, "M GD-77 satellite");
+#endif
+#if CONFIG_GPS_CLOCK
+	for (size_t i = 0; i < sizeof flows_clock_fit / sizeof flows_clock_fit[0]; i++) {
+		run_flow(&flows_clock_fit[i], sim_geom_find("160x128"), SIM_MAP_K, "K 160x128");
+		run_flow(&flows_clock_fit[i], sim_geom_find("240x320"), SIM_MAP_K, "K 240x320");
+	}
 #endif
 	for (size_t i = 0; i < sizeof flows_mono / sizeof flows_mono[0]; i++)
 		run_flow(&flows_mono[i], sim_geom_find("128x64"), SIM_MAP_M, "M GD-77");
