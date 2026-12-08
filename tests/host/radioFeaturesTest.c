@@ -3069,6 +3069,48 @@ static void test_watch_slots_levels(void)
 	dual_stop();
 }
 
+// A visit that hears a signal leaves the slot's floor where it is: during traffic the receiver keeps visiting (the
+// looks in a wait), and a floor that took a dB a visit would creep up under the signal and empty its bars
+static void test_watch_slots_floor_holds_on_signal(void)
+{
+	start();
+	req(RREQ_ZONE_POS, 0);
+	hw.floor_dbm = -120;
+	settings(set_dual_delay_3s);
+	const radio_dual_ref_t three[] = { s_home, s_other, s_last };
+	slots(three, 3, 0);
+	for (uint8_t i = 0; i < 3; i++) {
+		slots_leave(i, 2, 4000);
+	}
+	CHECK(sm.view.dual_floor[2] == -120);
+
+	// Last carries a signal; a call on Other makes a wait whose looks visit Last
+	signal_on(1, 146580000, 30, no_tone);
+	hw.sig[1].dbm = -55;
+	signal_on(0, 145500000, 30, no_tone);
+	hw.sig[0].dbm = -70;
+	for (int t = 0; t < 160 && !(sm.dual_at == 1 && sm.view.scan_phase == SCAN_PH_HOLD); t++) {
+		run(25);
+	}
+	CHECK(sm.dual_at == 1);
+	run(100);
+	hw.sig[0].hz = 0;
+	bool looked = false;
+	for (uint32_t t = 0; t < 4000 && !looked; t += 5) {
+		bool peek_last = sm.dual_peek && sm.dual_at == 2;
+		run(5);
+		looked = peek_last && !(sm.dual_peek && sm.dual_at == 2);
+	}
+	CHECK(looked);
+	CHECK(sm.view.dual_lvl[2] == -55);
+	if (sm.view.dual_floor[2] != -120) {
+		printf("  floor under a signal: %d after a look that heard it (want -120)\n", sm.view.dual_floor[2]);
+	}
+	CHECK(sm.view.dual_floor[2] == -120);
+	hw.sig[1].hz = 0;
+	dual_stop();
+}
+
 // A slot held at a steady level keeps its reading's age fresh in what is published: the view changes (serial) at least
 // every second, so a screen following it, and a slot marked stale by its age, see the reading is current
 static void test_watch_slots_steady_age(void)
@@ -5461,6 +5503,7 @@ int main(void)
 	test_watch_slots_ptt_selected();
 	test_watch_slots_no_rx2();
 	test_watch_slots_levels();
+	test_watch_slots_floor_holds_on_signal();
 	test_watch_slots_steady_age();
 #endif
 #endif

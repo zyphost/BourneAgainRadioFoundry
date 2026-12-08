@@ -429,6 +429,7 @@ typedef struct {
 	uint32_t dual_pub_ms;		// the last time a reading announced itself (changed)
 	int16_t dual_vis_min;
 	bool dual_vis;
+	bool dual_vis_heard;		// the visit heard a call or a carrier: its floor doesn't step up (dual_visit_end)
 #endif
 	uint32_t dual_wait_ms;
 #endif

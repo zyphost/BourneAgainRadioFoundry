@@ -4758,15 +4758,20 @@ static void dual_keep_drop(radio_sm_t *sm)
 // Tune channel i (the VFO with its own settings), with its changes for now. False when it can't be read now (the
 // codeplug changed)
 #if CONFIG_WATCH_SLOTS
+#if CONFIG_DMR || CONFIG_AIR
+static bool dmr_strength_heard(const radio_sm_t *sm, int16_t rssi_dbm);
+#endif
+
 // The receiver leaves slot dual_at (a tune): its floor takes the visit's lowest reading, a step up from the last
-// floor at most, so one strong visit doesn't raise it and a quiet band's floor follows the noise up slowly. The next
-// visit's settle starts at the tune
+// floor at most, so one strong visit doesn't raise it and a quiet band's floor follows the noise up slowly. A visit
+// that heard something (dual_vis_heard) only lowers it: during traffic the receiver keeps visiting, and a step a visit
+// would creep up under the signal. The next visit's settle starts at the tune
 static void dual_visit_end(radio_sm_t *sm, uint32_t now_ms)
 {
 	uint8_t i = sm->dual_at;
 	if (sm->dual_vis && i < RADIO_DUAL_SLOTS) {
 		int16_t lo = sm->dual_vis_min, f = sm->view.dual_floor[i], up = (int16_t)(f + 1);
-		f = f == 0 || lo < f ? lo : (up < lo ? up : lo);
+		f = f == 0 || lo < f ? lo : sm->dual_vis_heard ? f : (up < lo ? up : lo);
 		if (f != sm->view.dual_floor[i]) {
 			sm->view.dual_floor[i] = f;
 			changed(sm);
@@ -4794,9 +4799,16 @@ static void dual_sample(radio_sm_t *sm, const radio_status_t *st, uint32_t now_m
 	}
 	v->dual_lvl[i] = st->rssi_dbm;
 	v->dual_lvl_ms[i] = now_ms;
+	// Heard: a call, or a carrier by the scan's own tests (a digital mode's by its strength at the squelch level too:
+	// its noise reading may not follow the signal, gotchas 17.3)
+	bool heard = v->state == RS_RX || carrier_heard(sm, st->noise);
+#if CONFIG_DMR || CONFIG_AIR
+	heard = heard || ((v->ch.mode == RADIO_MODE_DMR || air_mode(v->ch.mode)) && dmr_strength_heard(sm, st->rssi_dbm));
+#endif
 	if (!sm->dual_vis || st->rssi_dbm < sm->dual_vis_min) {
 		sm->dual_vis_min = st->rssi_dbm;
 	}
+	sm->dual_vis_heard = (sm->dual_vis && sm->dual_vis_heard) || heard;
 	sm->dual_vis = true;
 }
 #endif
