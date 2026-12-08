@@ -804,6 +804,11 @@ TESTS   += uiWatchTest
 uiWatchTest: uiWatchTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -o $@ uiWatchTest.c $(UIAPP) -lz
 
+# The GPS clock's local time and line text (core/ui/ui_clock.c): pure, so with fmt.c and i18n.c
+TESTS   += uiClockTest
+uiClockTest: uiClockTest.c $(CORE)/ui/ui_clock.c $(CORE)/ui/ui_clock.h $(CORE)/ui/fmt.c $(CORE)/ui/i18n.c $(LANG_H)
+	$(CC) $(UIFLAGS) -o $@ uiClockTest.c $(CORE)/ui/ui_clock.c $(CORE)/ui/fmt.c $(CORE)/ui/i18n.c
+
 uiFlowTest: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_NXDN=1 -o $@ uiFlowTest.c $(UIAPP) -lz
 
@@ -869,12 +874,13 @@ ui-sheets: uiSim
 	UI_GALLERY_COLORS="$(UI_GALLERY_COLORS)" ./uiSim --sheets out/sheets $(GEOM)
 
 run: run-ui
-run-ui: gfxTest gfxTestZh gfxFbEdgeTest uiRainTest uiWatchTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiFlowTestNoScreensaver uiFlowTestNoWatchSlots uiSim beepReel
+run-ui: gfxTest gfxTestZh gfxFbEdgeTest uiRainTest uiWatchTest uiClockTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiFlowTestNoScreensaver uiFlowTestNoWatchSlots uiSim beepReel
 	./gfxTest
 	./gfxTestZh
 	./gfxFbEdgeTest
 	./uiRainTest
 	./uiWatchTest
+	./uiClockTest
 	./i18nTest
 	./i18nTestNoLang
 	./i18nTestDefault
