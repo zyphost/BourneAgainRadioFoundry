@@ -35,6 +35,10 @@ static char wb[96], wf[48];
 
 #ifdef GFX_FIT_TRACE
 uint8_t ui_watch_drawn[RADIO_DUAL_SLOTS];
+char ui_watch_state[RADIO_DUAL_SLOTS];
+#define STATE_DRAWN(i, c)	(ui_watch_state[i] = (c))
+#else
+#define STATE_DRAWN(i, c)	((void)0)
 #endif
 
 // Where a form puts things: the row font, a row's height, the name's left edge, the bars (left edge, a bar's width,
@@ -147,7 +151,7 @@ static color_t row_tag(const ui_dual_t *d, int i, bool tx, int x, int y, int w, 
 }
 
 // The state at the right of a row, right-aligned from sx on: RX, Busy, on two-line rows the slot talk back returns
-// to, then how long ago the last call came in, if it was on this slot
+// to, then how long ago this slot's last call ended (every slot heard: where the activity was, at a glance)
 static void row_state(const ui_state_t *s, int i, bool rx, int y, int rh, int sx, bool back)
 {
 	const ui_dual_t *d = &s->dual;
@@ -155,6 +159,7 @@ static void row_state(const ui_state_t *s, int i, bool rx, int y, int rh, int sx
 	int w = gfx_width();
 	if (rx) {
 		pill_right(w, y, rh, "RX", ui_col.pill_dark_fg, ui_col.rx);
+		STATE_DRAWN(i, 'R');
 		return;
 	}
 	sb_init(&b, wb, sizeof wb);
@@ -162,6 +167,7 @@ static void row_state(const ui_state_t *s, int i, bool rx, int y, int rh, int sx
 	if (d->pane[i].busy) {
 		sb_str(&b, TR(DUAL_STATE_BUSY, "Busy"));
 		c = ui_col.rx;
+		STATE_DRAWN(i, 'B');
 	} else if (back && d->back_to == i) {
 		sb_str(&b, TEXT_ALT_OPEN);
 		sb_str(&b, TR(WATCH_STATE_BACK, "back "));
@@ -169,16 +175,19 @@ static void row_state(const ui_state_t *s, int i, bool rx, int y, int rh, int sx
 		sb_str(&b, TEXT_ALT_NEXT);
 		sb_back_in(&b, s);
 		sb_str(&b, TEXT_ALT_CLOSE);
-	} else if (d->last == i && d->ended[i]) {
+		STATE_DRAWN(i, 'b');
+	} else if (d->ended[i]) {
 		sb_age(&b, s->now_ms - d->ended_ms[i]);
+		STATE_DRAWN(i, 'a');
 	} else {
 		return;
 	}
 	ui_dual_right(ui_layout.small, w, y, rh, sx, wb, c);
 }
 
-// Two lines a slot, ph high: the tag with the number (and the arrow on the selected slot), the name and the PTT pill,
-// then the talk target or the frequency (the caller while a call comes in), the bars and the state
+// Two lines a slot, ph high: the tag with the number (and the arrow on the selected slot: where PTT goes), the name
+// and TX while transmitting, then the talk target or the frequency (the caller while a call comes in), the bars and
+// the state
 static void row_two(const radio_view_t *v, const ui_state_t *s, int i, int y, int ph, const watch_form_t *fm,
 		    uint8_t lit)
 {
@@ -198,11 +207,13 @@ static void row_two(const radio_view_t *v, const ui_state_t *s, int i, int y, in
 	if (sel)
 		ui_dual_arrow((tw - aw) / 2, ly + md->h + 2, ah, aw, tfg);
 
-	// Line 1: the name, PTT (TX) at the right of the selected slot
+	// Line 1: the name, TX at the right while the selected slot transmits (the filled tag and its arrow mark the slot
+	// PTT talks on; a PTT pill too only took the name's room, owner 2026-12-08)
 	int x0 = fm->nx, r1 = w;
-	if (sel)
-		r1 = pill_right(w, ty, md->h, tx ? "TX" : "PTT", tx ? ui_col.pill_fg : ui_col.bg,
-				tx ? ui_col.tx : ui_col.fg) - sm->w / 2 - 1;
+	if (tx) {
+		r1 = pill_right(w, ty, md->h, "TX", ui_col.pill_fg, ui_col.tx) - sm->w / 2 - 1;
+		STATE_DRAWN(i, 'T');
+	}
 	color_t nc = row_name(s, i, tx, rx);
 	gfx_text_fit(md, wb, r1 - x0, wf, sizeof wf);
 	gfx_text(md, x0, ty, wf, nc);
@@ -237,14 +248,12 @@ static void row_one(const radio_view_t *v, const ui_state_t *s, int i, int y, co
 	const char *num = ui_dual_tag(d, i);
 	gfx_text(rf, aw + 1 + (tw - gfx_text_width(rf, num) + 1) / 2, y + (rh - rf->h) / 2, num, tfg);
 
-	// The state: PTT (TX) on the selected slot, always, so where PTT goes stays plain; RX beside it when a call comes
-	// in there, the bars and the name moving left to make room (the two-slot Home shortens the name the same way)
+	// The state: TX while the selected slot transmits, else RX, Busy or how long ago (the filled tag and the arrow mark
+	// the slot PTT talks on: a PTT pill too took the name's room, owner 2026-12-08)
 	int barsw = BARS * fm->pitch - 1, gap = fm->sx - fm->bx - barsw, bx = fm->bx;
-	if (tx || sel) {
-		int px = pill_right(w, y, rh, tx ? "TX" : "PTT", tx ? ui_col.pill_fg : ui_col.bg,
-				    tx ? ui_col.tx : ui_col.fg);
-		if (rx)
-			px = pill_right(px - gap, y, rh, "RX", ui_col.pill_dark_fg, ui_col.rx);
+	if (tx) {
+		int px = pill_right(w, y, rh, "TX", ui_col.pill_fg, ui_col.tx);
+		STATE_DRAWN(i, 'T');
 		if (px - gap - barsw < bx)
 			bx = px - gap - barsw;
 	} else {
@@ -262,7 +271,9 @@ static void row_one(const radio_view_t *v, const ui_state_t *s, int i, int y, co
 }
 
 // Under the rows: what is going on (a transmission, talk back, a call coming in; under one-line rows while idle, the
-// selected slot's talk target and frequency), then the last calls, in lines of the small font
+// selected slot's talk target and frequency), then the last calls, in lines of the small font. Where only one line
+// fits under one-line rows (five slots on 160x128), the last call takes it once there is one: the selected slot's name
+// is on its row, and what was heard is what the line is for (owner 2026-12-08)
 static void under(const radio_view_t *v, const ui_state_t *s, int y, int lines, bool two)
 {
 	const ui_dual_t *d = &s->dual;
@@ -329,7 +340,7 @@ static void under(const radio_view_t *v, const ui_state_t *s, int y, int lines, 
 			sb_str(&b, ": ");
 			sb_str(&b, d->pane[d->rx].caller);
 		}
-	} else if (!two) {
+	} else if (!two && (lines > 1 || d->calls == 0)) {
 		const ui_dual_pane_t *p = &d->pane[d->sel];
 		if (p->mode == RADIO_MODE_DMR && !p->vfo) {
 			sb_str(&b, p->target[0] ? p->target : "DMR");
@@ -404,6 +415,7 @@ __attribute__((noinline)) void ui_draw_home_watch(const radio_view_t *v, const u
 		uint8_t lit = ui_watch_stale(p->age_ms, d->n, delay) ? 0 : ui_watch_bars(p->lvl_dbm, p->floor_dbm);
 #ifdef GFX_FIT_TRACE
 		ui_watch_drawn[i] = lit;
+		ui_watch_state[i] = '-';
 #endif
 		if (two) {
 			row_two(v, s, i, y, fm.rh, &fm, lit);

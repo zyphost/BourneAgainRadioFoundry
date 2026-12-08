@@ -287,23 +287,23 @@ slot, it says so and does nothing. Remove slot at three slots leaves two, which 
 ### 8.3 Home
 
 One row per slot, in slot order: the number in a box, the name (a VFO slot: "VFO"), the talk target (digital) or the
-frequency (FM), six bars and the state. The selected slot has a filled box, an arrow and the **PTT** pill, so where PTT
-goes is never in doubt. While transmitting, the box and pill turn red and say **TX**; while a call plays the row turns
-green with **RX**, and on the selected slot both pills show. **Busy** is green. The slot a call came in on says how long
-ago ("7s ago") in amber.
+frequency (FM), six bars and the state. The selected slot has a filled box and an arrow, so where PTT goes is never in
+doubt; there is no PTT pill, which only took the name's room (owner, 2026-12-08). While transmitting, the box turns red
+and the row says **TX**; while a call plays the row turns green with **RX**. **Busy** is green. Every slot a call was
+heard on says how long ago its last call ended ("7s ago") in amber, as each pane does with two slots.
 
 Each slot's bars are its last strength reading (past the settle) over its own floor, in 6 dB steps, so an empty channel
 reads empty. A reading older than a pass plus the wait shows empty bars. The list redraws once a second.
 
 | Class | Row | Under the rows |
 |---|---|---|
-| 240x320, 240x320i10x5 | Two lines (44 px): line 1 the name in the 12x24 font and the PTT or TX pill; line 2 in 8x16 the caller, target or frequency, the bars and the state. A 40 px box holds the number and the arrow | State line (Receiving on N, TALKING on N with the time, Talk back on N and back to M in 8s), then the last calls, up to four lines in all |
-| 160x128, 160x120i5 | One 16 px row: arrow, number box, name (10 letters), six 2 px bars, state in the small font | One line: the selected slot's target and frequency, or the state line; with three slots the last calls too |
+| 240x320, 240x320i10x5 | Two lines (44 px): line 1 the name in the 12x24 font and, while transmitting, the TX pill; line 2 in 8x16 the caller, target or frequency, the bars and the state. A 40 px box holds the number and the arrow | State line (Receiving on N, TALKING on N with the time, Talk back on N and back to M in 8s), then the last calls, up to four lines in all |
+| 160x128, 160x120i5 | One 16 px row: arrow, number box, name (10 letters), six 2 px bars, state in the small font | The state line, or the selected slot's target and frequency, then the last calls. With five slots only one line fits: the state line, else the last call once there is one, else the selected slot's target and frequency |
 | 128x64 | One row in the small font | None |
 
 The same form is used at every count, so rows don't move between W3 and W5. Large text (Settings > Display) draws one
-line per slot, as large as fits. Gallery: `home_watch3`, `home_watch5_rx_busy`, `home_watch5_rx_selected`,
-`home_watch5_tx`, `home_watch5_talk_back`, `home_watch5_large_text`, `dual_actions_watch`.
+line per slot, as large as fits. Gallery: `home_watch3`, `home_watch5_heard`, `home_watch5_rx_busy`,
+`home_watch5_rx_selected`, `home_watch5_tx`, `home_watch5_talk_back`, `home_watch5_large_text`, `dual_actions_watch`.
 
 <img src="screens/240x320/home_watch5_rx_busy.png" width="200" alt="Five slots, a call on 1, Busy on 4">
 <img src="screens/160x128/home_watch5_talk_back.png" width="200" alt="Five slots, talk back on 3">
@@ -312,9 +312,9 @@ Known limits:
 
 - On 160x128 and 160x120i5 a name over 10 letters is drawn in the small font where that fits it whole, else cut.
 - On 160x128, 160x120i5 and 128x64 a VFO slot that isn't selected shows "VFO" without its frequency. The 160 px
-  classes show the selected slot's frequency in the line under the rows.
-- On the narrow classes the selected slot, while it receives, shows RX and PTT but its bars move left or go, as the
-  pills need the room.
+  classes show the selected slot's frequency in the line under the rows, with five slots only until a call is heard.
+- On the narrow classes the selected slot, while it transmits, has its bars moved left or gone, as the TX pill needs
+  the room.
 - `back 8s` on the slot talk back returns to is on two-line rows only; the 160 px classes say it in the line under
   the rows and 128x64 in the hint.
 
@@ -366,6 +366,7 @@ Two-slot budgets in section 6 are unchanged.
 5. Bars come from each slot's own floor, not the scan's. They were designed from the host model; the readings on both
    fork radios are taken before the merge. A radio that fails them gets a state-only fallback (no bars).
 6. 240x320: two lines a slot with the 12x24 name font at every count. 160x128: one 16 px row (variant A, 8x16 row
-   font, 2 px bars). Night (green): PTT and TX use the same green, told apart by their words.
+   font, 2 px bars). Night (green): the selected slot and TX use the same green, told apart by the arrow and the word
+   TX. No PTT pill (owner, 2026-12-08).
 7. A radio with a second receiver alternates one receiver over three or more slots.
 8. A slot that can't be watched is dropped with a toast; fewer than two ends the watch.

@@ -719,7 +719,7 @@ static const flow_t flows[] = {
 	{ "W watch: the debug link selects a slot", "dldual:5,7,9 wait:1000", "dlsel:c wait:1000",
 	  "dual=1 n=4 sel=C toast=Talking_on_slot_3", 0, false },
 	// Three slots or more: Home lists them, each with its bars and state (ui_watch.c)
-	{ "W watch: list Home", "quick 7", "ctx 6", "screen=home n=3 shows=W3 shows=PTT", 2, false },
+	{ "W watch: list Home", "quick 7", "ctx 6", "screen=home n=3 shows=W3 hides=PTT", 2, false },
 	{ "W watch: list Home, RX and Busy", "quick 7 ctx 6 ctx 6 ctx 6", "rxa:9991234,91,g busy:d",
 	  "screen=home n=5 rx=A shows=W5 shows=Busy", 0, false },
 	{ "W watch: list Home, the way back during talk back", TALK_BACK "ctx 6 abkey", "rxc:9991234,91,g rxcend wait:4000",
@@ -733,9 +733,16 @@ static const flow_t flows[] = {
 	// Two slots' # actions as before the list: a long name keeps its name-only form (the number alone is for three)
 	{ "W watch: two slots' actions keep the channel name", "worst quick 7", "ctx",
 	  "screen=dual shows=North_Link_TS2_B hides=Change_slot", 1, false },
-	// The selected slot receiving: PTT stays beside RX
+	// The selected slot receiving: RX, no PTT pill (the filled tag and the arrow mark where PTT goes, owner 2026-12-08)
 	{ "W watch: list Home, a call on the selected slot", "quick 7 ctx 6 ctx 6 ctx 6", "rxe:9991234,91,g",
-	  "screen=home n=5 sel=E rx=E shows=PTT shows=RX", 0, false },
+	  "screen=home n=5 sel=E rx=E shows=RX hides=PTT states=----R", 0, false },
+	// Every slot heard says how long ago its last call ended, not only the last call's
+	{ "W watch: list Home, how long ago on every slot heard", "quick 7 ctx 6",
+	  "rxa:9991234,91,g wait:300 rxaend wait:300 rxc:9997777,3100,g wait:300 rxcend wait:2000",
+	  "screen=home n=3 states=a-a", 0, false },
+	// Transmitting: TX on the selected slot
+	{ "W watch: list Home, TX on the selected slot", "quick 7 ctx 6", "pttdown",
+	  "screen=home n=3 sel=C states=--T", 1, false },
 #endif
 #if CONFIG_CHANNEL_LIST
 	// task-flows.md 12 says 3: the VFO row is first but Channels opens on the current zone (flow 2), so one Up
@@ -2253,6 +2260,25 @@ static void station_checks(void)
 	}
 }
 
+#if CONFIG_WATCH_SLOTS
+// Five slots on the 160 px displays leave one line under the rows: the last call takes it once there is one, the
+// selected slot's talk target and frequency before that (ui_watch.c, under)
+static void watch_list_history_checks(void)
+{
+	const char *geoms[] = { "160x128", "160x120i5" };
+	char err[300];
+	for (size_t g = 0; g < sizeof geoms / sizeof geoms[0]; g++) {
+		sim_reset(sim_geom_find(geoms[g]), SIM_MAP_K);
+		if (!sim_run("quick 7 ctx 6 ctx 6 ctx 6 expect:n=5 expect:hides=No_calls_heard_yet "
+			     "rxa:9991234,91,g wait:300 rxaend wait:300 expect:screen=home expect:shows=Q1ABC_Joe", err,
+			     sizeof err)) {
+			printf("FAIL watch list Home, five slots' last call [%s]: %s\n", geoms[g], err);
+			fails++;
+		}
+	}
+}
+#endif
+
 // A radio without a battery (CAP_NO_BATTERY), at every display class: no percentage in the status strip, no battery
 // warning, and no Battery saver or Low battery warning in the lists. With a
 // battery they are all there
@@ -3267,6 +3293,9 @@ int main(void)
 	heard_checks();
 	station_checks();
 	vfo_split_dmr_checks();
+#if CONFIG_WATCH_SLOTS
+	watch_list_history_checks();
+#endif
 	fm_duplex_home_checks();
 	no_battery_checks();
 	dark_key_checks();

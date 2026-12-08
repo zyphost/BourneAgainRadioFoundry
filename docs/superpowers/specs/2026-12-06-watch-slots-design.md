@@ -141,7 +141,8 @@ A sketch on the 160x128 class:
 ```
 
 - **Bars** show the last strength read on that slot at its last visit or look, past the settle. Each slot keeps its
-  own floor (the lowest reading of a visit, rising 1 dB a visit while the readings stay higher), and the bars count
+  own floor (the lowest reading of a visit, rising 1 dB a visit while the readings stay higher and the visit heard
+  nothing: traffic doesn't raise it, owner 2026-12-08 after the readings), and the bars count
   from it in 6 dB steps, so an empty channel reads empty and not as an uncalibrated noise floor (gotchas 17.3, 17.4).
   Ruling at planning: the scan's own floor ring is fed only on digital stops and mixes every channel's band, so it
   can't serve an FM slot or a VHF slot beside a UHF one.
@@ -169,18 +170,21 @@ Drawn from mockups in the Dark and Night (green) themes, with this repository's 
 - **Status strip:** "W3".."W5" in the chip where "DUAL" is today.
 - **240x320:** two lines a slot, 44 px each with a 1 px divider. A 40 px tag box at the left holds the slot number;
   the selected slot's box is filled, with an arrow under the number (red while TX, green while RX, a green outline
-  while Busy). Line 1 in the 12x24 font: the name, and the PTT or TX pill at the right. Line 2 in 8x16: the frequency
-  or talk target (the caller while a call plays), six bars, and the state at the right (RX pill, Busy, "7s ago" and
-  "back 8s" in amber). Under the rows in 8x16: the state line (Receiving on 1, TALKING on 2 with the timer, Talk back
-  on 3 / back to 1 in 8s), then the last calls, up to four lines in all. The 12x24 name font is used at every count
-  (three slots would fit 16x32, but rows would then differ between W3 and W5).
+  while Busy). Line 1 in the 12x24 font: the name, and the TX pill at the right while transmitting. Line 2 in 8x16:
+  the frequency or talk target (the caller while a call plays), six bars, and the state at the right (RX pill, Busy,
+  "7s ago" on every slot heard and "back 8s" in amber). Under the rows in 8x16: the state line (Receiving on 1,
+  TALKING on 2 with the timer, Talk back on 3 / back to 1 in 8s), then the last calls, up to four lines in all. The
+  12x24 name font is used at every count (three slots would fit 16x32, but rows would then differ between W3 and W5).
 - **160x128 (variant A):** one 16 px row a slot. The arrow, the number in a box and the name (10 characters) in
   8x16, six bars 2 px wide, the state in 6x12 at the right. One line under in 6x12: the selected slot's talk target
-  and frequency while idle, else the state line ("Talk back on 3, 1 in 8s"). With three slots the last calls fit
-  under it too.
+  and frequency while idle, else the state line ("Talk back on 3, 1 in 8s"). With three or four slots the last calls
+  fit under it too; with five, the last call takes that one line once there is one.
+- **Owner, 2026-12-08, after using it:** no PTT pill (the filled box and the arrow already mark where PTT goes, and the
+  pill cramped the selected slot's row while it received); "7s ago" on every slot a call was heard on, not only the
+  last one's; with five slots on 160x128, the last call in the line under the rows.
 - **Talk back:** the hint reads "# 1 back to 1"; on 240x320 the slot to return to shows "back 8s".
-- **Night (green):** the selected slot and TX use the theme's brightest green, as the theme maps them; the words PTT,
-  TX and RX tell them apart.
+- **Night (green):** the selected slot and TX use the theme's brightest green, as the theme maps them; the arrow and
+  the words TX and RX tell them apart.
 - 160x120i5 follows 160x128; 128x64 uses one line a slot in the small font and nothing under. Their gallery screens
   are reviewed with the PR.
 

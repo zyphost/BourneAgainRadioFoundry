@@ -187,8 +187,9 @@ per VFO. When two other slots have both VFOs, the VFO key, Copy to VFO and Find'
 slots" and change nothing. A channel can't be in two slots. The slots are kept when you switch the radio off.
 
 With three or more slots Home is a list, one row per slot: its number, name (a VFO slot says VFO), frequency or talk
-target, signal bars and state. The selected slot has a filled number and the **PTT** pill: that is where **PTT** talks.
-**RX** is a call playing, **Busy** a signal found while the radio waits after a call, **TX** your own transmission.
+target, signal bars and state. The selected slot has a filled number and an arrow: that is where **PTT** talks.
+**RX** is a call playing, **Busy** a signal found while the radio waits after a call, **TX** your own transmission, and
+"7s ago" how long ago the last call on that slot ended. Under the list are the last calls heard, as many as fit.
 The status strip says **W3**, **W4** or **W5**. The bars show the last strength the radio read on that slot; an old
 reading shows empty bars. On the smaller displays:
 

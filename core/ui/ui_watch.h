@@ -23,8 +23,10 @@ void ui_draw_home_watch(const radio_view_t *v, const ui_state_t *s);
 // The hint: # options, or during talk back the way back ("# 1 back to 1")
 const char *ui_watch_hint(const ui_state_t *s);
 #ifdef GFX_FIT_TRACE
-// Host builds: each slot's lit bars as Home last drew them (the simulator's bars= key)
+// Host builds: each slot's lit bars as Home last drew them (the simulator's bars= key), and what its state shows
+// (states=): T TX, R RX, B Busy, b the way back, a how long ago, - nothing
 extern uint8_t ui_watch_drawn[RADIO_DUAL_SLOTS];
+extern char ui_watch_state[RADIO_DUAL_SLOTS];
 #endif
 #endif
 

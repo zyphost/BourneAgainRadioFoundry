@@ -3255,6 +3255,10 @@ static bool check(const char *kv, char *err, size_t len)
 		for (uint8_t i = 0; i < ui_st.dual.n && i < RADIO_DUAL_SLOTS; i++)
 			got[i] = (char)('0' + ui_watch_drawn[i]);
 		got[ui_st.dual.n < RADIO_DUAL_SLOTS ? ui_st.dual.n : RADIO_DUAL_SLOTS] = 0;
+	} else if (strcmp(key, "states") == 0) {	// the list Home: each slot's state as last drawn, "a-R" (ui_watch.h)
+		for (uint8_t i = 0; i < ui_st.dual.n && i < RADIO_DUAL_SLOTS; i++)
+			got[i] = ui_watch_state[i];
+		got[ui_st.dual.n < RADIO_DUAL_SLOTS ? ui_st.dual.n : RADIO_DUAL_SLOTS] = 0;
 	}
 #endif
 	else if (strcmp(key, "bfreq") == 0) snprintf(got, sizeof got, "%u", (unsigned)ui_st.dual.pane[1].rx_hz);

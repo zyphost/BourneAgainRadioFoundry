@@ -216,7 +216,10 @@ static const struct { const char *name, *script; } gallery[] = {
 	  "tune:a call:9991234,91,g wait:4000 lvl:a,-96 lvl:b,-111 lvl:c,-104" },
 	{ "home_watch5_rx_busy", "quick 7 ctx 6 ctx 6 ctx 6 abkey abkey wait:3000 tune:c call:9997777,91,g wait:3000 "
 	  "lvl:a,-78 lvl:c,-113 lvl:d,-108 busy:d rxa:9991234,91,g" },
-	// A call on the selected slot: PTT stays beside RX
+	// Idle after calls on 3 and 1: every slot heard says how long ago, and the one line under the rows has the last call
+	{ "home_watch5_heard", "quick 7 ctx 6 ctx 6 ctx 6 abkey abkey wait:3000 tune:c call:9997777,91,g wait:3000 "
+	  "tune:a call:9991234,91,g wait:4000 lvl:a,-96 lvl:c,-110 lvl:d,-114" },
+	// A call on the selected slot: RX, no PTT pill (the filled box and the arrow mark it)
 	{ "home_watch5_rx_selected", "quick 7 ctx 6 ctx 6 ctx 6 wait:3000 tune:c call:9997777,91,g wait:3000 "
 	  "lvl:a,-104 lvl:c,-110 lvl:e,-86 rxe:9991234,91,g" },
 	{ "home_watch5_tx", "quick 7 ctx 6 ctx 6 ctx 6 abkey abkey wait:3000 tune:c call:9997777,91,g "
