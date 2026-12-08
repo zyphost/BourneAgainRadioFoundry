@@ -31,7 +31,9 @@ press from Home.
 ## Builder's calls (made while planning, after approval)
 
 - **The line is the Hub's list body** (`ui_scr_def_t.body`), not a row. The body is drawn above the rows on every
-  draw, with a separator line under it, and the rows scroll under it, so the clock stays in view on a small screen.
+  draw and the rows scroll under it, so the clock stays in view on a small screen. A new screen flag,
+  `SF_BODY_LINE`, draws it without the separator other bodies get: on a 160x128 panel the separator's 2 px would
+  push "7 Settings" off. A shorter panel (160x120 with an inset) still scrolls to its seventh row.
   Row indexes, numbers, digit keys, focus and the "0 Last caller" row of a radio without CONTEXT are unchanged. Cost:
   a body is drawn in the text color, so "No GPS time" is not dimmed as the approved design said.
 - **Only with a fix.** The owner asked for the time "when GPS has a fix". A receiver's clock before its first fix can
