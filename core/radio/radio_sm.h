@@ -430,6 +430,7 @@ typedef struct {
 	int16_t dual_vis_min;
 	bool dual_vis;
 	bool dual_vis_heard;		// the visit heard a call or a carrier: its floor doesn't step up (dual_visit_end)
+	uint8_t dual_heard;		// a bit per slot: its last visit heard a call or a carrier (dual_visit_end)
 #endif
 	uint32_t dual_wait_ms;
 #endif

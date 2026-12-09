@@ -529,7 +529,7 @@ typedef struct {
 #if CONFIG_WATCH_SLOTS
 	// Each slot's strength, from the receiver's own readings while it was on the slot (a stop, a hold, a look) from
 	// SCAN_SETTLE_MS after the tune, in every mode. lvl: dBm at the last reading, 0 none. floor: the lowest reading of
-	// its visits, creeping up 1 dB a visit, 0 none. lvl_ms: when it was read (the radio's clock)
+	// its visits, creeping up 1 dB a visit and down 3 dB at most, 0 none. lvl_ms: when it was read (the radio's clock)
 	int16_t dual_lvl[RADIO_DUAL_SLOTS];
 	int16_t dual_floor[RADIO_DUAL_SLOTS];
 	uint32_t dual_lvl_ms[RADIO_DUAL_SLOTS];

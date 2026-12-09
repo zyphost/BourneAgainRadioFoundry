@@ -3111,6 +3111,59 @@ static void test_watch_slots_floor_holds_on_signal(void)
 	dual_stop();
 }
 
+// A strong signal on one slot can cut the receiver's gain on the others (measured on one radio: 8 dB on 2 m beside a
+// -10 dBm carrier, 30 dB on 70 cm beside a -47 dBm DMR signal 10 MHz away): what they read while it is on air is low,
+// and a floor that took it would leave bars on the empty slots once it goes. Those visits leave the floor alone, and
+// a lone low visit (the signal came up while the receiver was elsewhere) takes it down 3 dB at most
+static void test_watch_slots_floor_desense(void)
+{
+	start();
+	req(RREQ_ZONE_POS, 0);
+	hw.floor_dbm = -100;
+	const radio_dual_ref_t three[] = { s_home, s_tone, s_last };
+	slots(three, 3, 0);
+	for (uint8_t i = 0; i < 3; i++) {
+		slots_leave(i, 2, 4000);
+	}
+	CHECK(sm.view.dual_floor[0] == -100 && sm.view.dual_floor[2] == -100);
+
+	// It comes up while the receiver is on Home: Home's visit reads 30 dB low
+	for (int t = 0; t < 2000 && !(sm.dual_at == 0 && now - sm.dual_tune_ms < 20); t++) {
+		run(1);
+	}
+	CHECK(sm.dual_at == 0);
+	signal_on(0, 146940000, 30, no_tone);	// a carrier without Tone's CTCSS: heard, never held
+	hw.sig[0].dbm = -47;
+	hw.floor_dbm = -130;
+	slots_leave(0, 1, 2000);
+	CHECK(sm.view.dual_lvl[0] == -130);
+	if (sm.view.dual_floor[0] != -103) {
+		printf("  floor after a lone low visit: %d (want -103)\n", sm.view.dual_floor[0]);
+	}
+	CHECK(sm.view.dual_floor[0] == -103);
+
+	// While Tone hears it, the others' visits leave their floors
+	for (uint8_t i = 0; i < 3; i++) {
+		slots_leave(i, 8, 16000);
+	}
+	CHECK(sm.view.dual_lvl[1] == -47 && sm.view.dual_lvl[2] == -130);
+	if (sm.view.dual_floor[0] != -103 || sm.view.dual_floor[2] != -100) {
+		printf("  floors beside a strong signal: %d %d (want -103 -100)\n", sm.view.dual_floor[0],
+		       sm.view.dual_floor[2]);
+	}
+	CHECK(sm.view.dual_floor[0] == -103 && sm.view.dual_floor[2] == -100);
+
+	// It goes: the empty slots read their floor again, and Home's climbs back
+	hw.sig[0].hz = 0;
+	hw.floor_dbm = -100;
+	for (uint8_t i = 0; i < 3; i++) {
+		slots_leave(i, 5, 10000);
+	}
+	CHECK(sm.view.dual_lvl[0] == -100 && sm.view.dual_floor[0] == -100);
+	CHECK(sm.view.dual_lvl[2] == -100 && sm.view.dual_floor[2] == -100);
+	dual_stop();
+}
+
 // A slot held at a steady level keeps its reading's age fresh in what is published: the view changes (serial) at least
 // every second, so a screen following it, and a slot marked stale by its age, see the reading is current
 static void test_watch_slots_steady_age(void)
@@ -5504,6 +5557,7 @@ int main(void)
 	test_watch_slots_no_rx2();
 	test_watch_slots_levels();
 	test_watch_slots_floor_holds_on_signal();
+	test_watch_slots_floor_desense();
 	test_watch_slots_steady_age();
 #endif
 #endif

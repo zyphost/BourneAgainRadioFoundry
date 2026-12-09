@@ -26,7 +26,8 @@ repeated here.
   Busy, TX, how long ago its last call ended) for each slot, with the strip saying W3 to W5. The selected slot's filled
   number and arrow mark where PTT goes. Under the list the last calls, as many as fit (one with five slots on
   160x128). The bars come from a floor each slot keeps, so an empty channel reads empty; traffic on a slot doesn't
-  raise its floor. On the 240x320 radios two lines a slot; on 160x128 one 16 px row.
+  raise its floor, and a strong signal on one slot doesn't pull the others' floors down. On the 240x320 radios two
+  lines a slot; on 160x128 one 16 px row.
 - Keys: A/B, SK2 and **#** **1** go to the next slot, Left to the previous one (with two slots Left and Right still
   select A and B). **#** actions with three or more: 1 Next slot (during talk back, Back to slot N), 2 Change slot N,
   3 Remove slot N, 4 Caller, 5 Stop, 6 Add slot.
