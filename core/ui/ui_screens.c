@@ -3345,6 +3345,40 @@ static int wrap_text(const font_t *f, const char *t, int y, int y_end, bool draw
 	return y;
 }
 
+// A one-line body's two groups (SF_BODY_LINE, ui_body_line_width): the text before its first two spaces, copied to
+// left, and the rest, returned. NULL when it has no two spaces
+static const char *body_groups(const char *t, char *left, size_t cap)
+{
+	const char *sep = strstr(t, "  ");
+	if (sep == NULL || (size_t)(sep - t) >= cap)
+		return NULL;
+	memcpy(left, t, (size_t)(sep - t));
+	left[sep - t] = 0;
+	while (*sep == ' ')
+		sep++;
+	return sep;
+}
+
+int ui_body_line_width(const char *t)
+{
+	const font_t *f = ui_layout.small;
+	char left[40];
+	const char *right = body_groups(t, left, sizeof left);
+	if (right == NULL)
+		return gfx_text_width(f, t);
+	return gfx_text_width(f, left) + gfx_text_width(f, " ") + gfx_text_width(f, right);
+}
+
+// The list's body is a one-line body of two groups that fits the width: one line, the left group at the left edge
+// and *right at the right edge. false: the body is drawn as any other
+static bool body_line_split(const ui_list_t *l, char *left, size_t cap, const char **right)
+{
+	if (!l->body_line || l->body == NULL)
+		return false;
+	*right = body_groups(l->body, left, cap);
+	return *right != NULL && ui_body_line_width(l->body) <= gfx_width();
+}
+
 // The length of a text line's "Label:" (colon included) when the line starts with one: a colon within its first 20
 // characters followed by a space or the line's end. 0 when it has none
 static size_t label_len(const char *t)
@@ -3498,6 +3532,9 @@ bool ui_list_body_fits(const ui_state_t *s, const ui_list_t *l)
 	int y = list_top(NULL, NULL, l, false);
 	int y_end = list_body_end(l, y, list_bottom(s));
 	char line[64];
+	const char *right;
+	if (body_line_split(l, line, sizeof line, &right))
+		return y + f->h <= y_end;
 	// as wrap_text: a line that doesn't fit is where ui_draw_list shortens the text
 	for (const char *t = l->body; t != NULL && *t; y += f->h) {
 		if (y + f->h > y_end)
@@ -3510,7 +3547,11 @@ bool ui_list_body_fits(const ui_state_t *s, const ui_list_t *l)
 int ui_list_rows(const ui_list_t *l)
 {
 	int y = list_top(NULL, NULL, l, false);
-	if (l->body != NULL)
+	char left[40];
+	const char *right;
+	if (body_line_split(l, left, sizeof left, &right))
+		y += ui_layout.small->h;
+	else if (l->body != NULL)
 		y = wrap_text(ui_layout.small, l->body, y, y + (ui_layout.hint_y - y) / 2 + ui_layout.small->h, false, 0) +
 		    (l->body_line ? 0 : 2);
 	int n = (ui_layout.hint_y - y) / ui_layout.row_h;
@@ -3525,7 +3566,13 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 	gfx_clear(ui_col.bg);
 	int y = list_top(v, s, l, true);
 	int y_end = list_bottom(s);
-	if (l->body != NULL) {
+	char left[40];
+	const char *right;
+	if (body_line_split(l, left, sizeof left, &right)) {
+		gfx_text(f, 0, y, left, ui_col.fg);
+		gfx_text(f, w - gfx_text_width(f, right), y, right, ui_col.fg);
+		y += f->h;
+	} else if (l->body != NULL) {
 		y = wrap_text(f, l->body, y, list_body_end(l, y, y_end), true, ui_col.fg);
 		if (l->count && !l->body_line) {
 			gfx_hline(0, y, w, ui_col.line);

@@ -42,6 +42,9 @@ press from Home.
   The satellite tracker keeps `position_utc_fields()` unchanged.
 - **The minute shown is the last sentence's.** Sentences arrive once a second; there is no interpolation. When
   they stop, the line keeps the last minute for up to 60 s, then reads "No GPS time".
+- **Date left, time right** (the owner, 2026-12-09, after seeing it on the radio): the date at the left edge and the
+  time with its zone at the right edge, a space apart at the least. The line's text joins them with two spaces, as
+  hints do, and `SF_BODY_LINE` draws the two groups at the edges.
 - **Fit.** First `2026-12-08 13:42 UTC+5:30`; if wider than the screen, `12-08 13:42 UTC+5:30`; then
   `13:42 UTC+5:30`. The body word-wraps and never shortens, so the code picks the form that fits.
 - **Only on a radio with a GPS receiver** (`board_has_gps()`). Without one, the Hub has no body and looks as before.

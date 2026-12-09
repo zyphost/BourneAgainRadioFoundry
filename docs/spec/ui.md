@@ -119,18 +119,20 @@ scrolling, numbered shortcuts (`SF_NUMBERED`: 1-9, then 0 for the 10th row; late
 A list screen's `body` callback draws text above the rows. The rows scroll under it. A body is separated from the rows
 by a line, 2 px. `SF_BODY_LINE` (0x80) marks a body that is one line and draws it without the separator, so the screen keeps
 the row count and the row numbers it has without a body (the separator's 2 px would push the seventh row off a 160x128
-panel); the rows sit one text line lower: a reading, not a note. Only the Hub's clock line uses it.
+panel); the rows sit one text line lower: a reading, not a note. Two groups joined by two spaces, as in hints, go to the
+left and the right edge, a space apart at the least (`ui_body_line_width`). Only the Hub's clock line uses it.
 
 The Hub's clock line (`CONFIG_GPS_CLOCK`, `ui_clock.c`) shows the date and time from `ui_svc_clock()`, which is
 `position_utc_fix()`: UTC, and only while the position source has a fix ([position.md](position.md)). The offset is
 `time_offset_q` ([settings-store.md](settings-store.md)), added with the date rolling over at local midnight; no
-daylight saving. The line takes the longest form that fits the panel:
+daylight saving. The date is at the left edge and the time at the right. The line takes the longest form that fits the
+panel:
 
 | Form | Example |
 |---|---|
-| Date and time | `2026-12-08 19:42 UTC`, `2026-12-07 21:42 UTC-6`, `2026-12-08 01:12 UTC+5:30` |
-| Short date | `12-08 19:42 UTC-6` |
-| Time only | `19:42 UTC-6` |
+| Date and time | `2026-12-08  19:42 UTC`, `2026-12-07  21:42 UTC-6`, `2026-12-08  01:12 UTC+5:30` |
+| Short date | `12-08  19:42 UTC-6` |
+| Time only | `19:42 UTC-6`, at the left edge |
 | No time | "No GPS time" (no fix, or no sentence for 60 s) |
 
 A radio without a GPS receiver (`board_has_gps()`) has no body, so its Hub is as without the switch. The minute is the

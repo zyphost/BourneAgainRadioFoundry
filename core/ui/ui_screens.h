@@ -288,6 +288,9 @@ int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *ti
 int ui_list_rows(const ui_list_t *l);
 // The list's body fits above its rows as ui_draw_list draws it, without being shortened
 bool ui_list_body_fits(const ui_state_t *s, const ui_list_t *l);
+// The width of a one-line body (SF_BODY_LINE) in the small font. Two groups joined by two spaces, as in hints
+// ("2026-12-08  19:42 UTC"), are drawn at the left and the right edge, a space apart at the least
+int ui_body_line_width(const char *t);
 
 // The boot screen: the mark, the name, the owner's two boot text lines (empty: left out), board and version
 void ui_draw_splash(const char *board_name, const char *version, const char *line1, const char *line2);

@@ -115,8 +115,8 @@ If the firmware was built without privacy, the Privacy row is dimmed and OK on i
 
 #### Clock
 
-On a radio with a GPS receiver ([which](../feature-matrix.md)), the OK menu shows the date and time above item 1:
-`2026-12-08 19:42 UTC`. The time is UTC until you set **Time offset**, then it is local: `2026-12-07 21:42 UTC-6`. On a
+On a radio with a GPS receiver ([which](../feature-matrix.md)), the OK menu shows the date and time above item 1, the
+date at the left and the time at the right: `2026-12-08    19:42 UTC`. The time is UTC until you set **Time offset**, then it is local: `2026-12-07 21:42 UTC-6`. On a
 small screen the year, then the date, is left out. The line needs a GPS fix (or a computer's GPS over USB). Without
 one, or when the fix has been gone for a minute, it reads "No GPS time". Seconds are not shown.
 

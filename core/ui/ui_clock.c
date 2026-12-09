@@ -80,7 +80,7 @@ void ui_clock_text(sbuf_t *b, const ui_clock_t *c, int16_t offset_min, uint8_t f
 		sb_u32(b, c->month, 2);
 		sb_chr(b, '-');
 		sb_u32(b, c->day, 2);
-		sb_chr(b, ' ');
+		sb_str(b, "  ");
 	}
 	sb_u32(b, c->hour, 2);
 	sb_chr(b, ':');

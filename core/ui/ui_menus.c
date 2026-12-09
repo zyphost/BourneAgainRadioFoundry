@@ -147,7 +147,7 @@ static void hub_select(uint16_t i, bool hold)
 
 #if CONFIG_GPS_CLOCK
 // The GPS date and time above item 1, only on a radio with a GPS receiver: the longest of the three forms that fits
-// the screen's width on one line
+// the screen's width on one line, the date at the left edge and the time at the right
 static const char *hub_body(void)
 {
 	static char line[40];
@@ -163,7 +163,7 @@ static const char *hub_body(void)
 		sb_init(&b, line, sizeof line);
 		ui_clock_text(&b, &c, off, form);
 		// The narrowest form is drawn even when it doesn't fit: the last resort
-		if (form == 2 || gfx_text_width(ui_layout.small, line) <= gfx_width())
+		if (form == 2 || ui_body_line_width(line) <= gfx_width())
 			break;
 	}
 	return line;

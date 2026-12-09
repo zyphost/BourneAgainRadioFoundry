@@ -83,7 +83,8 @@
 //   expect:<key>=<value>   check (see check()); value "*" = anything; backlight=<pct>: the level the backlight was set
 //                          to last; shows=<text> / hides=<text>: a drawn
 //                          text contains it / none does; markafter=<text> / nomarkafter=<text>: a mark is drawn just right of it / none is;
-//                          centered=<text>: a text that contains it is centered on the screen, to a character cell
+//                          centered=<text>: a text that contains it is centered on the screen, to a character cell;
+//                          atleft=<text> / atright=<text>: one starts at the left edge / ends at the right, to a pixel
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -3348,6 +3349,21 @@ static bool check(const char *kv, char *err, size_t len)
 				break;
 			}
 			snprintf(got, sizeof got, "%d px off center", off);
+		}
+	}
+	else if (strcmp(key, "atleft") == 0 || strcmp(key, "atright") == 0) {
+		// A text that contains the value starts at the screen's left edge / ends at its right edge, to a pixel
+		bool right = key[2] == 'r';
+		snprintf(got, sizeof got, "not shown");
+		for (int i = 0; i < live_n; i++) {
+			if (strstr(live[i].s, want) == NULL || live[i].s[0] == 0)
+				continue;
+			int off = right ? gfx_width() - live[i].x1 : live[i].x0;
+			if (off >= -1 && off <= 1) {
+				snprintf(got, sizeof got, "%s", want);
+				break;
+			}
+			snprintf(got, sizeof got, "\"%.24s\" %d px off", live[i].s, off);
 		}
 	}
 	else if (strcmp(key, "hides") == 0) {	// no text on the screen contains the value

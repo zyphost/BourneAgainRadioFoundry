@@ -1332,9 +1332,10 @@ static const flow_t flows[] = {
 	{ "G GPS pages wrap", "ok 6 2", "up down", "shows=Status", 2, false },
 #if CONFIG_GPS_CLOCK
 	// The GPS date and time above item 1 of the OK menu (ui_menus.c hub_body)
-	{ "G clock: UTC above item 1", "gps:fix clock:081226,194200 ok", "", "screen=hub shows=2026-12-08_19:42_UTC", 0, false },
+	{ "G clock: UTC above item 1", "gps:fix clock:081226,194200 ok", "", "screen=hub atleft=2026-12-08 atright=19:42_UTC", 0,
+	  false },
 	{ "G clock: an offset moves the date", "gps:fix clock:081226,034200 timeoffset:-360 ok", "",
-	  "shows=2026-12-07_21:42_UTC-6", 0, false },
+	  "atleft=2026-12-07 atright=21:42_UTC-6", 0, false },
 	{ "G clock: no fix", "gps:search ok", "", "screen=hub shows=No_GPS_time", 0, false },
 	{ "G clock: no GPS, no line", "ok", "", "screen=hub hides=No_GPS_time", 0, false },
 	{ "G clock: digits still open their rows", "gps:fix clock:081226,194200 ok", "1", "screen=contacts", 1, false },
@@ -1563,6 +1564,9 @@ static const flow_t satellite_small_detail_flows[] = {
 // The displays with room for seven rows and the clock line (160x120i5 and 128x64 scroll): the line takes no row's place
 static const flow_t flows_clock_fit[] = {
 	{ "G clock: the line pushes no row off", "gps:fix clock:081226,194200 ok", "", "shows=Settings", 0, false },
+	// The date and time a space apart at the least: the year stays where the line is a character short of two
+	{ "G clock: the year stays with an offset", "gps:fix clock:081226,034200 timeoffset:-360 ok", "",
+	  "atleft=2026-12-07 atright=21:42_UTC-6", 0, false },
 };
 #endif
 
@@ -1571,7 +1575,7 @@ static const flow_t flows_mono[] = {
 	LONG_MESSAGE_FLOWS
 #if CONFIG_GPS_CLOCK
 	{ "G clock: date, time and offset (form 1)", "gps:fix clock:081226,194200 timeoffset:765 ok", "",
-	  "screen=hub shows=12-09_08:27_UTC+12:45", 0, false },
+	  "screen=hub atleft=12-09 atright=08:27_UTC+12:45", 0, false },
 #endif
 	{ "2 Right steps to the next zone on Home", "", "right", "zone=1 screen=home", 1, false },
 	{ "2 Left steps back a zone", "right", "left", "zone=0 screen=home", 1, false },
