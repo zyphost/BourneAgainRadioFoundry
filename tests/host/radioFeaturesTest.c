@@ -3164,6 +3164,52 @@ static void test_watch_slots_floor_desense(void)
 	dual_stop();
 }
 
+// Two slots on one frequency (a repeater's two timeslots) read the same signal: on both it is real, not a gain cut, so
+// one's traffic doesn't hold the other's floor. A floor first taken while a signal was on (the watch started during
+// traffic) falls with the readings as they drop, and to the noise at the first quiet visit, not 3 dB a visit
+static void test_watch_slots_floor_same_freq(void)
+{
+	start();
+	req(RREQ_ZONE_POS, 1);
+	req(RREQ_VFO_COPY, 0);		// a VFO with Tone's frequency and CTCSS
+	const radio_dual_ref_t twin = { true, 0, sm.view.vfo_index };
+	req(RREQ_VFO, 0);
+	req(RREQ_ZONE_POS, 0);
+	hw.floor_dbm = -130;		// a strong carrier without the CTCSS on 146.940: heard there, never held
+	signal_on(0, 146940000, 30, no_tone);
+	hw.sig[0].dbm = -47;
+	const radio_dual_ref_t three[] = { s_tone, twin, s_last };
+	slots(three, 3, 0);
+	for (uint8_t i = 0; i < 3; i++) {
+		slots_leave(i, 2, 4000);
+	}
+	CHECK(sm.view.dual_lvl[0] == -47 && sm.view.dual_lvl[1] == -47);
+	CHECK(sm.view.dual_floor[0] == -47 && sm.view.dual_floor[1] == -47);
+
+	// The signal drops to -64: both floors follow it, each visit by itself
+	hw.sig[0].dbm = -64;
+	for (uint8_t i = 0; i < 2; i++) {
+		slots_leave(i, 1, 4000);
+	}
+	if (sm.view.dual_floor[0] != -64 || sm.view.dual_floor[1] != -64) {
+		printf("  twins' floors under -64: %d %d (want -64 -64)\n", sm.view.dual_floor[0], sm.view.dual_floor[1]);
+	}
+	CHECK(sm.view.dual_floor[0] == -64 && sm.view.dual_floor[1] == -64);
+
+	// It goes: the first quiet visit takes each floor to the noise
+	hw.sig[0].hz = 0;
+	hw.floor_dbm = -100;
+	for (uint8_t i = 0; i < 2; i++) {
+		slots_leave(i, 2, 4000);
+	}
+	if (sm.view.dual_floor[0] != -100 || sm.view.dual_floor[1] != -100) {
+		printf("  twins' floors after the signal: %d %d (want -100 -100)\n", sm.view.dual_floor[0],
+		       sm.view.dual_floor[1]);
+	}
+	CHECK(sm.view.dual_floor[0] == -100 && sm.view.dual_floor[1] == -100);
+	dual_stop();
+}
+
 // A slot held at a steady level keeps its reading's age fresh in what is published: the view changes (serial) at least
 // every second, so a screen following it, and a slot marked stale by its age, see the reading is current
 static void test_watch_slots_steady_age(void)
@@ -5558,6 +5604,7 @@ int main(void)
 	test_watch_slots_levels();
 	test_watch_slots_floor_holds_on_signal();
 	test_watch_slots_floor_desense();
+	test_watch_slots_floor_same_freq();
 	test_watch_slots_steady_age();
 #endif
 #endif

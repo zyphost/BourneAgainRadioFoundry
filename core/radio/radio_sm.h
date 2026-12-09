@@ -431,6 +431,8 @@ typedef struct {
 	bool dual_vis;
 	bool dual_vis_heard;		// the visit heard a call or a carrier: its floor doesn't step up (dual_visit_end)
 	uint8_t dual_heard;		// a bit per slot: its last visit heard a call or a carrier (dual_visit_end)
+	uint8_t dual_quiet;		// a bit per slot: a quiet visit set or kept its floor (dual_visit_end)
+	uint32_t dual_hz[RADIO_DUAL_SLOTS];	// each slot's receive frequency at its last visit, 0 none
 #endif
 	uint32_t dual_wait_ms;
 #endif

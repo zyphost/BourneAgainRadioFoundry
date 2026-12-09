@@ -4768,21 +4768,31 @@ static bool dmr_strength_heard(const radio_sm_t *sm, int16_t rssi_dbm);
 // floor at most, so one strong visit doesn't raise it and a quiet band's floor follows the noise up slowly. A visit
 // that heard something (dual_vis_heard) only lowers it: during traffic the receiver keeps visiting, and a step a visit
 // would creep up under the signal. A strong signal on one slot can cut the receiver's gain on the others, so their
-// readings while it is on air are low: a visit made while another slot's last visit heard something leaves the
-// floor, and a visit takes it down DUAL_FLOOR_FALL_DB at most (the signal can come up while the receiver is
-// elsewhere). A slot with no floor yet takes the reading. The next visit's settle starts at the tune
+// readings while it is on air are low: a visit made while a slot on another frequency heard something at its last
+// visit leaves the floor (on the same frequency, a repeater's other timeslot, the signal is real), and a visit takes
+// it down DUAL_FLOOR_FALL_DB at most (the signal can come up while the receiver is elsewhere). A slot with no floor
+// yet takes the reading; one taken under a signal (the watch started during traffic) falls with the readings and takes
+// the first quiet visit's. The next visit's settle starts at the tune
 static void dual_visit_end(radio_sm_t *sm, uint32_t now_ms)
 {
 	uint8_t i = sm->dual_at;
 	if (sm->dual_vis && i < RADIO_DUAL_SLOTS) {
 		uint8_t bit = (uint8_t)(1u << i);
+		uint32_t hz = sm->view.ch.rx_hz;
+		bool cut = false;
+		for (uint8_t j = 0; j < RADIO_DUAL_SLOTS; j++) {
+			cut = cut || (j != i && (sm->dual_heard & (1u << j)) != 0 && sm->dual_hz[j] != hz);
+		}
+		bool quiet = !cut && !sm->dual_vis_heard, known = (sm->dual_quiet & bit) != 0;
 		int16_t lo = sm->dual_vis_min, f = sm->view.dual_floor[i], up = (int16_t)(f + 1);
 		int16_t down = (int16_t)(f - DUAL_FLOOR_FALL_DB);
-		if (f == 0) {
+		if (f == 0 || (!cut && !known && (quiet || lo < f))) {
 			f = lo;
-		} else if ((sm->dual_heard & ~bit) == 0) {
+		} else if (!cut) {
 			f = lo < f ? (lo < down ? down : lo) : sm->dual_vis_heard ? f : (up < lo ? up : lo);
 		}
+		sm->dual_hz[i] = hz;
+		sm->dual_quiet = quiet ? (uint8_t)(sm->dual_quiet | bit) : sm->dual_quiet;
 		sm->dual_heard = sm->dual_vis_heard ? (uint8_t)(sm->dual_heard | bit) : (uint8_t)(sm->dual_heard & ~bit);
 		if (f != sm->view.dual_floor[i]) {
 			sm->view.dual_floor[i] = f;
@@ -5349,6 +5359,8 @@ static void dual_start(radio_sm_t *sm, const radio_dual_ref_t *ref, uint8_t n, u
 			sm->view.dual_lvl[i] = sm->view.dual_floor[i] = 0;	// another channel: its readings went with it
 			sm->view.dual_lvl_ms[i] = 0;
 			sm->dual_heard &= (uint8_t)~(1u << i);
+			sm->dual_quiet &= (uint8_t)~(1u << i);
+			sm->dual_hz[i] = 0;
 		}
 	}
 	sm->dual_vis = false;
