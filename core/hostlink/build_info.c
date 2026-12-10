@@ -185,6 +185,9 @@ static const char features[] =
 #if CONFIG_DIAG
 	"DIAG,"
 #endif
+#if CONFIG_UI_COLOR
+	"UI_COLOR,"	// this fork's (FORK.md): the screensaver's HIL test counts the Rain color row by it
+#endif
 #if CONFIG_UI_EXTRA_THEMES
 	"UI_EXTRA_THEMES,"
 #endif

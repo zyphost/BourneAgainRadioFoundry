@@ -26,6 +26,9 @@ repeated here.
   and 407 to 415 and 416 (upstream took 406 for Bluetooth). After the update the blink is back at its default once:
   pick it again in Settings > Display if you had changed it, and Dim during receive starts Off. The debug link's `leds`
   section moved from 40 to 42, and the fork's setting ids each moved up by one.
+- Fixes found by the sync's checks: the screensaver's code no longer sits in the UI task's frame (a radio with no
+  stack to spare overflowed by 40 bytes), and the radio reports `UI_COLOR` in its build info, which the screensaver's
+  HIL test reads to count the Rain color row (before, the test took every radio for monochrome).
 
 ### Screensaver: digital rain (#17)
 
