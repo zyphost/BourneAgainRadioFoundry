@@ -1341,6 +1341,13 @@ static const flow_t flows[] = {
 #if CONFIG_SATELLITE_TLE
 	{ "L save GPS without a fix", "ok 7 5 down down down down", "ok", "toast=No_current_GPS_fix focus=Save_GPS_position", 1, false },
 #endif
+#if CONFIG_GPS_CLOCK
+	// Time offset, the last row: Up/Down step it 15 minutes; typed digits would only build a positive value, so the
+	// row ignores them
+	{ "L time offset ignores typed digits", "gps:fix ok 7 5 up ok", "3 6 0 ok", "tzoff=0 focus=Time_offset", 4, false },
+	{ "L time offset dimmed without a GPS", "ok 7 5 up up up up", "ok", "focus=Time_offset toast=No_GPS_on_this_radio", 5, false },
+	{ "L time offset steps by Down", "gps:fix ok 7 5 up ok", "down down down down ok", "tzoff=-60", 5, false },
+#endif
 	{ "L fixed position page", "ok 7 5 down down", "ok", "screen=fixed-pos", 1, false },
 	{ "L no fixed position yet", "ok 7 5 down down", "ok", "shows=Not_set", 1, false },
 	{ "L fixed position found by latitude", "", "5 2 8 4 8 8 3 3", "shows=Fixed_position", 8, false },
@@ -1360,6 +1367,18 @@ static const flow_t flows[] = {
 	{ "G GPS signal page", "ok 6 2", "3", "shows=9_of_14_in_the_fix", 1, false },
 	{ "G GPS grid page", "ok 6 2", "4", "shows=FN42li", 1, false },
 	{ "G GPS pages wrap", "ok 6 2", "up down", "shows=Status", 2, false },
+#if CONFIG_GPS_CLOCK
+	// The GPS date and time above item 1 of the OK menu (ui_menus.c hub_body)
+	{ "G clock: UTC above item 1", "gps:fix clock:081226,194200 ok", "", "screen=hub atleft=2026-12-08 atright=19:42_UTC", 0,
+	  false },
+	{ "G clock: an offset moves the date", "gps:fix clock:081226,034200 timeoffset:-360 ok", "",
+	  "atleft=2026-12-07 atright=21:42_UTC-6", 0, false },
+	{ "G clock: no fix", "gps:search ok", "", "screen=hub shows=No_GPS_time", 0, false },
+	{ "G clock: no GPS, no line", "ok", "", "screen=hub hides=No_GPS_time", 0, false },
+	{ "G clock: digits still open their rows", "gps:fix clock:081226,194200 ok", "1", "screen=contacts", 1, false },
+	{ "G clock: the setting", "gps:fix clock:081226,194200 ok 7 5 up ok", "down down down down ok long:back ok",
+	  "shows=18:42_UTC-1", 7, false },
+#endif
 	{ "A KISS on USB", "ok 6 8", "up up up up ok", "aprs_kiss=1", 5, false },
 	// SSID: the last row (set once); OK steps up and wraps, a long OK steps back
 	{ "A SSID shows the default", "ok 6 8", "up", "focus=SSID shows=7 aprs_ssid=7", 1, false },
@@ -1578,9 +1597,23 @@ static const flow_t satellite_small_detail_flows[] = {
 };
 #endif
 
+#if CONFIG_GPS_CLOCK
+// The displays with room for seven rows and the clock line (160x120i5 and 128x64 scroll): the line takes no row's place
+static const flow_t flows_clock_fit[] = {
+	{ "G clock: the line pushes no row off", "gps:fix clock:081226,194200 ok", "", "shows=Settings", 0, false },
+	// The date and time a space apart at the least: the year stays where the line is a character short of two
+	{ "G clock: the year stays with an offset", "gps:fix clock:081226,034200 timeoffset:-360 ok", "",
+	  "atleft=2026-12-07 atright=21:42_UTC-6", 0, false },
+};
+#endif
+
 // GD-77 key map on its 128x64 monochrome screen only (it has the Left / Right arrow keys)
 static const flow_t flows_mono[] = {
 	LONG_MESSAGE_FLOWS
+#if CONFIG_GPS_CLOCK
+	{ "G clock: date, time and offset (form 1)", "gps:fix clock:081226,194200 timeoffset:765 ok", "",
+	  "screen=hub atleft=12-09 atright=08:27_UTC+12:45", 0, false },
+#endif
 	{ "2 Right steps to the next zone on Home", "", "right", "zone=1 screen=home", 1, false },
 	{ "2 Left steps back a zone", "right", "left", "zone=0 screen=home", 1, false },
 #if CONFIG_WATCH_SLOTS
@@ -1837,6 +1870,9 @@ static const flow_t flows_k[] = {
 
 // Few-key radios (7.5): fallbacks
 static const flow_t flows_f[] = {
+#if CONFIG_GPS_CLOCK
+	{ "F clock: Last caller still first", "gps:fix clock:081226,194200 ok", "", "screen=hub focus=Last_caller shows=19:42", 0, false },
+#endif
 	{ "F next channel", "", "up", "pos=4", 1, false },
 	{ "F quick settings (long OK)", "", "long:ok", "screen=quick", 1, false },
 	{ "F last caller (Hub item 0)", CALLER, "ok ok ptt", "txid=91", 3, false },
@@ -3375,6 +3411,12 @@ int main(void)
 	const sim_geom_t *satellite_small_geom = sim_geom_find("128x64");
 	for (size_t i = 0; i < sizeof satellite_small_detail_flows / sizeof satellite_small_detail_flows[0]; i++)
 		run_flow(&satellite_small_detail_flows[i], satellite_small_geom, SIM_MAP_M, "M GD-77 satellite");
+#endif
+#if CONFIG_GPS_CLOCK
+	for (size_t i = 0; i < sizeof flows_clock_fit / sizeof flows_clock_fit[0]; i++) {
+		run_flow(&flows_clock_fit[i], sim_geom_find("160x128"), SIM_MAP_K, "K 160x128");
+		run_flow(&flows_clock_fit[i], sim_geom_find("240x320"), SIM_MAP_K, "K 240x320");
+	}
 #endif
 	for (size_t i = 0; i < sizeof flows_mono / sizeof flows_mono[0]; i++)
 		run_flow(&flows_mono[i], sim_geom_find("128x64"), SIM_MAP_M, "M GD-77");

@@ -27,6 +27,8 @@ CONFIG_SIG_TONES ?= n
 CONFIG_SCREENSAVER ?= n
 # ... nor this fork's watch slots (about 2 KB of RAM): dual watch stays upstream's two channels here
 CONFIG_WATCH_SLOTS ?= n
+# ... nor the GPS clock (its 40-byte line text overflowed the RAM by 8 bytes)
+CONFIG_GPS_CLOCK ?= n
 ifeq ($(CONFIG_DMR),y)
 CONFIG_USB_NETWORK ?= n
 CONFIG_ZONE_SHARE ?= n
@@ -56,7 +58,7 @@ BOARD_UNSUPPORTED += VIBRATE	# no vibration motor (a mobile)
 # trunking, satellite tracking, signaling tones and voice capture (off by default, a bench tool; about 330 bytes)
 MAXIMAL_SKIP := USB_NETWORK NET_PPP DMR_IP_GATEWAY NET_TCP NET_KISS NET_HTTP NET_HTTP_GZIP NET_WEBCTL NET_RIGCTL \
 	NET_APRSIS MDNS TFTP TFTP_IDDB SNMP DMR_CONTROL_STATION ZONE_SHARE APRS_RX APRS_IGATE DMR_TRUNK DMR_TRUNK_TX \
-	DMR_TRUNK_SUPL DMR_TRUNK_GW P25_TRUNK SATELLITE_TLE SIG_TONES VOICE_CAPTURE SCREENSAVER WATCH_SLOTS
+	DMR_TRUNK_SUPL DMR_TRUNK_GW P25_TRUNK SATELLITE_TLE SIG_TONES VOICE_CAPTURE SCREENSAVER WATCH_SLOTS GPS_CLOCK
 # This fork (FORK.md): its settings block costs 60 bytes of RAM in the record's five copies, and its own features are
 # off here (above). What the maximal configuration adds over the default, the backlight test, smoothed fonts and the
 # French, Italian and Chinese catalogs, no longer fits beside it either

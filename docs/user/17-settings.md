@@ -111,6 +111,14 @@ If the firmware was built without privacy, the Privacy row is dimmed and OK on i
 | Fixed position | Latitude, Longitude | Not set | A position you type in, for a radio without GPS or one that stays in place ([how to type it](13-aprs.md#position)) | Works |
 | Save GPS position | Action | | Save the current GPS fix as the fixed-position fallback. Requires a fresh fix | GPS builds |
 | Send in DMR calls | On, Off | Off | Put your position into your DMR voice calls ([DMR](09-dmr.md#position-in-calls)) | Works |
+| Time offset | -12:00 to +14:00 in 15-minute steps | UTC | The clock on the OK menu (below) shows this time. Up, Down or the knob; shown "UTC", "UTC-6", "UTC+5:30". The radio does not change for daylight saving: change it by hand | GPS builds |
+
+#### Clock
+
+On a radio with a GPS receiver ([which](../feature-matrix.md)), the OK menu shows the date and time above item 1, the
+date at the left and the time at the right: `2026-12-08    19:42 UTC`. The time is UTC until you set **Time offset**, then it is local: `2026-12-07 21:42 UTC-6`. On a
+small screen the year, then the date, is left out. The line needs a GPS fix (or a computer's GPS over USB). Without
+one, or when the fix has been gone for a minute, it reads "No GPS time". Seconds are not shown.
 
 #### Position
 

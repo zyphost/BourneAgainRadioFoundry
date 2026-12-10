@@ -96,6 +96,10 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "aprs_station_text", "aprs:heard ok up up" },
 	{ "aprs_station_evicted", "aprs:heard ok aprs:evict down" },
 	{ "hub", "ok" },
+#if CONFIG_GPS_CLOCK
+	{ "hub_clock", "gps:fix clock:081226,194200 ok" },
+	{ "hub_clock_offset", "gps:fix clock:081226,034200 timeoffset:-360 ok" },
+#endif
 	{ "contacts", "ok 1" },
 	{ "contacts_find", "ok 1 5 6" },
 	{ "contact_actions", "ok 1 5 6 ctx" },

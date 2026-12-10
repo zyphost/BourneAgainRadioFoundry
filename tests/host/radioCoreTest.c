@@ -5344,8 +5344,19 @@ static void test_position(void)
 #if CONFIG_SATELLITE_TLE
 	CHECK(!position_save_gps(now));
 #endif
+#if CONFIG_GPS_CLOCK
+	uint32_t clk_date, clk_utc;
+	CHECK(!position_utc_fix(&clk_date, &clk_utc, now));	// before rmc_void: nothing heard
+#endif
 	position_nmea(rmc_void, strlen(rmc_void), true, now);
+#if CONFIG_GPS_CLOCK
+	CHECK(!position_utc_fix(&clk_date, &clk_utc, now));	// a time without a fix doesn't count
+#endif
 	position_nmea(gga, strlen(gga), true, now);
+#if CONFIG_GPS_CLOCK
+	CHECK(position_utc_fix(&clk_date, &clk_utc, now) && clk_date == 230394u && clk_utc == 123519u);
+	CHECK(!position_utc_fix(&clk_date, &clk_utc, now + POSITION_STALE_MS));	// stale
+#endif
 	position_fix_t merged_fix;
 #if CONFIG_SATELLITE_TLE
 	uint32_t gps_date, gps_utc;
@@ -5375,7 +5386,15 @@ static void test_position(void)
 	CHECK(saved_cfg.fix_lat == up.lat_e7 && saved_cfg.fix_lon == up.lon_e7 && saved_cfg.fix_alt_m == up.alt_m);
 	uint32_t auto_fallback_now = now + POSITION_STALE_MS;
 #if CONFIG_POSITION_HOST
+#if CONFIG_GPS_CLOCK
+	// The host's NMEA feeds the clock too; the board's GPS is stale by now, and a host time without a fix doesn't count
+	position_nmea(rmc_void, strlen(rmc_void), false, auto_fallback_now);
+	CHECK(!position_utc_fix(&clk_date, &clk_utc, auto_fallback_now));
+#endif
 	position_nmea(rmc, strlen(rmc), false, auto_fallback_now);
+#if CONFIG_GPS_CLOCK
+	CHECK(position_utc_fix(&clk_date, &clk_utc, auto_fallback_now) && clk_date == 230394u);
+#endif
 #endif
 	saved_cfg.pref = POSITION_AUTO;
 	position_set_cfg(&saved_cfg, now);
@@ -6708,6 +6727,27 @@ static void test_ui_settings(void)
 	sav->watch_flags = 0;
 	settings_end(0);
 	CHECK(packed);
+
+	// Time offset (this fork's): byte 429, quarter hours; outside -48..56 reads 0
+	CHECK(ui_svc_setting_get(UI_SET_TIME_OFFSET) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_TIME_OFFSET, -360) && ui_svc_setting_get(UI_SET_TIME_OFFSET) == -360);
+	sav = settings_begin();
+	packed = sav->time_offset_q == -24;
+	settings_end(0);
+	CHECK(packed);
+	CHECK(ui_svc_setting_set(UI_SET_TIME_OFFSET, 840) && ui_svc_setting_get(UI_SET_TIME_OFFSET) == 840);
+	CHECK(!ui_svc_setting_set(UI_SET_TIME_OFFSET, 855) && ui_svc_setting_get(UI_SET_TIME_OFFSET) == 840);
+	CHECK(!ui_svc_setting_set(UI_SET_TIME_OFFSET, 10));	// not a quarter hour
+	CHECK(!ui_svc_setting_set(UI_SET_TIME_OFFSET, -10));	// nor a negative one (C's % keeps the sign)
+	sav = settings_begin();
+	sav->time_offset_q = 0x7F;
+	settings_end(0);
+	CHECK(ui_svc_setting_get(UI_SET_TIME_OFFSET) == 0);
+	sav = settings_begin();
+	sav->time_offset_q = (int8_t)0x80;
+	settings_end(0);
+	CHECK(ui_svc_setting_get(UI_SET_TIME_OFFSET) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_TIME_OFFSET, 0));
 }
 
 // ---- The DMR data service on the radio core (radio_sm.c's data glue): what it lets out, keyed like PTT, and the

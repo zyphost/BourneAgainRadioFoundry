@@ -280,7 +280,9 @@ typedef struct {
 	uint8_t dual_slots;
 	uint16_t dual_slot[5];
 	uint8_t watch_flags;		// dual watch keys (SETTINGS_WATCH_*; 0 in an older record: as before)
-	uint8_t fork_reserved[3];	// 0 (429-431: the record is a multiple of 4 bytes)
+	int8_t time_offset_q;		// local time's offset from UTC in quarter hours, -48..56 (Settings > Location > Time offset;
+				// 0 in an older record: UTC; outside the range reads 0)
+	uint8_t fork_reserved[2];	// 0 (430-431: the record is a multiple of 4 bytes)
 } settings_t;
 
 // Pages: settings_t is stored as records of SETTINGS_PAGE_BYTES each (settings-store.md 2.1). Only the pages its size

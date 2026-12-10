@@ -11,6 +11,7 @@
 #include "ui_svc.h"
 #include "ui_svc_aprs.h"
 #include "ui_screens.h"
+#include "ui_clock.h"
 #include "aprs/aprs_fmt.h"
 #include "font.h"
 #include "fmt.h"
@@ -144,9 +145,38 @@ static void hub_select(uint16_t i, bool hold)
 	ui_push(scr[e], 0);
 }
 
+#if CONFIG_GPS_CLOCK
+// The GPS date and time above item 1, only on a radio with a GPS receiver: the longest of the three forms that fits
+// the screen's width on one line, the date at the left edge and the time at the right
+static const char *hub_body(void)
+{
+	static char line[40];
+	if (!board_has_gps())
+		return NULL;
+	uint32_t date, hms;
+	ui_clock_t c;
+	int16_t off = (int16_t)ui_svc_setting_get(UI_SET_TIME_OFFSET);
+	if (!ui_svc_clock(&date, &hms) || !ui_clock_local(date, hms, off, &c))
+		return TR(HUB_STATE_NO_GPS_TIME, "No GPS time");
+	for (uint8_t form = 0; form <= 2; form++) {
+		sbuf_t b;
+		sb_init(&b, line, sizeof line);
+		ui_clock_text(&b, &c, off, form);
+		// The narrowest form is drawn even when it doesn't fit: the last resort
+		if (form == 2 || ui_body_line_width(line) <= gfx_width())
+			break;
+	}
+	return line;
+}
+#endif
+
 static const ui_scr_def_t hub_screen = {
-	.name = "hub", .flags = SF_LIST | SF_NUMBERED | SF_FIELD, .hint = TRN(HINT_1_7_OPEN_BACK, "1-7 open  Back"),
+	.name = "hub", .flags = SF_LIST | SF_NUMBERED | SF_FIELD | SF_BODY_LINE,
+	.hint = TRN(HINT_1_7_OPEN_BACK, "1-7 open  Back"),
 	.count = hub_count, .item = hub_item, .select = hub_select,
+#if CONFIG_GPS_CLOCK
+	.body = hub_body,
+#endif
 };
 
 // ======================= Actions on a station or talkgroup =======================
@@ -7014,6 +7044,9 @@ static const set_item_t s_location[] = {
 	ACTION(TRN(SAVE_GPS_POSITION, "Save GPS position"), "save current GPS fix as fixed fallback", SA_SAVE_GPS_POS),
 #endif
 #endif
+#if CONFIG_GPS_CLOCK
+	NUMBER(TRN(SET_LABEL_TIME_OFFSET, "Time offset"), "clock UTC time zone", UI_SET_TIME_OFFSET, -720, 840, 15, NULL),
+#endif
 };
 static const set_item_t s_connections[] = {
 	TOGGLE(TRN(SET_LABEL_HOTSPOT_ALLOWED, "Hotspot allowed"), "MMDVM", UI_SET_HOTSPOT_AUTO),
@@ -7559,6 +7592,12 @@ static void set_value_text(const set_item_t *s, int32_t v, char *out, size_t len
 			break;
 		}
 #endif
+#if CONFIG_GPS_CLOCK
+		if (s->id == UI_SET_TIME_OFFSET) {
+			ui_clock_zone(&b, (int16_t)v);
+			break;
+		}
+#endif
 		sb_i32(&b, v);
 		if (s->unit != NULL)
 			sb_str(&b, s->unit);
@@ -7664,6 +7703,9 @@ static const char *set_why_not(const set_item_t *s)
 	case UI_SET_GPS:
 	case UI_SET_POS_FORMAT:
 	case UI_SET_POS_SEND_S:
+#if CONFIG_GPS_CLOCK
+	case UI_SET_TIME_OFFSET:
+#endif
 		return board_has_gps() ? NULL : TR(SET_WHY_NO_GPS_ON_RADIO, "No GPS on this radio");
 	case UI_SET_BLUETOOTH:
 		return board_has_bt() ? NULL : TR(SET_WHY_NO_BLUETOOTH_MODULE, "No Bluetooth module found");
@@ -7839,6 +7881,12 @@ static bool group_key(const input_event_t *ev)
 	// Digits type the value (a key, a level): each one appended, starting over when the number would be too big
 	if (ev->action >= ACT_DIGIT_0 && ev->action <= ACT_DIGIT_9 &&
 			(ev->gesture == GESTURE_PRESS || ev->gesture == GESTURE_LONG)) {
+#if CONFIG_GPS_CLOCK
+		// Typed digits can only build a positive value (a time zone west of UTC is negative) and the range is in
+		// minutes while the row shows a zone: the row is set with Up/Down and the knob only
+		if (s->id == UI_SET_TIME_OFFSET)
+			return true;
+#endif
 		int32_t d = ev->action - ACT_DIGIT_0;
 		int32_t v = set_typed ? set_value * 10 + d : d;
 		set_value = v > hi ? d : v;

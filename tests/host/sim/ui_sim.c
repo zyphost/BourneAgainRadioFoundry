@@ -62,6 +62,8 @@
 //                       after -s, never off; 0: neither). The backlight is modeled as ui.c sets it (expect:backlight)
 //   saver:<mode>[,<color>[,<speed>[,<density>]]]   Settings > Display > Screensaver (1 Rain) and its rows, as stored
 //                       (ui_svc.h UI_SET_SAVER..UI_SET_SAVER_DENSITY)
+//   clock:DDMMYY,HHMMSS|none   the UTC date and time the GPS gives (CONFIG_GPS_CLOCK), none by default
+//   timeoffset:<min>    Settings > Location > Time offset, in minutes (expect:tzoff=<min>)
 //   foreign             the codeplug is another firmware's: a channel write asks first (codeplug-foreign)
 //   aeskeys             system 3 is a DMR AES one holding traffic keys 0 and 7 (the channel editor's AES key row)
 //   datadeny:<d>[,<p>]  why the channel can't send data now: view.data_deny d, packet_deny p (default d), each none,
@@ -81,7 +83,8 @@
 //   expect:<key>=<value>   check (see check()); value "*" = anything; backlight=<pct>: the level the backlight was set
 //                          to last; shows=<text> / hides=<text>: a drawn
 //                          text contains it / none does; markafter=<text> / nomarkafter=<text>: a mark is drawn just right of it / none is;
-//                          centered=<text>: a text that contains it is centered on the screen, to a character cell
+//                          centered=<text>: a text that contains it is centered on the screen, to a character cell;
+//                          atleft=<text> / atright=<text>: one starts at the left edge / ends at the right, to a pixel
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -2463,6 +2466,21 @@ enum { SIM_GPS_NONE, SIM_GPS_SEARCH, SIM_GPS_FIX };
 static uint8_t sim_gps;
 static const hal_gps_t sim_gps_hal;	// every hook NULL: fitted, always on
 
+#if CONFIG_GPS_CLOCK
+// "clock:DDMMYY,HHMMSS" is the UTC date and time the GPS gives, "clock:none" (the default) none
+static bool sim_clock_ok;
+static uint32_t sim_clock_date, sim_clock_hms;
+
+bool ui_svc_clock(uint32_t *date_ddmmyy, uint32_t *utc_hms)
+{
+	if (!sim_clock_ok)
+		return false;
+	*date_ddmmyy = sim_clock_date;
+	*utc_hms = sim_clock_hms;
+	return true;
+}
+#endif
+
 bool ui_svc_position(ui_position_t *out)
 {
 	memset(out, 0, sizeof(*out));
@@ -3052,6 +3070,10 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	for (int id = UI_SET_SAVER; id <= UI_SET_SAVER_DENSITY; id++)
 		ui_svc_setting_set((ui_setting_t)id, 0);
 	ui_svc_setting_set(UI_SET_WATCH_UPDOWN, 0);
+	ui_svc_setting_set(UI_SET_TIME_OFFSET, 0);
+#if CONFIG_GPS_CLOCK
+	sim_clock_ok = false;
+#endif
 	rx_dim_state = -1;
 	ui_svc_setting_set(UI_SET_POS_SOURCE, 0);
 	ui_svc_setting_set(UI_SET_POS_FIXED_LAT, 0);
@@ -3368,6 +3390,21 @@ static bool check(const char *kv, char *err, size_t len)
 			snprintf(got, sizeof got, "%d px off center", off);
 		}
 	}
+	else if (strcmp(key, "atleft") == 0 || strcmp(key, "atright") == 0) {
+		// A text that contains the value starts at the screen's left edge / ends at its right edge, to a pixel
+		bool right = key[2] == 'r';
+		snprintf(got, sizeof got, "not shown");
+		for (int i = 0; i < live_n; i++) {
+			if (strstr(live[i].s, want) == NULL || live[i].s[0] == 0)
+				continue;
+			int off = right ? gfx_width() - live[i].x1 : live[i].x0;
+			if (off >= -1 && off <= 1) {
+				snprintf(got, sizeof got, "%s", want);
+				break;
+			}
+			snprintf(got, sizeof got, "\"%.24s\" %d px off", live[i].s, off);
+		}
+	}
 	else if (strcmp(key, "hides") == 0) {	// no text on the screen contains the value
 		snprintf(got, sizeof got, "%s", want);
 		for (int i = 0; i < live_n; i++)
@@ -3414,6 +3451,7 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "aprs_ssid") == 0) snprintf(got, sizeof got, "%u", aprs_sim.cfg.ssid);
 	else if (strcmp(key, "pos_lat") == 0) snprintf(got, sizeof got, "%d", (int)ui_svc_setting_get(UI_SET_POS_FIXED_LAT));
 	else if (strcmp(key, "pos_lon") == 0) snprintf(got, sizeof got, "%d", (int)ui_svc_setting_get(UI_SET_POS_FIXED_LON));
+	else if (strcmp(key, "tzoff") == 0) snprintf(got, sizeof got, "%d", (int)ui_svc_setting_get(UI_SET_TIME_OFFSET));
 	else if (strcmp(key, "pos_dmrgps") == 0) snprintf(got, sizeof got, "%d", (int)ui_svc_setting_get(UI_SET_POS_DMR_CALLS));
 	else if (strcmp(key, "aprs_kiss") == 0) snprintf(got, sizeof got, "%u", aprs_sim.cfg.kiss);
 #if CONFIG_DMR_ROAMING
@@ -4246,6 +4284,19 @@ static bool run_token(char *t, char *err, size_t len)
 		}
 		return true;
 	}
+#if CONFIG_GPS_CLOCK
+	if (strcmp(t, "clock") == 0 && arg != NULL) {	// clock:none, clock:DDMMYY,HHMMSS (above ui_svc_clock)
+		unsigned d, h;
+		sim_clock_ok = sscanf(arg, "%6u,%6u", &d, &h) == 2;
+		sim_clock_date = d;
+		sim_clock_hms = h;
+		return true;
+	}
+	if (strcmp(t, "timeoffset") == 0 && arg != NULL) {	// timeoffset:MIN (Settings > Location > Time offset)
+		ui_svc_setting_set(UI_SET_TIME_OFFSET, atoi(arg));
+		return true;
+	}
+#endif
 	if (strcmp(t, "gps") == 0 && arg != NULL) {	// gps:none, gps:off, gps:search, gps:fix (above ui_svc_position)
 		// Settings > Location > GPS: flows share the store
 		ui_svc_setting_set(UI_SET_GPS, strcmp(arg, "off") != 0);

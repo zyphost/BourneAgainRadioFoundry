@@ -31,6 +31,7 @@ CONFIG_CRASH_SCREEN ?= n
 CONFIG_DIAG ?= n
 CONFIG_GPS ?= n
 CONFIG_GPS_SKY ?= n
+CONFIG_GPS_CLOCK ?= n
 # No GPS receiver, so no position of its own to report. Custom builds can still turn these on
 CONFIG_DMR_GPS ?= n
 BOARD_DEFAULT_OFF += DMR_GPS	# Off by default on this radio: it has no GPS receiver or display, so it has no position to send or show.
@@ -77,6 +78,7 @@ BOARD_UNSUPPORTED += AM_RX	# no air band receive path
 BOARD_UNSUPPORTED += BCAST_FM	# no broadcast receiver
 BOARD_UNSUPPORTED += GPS	# no GPS module
 BOARD_UNSUPPORTED += GPS_SKY	# no GPS module
+BOARD_UNSUPPORTED += GPS_CLOCK	# no GPS module
 BOARD_NOT_WRITTEN += VOX	# no hal_power_t.mic_level hook yet
 BOARD_NOT_WRITTEN += AUDIO_PROBE	# no board.audio_tap yet
 BOARD_NOT_WRITTEN += HOTSPOT_SPLIT	# the per-burst TX path has no continuous base-station outbound

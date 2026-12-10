@@ -31,6 +31,13 @@ bool ui_svc_position(ui_position_t *out)
 	return true;
 }
 
+#if CONFIG_GPS_CLOCK
+bool ui_svc_clock(uint32_t *date_ddmmyy, uint32_t *utc_hms)
+{
+	return position_utc_fix(date_ddmmyy, utc_hms, hal_millis());
+}
+#endif
+
 #if CONFIG_GPS && CONFIG_POSITION && CONFIG_SATELLITE_TLE
 bool ui_svc_position_save_gps(void)
 {

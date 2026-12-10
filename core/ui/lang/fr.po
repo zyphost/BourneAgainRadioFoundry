@@ -1663,6 +1663,11 @@ msgid "Channels: not in this build"
 msgstr "Canaux non supportés"
 
 #: core/ui/ui_menus.c
+msgctxt "HUB_STATE_NO_GPS_TIME"
+msgid "No GPS time"
+msgstr "Pas d'heure GPS"
+
+#: core/ui/ui_menus.c
 msgctxt "HINT_1_7_OPEN_BACK"
 msgid "1-7 open  Back"
 msgstr "1-7 ouvrir  Retour"
@@ -4356,6 +4361,11 @@ msgstr "Pos. dans appels DMR"
 msgctxt "SAVE_GPS_POSITION"
 msgid "Save GPS position"
 msgstr "Enregistrer la position GPS"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_TIME_OFFSET"
+msgid "Time offset"
+msgstr "Décalage horaire"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_HOTSPOT_ALLOWED"

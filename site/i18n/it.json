@@ -363,6 +363,8 @@
  "screen.hotspot_info": "Dettagli hotspot",
  "screen.hotspot": "Modo hotspot",
  "screen.hub": "Menu",
+ "screen.hub_clock": "Menu OK: data e ora del GPS in UTC",
+ "screen.hub_clock_offset": "Menu OK: data e ora del GPS con la differenza oraria",
  "screen.message_view": "Lettura di un messaggio",
  "screen.message_long": "Un messaggio lungo: Messaggio completo",
  "screen.message_read": "Un messaggio lungo, per intero",

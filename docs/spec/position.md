@@ -25,6 +25,7 @@ the UI in `core/ui/ui_position.c` and Settings > Location, the debug link in `co
 | `CONFIG_GPS` | the build | the board GPS half: the board fix, `position_gps_enable`, the Position screen's data |
 | `CONFIG_POSITION_HOST` | derived: `APRS` | the host half: a fix from NMEA sent by a computer. Its feeders are APRS's host port and the debug link's NMEA command |
 | `CONFIG_GPS_SKY` | the build (needs `GPS`) | the satellite table (section 4) |
+| `CONFIG_GPS_CLOCK` | the build (needs `GPS`) | `position_utc_fix`, `ui_svc_clock`: the date and time above item 1 of the OK menu |
 
 A radio without a GPS receiver, or a build with `CONFIG_GPS=n`, still has a position when one of the reporting
 switches is on: the fixed position.
@@ -47,6 +48,11 @@ Position source (setting: Auto, GPS, Computer, Fixed):
   fix, so a saved fixed coordinate can be used while the receiver acquires a fix.
 - Host fixes and their UTC are not saved across a restart. The host must send fresh position, altitude and date/time
   sentences again; a fixed position still needs fresh UTC for satellite prediction.
+- `position_utc_fields()` is the time the satellite tracker uses, with or without a fix. `position_utc_fix()`
+  (`CONFIG_GPS_CLOCK`) takes the same sources in the same order (board GPS unless the GPS setting is off, then host
+  NMEA) and the same 60 s staleness, but only while that source has a position fix: a receiver's clock before its first
+  fix can be wrong, and a void RMC carries a time. It returns false when neither qualifies. `ui_svc_clock()` is its
+  UI wrapper.
 - **Save GPS position** in Settings > Location copies the current fresh board fix into the fixed-position settings.
   In Auto, that saved coordinate is used after fresh GPS and host fixes are unavailable, including while GPS acquires
   a fix after startup. Saving requires a current GPS fix and does not change the selected source.

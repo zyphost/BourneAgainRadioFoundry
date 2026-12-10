@@ -83,11 +83,13 @@ Branding is kept small so upstream merges stay clean:
 - The title of the radio's two web pages (`core/net/http_assets/index.html`, `core/net/webctl_assets/index.html`).
 - The banner at the top of `README.md`.
 - This file and `CHANGELOG.md`.
-- `boards/d578uv/config.mk`: the screensaver and the watch slots off by default and out of the maximal build. That
-  radio's RAM is full (99.9 % without them); the screensaver overflowed it by 1.2 KB, the watch slots by 2 KB (dual
-  watch stays upstream's two channels there). The fork's settings block costs 60 bytes of RAM even with them off (the
-  record's five copies), so the maximal build also leaves out the backlight test, smoothed fonts and the French,
-  Italian and Chinese catalogs; the default build has 24 bytes to spare.
+- `boards/d578uv/config.mk`: the screensaver, the watch slots and the GPS clock off by default and out of the maximal
+  build. That radio's RAM is full (99.9 % without them); the screensaver overflowed it by 1.2 KB, the watch slots by
+  2 KB (dual watch stays upstream's two channels there), the GPS clock by 8 bytes. The fork's settings block costs 60
+  bytes of RAM even with them off (the record's five copies), so the maximal build also leaves out the backlight test,
+  smoothed fonts and the French, Italian and Chinese catalogs; the default build has 24 bytes to spare.
+- `boards/dm32/config.mk`: the maximal build leaves out the Italian catalog. With the fork's features on it overflowed
+  the 880 KB of code space by 144 bytes; the default image, which has no Italian, keeps about 93 KB free.
 
 Internal names stay upstream's on purpose: `rfoundry_*` images, `RFOUNDRY_*` macros, the `rfoundry` tool, and the USB,
 host link and protocol identity strings. Tools and other software read those.
@@ -110,8 +112,11 @@ at an upstream sync and must be renumbered then.
 | `UI_SET_SAVER`..`UI_SET_SAVER_DENSITY` | `core/ui/ui_svc.h` | the screensaver's style, color, speed and density (165..168), after `UI_SET_RX_DIM` |
 | Settings byte 412, `theme_x` | settings store page 1 (`core/settings/settings.h`), appended after upstream's last field | the fork theme, 0 for an upstream one. `theme` bits 0-1 keep the nearest upstream theme, and `theme_x` counts only while they still hold it, so a theme chosen in firmware without it wins. It was byte 399 until the 2026-12-02 sync, when upstream gave that byte to `aprs_cp_freq` (#1185). Upstream's next appended field lands here too: move this block after it at that sync |
 | Settings bytes 413-414, `saver` and `saver_color` | settings store page 1, after `theme_x` | the screensaver: `saver` bit 0 Rain, bits 1-2 speed, bits 3-4 density; `saver_color` 0 theme, 1..8 a fixed color. Move the block with `theme_x` when upstream appends a field |
-| Settings byte 417 `dual_slots`, bytes 418-427 `dual_slot[5]`, byte 428 `watch_flags`, bytes 429-431 `fork_reserved[3]` | settings store page 1, after `disp_flags` | dual watch's slot list: `dual_slots` bits 0-2 the count (0 = none stored), bits 3-5 the selected index; `dual_slot[i]` in `dual_b`'s encoding; `watch_flags` bit 0 Up/Down selects slot; then three spare bytes (0), `sizeof(settings_t)` 432. They were 415-427 until the 2026-12-09 sync. Move them with `theme_x` when upstream appends a field |
+| Settings byte 417 `dual_slots`, bytes 418-427 `dual_slot[5]`, byte 428 `watch_flags`, bytes 429-431 (the next row, then `fork_reserved[2]`) | settings store page 1, after `disp_flags` | dual watch's slot list: `dual_slots` bits 0-2 the count (0 = none stored), bits 3-5 the selected index; `dual_slot[i]` in `dual_b`'s encoding; `watch_flags` bit 0 Up/Down selects slot; then the time offset and two spare bytes (0), `sizeof(settings_t)` 432. They were 415-427 until the 2026-12-09 sync. Move them with `theme_x` when upstream appends a field |
 | `UI_SET_WATCH_UPDOWN` | `core/ui/ui_svc.h` | Up/Down selects slot (Settings > Talk, 0 Off, 1 On), after `UI_SET_SAVER_DENSITY` (169) |
+| Settings byte 429, `time_offset_q` | settings store page 1, after `watch_flags` | the GPS clock's offset from UTC in quarter hours, int8 -48..56 (outside reads 0). It takes the first of `fork_reserved[3]` (was 427 until the 2026-12-09 sync); two spare bytes are left, 430-431, before `sizeof(settings_t)` 432 grows. Move it with `theme_x` when upstream appends a field |
+| `UI_SET_TIME_OFFSET` | `core/ui/ui_svc.h` | Settings > Location > Time offset, in minutes (-720..840, step 15), after `UI_SET_WATCH_UPDOWN` (170) |
+| `SF_BODY_LINE` | `core/ui/ui_nav.h`, screen flag 0x80 | a one-line list body drawn without the separator (the Hub's clock line). 0x80 is the last bit of `ui_scr_def_t.flags` (`uint8_t`): if upstream takes it, widen `flags` to `uint16_t` and move this flag to 0x100 |
 
 ## Upstream files this fork changes
 
@@ -126,8 +131,9 @@ resolve a conflict in these against `docs/ux/dual-watch.md` section 8 and `docs/
 | UI, dual watch | `core/ui/ui_dual.c`, `ui_screens.c`, `ui_screens.h`, `ui_nav.h`, `ui_app.c`, `ui_find.c` | slots in place of A and B on the paths that can have three or more, the `#` actions, talk back with a return slot, the drop rule, the strip chip, `ui_draw_home_dual` handing off to the list Home (`core/ui/ui_watch.c`, new); Copy to VFO and Find's Tune VFO ask `ui_dual_vfo_free` first |
 | UI services | `core/ui/ui_svc.h`, `ui_svc_radio.c`, `ui_svc_stub.c`, `ui_svc_storage.c` | `ui_svc_dual_slots`, `_get`, `_level`, `_slots_load`, `_slots_save` |
 | Debug link | `core/debuglink/debuglink.h`, `debuglink_view.c`, `debuglink_view_radio.c`, `tools/rfoundry_debug.py` | view section 43, RADIO op 20 cmd 7 and 9, `scan slots`, `select 1..5` |
-| Build | `config/features.mk`, `core/config.h`, `boards/rt10/config.mk` (`BOARD_UNSUPPORTED`) | `CONFIG_WATCH_SLOTS` |
+| Build | `config/features.mk`, `core/config.h`, `boards/rt10/config.mk` (`BOARD_UNSUPPORTED`) | `CONFIG_WATCH_SLOTS`, `CONFIG_GPS_CLOCK` (also in every board's `BOARD_UNSUPPORTED` that lists GPS) |
 | Site | `site/data/screens.json`, `site/i18n/*.json` | the list Home and watch actions screens of the gallery, and their names |
+| GPS clock (`CONFIG_GPS_CLOCK`, 2026-12-08) | `core/position/position.{c,h}`, `core/ui/ui_menus.c`, `ui_app.c`, `ui_nav.h`, `ui_screens.{c,h}` (`ui_draw_list`'s separator, `ui_list_rows`, the quick-list initializer), `ui_svc.h`, `ui_svc_position.c`, `ui_svc_storage.c`, `ui_svc_stub.c`, `core/settings/settings.h`, `core/config.h`, `docs/spec/{position,ui,settings-store}.md` | `position_utc_fix`, the Hub's `body` and `SF_BODY_LINE`, Settings > Location > Time offset, byte 427 |
 | Tests and docs | `tests/host/*`, `tests/hil/*`, `docs/spec/{radio-features,debuglink,settings-store}.md`, `docs/ux/dual-watch.md`, `docs/user/12-scan.md`, `docs/build-config.md`, `docs/feature-matrix.md`, the translation catalogs | flows, HIL, the gallery |
 
 ## CI
@@ -148,6 +154,9 @@ repository). Repository settings:
 | `nightly.yml` | 07:17 UTC daily, when `main` changed since the last run that passed; by hand | every board's feature matrix, the long local run |
 | `ui-gallery.yml`, `ui-gallery-comment.yml` | a pull request that changes the UI | renders the gallery and comments with the changed screens. The pictures live on the `ui-previews` branch, which the workflow rebuilds on each run |
 | `beep-reel.yml` | a pull request that changes the beeps | before and after videos, as an artifact |
+
+The unit tests job in `pr-tests.yml` and `ci.yml` may run 25 minutes, not upstream's 15: on this fork's runs it takes
+12.5 to 14.5 minutes, and runs past 15 were cancelled with nothing failed.
 
 Turned off (Actions > the workflow > Disable workflow), since they don't apply to this fork:
 
