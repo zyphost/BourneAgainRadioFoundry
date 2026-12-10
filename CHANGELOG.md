@@ -41,14 +41,32 @@ repeated here.
 - Switch `CONFIG_WATCH_SLOTS` (on with `CONFIG_DUAL_WATCH`): off, dual watch is upstream's two channels. Costs 10,180 B
   of flash and 2,240 B of RAM on the 240x320 radio, 9,968 B and 2,024 B on the 160x128 one (switch on vs off, same
   commit).
-- Settings bytes 415 (`dual_slots`: count and selected slot) and 416-425 (`dual_slot[5]`), 426-427 spare;
-  `settings_t` is 428 bytes. `dual_b` and `dual_state` are still written, so an older firmware starts a plain two-slot
-  watch. FORK.md lists the upstream files this changes.
-- Debug link: view section 42 `watch` (slots, selection, each slot's level, floor and age; the `dmrip` section 41 now
-  exists in every build so 42 never moves), `radio scan slots POS...` and `select 1..5`. The HIL test
+- Settings bytes 417 (`dual_slots`: count and selected slot), 418-427 (`dual_slot[5]`) and 428 (`watch_flags`), 429-431
+  spare; `settings_t` is 432 bytes. `dual_b` and `dual_state` are still written, so an older firmware starts a plain
+  two-slot watch. FORK.md lists the upstream files this changes.
+- Debug link: view section 43 `watch` (slots, selection, each slot's level, floor and age), `radio scan slots POS...`
+  (scan command 9; upstream has 8 for its VFO pair) and `select 1..5`. The HIL test
   `test_watch_slots_debug_link` is opt-in and untested on a radio until the owner flashes it; it leaves a three-slot
   list stored, as the debug link can't read or restore the stored slots.
-- CI: no `MAXIMAL_SKIP` change; the 160x128 radio's maximal build still fits (9.3 KB free).
+- CI: no `MAXIMAL_SKIP` change for the two radios this fork runs on; the 160x128 radio's maximal build still fits. One
+  of the radios the 2026-12-09 sync brought has no RAM for it: off by default there and out of its maximal build
+  (FORK.md).
+
+### Synced with upstream at `9ffe1586` (#21)
+
+2026-12-09.
+
+- Brings upstream's fix for radios with the newer FD6818 RF section (`rf B` in the diagnostics), which got no DMR sync
+  from an MMDVM hotspot at the hotspot's normal level (upstream #909, issue #1463). Also two new radios, a Bluetooth
+  on/off setting, the keypad light, an RGB LED's colors, upstream's other DMR fixes and fixed debug link section
+  numbers.
+- Moved to make room (FORK.md, fork-owned numbers): the standby blink and Dim during receive from settings bytes 406
+  and 407 to 415 and 416 (upstream took 406 for Bluetooth). After the update the blink is back at its default once:
+  pick it again in Settings > Display if you had changed it, and Dim during receive starts Off. The debug link's `leds`
+  section moved from 40 to 42, and the fork's setting ids each moved up by one.
+- Fixes found by the sync's checks: the screensaver's code no longer sits in the UI task's frame (a radio with no
+  stack to spare overflowed by 40 bytes), and the radio reports `UI_COLOR` in its build info, which the screensaver's
+  HIL test reads to count the Rain color row (before, the test took every radio for monochrome).
 
 ### Screensaver: digital rain (#17)
 
