@@ -123,7 +123,7 @@ static void saver_start(uint32_t now)
 	ui_dirty();
 }
 
-uint8_t ui_saver_light(uint8_t pct, uint32_t now)
+__attribute__((noinline)) uint8_t ui_saver_light(uint8_t pct, uint32_t now)	// ui_saver_draw's note
 {
 	const radio_view_t *v = ui_view();
 	bool held = false;
@@ -170,7 +170,7 @@ bool ui_saver_key(const input_event_t *ev)
 	return true;
 }
 
-bool ui_saver_tick(uint32_t now)
+__attribute__((noinline)) bool ui_saver_tick(uint32_t now)
 {
 	if (!showing || now - last_ms < FRAME_MS)
 		return false;
@@ -212,7 +212,9 @@ static void saver_glyph(const font_t *f, int x, int y, char ch, bool mirror, col
 		}
 }
 
-void ui_saver_draw(void)
+// noinline (this and ui_saver_tick): LTO otherwise inlines the rain into the frame code and that into ui_task, whose
+// frame sits under every key path (ui_app_tick's note): 40 bytes there overflowed a radio whose UI stack had none spare
+__attribute__((noinline)) void ui_saver_draw(void)
 {
 	const font_t *f = saver_font();
 	const uint8_t *rgb = saver_rgb();

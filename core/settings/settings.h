@@ -106,7 +106,7 @@ typedef struct {
 	// Appended for the UI's settings (docs/spec/ui.md 4). The radio core's DMR reply window belongs with the rs_
 	// fields (taken only when rs_stored is 1); the others are the UI's
 	uint8_t rs_reply_s;		// radio_settings_t.reply_s: 0-30 s, SETTINGS_UNSET8 = the codeplug's hang times
-	uint8_t mic_gain;		// 0-10 (5 = as the board sets it); radio_set_mic_gain() at start-up
+	uint8_t mic_gain;		// 0-10 (5 = as the board sets it); radio_set_mic_gain() at start-up and on each change
 	uint16_t auto_lock_s;		// lock the keys after this long without a key press, 0 = never
 	uint16_t long_press_ms;		// long press threshold for core/input, 0 = INPUT_LONG_MS
 	uint16_t repeat_ms;		// key repeat period, 0 = INPUT_REPEAT_MS
@@ -256,9 +256,9 @@ typedef struct {
 	// copy 60 bytes
 	uint8_t sig_dmr[3];
 	uint8_t sig_fm[3];
-	uint8_t rs_blink;		// radio_settings_t.standby_blink_s + 1, 0 = never set: the default (was reserved11[0]: an older
-					// record reads 0)
-	uint8_t disp_flags;		// SETTINGS_DISP_* (was reserved11[1]: an older record reads 0, every flag off)
+	uint8_t bt_off;			// Settings > Connections > Bluetooth off (board_bt_enable; was reserved11[0]: an
+					// older record reads 0, on, as before)
+	uint8_t reserved11;		// 0
 	// DMR AES: the end of the MI positions reserved for our overs (dmrAesSeq_t, dmr-voice.md 5.1; appended: an older
 	// record reads 0, no position yet). A restart starts here, past every position sent
 	uint32_t aes_mi_res;
@@ -271,7 +271,10 @@ typedef struct {
 	// the default of each, so an older record reads Off, medium, medium)
 	uint8_t saver;
 	uint8_t saver_color;		// 0 theme, 1..8 a fixed color (UI_SET_SAVER_COLOR); above 8 reads as 0
-	uint8_t fork_reserved[1];	// 0
+	// The standby blink and the display flags. They were bytes 406 and 407 until upstream gave 406 to bt_off
+	uint8_t rs_blink;		// radio_settings_t.standby_blink_s + 1, 0 = never set: the default
+	uint8_t disp_flags;		// SETTINGS_DISP_* (an older record reads 0, every flag off)
+	uint8_t fork_reserved[3];	// 0
 } settings_t;
 
 // Pages: settings_t is stored as records of SETTINGS_PAGE_BYTES each (settings-store.md 2.1). Only the pages its size

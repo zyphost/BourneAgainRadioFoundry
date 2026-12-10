@@ -14,6 +14,22 @@ repeated here.
 
 ## Unreleased
 
+### Synced with upstream at `9ffe1586` (#21)
+
+2026-12-09.
+
+- Brings upstream's fix for radios with the newer FD6818 RF section (`rf B` in the diagnostics), which got no DMR sync
+  from an MMDVM hotspot at the hotspot's normal level (upstream #909, issue #1463). Also two new radios, a Bluetooth
+  on/off setting, the keypad light, an RGB LED's colors, upstream's other DMR fixes and fixed debug link section
+  numbers.
+- Moved to make room (FORK.md, fork-owned numbers): the standby blink and Dim during receive from settings bytes 406
+  and 407 to 415 and 416 (upstream took 406 for Bluetooth). After the update the blink is back at its default once:
+  pick it again in Settings > Display if you had changed it, and Dim during receive starts Off. The debug link's `leds`
+  section moved from 40 to 42, and the fork's setting ids each moved up by one.
+- Fixes found by the sync's checks: the screensaver's code no longer sits in the UI task's frame (a radio with no
+  stack to spare overflowed by 40 bytes), and the radio reports `UI_COLOR` in its build info, which the screensaver's
+  HIL test reads to count the Rain color row (before, the test took every radio for monochrome).
+
 ### Screensaver: digital rain (#17)
 
 2026-12-04.
