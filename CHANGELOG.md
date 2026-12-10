@@ -32,6 +32,8 @@ repeated here.
   New screen flag `SF_BODY_LINE` (0x80) and settings id `UI_SET_TIME_OFFSET` (170); FORK.md lists them.
 - Simulator and tests: `clock:` and `timeoffset:` script keys, `expect:tzoff`, gallery screens `hub_clock` and
   `hub_clock_offset`.
+- CI: the unit tests job may run 25 minutes, not upstream's 15. This fork's runs take 12.5 to 14.5 minutes, and two
+  were cancelled past 15 with nothing failed (FORK.md).
 
 ### Dual watch with up to five slots (#19)
 

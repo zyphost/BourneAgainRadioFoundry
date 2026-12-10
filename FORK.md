@@ -155,6 +155,9 @@ repository). Repository settings:
 | `ui-gallery.yml`, `ui-gallery-comment.yml` | a pull request that changes the UI | renders the gallery and comments with the changed screens. The pictures live on the `ui-previews` branch, which the workflow rebuilds on each run |
 | `beep-reel.yml` | a pull request that changes the beeps | before and after videos, as an artifact |
 
+The unit tests job in `pr-tests.yml` and `ci.yml` may run 25 minutes, not upstream's 15: on this fork's runs it takes
+12.5 to 14.5 minutes, and runs past 15 were cancelled with nothing failed.
+
 Turned off (Actions > the workflow > Disable workflow), since they don't apply to this fork:
 
 | Workflow | Why |
