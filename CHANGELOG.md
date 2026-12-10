@@ -14,6 +14,18 @@ repeated here.
 
 ## Unreleased
 
+### Fork settings reset to their defaults when a sync moves them (#22)
+
+2026-12-10. Every radio.
+
+- Fixed: after an update across an upstream sync that moved this fork's settings, the standby blink, Dim during
+  receive, the dual watch's slot list, Up/Down selects slot and the time offset loaded whatever byte now sat where they
+  moved, such as a 2-second blink or Dim during receive switched off. They now load their defaults instead, and keep
+  your values on every update that doesn't move them. The theme and the screensaver keep their values, as they haven't
+  moved.
+- The settings record's last byte now names the layout of this fork's settings (`fork_layout`, docs/spec/settings-store.md
+  3). A sync that moves them bumps it (FORK.md).
+
 ### GPS clock on the OK menu (#20)
 
 2026-12-08. Radios with a GPS receiver.
