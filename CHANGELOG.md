@@ -26,7 +26,8 @@ repeated here.
   "UTC", "UTC-6", "UTC+5:30". UTC by default. No daylight saving: change it by hand.
 - Switch `CONFIG_GPS_CLOCK` (on with `CONFIG_GPS`). Costs 844 B of flash and 40 B of RAM on the 240x320 radio, 764 B and
   48 B on the 160x128 one (switch on vs off, same commit). Off by default, and out of the maximal build, on the one
-  radio whose RAM it overflowed (by 8 bytes; FORK.md).
+  radio whose RAM it overflowed (by 8 bytes; FORK.md). The 240x320 radio's maximal CI build leaves out the Italian
+  catalog now: with the clock it was 144 bytes over its code space (its default build has no Italian).
 - Settings byte 429 (`time_offset_q`, quarter hours) takes the first spare byte after the watch slots; two are left.
   New screen flag `SF_BODY_LINE` (0x80) and settings id `UI_SET_TIME_OFFSET` (170); FORK.md lists them.
 - Simulator and tests: `clock:` and `timeoffset:` script keys, `expect:tzoff`, gallery screens `hub_clock` and

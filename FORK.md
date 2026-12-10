@@ -88,6 +88,8 @@ Branding is kept small so upstream merges stay clean:
   2 KB (dual watch stays upstream's two channels there), the GPS clock by 8 bytes. The fork's settings block costs 60
   bytes of RAM even with them off (the record's five copies), so the maximal build also leaves out the backlight test,
   smoothed fonts and the French, Italian and Chinese catalogs; the default build has 24 bytes to spare.
+- `boards/dm32/config.mk`: the maximal build leaves out the Italian catalog. With the fork's features on it overflowed
+  the 880 KB of code space by 144 bytes; the default image, which has no Italian, keeps about 93 KB free.
 
 Internal names stay upstream's on purpose: `rfoundry_*` images, `RFOUNDRY_*` macros, the `rfoundry` tool, and the USB,
 host link and protocol identity strings. Tools and other software read those.
