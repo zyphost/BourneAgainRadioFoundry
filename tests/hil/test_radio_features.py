@@ -50,6 +50,9 @@ Pass criteria:
   A made a DMR channel (a temporary change). Before the call rx2.tuned=1; where the second receiver only senses B
   (rx2.sense=1), the bench's group call on B is decoded with the main receiver on B: dual.at=b with dmr.state=rx;
   within 6 s of the call's end dual.at=a again. Positions stay the two.
+- test_watch_slots_debug_link: (zone of 3+ channels, a build with watch.built=1) SCAN slots on the next two positions:
+  within 3 s watch.at takes 0, 1 and 2, watch.n=3 and each watch.k.lvl is non-zero; SCAN select 3: watch.sel=2
+  within 1 s; SCAN stop. Leaves these three slots stored (the debug link can't restore the stored list).
 - test_tx_inhibit (radio_tx): set.tx_inhibit=1, PTT: tx_deny=inhibit, the state never shows tx; input.ptt_downs
   counts the press and the debug log has "input: PTT down (host".
 - test_tx_limit (radio_tx): the test TX limit (RADIO op 35) set to block, then to a list without the VFO's
@@ -500,6 +503,39 @@ def test_dual_watch_debug_link(radio):
         if features(radio).get("scan") != "off":
             scan_off(radio)
     radio.link.zone_pos(a)
+
+@pytest.mark.feature("watch_slots")
+def test_watch_slots_debug_link(radio):
+    """Three watch slots through the debug link: the receiver visits all of them, each has a strength reading, and
+    SCAN select 3 selects the third.
+
+    Leaves the radio's stored slots changed: the UI adopts the watch and saves its three slots, so the next dual watch
+    start brings back these three, not what was stored before. The debug link can't read or restore the stored slot
+    list, so the test can't put it back."""
+    need_scan(radio)
+    size = on_channel(radio, 3)
+    if radio.link.view(["watch"]).get("watch.built") != "1":
+        skip("not_built", "built without CONFIG_WATCH_SLOTS")
+    a = as_int(radio.core()["zone_pos"], 0)
+    radio.link.scan("slots", [(a + 1) % size, (a + 2) % size])
+    try:
+        wait_features(radio, lambda v: v.get("scan") == "dual", 1.0, "scan=dual")
+        wait_ui_dual(radio)
+        seen, end, w = set(), time.monotonic() + 3.0, {}
+        while time.monotonic() < end:
+            w = radio.link.view(["watch"])
+            seen.add(w.get("watch.at"))
+            time.sleep(0.03)
+        assert w.get("watch.n") == "3" and seen >= {"0", "1", "2"}, (seen, w)
+        lvls = [w.get(f"watch.{k}.lvl") for k in (1, 2, 3)]
+        assert all(l not in (None, "0") for l in lvls), (lvls, w)
+        radio.link.scan("select", 2)
+        radio.wait_for(lambda v: v.get("watch.sel") == "2", 1.0, sections=("watch",), what="slot 3 selected")
+    finally:
+        if features(radio).get("scan") != "off":
+            scan_off(radio)
+    radio.link.zone_pos(a)
+
 
 # ── the radio transmits (FM VFO, lowest power) ─────────────────────────────
 

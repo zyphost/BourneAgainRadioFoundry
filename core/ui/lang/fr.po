@@ -142,7 +142,7 @@ msgctxt "TALK_TOAST_TALKING_TO"
 msgid "Talking to "
 msgstr "Parle avec "
 
-#: core/ui/ui_app.c core/ui/ui_menus.c core/ui/ui_screens.c
+#: core/ui/ui_app.c core/ui/ui_menus.c core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "EMPTY_NO_CALLS_HEARD"
 msgid "No calls heard yet"
 msgstr "Aucun appel reçu"
@@ -362,7 +362,7 @@ msgctxt "ZONE_TOAST_HOME_ZONE"
 msgid "Home zone: "
 msgstr "Zone d'accueil : "
 
-#: core/ui/ui_app.c core/ui/ui_menus.c
+#: core/ui/ui_app.c core/ui/ui_dual.c core/ui/ui_menus.c
 msgctxt "ZONE_TOAST_ZONE"
 msgid "Zone: "
 msgstr "Zone: "
@@ -1087,6 +1087,11 @@ msgctxt "HINT_OK_CHOOSE_BACK"
 msgid "OK choose  Back"
 msgstr "OK choisir  Retour"
 
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_NO_VFO_FREE"
+msgid "{Both VFOs are in other slots|No VFO free}"
+msgstr "{Les deux VFO sont pris|Aucun VFO libre}"
+
 #: core/ui/ui_dual.c core/ui/ui_screens.c
 msgctxt "HOME_CHIP_AIR_BAND_AM"
 msgid "Air Band AM"
@@ -1103,6 +1108,31 @@ msgid "{Can't watch that channel: pick another|Can't watch that channel}"
 msgstr "{Ecoute imp.: choisir autre|Ecoute imp. canal}"
 
 #: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_SLOT_DROPPED"
+msgid "Slot dropped: "
+msgstr "Position retirée: "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_SLOTS_DROPPED"
+msgid "Slots dropped: "
+msgstr "Positions retirées: "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_TALKING_ON_SLOT"
+msgid "Talking on slot "
+msgstr "Émission sur position "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_TALKING_ON_B"
+msgid "Talking on B"
+msgstr "Émission sur B"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_TALKING_ON_A"
+msgid "Talking on A"
+msgstr "Émission sur A"
+
+#: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_B_IS_CURRENT"
 msgid "B is the channel you are on: pick another"
 msgstr "B est l'actuel: autre"
@@ -1111,6 +1141,11 @@ msgstr "B est l'actuel: autre"
 msgctxt "DUAL_TOAST_ON"
 msgid "Dual watch on"
 msgstr "Double écoute ON"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_OFF_ON_SLOT"
+msgid "Dual watch off: on slot "
+msgstr "Double écoute OFF: position "
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_OFF_ON_B"
@@ -1128,14 +1163,9 @@ msgid "{Press Back again to stop dual watch|Back again: stop watch}"
 msgstr "{Retour p/ stop écoute|Retour p/ stop écoute}"
 
 #: core/ui/ui_dual.c
-msgctxt "DUAL_TOAST_TALKING_ON_B"
-msgid "Talking on B"
-msgstr "Émission sur B"
-
-#: core/ui/ui_dual.c
-msgctxt "DUAL_TOAST_TALKING_ON_A"
-msgid "Talking on A"
-msgstr "Émission sur A"
+msgctxt "DUAL_TOAST_TALK_BACK_ON_SLOT"
+msgid "Talk back on slot "
+msgstr "Répondre sur position "
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_TALK_BACK_ON_B"
@@ -1146,6 +1176,26 @@ msgstr "Répondre sur B"
 msgctxt "DUAL_TOAST_TALK_BACK_ON_A"
 msgid "Talk back on A"
 msgstr "Répondre sur A"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_SLOTS_FULL"
+msgid "{Five slots at most: remove one first|Five slots at most}"
+msgstr "{Cinq positions max: en retirer une|Cinq positions max}"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_ZONE_ALL_SLOTS"
+msgid "{Every channel in this zone is a slot|No free channel here}"
+msgstr "{Tous les canaux de la zone sont pris|Aucun canal libre}"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_ADDED_SLOT"
+msgid "Added slot "
+msgstr "Position ajoutée: "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_ANOTHER_SLOT_HAS_IT"
+msgid "{Another slot has it: pick another|Another slot has it}"
+msgstr "{Déjà sur une autre position: autre choix|Déjà sur autre position}"
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_THAT_IS_A"
@@ -1238,6 +1288,11 @@ msgid "Dual watch off: scanning"
 msgstr "Dble écoute off: scan"
 
 #: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_VFO_FOR_SLOT"
+msgid "VFO for slot "
+msgstr "VFO pour position "
+
+#: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_B_VFO"
 msgid "B: VFO"
 msgstr "B : VFO"
@@ -1246,6 +1301,31 @@ msgstr "B : VFO"
 msgctxt "DUAL_TOAST_A_VFO"
 msgid "A: VFO"
 msgstr "A : VFO"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_ROW_BACK_TO_SLOT"
+msgid "Back to slot "
+msgstr "Retour à position "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_ROW_NEXT_SLOT"
+msgid "Next slot"
+msgstr "Position suivante"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_ROW_CHANGE_SLOT"
+msgid "Change slot "
+msgstr "Modifier position "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_ROW_REMOVE_SLOT"
+msgid "Remove slot "
+msgstr "Retirer position "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_ROW_STOP_ON_SLOT"
+msgid "Stop, stay on slot "
+msgstr "Stop sur position "
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_ROW_TALK_ON_B"
@@ -1283,9 +1363,19 @@ msgid "Stop, stay on A"
 msgstr "Stop, rester sur A"
 
 #: core/ui/ui_dual.c
+msgctxt "DUAL_ROW_ADD_SLOT"
+msgid "Add slot"
+msgstr "Ajouter position"
+
+#: core/ui/ui_dual.c
 msgctxt "DUAL_TITLE"
 msgid "Dual Watch"
 msgstr "Double écoute"
+
+#: core/ui/ui_dual.c core/ui/ui_menus.c
+msgctxt "HINT_1_6_PICK_BACK"
+msgid "1-6 pick  Back"
+msgstr "1-6 choix  Retour"
 
 #: core/ui/ui_dual.c core/ui/ui_menus.c
 msgctxt "HINT_1_5_PICK_BACK"
@@ -2651,11 +2741,6 @@ msgstr "Zone pleine"
 msgctxt "ZONE_TOAST_REMOVED_FROM"
 msgid "Removed from "
 msgstr "Retiré de "
-
-#: core/ui/ui_menus.c
-msgctxt "HINT_1_6_PICK_BACK"
-msgid "1-6 pick  Back"
-msgstr "1-6 choix  Retour"
 
 #: core/ui/ui_menus.c
 msgctxt "ZONE_TOAST_ADDED_TO"
@@ -4198,6 +4283,11 @@ msgid "Dual watch delay"
 msgstr "Délai dble écoute"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_UP_DOWN_SELECTS_SLOT"
+msgid "Up/Down selects slot"
+msgstr "Haut/Bas: position"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_SFR_RECEIVE"
 msgid "SFR receive"
 msgstr "Réception SFR"
@@ -5532,12 +5622,12 @@ msgctxt "ACTIVITY_STATE_SQUELCH_OPEN"
 msgid "Squelch open"
 msgstr "Squelch ouvert"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "STATE_RECEIVING"
 msgid "Receiving"
 msgstr "Réception"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "STATE_SENDING"
 msgid "SENDING"
 msgstr "ÉMISSION"
@@ -5622,17 +5712,17 @@ msgctxt "DUAL_BODY_HEARD"
 msgid "Heard "
 msgstr "Entendu "
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "DUAL_STATE_BUSY"
 msgid "Busy"
 msgstr "Occupé"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "DUAL_STATE_SENDING_ON"
 msgid "SENDING on "
 msgstr "ÉMISSION sur "
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "DUAL_STATE_TALKING_ON"
 msgid "TALKING on "
 msgstr "PARLE sur "
@@ -5642,7 +5732,7 @@ msgctxt "DUAL_STATE_RECEIVING_ON_BOTH"
 msgid "Receiving on A and B"
 msgstr "Réception sur A et B"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "DUAL_STATE_RECEIVING_ON"
 msgid "Receiving on "
 msgstr "Réception sur "
@@ -5672,7 +5762,7 @@ msgctxt "DUAL_HINT_TALK_ON_A"
 msgid "{# 1 talk on A  Back stop|# 1 talk on A}"
 msgstr "{# 1 parl A Ret stop|# 1 parl A}"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_watch.c
 msgctxt "DUAL_HINT_OPTIONS"
 msgid "# options  Back stop"
 msgstr "# options  Ret stop"
@@ -5971,3 +6061,38 @@ msgstr "Zone non lue radio"
 msgctxt "SHARE_ERR_OFFER_GONE"
 msgid "The offer is gone"
 msgstr "L'offre a expiré"
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_STATE_BACK"
+msgid "back "
+msgstr "retour "
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_STATE_TALK_BACK_ON"
+msgid "Talk back on "
+msgstr "Répondre sur "
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_STATE_BACK_TO"
+msgid "back to "
+msgstr "retour à "
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_PART_IN"
+msgid " in "
+msgstr " dans "
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_PART_COMMA"
+msgid ", "
+msgstr ", "
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_HINT_BACK_TO"
+msgid "# 1 back to "
+msgstr "# 1 ret "
+
+#: core/ui/ui_watch.c
+msgctxt "WATCH_HINT_BACK_STOP"
+msgid "  Back stop"
+msgstr "  Ret stop"

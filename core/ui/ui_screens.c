@@ -10,6 +10,7 @@
 #include "ui_svc.h"
 #include "ui_svc_aprs.h"
 #include "ui_splash_barf.h"	// the fork's splash (CONFIG_BARF_SPLASH)
+#include "ui_watch.h"	// the list Home of three to five watch slots (CONFIG_WATCH_SLOTS)
 #include "cjk_font.h"	// CJK_FONT_H: the line height a CJK language needs (CONFIG_LANG_ZH)
 #include "config.h"
 #include "codeplug/codeplug_modes.h"	// channel kinds: the mode word
@@ -610,8 +611,15 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 		mw = "FM";
 	int lx = gfx_text(f, x, ty, mw, sfg);
 #if CONFIG_DUAL_WATCH
-	if (s->dual.on && !v->aprs_tx && strip_fits(f, lx, rx, TR(TOP_CHIP_DUAL, "DUAL")))
-		lx = gfx_text(f, lx + f->w, ty, TR(TOP_CHIP_DUAL, "DUAL"), swarn);
+	const char *dw = TR(TOP_CHIP_DUAL, "DUAL");
+#if CONFIG_WATCH_SLOTS
+	// Three or more slots: their count. Not translated, like the PTT, TX and MON chips: short in every language
+	static const char *const wn[] = { "W3", "W4", "W5" };
+	if (s->dual.n > 2 && s->dual.n - 3u < sizeof wn / sizeof wn[0])
+		dw = wn[s->dual.n - 3u];
+#endif
+	if (s->dual.on && !v->aprs_tx && strip_fits(f, lx, rx, dw))
+		lx = gfx_text(f, lx + f->w, ty, dw, swarn);
 	else
 #endif
 	if (s->scanning && strip_fits(f, lx, rx, TR(TOP_CHIP_SCAN, "SCAN")))
@@ -1569,7 +1577,7 @@ static const char *deny_action(const radio_view_t *v)
 }
 
 // On the air without PTT: the DMR stack sends a data burst list (ARS, SMS, a position, the IP gateway, a roaming probe)
-static bool sending_data(const radio_view_t *v)
+bool ui_sending_data(const radio_view_t *v)
 {
 #if CONFIG_DMR
 	return v->state == RS_TX && v->ch.mode == RADIO_MODE_DMR && v->dmr.state == RDMR_TX_DATA;
@@ -1769,7 +1777,7 @@ static bool dmr_call_screen(const radio_view_t *v)
 	if (v->aprs_tx || v->ch.mode != RADIO_MODE_DMR || !v->dmr.active || v->hotspot)
 		return false;
 	if (v->state == RS_TX)
-		return !sending_data(v);	// data has no talk target to show: Home stays, its activity line says so
+		return !ui_sending_data(v);	// data has no talk target to show: Home stays, its activity line says so
 	return v->state == RS_RX && (v->dmr.state == RDMR_RX || v->dmr.state == RDMR_RX_OTHER);
 }
 
@@ -2352,7 +2360,7 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 		sb_mmss(&b, v->tx_elapsed_ms / 1000u);
 		int tw = gfx_text_width(big, buf);
 		gfx_text(big, w - tw, y, buf, ui_col.fg);
-		gfx_text(big, 0, y, sending_data(v) ? TR(STATE_SENDING, "SENDING") : TR(STATE_TALKING, "TALKING"),
+		gfx_text(big, 0, y, ui_sending_data(v) ? TR(STATE_SENDING, "SENDING") : TR(STATE_TALKING, "TALKING"),
 			ui_col.tx);
 		if (two) {
 			sb_init(&b, buf, sizeof buf);
@@ -2607,7 +2615,7 @@ static int dual_pane_h(const dual_fit_t *ft)
 
 // Text right-aligned at x_end on a row of font rf that starts at y with height row_h, whole (or one of its
 // alternates) or not at all: returns its left edge, or x_end when it doesn't fit right of min_x
-static int dual_right(const font_t *rf, int x_end, int y, int row_h, int min_x, const char *text, color_t c)
+int ui_dual_right(const font_t *rf, int x_end, int y, int row_h, int min_x, const char *text, color_t c)
 {
 	char fit[48];
 	int room = x_end - min_x;
@@ -2636,8 +2644,21 @@ static int dual_pill_w(const char *word)
 // The channel number's font next to a name in f: medium beside the large font, else the name's
 static const font_t *dual_num_font(const font_t *f) { return f == ui_layout.large ? ui_layout.medium : f; }
 
+// Slot i's tag: its letter, with more slots its number
+const char *ui_dual_tag(const ui_dual_t *d, int i)
+{
+#if CONFIG_WATCH_SLOTS
+	static const char *const num[] = { "1", "2", "3", "4", "5" };
+	if (d->n > 2 && i < (int)(sizeof num / sizeof num[0]))
+		return num[i];
+#else
+	(void)d;
+#endif
+	return i ? "B" : "A";
+}
+
 // The pane's first-row text: the channel name, the VFO's frequency, or the selected VFO's typed digits
-static void dual_name(const ui_state_t *s, int i, char *buf, size_t len)
+void ui_dual_name(const ui_state_t *s, int i, char *buf, size_t len)
 {
 	const ui_dual_pane_t *p = &s->dual.pane[i];
 	if (p->vfo && s->entry && s->dual.sel == i) {
@@ -2663,7 +2684,7 @@ static const font_t *dual_name_font(const ui_state_t *s, int i, const font_t *nf
 	sbuf_t nb;
 	sb_init(&nb, num, sizeof num);
 	sb_u32(&nb, p->number, 1);
-	dual_name(s, i, buf, sizeof buf);
+	ui_dual_name(s, i, buf, sizeof buf);
 	int room = gfx_width() - dual_x0(nf) - dual_pill_w("PTT") - L->small->w / 2 - 1;
 	for (unsigned k = 0; k < 3; k++) {
 		const font_t *f = order[k];
@@ -2703,7 +2724,7 @@ static void dual_row3(const ui_dual_pane_t *p, char *buf, size_t len)
 }
 
 // A right-pointing triangle ah high (odd) and aw wide at x, y: the selected channel's mark
-static void dual_arrow(int x, int y, int ah, int aw, color_t c)
+void ui_dual_arrow(int x, int y, int ah, int aw, color_t c)
 {
 	int mid = ah / 2;
 	for (int r = 0; r < ah; r++) {
@@ -2731,7 +2752,7 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 	// transmits), green while a call comes in on it, an outline otherwise (green while it is busy: p->busy)
 	int ty = y + pad, th = h - 2 * pad;
 	int tw = dual_tag_w(nf);
-	const char *letter = i ? "B" : "A";
+	const char *letter = ui_dual_tag(d, i);
 	color_t tbg = ui_col.bg, tfg = ui_col.dim;
 	if (tx) {
 		tbg = ui_col.tx;
@@ -2763,7 +2784,7 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 	int ly = ty + (th - lf->h - (ah ? ah + 2 : 0) + 1) / 2;
 	gfx_text(lf, (tw - gfx_text_width(lf, letter) + 1) / 2, ly, letter, tfg);
 	if (sel && ah) {
-		dual_arrow((tw - (ah + 1) / 2) / 2, ly + lf->h + 2, ah, (ah + 1) / 2, tfg);
+		ui_dual_arrow((tw - (ah + 1) / 2) / 2, ly + lf->h + 2, ah, (ah + 1) / 2, tfg);
 	}
 
 	int x0 = dual_x0(nf);
@@ -2777,7 +2798,7 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 	const char *word = tx ? "TX" : "PTT";
 	bool pill3 = false;
 	if ((tx || sel) && ft->detail != NULL) {
-		dual_name(s, i, buf, sizeof buf);
+		ui_dual_name(s, i, buf, sizeof buf);
 		int need = gfx_text_width(f, buf);
 		if (!p->vfo) {
 			sb_init(&b, fit, sizeof fit);
@@ -2809,7 +2830,7 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 		x = gfx_text(mf, x, base - mf->ascent, num, quiet || gfx_bpp() == 1 ? ui_col.dim : ui_col.chnum) +
 			mf->w / 2;
 	}
-	dual_name(s, i, buf, sizeof buf);
+	ui_dual_name(s, i, buf, sizeof buf);
 	if (tx && p->vfo && !entry) {	// the VFO transmitting: its TX frequency (the view's channel is the selected pane's)
 		sb_init(&b, buf, sizeof buf);
 		sb_freq(&b, v->ch.tx_hz);
@@ -2832,7 +2853,7 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 		sb_str(&b, TEXT_ALT_NEXT);
 		sb_age_long(&b, ago);
 		sb_str(&b, TEXT_ALT_CLOSE);
-		aged = dual_right(sm, rx_end, y1, nf->h, x + sm->w, buf, agec) < rx_end;
+		aged = ui_dual_right(sm, rx_end, y1, nf->h, x + sm->w, buf, agec) < rx_end;
 	}
 
 	// Row 2: the caller while a call comes in here; else what PTT talks to (DMR) or the frequency (FM). Right: the
@@ -2889,7 +2910,7 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 		r2 -= sm->w / 2 + 1;
 	} else if (right[0]) {
 		int need = gfx_text_width(tf, buf) + sm->w;
-		int nx = dual_right(sm, w, y2, tf->h, x0 + need, right, rc);
+		int nx = ui_dual_right(sm, w, y2, tf->h, x0 + need, right, rc);
 		if (nx < w)
 			r2 = nx - sm->w;
 	}
@@ -2913,33 +2934,40 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 		if (ft->zone)
 			gfx_text(df, x0, y3 + df->h, p->zone, ui_col.dim);
 		else
-			dual_right(df, r3, y3, df->h, lx + 2 * df->w, p->zone, ui_col.dim);
+			ui_dual_right(df, r3, y3, df->h, lx + 2 * df->w, p->zone, ui_col.dim);
 	}
 }
 
-// Large text (Settings > Display): the two channels only, each as large as fits. The selected one has the arrow;
-// the one a call comes in on is green and says RX (a word, for mono displays)
+// Large text (Settings > Display): the two channels only, each as large as fits (with more slots every slot, in
+// order). The selected one has the arrow; the one a call comes in on is green and says RX (a word, for mono displays)
 static void dual_large(const radio_view_t *v, const ui_state_t *s)
 {
 	const ui_layout_t *L = &ui_layout;
 	const ui_dual_t *d = &s->dual;
 	int w = gfx_width();
 	int y = L->strip_h + 2;
-	int room = (L->hint_y - y) / 2;
-	for (int i = 0; i < 2; i++) {
+	int n = 2;
+#if CONFIG_WATCH_SLOTS
+	if (d->n > 2)
+		n = d->n;
+#endif
+	int room = (L->hint_y - y) / n;
+	for (int i = 0; i < n; i++) {
 		const ui_dual_pane_t *p = &d->pane[i];
 		char buf[48], form[48], fit[48];
 		sbuf_t b;
 		sb_init(&b, buf, sizeof buf);
-		sb_str(&b, i ? "B " : "A ");
+		sb_str(&b, ui_dual_tag(d, i));
+		sb_chr(&b, ' ');
 		if (p->vfo) {
 			char name[24];
-			dual_name(s, i, name, sizeof name);
+			ui_dual_name(s, i, name, sizeof name);
 			sb_str(&b, name);
 		} else
 			sb_str(&b, p->name);
 		const font_t *f = large_font(buf, room, form, sizeof form);
-		if (gfx_text_width(f, form) + (d->sel == i ? f->w / 3 + 2 : 0) > w) {
+		// Too wide, or with five lines on a small display none of large_font's is short enough
+		if (f->h > room || gfx_text_width(f, form) + (d->sel == i ? f->w / 3 + 2 : 0) > w) {
 			const font_t *smaller[] = { L->large, L->medium, L->small };
 			for (unsigned k = 0; k < sizeof smaller / sizeof smaller[0]; k++) {
 				f = smaller[k];
@@ -2954,7 +2982,7 @@ static void dual_large(const radio_view_t *v, const ui_state_t *s)
 		// other line starts at 0
 		int aw = d->sel == i ? f->w / 3 + 2 : 0, ah = (f->h / 2) | 1;
 		if (aw)
-			dual_arrow(0, y + (f->h - ah) / 2, ah, aw - 2, c);
+			ui_dual_arrow(0, y + (f->h - ah) / 2, ah, aw - 2, c);
 		gfx_text_fit(f, form, w - aw, fit, sizeof fit);
 		if (rx || tx) {	// receiving or transmitting: the letter in a filled box, as the tag on Home (the strip has the word)
 			char letter[2] = { fit[0], 0 };
@@ -2968,8 +2996,8 @@ static void dual_large(const radio_view_t *v, const ui_state_t *s)
 	}
 }
 
-// One call of the list: its pane's letter in an outline tag, the caller, how long ago at the right
-static void dual_call(int y, uint8_t pane, const char *caller, uint32_t age_ms, color_t c)
+// One call of the list: its pane's letter (or number) in an outline tag, the caller, how long ago at the right
+void ui_dual_call(int y, const char *tag, const char *caller, uint32_t age_ms, color_t c)
 {
 	const font_t *sm = ui_layout.small;
 	int w = gfx_width();
@@ -2977,10 +3005,10 @@ static void dual_call(int y, uint8_t pane, const char *caller, uint32_t age_ms, 
 	sbuf_t ab;
 	int tw = sm->w + 4;
 	gfx_rect(0, y, tw, sm->h, ui_col.line);
-	gfx_text(sm, 2, y, pane ? "B" : "A", c);
+	gfx_text(sm, 2, y, tag, c);
 	sb_init(&ab, age, sizeof age);
 	sb_age(&ab, age_ms);
-	int ax = dual_right(sm, w, y, sm->h, tw + 8 * sm->w, age, ui_col.dim);
+	int ax = ui_dual_right(sm, w, y, sm->h, tw + 8 * sm->w, age, ui_col.dim);
 	gfx_text_fit(sm, caller, ax - sm->w - tw - sm->w / 2, fit, sizeof fit);
 	gfx_text(sm, tw + sm->w / 2, y, fit, c);
 }
@@ -3002,9 +3030,9 @@ static void dual_activity(const radio_view_t *v, const ui_state_t *s, int y, int
 		if (v->aprs_tx)
 			sb_str(&b, TR(STATE_SENDING, "SENDING"));
 		else {
-			sb_str(&b, sending_data(v) ? TR(DUAL_STATE_SENDING_ON, "SENDING on ") :
+			sb_str(&b, ui_sending_data(v) ? TR(DUAL_STATE_SENDING_ON, "SENDING on ") :
 				TR(DUAL_STATE_TALKING_ON, "TALKING on "));
-			sb_str(&b, d->sel ? "B" : "A");
+			sb_str(&b, ui_dual_tag(d, d->sel));
 		}
 		gfx_text(sm, 0, y, buf, ui_col.tx);
 		if (!v->aprs_tx) {
@@ -3027,7 +3055,7 @@ static void dual_activity(const radio_view_t *v, const ui_state_t *s, int y, int
 				continue;
 			sb_init(&b, buf, sizeof buf);
 			sb_str(&b, TR(DUAL_STATE_RECEIVING_ON, "Receiving on "));
-			sb_str(&b, i ? "B" : "A");
+			sb_str(&b, ui_dual_tag(d, i));
 			if (k)
 				sb_str(&b, TR(DUAL_STATE_MUTED, ", muted"));
 			int x = gfx_text(sm, 0, y, buf, ui_col.rx) + sm->w;
@@ -3041,7 +3069,8 @@ static void dual_activity(const radio_view_t *v, const ui_state_t *s, int y, int
 	if (lines > 0 && d->calls == 0)
 		gfx_text(sm, 0, y, TR(EMPTY_NO_CALLS_HEARD, "No calls heard yet"), ui_col.dim);
 	for (int k = 0; k < d->calls && k < lines; k++, y += sm->h)
-		dual_call(y, d->hist[k].pane, d->hist[k].caller, s->now_ms - d->hist[k].ms, k ? ui_col.dim : ui_col.fg);
+		ui_dual_call(y, ui_dual_tag(d, d->hist[k].pane), d->hist[k].caller, s->now_ms - d->hist[k].ms,
+			  k ? ui_col.dim : ui_col.fg);
 }
 
 static const char *dual_hint(const radio_view_t *v, const ui_state_t *s)
@@ -3054,6 +3083,10 @@ static const char *dual_hint(const radio_view_t *v, const ui_state_t *s)
 	if (s->locked)
 		return TR(LOCK_HINT_HOLD_STAR, TEXT_ALT_OPEN "Keys locked: hold * to unlock"
 			TEXT_ALT_NEXT "Locked: hold * to unlock" TEXT_ALT_CLOSE);
+#if CONFIG_WATCH_SLOTS
+	if (d->n > 2)	// # 1 is the next slot; during talk back, the way back
+		return ui_watch_hint(s);
+#endif
 	// Talk back on the channel a call came in on: the way back now
 	if (d->back_to != UI_DUAL_NONE)
 		return d->back_to ?
@@ -3108,6 +3141,10 @@ void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
 	ui_draw_top(v, s, NULL, NULL);
 	if (s->large_text) {
 		dual_large(v, s);
+#if CONFIG_WATCH_SLOTS
+	} else if (s->dual.n > 2) {
+		ui_draw_home_watch(v, s);	// three or more slots: the list
+#endif
 	} else {
 		int top = L->strip_h, gap = gfx_height() >= UI_TALL_PX ? 6 : 2, pad;
 		dual_fit_t fit;

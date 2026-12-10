@@ -471,6 +471,8 @@ typedef struct {
 #define RADIO_LED_RED		0x02u
 #define RADIO_LED_BLUE		0x04u	// CAP_LED_RGB
 
+// Dual watch's most slots: with CONFIG_WATCH_SLOTS a list of up to five, else the pair
+#define RADIO_DUAL_SLOTS	(CONFIG_WATCH_SLOTS ? 5 : 2)
 typedef struct {
 	radio_state_t state;
 	uint8_t tx_deny;	// tx_deny_t, while RS_TX_DENIED
@@ -526,10 +528,19 @@ typedef struct {
 	uint16_t scan_probes;	// this scan: stops probed (a carrier at the end of the dwell)
 	uint16_t scan_synced;	// ... stops where sync was heard (DMR: bursts with the channel's color code)
 	bool rx2;		// dual watch hears both channels at once: the second receiver has the one not selected
-	uint8_t dual_busy;	// dual watch on one receiver: bit i, channel i had a signal when the receiver last looked
-				// at it during the wait after a call on the other (shown, not played)
-	uint8_t dual_sel;	// dual watch: the selected channel as last asked for (0 A, 1 B); the UI follows a change
-				// it didn't ask for (the debug link)
+	uint8_t dual_busy;	// dual watch on one receiver: bit i, slot i had a signal when the receiver last looked
+				// at it during the wait after a call on another (shown, not played)
+	uint8_t dual_sel;	// dual watch: the selected slot as last asked for, 0..dual_n - 1 (0 A, 1 B); the UI
+				// follows a change it didn't ask for (the debug link)
+	uint8_t dual_n;		// dual watch: its slots, 2..RADIO_DUAL_SLOTS; 0 while it is off
+#if CONFIG_WATCH_SLOTS
+	// Each slot's strength, from the receiver's own readings while it was on the slot (a stop, a hold, a look) from
+	// SCAN_SETTLE_MS after the tune, in every mode. lvl: dBm at the last reading, 0 none. floor: the lowest reading of
+	// its visits, creeping up 1 dB a visit and down 3 dB at most, 0 none. lvl_ms: when it was read (the radio's clock)
+	int16_t dual_lvl[RADIO_DUAL_SLOTS];
+	int16_t dual_floor[RADIO_DUAL_SLOTS];
+	uint32_t dual_lvl_ms[RADIO_DUAL_SLOTS];
+#endif
 	uint8_t dual_stops;	// counts dual watch stops by radio_req_scan (stop, cancel, toggle): the UI keeps it off
 	// FM extras
 	bool tot_warning;	// TX: the time-out is near (tot_warn_s)
@@ -784,11 +795,19 @@ typedef struct {
 	uint16_t zone, pos;	// a channel: zone index and position in it; a VFO: pos is which, 0 or 1
 } radio_dual_ref_t;
 void radio_req_dual(const radio_dual_ref_t ref[2], uint8_t sel);
+// Dual watch on n slots (2..RADIO_DUAL_SLOTS), visited in turn: as radio_req_dual, ref[sel] the selected one. No two
+// slots on one channel or one VFO. The same list again only changes the selection. NULL: stop on the selected slot.
+// Without CONFIG_WATCH_SLOTS, radio_req_dual's pair
+void radio_req_dual_slots(const radio_dual_ref_t *ref, uint8_t n, uint8_t sel);
 // VFO `index`'s own settings (0 or 1), whether or not the radio is in it now (CONFIG_DUAL_WATCH). False: no frequency
 // yet
 bool radio_get_vfo(uint8_t index, channel_t *out);
-// Dual watch now (CONFIG_SCAN): the two channels, the selected one and the one the receiver is on. False while it is off
+// Dual watch now (CONFIG_SCAN): the two channels, the selected one and the one the receiver is on. False while it is
+// off, and while it has more than two slots (radio_get_dual_slots)
 bool radio_get_dual(radio_dual_ref_t ref[2], uint8_t *sel, uint8_t *at);
+// Dual watch now, any number of slots: its n slots, the selected one and the one the receiver is on. False while it is
+// off
+bool radio_get_dual_slots(radio_dual_ref_t ref[RADIO_DUAL_SLOTS], uint8_t *n, uint8_t *sel, uint8_t *at);
 // DMR repeater roaming (CONFIG_DMR_ROAMING; no-op otherwise; docs/spec/dmr-roaming.md 6.1): the current zone's
 // roaming flag (stored), roam now (a search at once, clears a lock), lock to the current site (RAM only)
 typedef enum {

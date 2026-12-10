@@ -83,8 +83,11 @@ Branding is kept small so upstream merges stay clean:
 - The title of the radio's two web pages (`core/net/http_assets/index.html`, `core/net/webctl_assets/index.html`).
 - The banner at the top of `README.md`.
 - This file and `CHANGELOG.md`.
-- `boards/d578uv/config.mk`: the screensaver off by default and out of the maximal build. That radio's RAM is full
-  (99.9 % without it); with it the build overflowed by 1.2 KB.
+- `boards/d578uv/config.mk`: the screensaver and the watch slots off by default and out of the maximal build. That
+  radio's RAM is full (99.9 % without them); the screensaver overflowed it by 1.2 KB, the watch slots by 2 KB (dual
+  watch stays upstream's two channels there). The fork's settings block costs 60 bytes of RAM even with them off (the
+  record's five copies), so the maximal build also leaves out the backlight test, smoothed fonts and the French,
+  Italian and Chinese catalogs; the default build has 24 bytes to spare.
 
 Internal names stay upstream's on purpose: `rfoundry_*` images, `RFOUNDRY_*` macros, the `rfoundry` tool, and the USB,
 host link and protocol identity strings. Tools and other software read those.
@@ -100,12 +103,32 @@ at an upstream sync and must be renumbered then.
 | View section 42, `leds` | debug link view sections (`DL_VIEW_TABLE` in `core/debuglink/debuglink.h`) | the LEDs and the blink count, then the screensaver's `saver.built`, `set.saver`, `set.saver_color`, `set.backlight_dim_s` and `set.backlight_off_s`. Since the 2026-12-09 sync upstream fixes every section's number (#1491), with `dmrip` at 40 and `sensors` at 41, and `tests/hil/test_view_sections.py` pins them, so `leds` moved from 40 to 42, after upstream's last. The next upstream section takes 42: renumber `leds` then, in the table, `VIEW_SECTIONS` in `tools/rfoundry_debug.py` and `PINNED` in that test |
 | Settings byte 415, `rs_blink` | settings store page 1 (`core/settings/settings.h`), after `saver_color` | the blink interval + 1, 0 the default. It was byte 406 (`reserved11[0]`) until the 2026-12-09 sync, when upstream gave that byte to `bt_off`. A record this fork wrote before then holds the interval there, which a radio with a Bluetooth module reads once as Bluetooth off (Settings > Connections > Bluetooth turns it back on), and the blink goes back to its default |
 | `UI_SET_STANDBY_BLINK_S` | `core/ui/ui_svc.h` | the id after the last upstream id (`UI_SET_BLUETOOTH` since the 2026-12-09 sync, so 163), just before the fork's other ids, so upstream's ids keep their numbers. A new upstream id lands in the same place and moves the fork's up by one |
+| View section 43, `watch` | debug link view sections (`DL_VIEW_TABLE` in `core/debuglink/debuglink.h`), after `leds` | dual watch's slots: `watch.built`, `watch.n`, `watch.sel`, `watch.at`, `watch.busy` and per slot `watch.k`, `.lvl`, `.floor`, `.age_ms` (`docs/spec/debuglink.md`). It is 43 in every build (0 and nothing else without `CONFIG_WATCH_SLOTS`). It was 42, after `dmrip`, until the 2026-12-09 sync fixed upstream's numbers; a new upstream section takes 43 and moves it, with `VIEW_SECTIONS` in `tools/rfoundry_debug.py` and `PINNED` in `tests/hil/test_view_sections.py`. RADIO op 20 gains select slots a..e (cmd 7) and cmd 9 slots; upstream took cmd 8 for the VFO pair in the same sync |
 | Themes 16..29 | `UI_THEME_*` in `core/ui/ui_screens.h` | 16 Night (green), 17 Night (blue), 18 Night (yellow), 19 Night (cyan), 20 Night (pink), 21 Night (orange), 22 Mono Blue (was Monochrome), 23 Mono Green, 24 Mono Gray, 25 Mono Black, 26 Mono Pink, 27 Mono Orange, 28 Mono Yellow, 29 Mono Cyan. Upstream's next theme would be 4, so neither the menu nor a stored value collides |
 | Settings byte 416, `disp_flags` | settings store page 1 (`core/settings/settings.h`), after `rs_blink` | display flags; bit 0 Dim during receive. It was byte 407 (`reserved11[1]`) until the 2026-12-09 sync, which left 407 upstream's `reserved11` |
 | `UI_SET_RX_DIM` | `core/ui/ui_svc.h` | Dim during receive, after `UI_SET_STANDBY_BLINK_S` |
 | `UI_SET_SAVER`..`UI_SET_SAVER_DENSITY` | `core/ui/ui_svc.h` | the screensaver's style, color, speed and density (165..168), after `UI_SET_RX_DIM` |
 | Settings byte 412, `theme_x` | settings store page 1 (`core/settings/settings.h`), appended after upstream's last field | the fork theme, 0 for an upstream one. `theme` bits 0-1 keep the nearest upstream theme, and `theme_x` counts only while they still hold it, so a theme chosen in firmware without it wins. It was byte 399 until the 2026-12-02 sync, when upstream gave that byte to `aprs_cp_freq` (#1185). Upstream's next appended field lands here too: move this block after it at that sync |
-| Settings bytes 413-414, `saver` and `saver_color`; 417-419 `fork_reserved[3]` | settings store page 1, after `theme_x` | the screensaver: `saver` bit 0 Rain, bits 1-2 speed, bits 3-4 density; `saver_color` 0 theme, 1..8 a fixed color; after `rs_blink` and `disp_flags`, three spare bytes (0), `sizeof(settings_t)` 420. Move the block with `theme_x` when upstream appends a field |
+| Settings bytes 413-414, `saver` and `saver_color` | settings store page 1, after `theme_x` | the screensaver: `saver` bit 0 Rain, bits 1-2 speed, bits 3-4 density; `saver_color` 0 theme, 1..8 a fixed color. Move the block with `theme_x` when upstream appends a field |
+| Settings byte 417 `dual_slots`, bytes 418-427 `dual_slot[5]`, byte 428 `watch_flags`, bytes 429-431 `fork_reserved[3]` | settings store page 1, after `disp_flags` | dual watch's slot list: `dual_slots` bits 0-2 the count (0 = none stored), bits 3-5 the selected index; `dual_slot[i]` in `dual_b`'s encoding; `watch_flags` bit 0 Up/Down selects slot; then three spare bytes (0), `sizeof(settings_t)` 432. They were 415-427 until the 2026-12-09 sync. Move them with `theme_x` when upstream appends a field |
+| `UI_SET_WATCH_UPDOWN` | `core/ui/ui_svc.h` | Up/Down selects slot (Settings > Talk, 0 Off, 1 On), after `UI_SET_SAVER_DENSITY` (169) |
+
+## Upstream files this fork changes
+
+Most fork code is in files of its own. These upstream files carry fork edits, so an upstream sync that touches them
+needs a look. The first group is the watch slots (`CONFIG_WATCH_SLOTS`, dual watch with up to five slots, 2026-12-06);
+resolve a conflict in these against `docs/ux/dual-watch.md` section 8 and `docs/spec/radio-features.md` 2.1.
+
+| Subsystem | Files | What changed |
+|---|---|---|
+| Radio core | `core/radio/radio.h`, `radio_sm.c`, `radio_sm.h`, `radio_task.c` | `RADIO_DUAL_SLOTS`, the slot list API (`radio_req_dual_slots`, `radio_get_dual_slots`), `dual[]` and `dual_keep[]` sized by it, the rotation and looks over N slots, each slot's level and floor in the view |
+| Settings | `core/settings/settings.h`, `settings.c` | bytes 417-431 (above) |
+| UI, dual watch | `core/ui/ui_dual.c`, `ui_screens.c`, `ui_screens.h`, `ui_nav.h`, `ui_app.c`, `ui_find.c` | slots in place of A and B on the paths that can have three or more, the `#` actions, talk back with a return slot, the drop rule, the strip chip, `ui_draw_home_dual` handing off to the list Home (`core/ui/ui_watch.c`, new); Copy to VFO and Find's Tune VFO ask `ui_dual_vfo_free` first |
+| UI services | `core/ui/ui_svc.h`, `ui_svc_radio.c`, `ui_svc_stub.c`, `ui_svc_storage.c` | `ui_svc_dual_slots`, `_get`, `_level`, `_slots_load`, `_slots_save` |
+| Debug link | `core/debuglink/debuglink.h`, `debuglink_view.c`, `debuglink_view_radio.c`, `tools/rfoundry_debug.py` | view section 43, RADIO op 20 cmd 7 and 9, `scan slots`, `select 1..5` |
+| Build | `config/features.mk`, `core/config.h`, `boards/rt10/config.mk` (`BOARD_UNSUPPORTED`) | `CONFIG_WATCH_SLOTS` |
+| Site | `site/data/screens.json`, `site/i18n/*.json` | the list Home and watch actions screens of the gallery, and their names |
+| Tests and docs | `tests/host/*`, `tests/hil/*`, `docs/spec/{radio-features,debuglink,settings-store}.md`, `docs/ux/dual-watch.md`, `docs/user/12-scan.md`, `docs/build-config.md`, `docs/feature-matrix.md`, the translation catalogs | flows, HIL, the gallery |
 
 ## CI
 

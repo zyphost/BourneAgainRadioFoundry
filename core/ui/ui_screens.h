@@ -65,18 +65,29 @@ typedef struct {
 	bool busy;		// one receiver: a look in the wait after a call on the other pane found a signal here (not
 				// played; the watch comes here when the wait ends)
 	int16_t rssi_dbm;
+#if CONFIG_WATCH_SLOTS
+	// Three or more slots: the slot's last strength read and its own floor (dBm, 0: none yet), and how long ago it was
+	// read (ui_svc_dual_level): the list Home's bars (ui_watch.c)
+	int16_t lvl_dbm, floor_dbm;
+	uint32_t age_ms;
+#endif
 	char caller[48];	// the call coming in: "Joe Smith TG 91" (with a shorter alternate, font.h)
 } ui_dual_pane_t;
 
 typedef struct {
 	bool on;
 	bool both;		// the radio hears both at once (two receivers); else it alternates and can miss a call
-	uint8_t sel;		// the selected pane, 0 A or 1 B: PTT transmits on it, keys and quick settings act on it
+	uint8_t sel;		// the selected pane, 0 A or 1 B (with more slots, 0..n - 1): PTT transmits on it, keys
+				// and quick settings act on it
+#if CONFIG_WATCH_SLOTS
+	uint8_t n;		// the slots, pane[0..n - 1]: 2 (A and B), up to RADIO_DUAL_SLOTS (1..n on screen)
+#endif
 	uint8_t rx;		// the pane whose call is heard now, UI_DUAL_NONE (pane[].rx: every pane receiving)
 	uint8_t last;		// the pane the last call came in on, UI_DUAL_NONE
 	uint32_t last_ms;	// when that call ended
-	bool ended[2];		// a call has ended on pane i since the watch started (or its channel last changed)
-	uint32_t ended_ms[2];	// ... when the last one there ended: each pane says how long ago
+	bool ended[RADIO_DUAL_SLOTS];		// a call has ended on pane i since the watch started (or its channel
+						// last changed)
+	uint32_t ended_ms[RADIO_DUAL_SLOTS];	// ... when the last one there ended: each pane says how long ago
 	char caller[48];	// the current or last caller: "Joe Smith TG 91", "FM signal"
 	uint8_t calls;		// calls in hist[]
 	struct {
@@ -84,7 +95,8 @@ typedef struct {
 		uint32_t ms;	// when it ended
 		char caller[48];
 	} hist[4];		// the last calls, newest first: Home lists them where there is room
-	ui_dual_pane_t pane[2];
+	ui_dual_pane_t pane[RADIO_DUAL_SLOTS];	// a pane per slot (Home draws two: with more slots, the selected
+						// one and the one after it)
 	bool talk_back;		// the setting: after a call on the other channel, PTT talks there a while
 	uint8_t back_to;	// talk back running: the pane selected before it, UI_DUAL_NONE when none runs
 	uint32_t back_ms;	// ... when it goes back (moved on by a call or a transmission there)
@@ -126,6 +138,7 @@ typedef struct {
 	bool message_tone;	// a tone when a message arrives (Settings > Sound)
 	bool vibrate;		// vibrate for messages, calls to us, emergencies (Settings > Sound, CONFIG_VIBRATE)
 	uint8_t updown;		// what Up / Down change on Home: 0 channel, 1 zone, 2 talk target (Settings > Keys)
+	bool watch_updown;	// in dual watch a short Up / Down selects the slot above or below (Settings > Talk)
 	uint8_t low_batt_pct;	// warn at this battery percent, 0 = never (Settings > Power saving)
 	uint8_t volume;		// speaker volume step 0..RADIO_VOLUME_MAX of a radio without a knob (the volume screen, Settings > Sound)
 	int8_t volbar;		// the knob was turned: its step in the bar over the screen (ui_draw_volume_bar), -1 = none
@@ -286,7 +299,18 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s);
 // Home while dual watch runs: both channels, each with its frequency, which one PTT uses (PTT) and which one a call is
 // coming in on (RX) or came in on last (Heard)
 void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s);
+// Pieces of it the list Home of three to five slots draws too (ui_watch.c): slot i's tag ("A", "B", with more slots
+// its number); its first-row text (the name, the VFO's frequency or the digits typed into it); the selected channel's
+// arrow; one call of the list under the slots; a text right-aligned at x_end, whole or one of its alternates, if it
+// fits right of min_x (returns its left edge, x_end when it doesn't)
+const char *ui_dual_tag(const ui_dual_t *d, int i);
+void ui_dual_name(const ui_state_t *s, int i, char *buf, size_t len);
+void ui_dual_arrow(int x, int y, int ah, int aw, color_t c);
+void ui_dual_call(int y, const char *tag, const char *caller, uint32_t age_ms, color_t c);
+int ui_dual_right(const font_t *rf, int x_end, int y, int row_h, int min_x, const char *text, color_t c);
 #endif
+// On the air without PTT: the DMR stack sends data (ARS, SMS, a position, the IP gateway, a roaming probe)
+bool ui_sending_data(const radio_view_t *v);
 void ui_draw_quick(const radio_view_t *v, const ui_state_t *s);
 #if CONFIG_HOTSPOT
 // Hotspot mode (hostlink in MMDVM mode): frequencies, color code, TX / RX, last call, how to leave

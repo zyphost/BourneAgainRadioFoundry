@@ -692,6 +692,48 @@
     "DUAL_WATCH"
    ]
   },
+  "home_watch3": {
+   "group": "home",
+   "needs": [
+    "WATCH_SLOTS"
+   ]
+  },
+  "home_watch5_heard": {
+   "group": "home",
+   "needs": [
+    "WATCH_SLOTS"
+   ]
+  },
+  "home_watch5_rx_busy": {
+   "group": "home",
+   "needs": [
+    "WATCH_SLOTS"
+   ]
+  },
+  "home_watch5_rx_selected": {
+   "group": "home",
+   "needs": [
+    "WATCH_SLOTS"
+   ]
+  },
+  "home_watch5_tx": {
+   "group": "home",
+   "needs": [
+    "WATCH_SLOTS"
+   ]
+  },
+  "home_watch5_talk_back": {
+   "group": "home",
+   "needs": [
+    "WATCH_SLOTS"
+   ]
+  },
+  "home_watch5_large_text": {
+   "group": "home",
+   "needs": [
+    "WATCH_SLOTS"
+   ]
+  },
   "dual_pick": {
    "group": "channels",
    "needs": [
@@ -708,6 +750,12 @@
    "group": "channels",
    "needs": [
     "DUAL_WATCH"
+   ]
+  },
+  "dual_actions_watch": {
+   "group": "channels",
+   "needs": [
+    "WATCH_SLOTS"
    ]
   },
   "hub": {

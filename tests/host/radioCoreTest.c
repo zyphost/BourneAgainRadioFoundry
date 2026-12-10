@@ -3468,6 +3468,66 @@ static void test_leds_section_fits_reply(void)
 #endif
 }
 
+// The watch section with five slots, every key at its longest, must fit the reply as it goes on the wire (as the leds
+// section's test above). Without the switch it says so and nothing else
+static void test_watch_section_fits(void)
+{
+	static char buf[4 * DL_REPLY_MAX];
+	const size_t room = DL_VIEW_ROOM(DL_REPLY_MAX);
+	dl_text_t t;
+	start();
+	CHECK(DL_VIEW_LEDS == 42 && DL_VIEW_WATCH == 43);	// the host tool's VIEW_SECTIONS counts them in every build
+	radio_view_t v = sm.view;
+#if CONFIG_WATCH_SLOTS
+	sm.scan.kind = SCAN_DUAL;
+	sm.dual_n = RADIO_DUAL_SLOTS;
+	sm.dual_sel = sm.dual_at = RADIO_DUAL_SLOTS - 1;
+	v.dual_busy = 0xFF;
+	for (uint8_t i = 0; i < RADIO_DUAL_SLOTS; i++) {
+		sm.dual[i] = (radio_dual_ref_t){ false, 65535, 65535 };
+		v.dual_lvl[i] = v.dual_floor[i] = INT16_MIN;
+		v.dual_lvl_ms[i] = now + 1u;	// an age of 4294967295 ms
+	}
+#endif
+	dl_text_init(&t, buf, sizeof buf);
+	dl_text(&t, DL_VIEW_HEADER, "watch");
+	debuglink_view_watch(&v, &t);
+	printf("watch section with its header: %zu of %zu bytes\n", t.len, room);
+	CHECK(t.len <= room && !t.full);
+#if CONFIG_WATCH_SLOTS
+	CHECK(strstr(buf, "section=watch\nwatch.built=1\nwatch.n=5\nwatch.sel=4\nwatch.at=4\nwatch.busy=255\n") != NULL);
+	CHECK(strstr(buf, "watch.5=65535:65535\nwatch.5.lvl=-32768\nwatch.5.floor=-32768\nwatch.5.age_ms=4294967295\n") != NULL);
+#else
+	CHECK(strcmp(buf, "section=watch\nwatch.built=0\n") == 0);
+#endif
+	sm.scan.kind = SCAN_OFF;
+}
+
+#if CONFIG_DUAL_WATCH
+// The debug link's SCAN slots (cmd 9: a count, then { vfo u8, zone u16, pos u16 } a slot): three slots watched in a
+// build with CONFIG_WATCH_SLOTS. Without it the command is unavailable whatever the count, as the other switched
+// commands are, not a bad argument
+static void test_dl_scan_slots(void)
+{
+	setup_codeplug();
+	start();
+	req(RREQ_ZONE_POS, 0);
+	static const uint8_t three[] = { 9, 3, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 3, 0 };	// Local 1, 2, 4
+	static const uint8_t two[] = { 9, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0 };
+	uint8_t st = debuglink_radio_feature_op(DL_OP_SCAN, three, sizeof three);
+#if CONFIG_WATCH_SLOTS
+	CHECK(st == DL_ST_OK && sm.view.scan == SCAN_DUAL && sm.view.dual_n == 3 && sm.view.dual_sel == 0);
+	CHECK(debuglink_radio_feature_op(DL_OP_SCAN, three, sizeof three - 1) == DL_ST_BAD_ARG);
+	CHECK(debuglink_radio_feature_op(DL_OP_SCAN, two, sizeof two) == DL_ST_OK && sm.view.dual_n == 2);
+	req(RREQ_DUAL, 0);
+#else
+	CHECK(st == DL_ST_UNAVAILABLE && sm.view.scan == SCAN_OFF);
+	CHECK(debuglink_radio_feature_op(DL_OP_SCAN, two, sizeof two) == DL_ST_UNAVAILABLE);
+#endif
+	CHECK(sm.view.scan == SCAN_OFF);
+}
+#endif
+
 // A stand-in for the hotspot's SFR engine (hotspot_alt_t): only its active flag matters here
 static bool fake_alt_on;
 static bool fa_active(void) { return fake_alt_on; }
@@ -4993,6 +5053,19 @@ void radio_req_dual(const radio_dual_ref_t ref[2], uint8_t sel)
 	}
 	radio_sm_request(&sm, &r, now);
 }
+// As radio_task.c: the list straight to the radio core (the task stages it), or without the switch the pair
+void radio_req_dual_slots(const radio_dual_ref_t *ref, uint8_t n, uint8_t sel)
+{
+	if (ref == NULL) {
+		radio_req_dual(NULL, sel);
+	} else if (n >= 2 && n <= RADIO_DUAL_SLOTS) {
+#if CONFIG_WATCH_SLOTS
+		radio_sm_dual_slots(&sm, ref, n, sel, now);
+#else
+		radio_req_dual(ref, sel);
+#endif
+	}
+}
 bool radio_get_vfo(uint8_t index, channel_t *out)
 {
 	if (index == sm.vfo_idx) {
@@ -5006,6 +5079,14 @@ bool radio_get_dual(radio_dual_ref_t ref[2], uint8_t *sel, uint8_t *at)
 {
 	ref[0] = sm.dual[0];
 	ref[1] = sm.dual[1];
+	*sel = sm.dual_sel;
+	*at = sm.dual_at;
+	return sm.scan.kind == SCAN_DUAL && sm.dual_n == 2;
+}
+bool radio_get_dual_slots(radio_dual_ref_t ref[RADIO_DUAL_SLOTS], uint8_t *n, uint8_t *sel, uint8_t *at)
+{
+	memcpy(ref, sm.dual, sizeof(sm.dual));
+	*n = sm.dual_n;
 	*sel = sm.dual_sel;
 	*at = sm.dual_at;
 	return sm.scan.kind == SCAN_DUAL;
@@ -6610,6 +6691,23 @@ static void test_ui_settings(void)
 	CHECK(ui_svc_setting_get(UI_SET_SAVER_SPEED) == 0);
 	CHECK(ui_svc_setting_set(UI_SET_SAVER, 0) && ui_svc_setting_set(UI_SET_SAVER_SPEED, 0) &&
 	      ui_svc_setting_set(UI_SET_SAVER_DENSITY, 0) && ui_svc_setting_set(UI_SET_SAVER_COLOR, 0));
+
+	// Up/Down selects slot (this fork's): byte 428 bit 0; the other bits kept, an older record (0) reads Off
+	CHECK(ui_svc_setting_get(UI_SET_WATCH_UPDOWN) == 0);
+	sav = settings_begin();
+	sav->watch_flags = 0x80u;
+	settings_end(0);
+	CHECK(ui_svc_setting_set(UI_SET_WATCH_UPDOWN, 1) && ui_svc_setting_get(UI_SET_WATCH_UPDOWN) == 1);
+	sav = settings_begin();
+	packed = sav->watch_flags == (0x80u | SETTINGS_WATCH_UPDOWN_SLOT);
+	settings_end(0);
+	CHECK(packed);
+	CHECK(ui_svc_setting_set(UI_SET_WATCH_UPDOWN, 0) && ui_svc_setting_get(UI_SET_WATCH_UPDOWN) == 0);
+	sav = settings_begin();
+	packed = sav->watch_flags == 0x80u;
+	sav->watch_flags = 0;
+	settings_end(0);
+	CHECK(packed);
 }
 
 // ---- The DMR data service on the radio core (radio_sm.c's data glue): what it lets out, keyed like PTT, and the
@@ -7437,7 +7535,7 @@ static void test_factory_reset(void)
 	CHECK(settings_flush());
 	n_ev = 0;
 	CHECK(ui_svc_factory_reset());
-	sim_flash_cut_after(460);	// the settings records (page 1: 200 + 4 bytes, page 0: 252 + 4, rounded up as the sizes are) go in, the native erase fails
+	sim_flash_cut_after(472);	// the settings records (page 1: 212 + 4 bytes, page 0: 252 + 4, rounded up as the sizes are) go in, the native erase fails
 	storage_job_poll();
 	sim_flash_power_on();
 	CHECK(n_ev == 1 && strstr(tr_en(last_ev.why), "native") != NULL);
@@ -13045,6 +13143,59 @@ static void test_t3_stun(void)
 }
 #endif
 
+#if CONFIG_WATCH_SLOTS
+// The slot list kept in the settings record (settings_t.dual_slots / dual_slot), and the pair kept beside it
+static void test_dual_slots_store(void)
+{
+	settings_init();
+	CHECK(sizeof(settings_t) == 432);
+	uint16_t in[UI_DUAL_SLOTS] = { 3, 7, SETTINGS_DUAL_VFO, 12 }, out[UI_DUAL_SLOTS] = { 0 };
+	uint8_t n = 0, sel = 0;
+	CHECK(!ui_svc_dual_slots_load(out, &n, &sel));	// nothing stored
+	CHECK(ui_svc_dual_slots_save(in, 4, 2, true));
+	CHECK(ui_svc_dual_slots_load(out, &n, &sel) && n == 4 && sel == 2);
+	for (int i = 0; i < 4; i++)
+		CHECK(out[i] == in[i]);
+	settings_t sv;
+	settings_read(&sv);
+	const uint8_t *raw = (const uint8_t *)&sv;
+	CHECK((raw[417] & 7) == 4 && ((raw[417] >> 3) & 7) == 2);
+	CHECK(sv.dual_b == 12 && (sv.dual_state & SETTINGS_DUAL_ON) && !(sv.dual_state & SETTINGS_DUAL_B_SEL));
+	// off keeps the list and selection
+	CHECK(ui_svc_dual_slots_save(in, 4, 2, false));
+	settings_read(&sv);
+	CHECK(!(sv.dual_state & SETTINGS_DUAL_ON) && ui_svc_dual_slots_load(out, &n, &sel) && n == 4 && sel == 2);
+	// two slots write the list too; the pair follows the selection
+	CHECK(ui_svc_dual_slots_save(in, 2, 1, true));
+	settings_read(&sv);
+	CHECK(sv.dual_slots == (2 | 1 << 3) && sv.dual_slot[1] == 7 && sv.dual_slot[2] == 0 && sv.dual_b == 3);
+	// refused: bad count, selection, code
+	CHECK(!ui_svc_dual_slots_save(in, 1, 0, true) && !ui_svc_dual_slots_save(in, UI_DUAL_SLOTS + 1, 0, true));
+	CHECK(!ui_svc_dual_slots_save(in, 3, 3, true));
+	uint16_t bad[2] = { 0, 5 };
+	CHECK(!ui_svc_dual_slots_save(bad, 2, 0, true));
+	// a stored count of 1 or a selection past the count reads as none
+	settings_t *st = settings_begin();
+	st->dual_slots = 1;
+	settings_end(0);
+	CHECK(!ui_svc_dual_slots_load(out, &n, &sel));
+	st = settings_begin();
+	st->dual_slots = (uint8_t)(3 | 3 << 3);
+	settings_end(0);
+	CHECK(!ui_svc_dual_slots_load(out, &n, &sel));
+	st = settings_begin();
+	st->dual_slots = 0;
+	settings_end(0);
+	CHECK(!ui_svc_dual_slots_load(out, &n, &sel));
+	// the old setter means a two-slot watch: it drops a stored list, and dual_b holds its value
+	CHECK(ui_svc_dual_slots_save(in, 3, 1, true) && ui_svc_dual_slots_load(out, &n, &sel) && n == 3);
+	CHECK(ui_svc_setting_set(UI_SET_DUAL_B, 37 | UI_DUAL_ON));
+	CHECK(!ui_svc_dual_slots_load(out, &n, &sel));
+	settings_read(&sv);
+	CHECK(sv.dual_b == 37 && (sv.dual_state & SETTINGS_DUAL_ON) && (sv.dual_slots & SETTINGS_DUAL_SLOTS_N) == 0);
+}
+#endif
+
 #if CONFIG_RADIO_DETOUR
 static void detour_req(uint8_t op, uint32_t backstop_ms)
 {
@@ -13361,6 +13512,10 @@ int main(void)
 	test_standby_blink_stored();
 	test_standby_blink_debuglink();
 	test_leds_section_fits_reply();
+	test_watch_section_fits();
+#if CONFIG_DUAL_WATCH
+	test_dl_scan_slots();
+#endif
 #if CONFIG_STANDBY_BLINK && CONFIG_SCAN
 	test_standby_blink_scan();
 #endif
@@ -13413,6 +13568,9 @@ int main(void)
 	test_factory_reset();
 #if CONFIG_RADIO_DETOUR
 	test_detour();
+#endif
+#if CONFIG_WATCH_SLOTS
+	test_dual_slots_store();
 #endif
 	test_volume_step_of();
 	CHECK(rekeys == 0);	// every keying in every test above was ended before the next

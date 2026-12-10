@@ -161,6 +161,7 @@ Press **#** on Home. The actions are:
 | 3 | Change B | Opens the picker for B |
 | 4 | Caller | The actions for the last caller (dim until a call was heard) |
 | 5 | Stop, stay on A (or B) | Ends dual watch on the selected channel |
+| 6 | Add slot | A third slot (see Three to five slots) |
 
 <img src="../ux/screens/160x120i5/dual_actions.png" width="200" alt="Dual watch actions">
 
@@ -180,6 +181,54 @@ The zone keys (**Previous zone** and **Next zone**) move the selected channel to
 previous or next zone, on the zone's first channel that isn't the other one ("A zone: Simplex"). Dual watch goes on.
 The **Home zone** key moves it to the first zone. If **Up** / **Down** are set to **Zone** (Settings > Keys), they do
 the same, and the knob still steps the channel.
+
+### Three to five slots
+
+In this fork, dual watch can hold up to five channels, called slots and numbered 1 to 5. Press **#**, **6** (**Add
+slot**) to add one: it takes the next channel of the selected slot's zone that isn't a slot yet, passing over a trunked
+channel, and selects it, so **Up** / **Down** can change it. The radio visits the slots in turn and holds on a call.
+Slot 1 is the channel you started on. Each slot is any channel of any zone, or a VFO. At most two slots are VFOs, one
+per VFO. When two other slots have both VFOs, the VFO key, Copy to VFO and Find's Tune VFO say "Both VFOs are in other
+slots" and change nothing. A channel can't be in two slots. The slots are kept when you switch the radio off.
+
+With three or more slots Home is a list, one row per slot: its number, name (a VFO slot says VFO), frequency or talk
+target, signal bars and state. The selected slot has a filled number and an arrow: that is where **PTT** talks.
+**RX** is a call playing, **Busy** a signal found while the radio waits after a call, **TX** your own transmission, and
+"7s ago" how long ago the last call on that slot ended. Under the list are the last calls heard, as many as fit.
+The status strip says **W3**, **W4** or **W5**. The bars show the last strength the radio read on that slot; an old
+reading shows empty bars. On the smaller displays:
+
+- A name over 10 letters is shown in a smaller font where it fits, or cut.
+- A VFO slot that isn't selected shows "VFO" without its frequency on the 160 px wide screens and the smallest one.
+- The selected slot, while it transmits, shows TX but may have no bars.
+
+| Key | Does |
+|---|---|
+| **A/B** key, **SK2** (a press), **Right**, **#**, **1** | The next slot |
+| **Left** | The previous slot (with two slots, **Left** and **Right** still select A and B) |
+| **Up** / **Down**, the knob | The selected slot's channel moves through its zone |
+| **Up** / **Down** with **Up/Down selects slot** on | A short press selects the slot above or below; held, they move the selected slot's channel. The knob still moves the channel |
+| **PTT** | Talks on the selected slot |
+
+The **#** actions with three or more slots:
+
+| # | Action | Does |
+|---|---|---|
+| 1 | Next slot | Selects the next slot. During talk back it says Back to slot N and returns there |
+| 2 | Change slot N | Opens the picker for the selected slot |
+| 3 | Remove slot N | Removes the selected slot; the one before it is selected |
+| 4 | Caller | The actions for the last caller |
+| 5 | Stop, stay on slot N | Ends dual watch on the selected slot |
+| 6 | Add slot | Adds a slot (dim at five) |
+
+With **Dual watch talk back** on, **PTT** follows a call to any slot. When the call ends the slot is selected, and 10 s
+after the last call or reply there the selection returns to the slot you had selected before the first jump. **#**,
+**1**, the **A/B** key, **SK2** or **Left** / **Right** go back at once; **Up** / **Down** or picking a channel end it
+where you put the selection. The hint row says "# 1 back to N".
+
+If a codeplug write removes a slot's channel, the slot is dropped, Home says "Slot dropped" with the channel's name,
+and the watch goes on with the others. A radio with a second receiver still uses one receiver for three or more slots,
+so a call can be missed while it is on another slot.
 
 ### Stop it
 

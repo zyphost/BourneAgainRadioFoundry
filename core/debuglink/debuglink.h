@@ -66,7 +66,8 @@ void debuglink_start(void);
 	X(POWER, 39, "power")		/* the power levels' drives and the DMR PA key-up (were in DL_VIEW_CORE until view version 6) */ \
 	X(DMRIP, 40, "dmrip")		/* the debug link over the air: its counters and the detour (debuglink_dmrip.c) */ \
 	X(SENSORS, 41, "sensors")	/* the temperature sensors and the fan (core/app/temp.c) */ \
-	X(LEDS, 42, "leds")		/* this fork's (FORK.md): the LEDs the core drives, the standby blink, the screensaver (debuglink_view_radio.c) */
+	X(LEDS, 42, "leds")		/* this fork's (FORK.md): the LEDs the core drives, the standby blink, the screensaver (debuglink_view_radio.c) */ \
+	X(WATCH, 43, "watch")		/* this fork's (FORK.md, CONFIG_WATCH_SLOTS): dual watch's slots and each one's strength (debuglink_view_radio.c) */
 
 typedef enum {
 #define DL_VIEW_ID(id, n, name)	DL_VIEW_##id = (n),
@@ -106,6 +107,7 @@ void debuglink_dmr_reset(void);
 // returns a DL_ST_* status)
 void debuglink_view_radio(const radio_view_t *v, dl_text_t *t);
 void debuglink_view_leds(const radio_view_t *v, dl_text_t *t);
+void debuglink_view_watch(const radio_view_t *v, dl_text_t *t);
 void debuglink_view_audio(dl_text_t *t);
 // The p25 section (debuglink_view_p25.c; "p25.built=0" without CONFIG_P25) and its counter reset
 void debuglink_view_p25(const radio_view_t *v, dl_text_t *t);

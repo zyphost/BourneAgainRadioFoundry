@@ -14,6 +14,44 @@ repeated here.
 
 ## Unreleased
 
+### Dual watch with up to five slots (#19)
+
+2026-12-06. Radios with dual watch.
+
+- New: dual watch holds up to five slots, not two. **#** **6** (Add slot) adds one; the radio visits them in turn and
+  holds on a call. Each slot is any channel or a VFO (two VFO slots at most, one per VFO) and keeps its own changes for
+  now. With both VFOs in other slots, Copy to VFO and Find's Tune VFO say so and change nothing. With two slots nothing
+  changes except the new **#** **6**.
+- With three to five slots Home is a list: number, name, frequency or talk target, six signal bars and the state (RX,
+  Busy, TX, how long ago its last call ended) for each slot, with the strip saying W3 to W5. The selected slot's filled
+  number and arrow mark where PTT goes. Under the list the last calls, as many as fit (one with five slots on
+  160x128). The bars come from a floor each slot keeps, so an empty channel reads empty; traffic on a slot doesn't
+  raise its floor, and a strong signal on one slot doesn't pull the others' floors down. On the 240x320 radios two
+  lines a slot; on 160x128 one 16 px row.
+- Keys: A/B, SK2 and **#** **1** go to the next slot, Left to the previous one (with two slots Left and Right still
+  select A and B). **#** actions with three or more: 1 Next slot (during talk back, Back to slot N), 2 Change slot N,
+  3 Remove slot N, 4 Caller, 5 Stop, 6 Add slot.
+- Settings > Talk > Up/Down selects slot (off by default, as before): on, a short press of Up / Down selects the slot
+  above or below; held, they still step the selected slot's channel, and the knob does too.
+- Talk back follows a call to any slot and returns to the slot selected before the first jump 10 s after the last call
+  or reply there. A slot that can't be watched any more (a codeplug write) is dropped with a toast.
+- A radio with a second receiver alternates its first one over three or more slots.
+- Limits: on 160x128 a name over 10 letters uses the small font, an unselected VFO slot shows "VFO" without its
+  frequency, and a selected slot that is receiving shows RX and PTT but no bars.
+- Switch `CONFIG_WATCH_SLOTS` (on with `CONFIG_DUAL_WATCH`): off, dual watch is upstream's two channels. Costs 10,180 B
+  of flash and 2,240 B of RAM on the 240x320 radio, 9,968 B and 2,024 B on the 160x128 one (switch on vs off, same
+  commit).
+- Settings bytes 417 (`dual_slots`: count and selected slot), 418-427 (`dual_slot[5]`) and 428 (`watch_flags`), 429-431
+  spare; `settings_t` is 432 bytes. `dual_b` and `dual_state` are still written, so an older firmware starts a plain
+  two-slot watch. FORK.md lists the upstream files this changes.
+- Debug link: view section 43 `watch` (slots, selection, each slot's level, floor and age), `radio scan slots POS...`
+  (scan command 9; upstream has 8 for its VFO pair) and `select 1..5`. The HIL test
+  `test_watch_slots_debug_link` is opt-in and untested on a radio until the owner flashes it; it leaves a three-slot
+  list stored, as the debug link can't read or restore the stored slots.
+- CI: no `MAXIMAL_SKIP` change for the two radios this fork runs on; the 160x128 radio's maximal build still fits. One
+  of the radios the 2026-12-09 sync brought has no RAM for it: off by default there and out of its maximal build
+  (FORK.md).
+
 ### Synced with upstream at `9ffe1586` (#21)
 
 2026-12-09.

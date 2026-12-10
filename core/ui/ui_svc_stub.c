@@ -214,6 +214,58 @@ WEAK bool ui_svc_zone_offer_channel(uint32_t serial, uint16_t i, ui_zone_offer_c
 WEAK void ui_svc_zone_offer_reject(uint32_t serial) { (void)serial; }
 WEAK bool ui_svc_zone_offer_import(uint32_t serial, uint16_t zone) { (void)serial; (void)zone; return false; }
 
+#if CONFIG_WATCH_SLOTS
+WEAK bool ui_svc_dual_slots(const ui_dual_ref_t *ref, uint8_t n, uint8_t sel)
+{
+	(void)ref; (void)n; (void)sel;
+	return false;
+}
+WEAK bool ui_svc_dual_can_watch(const ui_dual_ref_t *ref)
+{
+	(void)ref;
+	return false;
+}
+WEAK bool ui_svc_dual_slots_get(ui_dual_ref_t ref[UI_DUAL_SLOTS], uint8_t *n, uint8_t *sel, uint8_t *at)
+{
+	(void)ref; (void)n; (void)sel; (void)at;
+	return false;
+}
+WEAK bool ui_svc_dual_level(uint8_t slot, int16_t *lvl_dbm, int16_t *floor_dbm, uint32_t *age_ms)
+{
+	(void)slot; (void)lvl_dbm; (void)floor_dbm; (void)age_ms;
+	return false;
+}
+
+// The slot list lives in RAM here (the firmware keeps it in the settings store)
+static struct { uint16_t code[UI_DUAL_SLOTS]; uint8_t n, sel; } dual_slots_ram;
+WEAK bool ui_svc_dual_slots_load(uint16_t code[UI_DUAL_SLOTS], uint8_t *n, uint8_t *sel)
+{
+	if (dual_slots_ram.n == 0)
+		return false;
+	for (uint8_t i = 0; i < dual_slots_ram.n; i++)
+		code[i] = dual_slots_ram.code[i];
+	*n = dual_slots_ram.n;
+	*sel = dual_slots_ram.sel;
+	return true;
+}
+WEAK bool ui_svc_dual_slots_save(const uint16_t *code, uint8_t n, uint8_t sel, bool on)
+{
+	if (n < 2 || n > UI_DUAL_SLOTS || sel >= n)
+		return false;
+	for (uint8_t i = 0; i < n; i++)
+		if (code[i] == 0 || code[i] > UI_DUAL_B_VFO2)
+			return false;	// not a code: refused, as the firmware does
+	for (uint8_t i = 0; i < n; i++)
+		dual_slots_ram.code[i] = code[i];
+	dual_slots_ram.n = n;
+	dual_slots_ram.sel = sel;
+	// The pair upstream firmware reads, kept as the firmware keeps it (ui_svc_storage.c): the selected slot's next, and
+	// whether the watch runs (UI_DUAL_B_SEL clear). Not through the setter: that one drops the list
+	ui_svc_ram_set(UI_SET_DUAL_B, code[(sel + 1u) % n] | (on ? UI_DUAL_ON : 0));
+	return true;
+}
+#endif
+
 // Safe defaults (P7): no auto-transmit feature on, tones on, hints on
 static int32_t settings[UI_SET_RAM_COUNT] = {
 	[UI_SET_KEY_TONES] = 1, [UI_SET_TONE_VOLUME] = 5, [UI_SET_TALK_PERMIT] = 1, [UI_SET_MESSAGE_TONE] = 1,
@@ -240,4 +292,11 @@ bool ui_svc_ram_set(uint8_t id, int32_t value)
 }
 
 WEAK int32_t ui_svc_setting_get(uint8_t id) { return ui_svc_ram_get(id); }
-WEAK bool ui_svc_setting_set(uint8_t id, int32_t value) { return ui_svc_ram_set(id, value); }
+WEAK bool ui_svc_setting_set(uint8_t id, int32_t value)
+{
+#if CONFIG_WATCH_SLOTS
+	if (id == UI_SET_DUAL_B)
+		dual_slots_ram.n = 0;	// a pair now: no list stored
+#endif
+	return ui_svc_ram_set(id, value);
+}

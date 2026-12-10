@@ -4807,13 +4807,20 @@ static bool scan_usable(uint16_t pos, void *ctx)
 	       scan_listens(&ch, sm->zone.channels[pos]);
 }
 
-// Dual watch (SCAN_DUAL): the receiver alternates between two channels, dual[0] and dual[1], skip flags ignored. With
-// CONFIG_DUAL_WATCH each is a channel of any zone or the VFO, and PTT talks on the selected one without ending the
-// watch; without it, two channels of the current zone (the debug link's) and PTT ends it as any scan
+// Dual watch (SCAN_DUAL): the receiver visits its slots in turn, dual[0] to dual[dual_n - 1], skip flags ignored: the
+// two channels, or with CONFIG_WATCH_SLOTS up to RADIO_DUAL_SLOTS. With CONFIG_DUAL_WATCH each is a channel of any zone
+// or the VFO, and PTT talks on the selected one without ending the watch; without it, two channels of the current
+// zone (the debug link's) and PTT ends it as any scan
 
 static bool dual_running(const radio_sm_t *sm)
 {
 	return sm->scan.kind == SCAN_DUAL;
+}
+
+// The slot after slot i, in turn (with two: the other one)
+static uint8_t dual_next(const radio_sm_t *sm, uint8_t i)
+{
+	return (uint8_t)((i + 1u) % sm->dual_n);
 }
 
 static void dual_busy_set(radio_sm_t *sm, uint8_t busy)
@@ -4873,7 +4880,7 @@ static const zone_t *dual_read(const radio_sm_t *sm, const radio_dual_ref_t *r, 
 static bool dual_ok(const radio_sm_t *sm, const radio_dual_ref_t *r)
 {
 	if (r->vfo) {
-		return CONFIG_DUAL_WATCH && VFO_AVAILABLE;
+		return CONFIG_DUAL_WATCH && VFO_AVAILABLE && r->pos <= 1;
 	}
 	channel_t ch;
 #if CONFIG_DUAL_WATCH
@@ -4895,16 +4902,106 @@ static void dual_keep_load(radio_sm_t *sm, uint8_t i)
 {
 	keep_load(sm, &sm->dual_keep[i]);
 }
+
+// The user stopped the watch: the UI asks for nothing after it, so the slots' changes for now go (the selected one's
+// are the channel's own again)
+static void dual_keep_drop(radio_sm_t *sm)
+{
+	for (uint8_t i = 0; i < RADIO_DUAL_SLOTS; i++) {
+		sm->dual_keep[i].valid = false;
+	}
+}
 #endif
 
 // Tune channel i (the VFO with its own settings), with its changes for now. False when it can't be read now (the
 // codeplug changed)
+#if CONFIG_WATCH_SLOTS
+#if CONFIG_DMR || CONFIG_AIR
+static bool dmr_strength_heard(const radio_sm_t *sm, int16_t rssi_dbm);
+#endif
+
+#define DUAL_FLOOR_FALL_DB	3	// the most one visit takes a slot's floor down (dual_visit_end)
+
+// The receiver leaves slot dual_at (a tune): its floor takes the visit's lowest reading, a step up from the last
+// floor at most, so one strong visit doesn't raise it and a quiet band's floor follows the noise up slowly. A visit
+// that heard something (dual_vis_heard) only lowers it: during traffic the receiver keeps visiting, and a step a visit
+// would creep up under the signal. A strong signal on one slot can cut the receiver's gain on the others, so their
+// readings while it is on air are low: a visit made while a slot on another frequency heard something at its last
+// visit leaves the floor (on the same frequency, a repeater's other timeslot, the signal is real), and a visit takes
+// it down DUAL_FLOOR_FALL_DB at most (the signal can come up while the receiver is elsewhere). A slot with no floor
+// yet takes the reading; one taken under a signal (the watch started during traffic) falls with the readings and takes
+// the first quiet visit's. The next visit's settle starts at the tune
+static void dual_visit_end(radio_sm_t *sm, uint32_t now_ms)
+{
+	uint8_t i = sm->dual_at;
+	if (sm->dual_vis && i < RADIO_DUAL_SLOTS) {
+		uint8_t bit = (uint8_t)(1u << i);
+		uint32_t hz = sm->view.ch.rx_hz;
+		bool cut = false;
+		for (uint8_t j = 0; j < RADIO_DUAL_SLOTS; j++) {
+			cut = cut || (j != i && (sm->dual_heard & (1u << j)) != 0 && sm->dual_hz[j] != hz);
+		}
+		bool quiet = !cut && !sm->dual_vis_heard, known = (sm->dual_quiet & bit) != 0;
+		int16_t lo = sm->dual_vis_min, f = sm->view.dual_floor[i], up = (int16_t)(f + 1);
+		int16_t down = (int16_t)(f - DUAL_FLOOR_FALL_DB);
+		if (f == 0 || (!cut && !known && (quiet || lo < f))) {
+			f = lo;
+		} else if (!cut) {
+			f = lo < f ? (lo < down ? down : lo) : sm->dual_vis_heard ? f : (up < lo ? up : lo);
+		}
+		sm->dual_hz[i] = hz;
+		sm->dual_quiet = quiet ? (uint8_t)(sm->dual_quiet | bit) : sm->dual_quiet;
+		sm->dual_heard = sm->dual_vis_heard ? (uint8_t)(sm->dual_heard | bit) : (uint8_t)(sm->dual_heard & ~bit);
+		if (f != sm->view.dual_floor[i]) {
+			sm->view.dual_floor[i] = f;
+			changed(sm);
+		}
+	}
+	sm->dual_vis = false;
+	sm->dual_tune_ms = now_ms;
+}
+
+// Every poll of a dual watch: the strength the receiver reads on slot dual_at, once the retune has settled (a reading
+// just after it is the last channel's). Any mode, FM too; the scan's own level (scan_level) is another feed
+static void dual_sample(radio_sm_t *sm, const radio_status_t *st, uint32_t now_ms)
+{
+	uint8_t i = sm->dual_at;
+	if (st->rssi_dbm == 0 || i >= sm->dual_n || now_ms - sm->dual_tune_ms < SCAN_SETTLE_MS) {
+		return;
+	}
+	radio_view_t *v = &sm->view;
+	int move = st->rssi_dbm - v->dual_lvl[i];
+	// A steady level announces itself too once a second: what shows the age (and marks a slot stale by it) redraws
+	if (v->dual_lvl[i] == 0 || move >= RADIO_RSSI_DEADBAND_DB || move <= -RADIO_RSSI_DEADBAND_DB ||
+	    now_ms - sm->dual_pub_ms >= 1000u) {
+		sm->dual_pub_ms = now_ms;
+		changed(sm);
+	}
+	v->dual_lvl[i] = st->rssi_dbm;
+	v->dual_lvl_ms[i] = now_ms;
+	// Heard: a call, or a carrier by the scan's own tests (a digital mode's by its strength at the squelch level too:
+	// its noise reading may not follow the signal, gotchas 17.3)
+	bool heard = v->state == RS_RX || carrier_heard(sm, st->noise);
+#if CONFIG_DMR || CONFIG_AIR
+	heard = heard || ((v->ch.mode == RADIO_MODE_DMR || air_mode(v->ch.mode)) && dmr_strength_heard(sm, st->rssi_dbm));
+#endif
+	if (!sm->dual_vis || st->rssi_dbm < sm->dual_vis_min) {
+		sm->dual_vis_min = st->rssi_dbm;
+	}
+	sm->dual_vis_heard = (sm->dual_vis && sm->dual_vis_heard) || heard;
+	sm->dual_vis = true;
+}
+#endif
+
 static bool dual_tune(radio_sm_t *sm, uint8_t i, uint32_t now_ms)
 {
 	const radio_dual_ref_t *r = &sm->dual[i];
 	channel_t ch;
 #if CONFIG_DUAL_WATCH
 	sm->dual_peek = false;	// a look at the other channel ends with any tune (dual_wait_service starts one after)
+#if CONFIG_WATCH_SLOTS
+	dual_visit_end(sm, now_ms);
+#endif
 	if (sm->dual_at != i && dual_here(sm, sm->dual_at)) {
 		dual_keep_save(sm, sm->dual_at);
 	}
@@ -5021,12 +5118,14 @@ static void rx2_release(radio_sm_t *sm)
 	}
 }
 
-// Give the second receiver the channel not selected, and the main receiver the selected one. False: it can't now
+// Give the second receiver the channel not selected, and the main receiver the selected one. False: it can't now. Two
+// slots only: with more, the main receiver alternates over them all and the second one stays off
 static bool rx2_engage(radio_sm_t *sm, uint32_t now_ms)
 {
 	rx2_tune_t t;
 	sm->rx2_try_ms = sm->rx2_refresh_ms = now_ms;
-	if (board.rx2 == NULL || !rx2_settings(sm, (uint8_t)!sm->dual_sel, &t) || !board.rx2->tune(&t)) {
+	if (board.rx2 == NULL || sm->dual_n != 2 || !rx2_settings(sm, (uint8_t)!sm->dual_sel, &t) ||
+	    !board.rx2->tune(&t)) {
 		rx2_release(sm);
 		return false;
 	}
@@ -5141,10 +5240,13 @@ static void rx2_release(radio_sm_t *sm) { (void)sm; }
 static void scan_publish(radio_sm_t *sm)
 {
 	const scan_t *sc = &sm->scan;
-	if (sm->view.scan != sc->kind || sm->view.scan_phase != sc->phase || sm->view.scan_skipped != sc->skipped) {
+	uint8_t dual_n = sc->kind == SCAN_DUAL ? sm->dual_n : 0;
+	if (sm->view.scan != sc->kind || sm->view.scan_phase != sc->phase || sm->view.scan_skipped != sc->skipped ||
+	    sm->view.dual_n != dual_n) {
 		sm->view.scan = sc->kind;
 		sm->view.scan_phase = sc->phase;
 		sm->view.scan_skipped = sc->skipped;
+		sm->view.dual_n = dual_n;
 		sm->view.scan_probes = (uint16_t)sc->probes;	// with the phase changes, not a change of their own
 		sm->view.scan_synced = (uint16_t)sc->stats_synced;
 		changed(sm);
@@ -5279,7 +5381,20 @@ static bool scan_step(radio_sm_t *sm, uint32_t now_ms)
 	scan_t *sc = &sm->scan;
 	sm->scan_twin_fm = sm->scan_fm_heard = SCAN_NO_POS;	// a mixed frequency's check ends with its stop (scan_mixed)
 	if (sc->kind == SCAN_DUAL) {
-		if (!dual_tune(sm, (uint8_t)!sm->dual_at, now_ms)) {
+		uint8_t to = dual_next(sm, sm->dual_at);
+#if CONFIG_WATCH_SLOTS
+		if (sc->phase == SCAN_PH_RESUME) {
+			// The wait's end: a slot a look found busy first, the first after the wait's in turn (with two
+			// slots that is the other one either way)
+			for (uint8_t i = to; i != sm->dual_at; i = dual_next(sm, i)) {
+				if ((sm->view.dual_busy & (1u << i)) != 0) {
+					to = i;
+					break;
+				}
+			}
+		}
+#endif
+		if (!dual_tune(sm, to, now_ms)) {
 			scan_stop(sm, false, now_ms);
 			return false;
 		}
@@ -5389,13 +5504,57 @@ static void scan_start(radio_sm_t *sm, uint8_t kind, uint32_t lo_hz, uint32_t hi
 	scan_step(sm, now_ms);
 }
 
-// Dual watch on ref[0] and ref[1], ref[sel] selected. Asked again with the same pair: only the selection changes. A
-// new pair keeps the receiver where it is (a call it holds too) if that channel is still one of the two, else it
-// starts on the selected one
-static void dual_start(radio_sm_t *sm, const radio_dual_ref_t ref[2], uint8_t sel, uint32_t now_ms)
+// A list dual watch can take: 2 to RADIO_DUAL_SLOTS slots, sel one of them, each one it can watch, no two on one
+// channel or one VFO (a VFO slot is which one: at most two, one each)
+static bool dual_list_ok(const radio_sm_t *sm, const radio_dual_ref_t *ref, uint8_t n, uint8_t sel)
+{
+	if (n < 2 || n > RADIO_DUAL_SLOTS || sel >= n) {
+		return false;
+	}
+	for (uint8_t i = 0; i < n; i++) {
+		for (uint8_t j = 0; j < i; j++) {
+			if (dual_same(&ref[j], &ref[i])) {
+				return false;
+			}
+		}
+		if (!dual_ok(sm, &ref[i])) {
+			return false;
+		}
+	}
+	return true;
+}
+
+#if CONFIG_WATCH_SLOTS
+// A new slot list: each slot's changes for now and Busy mark go with its channel to wherever the list now has it; a
+// channel new to the list starts with none. Static: the radio task's stack is tight, and only that task runs this
+static void dual_keep_follow(radio_sm_t *sm, const radio_dual_ref_t *ref, uint8_t n)
+{
+	static radio_dual_keep_t was[RADIO_DUAL_SLOTS];
+	memcpy(was, sm->dual_keep, sizeof(was));
+	uint8_t busy = 0;
+	for (uint8_t i = 0; i < RADIO_DUAL_SLOTS; i++) {
+		sm->dual_keep[i].valid = false;
+		for (uint8_t j = 0; i < n && j < sm->dual_n; j++) {
+			if (dual_same(&sm->dual[j], &ref[i])) {
+				sm->dual_keep[i] = was[j];
+				busy |= (uint8_t)(((sm->view.dual_busy >> j) & 1u) << i);
+			}
+		}
+	}
+	dual_busy_set(sm, busy);
+}
+#endif
+
+// Dual watch on slots ref[0..n-1], ref[sel] selected. Asked again with the same list: only the selection changes. A
+// new list keeps the receiver where it is (a call it holds too) if that channel is still one of its slots, else it
+// starts on the selected one. A list that can't be watched changes nothing. follow: changes for now go with their
+// channels (dual_keep_follow), else with their positions (the pair, as it always has)
+static void dual_start(radio_sm_t *sm, const radio_dual_ref_t *ref, uint8_t n, uint8_t sel, bool follow,
+		       uint32_t now_ms)
 {
 	scan_t *sc = &sm->scan;
-	if (sel > 1 || dual_same(&ref[0], &ref[1]) || !dual_ok(sm, &ref[0]) || !dual_ok(sm, &ref[1])) {
+	(void)follow;
+	if (!dual_list_ok(sm, ref, n, sel)) {
 		return;
 	}
 	bool running = dual_running(sm);
@@ -5403,31 +5562,64 @@ static void dual_start(radio_sm_t *sm, const radio_dual_ref_t ref[2], uint8_t se
 		scan_stop(sm, false, now_ms);
 	}
 #if CONFIG_DUAL_WATCH
-	for (uint8_t i = 0; i < 2; i++) {
-		if (!dual_same(&sm->dual[i], &ref[i])) {
-			sm->dual_keep[i].valid = false;	// another channel: its changes for now went with the old one
-			dual_busy_set(sm, (uint8_t)(sm->view.dual_busy & ~(1u << i)));
+	radio_dual_ref_t wait = sm->dual[sm->dual_wait_at];	// a look running goes back there (dual_wait_service)
+#if CONFIG_WATCH_SLOTS
+	if (follow) {
+		dual_keep_follow(sm, ref, n);
+	} else
+#endif
+	{
+		for (uint8_t i = 0; i < RADIO_DUAL_SLOTS; i++) {
+			if (i >= n || !dual_same(&sm->dual[i], &ref[i])) {
+				sm->dual_keep[i].valid = false;	// another channel or none: its changes went with it
+				dual_busy_set(sm, (uint8_t)(sm->view.dual_busy & ~(1u << i)));
+			}
 		}
 	}
 #endif
-	sm->dual[0] = ref[0];
-	sm->dual[1] = ref[1];
+#if CONFIG_WATCH_SLOTS
+	for (uint8_t i = 0; i < RADIO_DUAL_SLOTS; i++) {
+		if (i >= n || !running || !dual_same(&sm->dual[i], &ref[i])) {
+			sm->view.dual_lvl[i] = sm->view.dual_floor[i] = 0;	// another channel: its readings went with it
+			sm->view.dual_lvl_ms[i] = 0;
+			sm->dual_heard &= (uint8_t)~(1u << i);
+			sm->dual_quiet &= (uint8_t)~(1u << i);
+			sm->dual_hz[i] = 0;
+		}
+	}
+	sm->dual_vis = false;
+#endif
+	for (uint8_t i = 0; i < n; i++) {
+		sm->dual[i] = ref[i];
+	}
+	sm->dual_n = n;
 	sm->dual_sel = sel;
 	sm->view.dual_sel = sel;
 	bool here = false;
-	for (uint8_t i = 0; i < 2; i++) {
+	for (uint8_t i = 0; i < n; i++) {
 		if (dual_here(sm, i)) {
 			sm->dual_at = i;
 			here = true;
 		}
 	}
+#if CONFIG_DUAL_WATCH
+	if (sm->dual_peek) {
+		// The wait's channel where the new list has it, else the slot after the look (with two: the other one)
+		sm->dual_wait_at = dual_next(sm, sm->dual_at);
+		for (uint8_t i = 0; i < n; i++) {
+			if (i != sm->dual_at && dual_same(&sm->dual[i], &wait)) {
+				sm->dual_wait_at = i;
+			}
+		}
+	}
+#endif
 	if (running && here) {
 #if CONFIG_DUAL_WATCH
 		if (board.rx2 != NULL) {
 			rx2_engage(sm, now_ms);	// the selection may have changed: the receivers swap channels
-			scan_publish(sm);
 		}
 #endif
+		scan_publish(sm);	// the count may have changed
 		return;
 	}
 	if (!running) {
@@ -5507,19 +5699,47 @@ static void dual_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms
 		if (dual_running(sm)) {
 			scan_stop(sm, true, now_ms);	// on the selected channel
 		}
-		sm->dual_keep[0].valid = sm->dual_keep[1].valid = false;	// the user stopped it: the other's go
+		dual_keep_drop(sm);
 		return;
 	}
 	radio_dual_ref_t ref[2] = { dual_ref(a), dual_ref(b) };
-	dual_start(sm, ref, (b & RADIO_DUAL_SEL) != 0 ? 1 : 0, now_ms);
+	dual_start(sm, ref, 2, (b & RADIO_DUAL_SEL) != 0 ? 1 : 0, false, now_ms);
 }
+
+#if CONFIG_WATCH_SLOTS
+// radio_sm_dual_slots' list while its request runs: a request carries two channels at most. Only the radio task uses it
+static const radio_dual_ref_t *dual_list;
+static uint8_t dual_list_n;
+
+static void dual_slots_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
+{
+	if (dual_list == NULL || sm->view.state == RS_TX || sm->hotspot || sm->ptt) {
+		return;
+	}
+	dual_start(sm, dual_list, dual_list_n, (uint8_t)req->arg, true, now_ms);
+}
+
+void radio_sm_dual_slots(radio_sm_t *sm, const radio_dual_ref_t *ref, uint8_t n, uint8_t sel, uint32_t now_ms)
+{
+	radio_req_t req = { RREQ_DUAL_SLOTS, sel, 0 };
+	if (ref == NULL) {
+		req.type = RREQ_DUAL;	// neither selected: the stop
+		req.arg = 0;
+	}
+	dual_list = ref;
+	dual_list_n = n;
+	radio_sm_request(sm, &req, now_ms);	// as any request: activity, APRS gives way, persist
+	dual_list = NULL;
+}
+#endif
 #endif
 
 #if CONFIG_DUAL_WATCH
 // Dual watch on one receiver, in the wait after a signal (SCAN_PH_RESUME): the receiver stays for the reply, but after
-// each dwell there it looks at the other channel for one. A signal there is shown (view.dual_busy), not played or
-// held: the receiver goes back and the wait goes on, and the watch goes there when the wait ends. A hold (a signal,
-// the DMR reply window) has no looks. True while a look runs: this poll's readings are the other channel's
+// each dwell there it looks at another slot for one, each of the others in turn (with two: the other one). A signal
+// there is shown (view.dual_busy), not played or held: the receiver goes back and the wait goes on, and the watch
+// goes on in turn when the wait ends. A hold (a signal, the DMR reply window) has no looks. True while a look runs:
+// this poll's readings are the looked-at slot's
 static bool dual_wait_service(radio_sm_t *sm, const radio_status_t *st, uint32_t now_ms)
 {
 	scan_t *sc = &sm->scan;
@@ -5535,7 +5755,7 @@ static bool dual_wait_service(radio_sm_t *sm, const radio_status_t *st, uint32_t
 		}
 		uint8_t bit = (uint8_t)(1u << sm->dual_at);
 		dual_busy_set(sm, sm->dual_peek_heard ? (uint8_t)(sm->view.dual_busy | bit) : (uint8_t)(sm->view.dual_busy & ~bit));
-		if (!dual_tune(sm, (uint8_t)!sm->dual_at, now_ms)) {
+		if (!dual_tune(sm, sm->dual_wait_at, now_ms)) {
 			scan_stop(sm, false, now_ms);
 			return true;
 		}
@@ -5551,9 +5771,17 @@ static bool dual_wait_service(radio_sm_t *sm, const radio_status_t *st, uint32_t
 	if (now_ms - sc->phase_ms + 2u * dwell > sc->cfg.delay_ms) {
 		return false;	// no time for a look and a dwell back: the wait ends here
 	}
+	if (sm->dual_at != sm->dual_wait_at || sm->dual_look >= sm->dual_n || sm->dual_look == sm->dual_at) {
+		// A wait on another slot (or a look not in the list): first the slot after it. Another wait on the same
+		// slot goes on where the last one's looks stopped: replies that keep coming let every slot be looked at
+		sm->dual_look = dual_next(sm, sm->dual_at);
+	}
 	sm->dual_wait_ms = sc->phase_ms;
+	sm->dual_wait_at = sm->dual_at;
+	uint8_t look = sm->dual_look, next = dual_next(sm, look);
+	sm->dual_look = next == sm->dual_wait_at ? dual_next(sm, next) : next;	// round the others, never the wait's
 	uint8_t busy = sm->view.dual_busy;
-	if (!dual_tune(sm, (uint8_t)!sm->dual_at, now_ms)) {
+	if (!dual_tune(sm, look, now_ms)) {
 		scan_stop(sm, false, now_ms);
 		return true;
 	}
@@ -5588,8 +5816,13 @@ static bool dmr_strength_heard(const radio_sm_t *sm, int16_t rssi_dbm)
 static void scan_service(radio_sm_t *sm, const radio_status_t *st, uint32_t now_ms)
 {
 	scan_t *sc = &sm->scan;
+#if CONFIG_WATCH_SLOTS
+	if (sc->kind == SCAN_DUAL) {
+		dual_sample(sm, st, now_ms);
+	}
+#endif
 #if CONFIG_DUAL_WATCH
-	if (sc->kind == SCAN_DUAL && board.rx2 != NULL && rx2_service(sm, now_ms)) {
+	if (sc->kind == SCAN_DUAL && board.rx2 != NULL && sm->dual_n == 2 && rx2_service(sm, now_ms)) {
 		scan_publish(sm);
 		return;
 	}
@@ -5681,8 +5914,7 @@ static void scan_stop_asked(radio_sm_t *sm, bool cancel, uint32_t now_ms)
 		cancel = true;
 		sm->view.dual_stops++;
 #if CONFIG_DUAL_WATCH
-		// The user's stop, as dual_request's: the UI asks for nothing after it, so the other's go here
-		sm->dual_keep[0].valid = sm->dual_keep[1].valid = false;
+		dual_keep_drop(sm);	// the user's stop, as dual_request's
 #endif
 	}
 	scan_stop(sm, cancel, now_ms);
@@ -5712,7 +5944,7 @@ static void scan_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms
 			{ sm->view.vfo, sm->view.vfo ? 0 : sm->view.zone_index, sm->view.vfo ? 0 : sm->view.zone_pos },
 			{ false, sm->view.zone_index, (uint16_t)req->arg2 },
 		};
-		dual_start(sm, ref, 0, now_ms);
+		dual_start(sm, ref, 2, 0, false, now_ms);
 		break;
 	}
 	case RSCAN_TOGGLE:
@@ -8436,7 +8668,7 @@ void radio_sm_set_settings(radio_sm_t *sm, const radio_settings_t *s, uint32_t n
 // the channel if they still exist
 #if CONFIG_ZONE_WRITE
 // A zone added ahead of others or a zone deleted moves the indexes after it (zone_edit.h). Followed here: the zone in
-// use (in the VFO too: the zone it goes back to) and dual watch's two channels. The saved roaming zones were moved by
+// use (in the VFO too: the zone it goes back to) and dual watch's slots. The saved roaming zones were moved by
 // the zone write itself (zone_settle.c; a deleted one loses its flag) and the reload reads them. Returns the zone in
 // use's index now; *gone: it was deleted, and the index is the zone that took its place
 static uint16_t follow_zones(radio_sm_t *sm, bool *gone, uint32_t now_ms)
@@ -8454,7 +8686,7 @@ static uint16_t follow_zones(radio_sm_t *sm, bool *gone, uint32_t now_ms)
 		*gone = m == ZONE_MAP_GONE;
 	}
 #if CONFIG_SCAN
-	for (uint8_t i = 0; i < 2; i++) {
+	for (uint8_t i = 0; i < RADIO_DUAL_SLOTS; i++) {	// all it holds: a start compares them (dual_start)
 		if (!sm->dual[i].vfo && zone_edit_map(from, to, sm->dual[i].zone, &out) != ZONE_MAP_LOST) {
 			sm->dual[i].zone = out;		// a deleted one: the UI finds its channel again or ends the watch
 		}
@@ -8576,8 +8808,8 @@ static void detour_mark(radio_sm_t *sm, uint32_t backstop_ms, uint32_t now_ms)
 		h->scan_kind = (uint8_t)sm->scan.kind;
 		h->scan_lo_hz = sm->scan.lo_hz;
 		h->scan_hi_hz = sm->scan.hi_hz;
-		h->dual[0] = sm->dual[0];
-		h->dual[1] = sm->dual[1];
+		memcpy(h->dual, sm->dual, sizeof(h->dual));
+		h->dual_n = sm->dual_n;
 		h->dual_sel = sm->dual_sel;
 	}
 #endif
@@ -8687,7 +8919,7 @@ static bool detour_return(radio_sm_t *sm, uint8_t why, uint32_t now_ms)
 #if CONFIG_SCAN
 	// The scan or dual watch the detour stopped, started again from home once the check above saw home
 	if (h->scan_kind == SCAN_DUAL) {
-		dual_start(sm, h->dual, h->dual_sel, now_ms);
+		dual_start(sm, h->dual, h->dual_n, h->dual_sel, false, now_ms);
 	} else if (h->scan_kind != SCAN_OFF) {
 		scan_start(sm, h->scan_kind, h->scan_lo_hz, h->scan_hi_hz, now_ms);
 	}
@@ -8794,6 +9026,17 @@ static bool dmr_mic_gate(void)
 }
 #endif
 
+#if CONFIG_DMR_ROAMING
+// noinline: inlined, its config copy lands in radio_sm_init's frame, which stays on the start task's stack under the
+// rest of the set-up, its deepest path (make stack-check, docs/dev/stack-check.md)
+static void __attribute__((noinline)) roam_start(radio_sm_t *sm)
+{
+	roam_cfg_t rc;
+	roam_cfg_of(&sm->set, &rc);
+	roam_init(&sm->roam, &rc);
+}
+#endif
+
 void radio_sm_init(radio_sm_t *sm, uint32_t now_ms)
 {
 	settings_t st;
@@ -8853,9 +9096,7 @@ void radio_sm_init(radio_sm_t *sm, uint32_t now_ms)
 	t3m.killed = false;	// a start: the kill is the settings' (dmr_killed) from here on
 #endif
 #if CONFIG_DMR_ROAMING
-	roam_cfg_t rc;
-	roam_cfg_of(&sm->set, &rc);
-	roam_init(&sm->roam, &rc);
+	roam_start(sm);
 	memcpy(sm->roam_zones, st.roam_zones, sizeof(sm->roam_zones));
 	sm->roam_dirty = true;
 #endif
@@ -9692,13 +9933,23 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 		roam_cancel(sm, now_ms);	// the user does something: back to the site a roaming search started from
 	}
 #if CONFIG_SCAN && CONFIG_DUAL_WATCH
-	// The selected channel goes into a VFO the other channel isn't on: the one last used, else the other one. Chosen
-	// while the pair is known, used once the stop has the receiver back on the selected channel
+	// The selected channel goes into a VFO no other slot is on: the one last used, else the other one. Chosen while
+	// the slots are known, used once the stop has the receiver back on the selected channel. With three or more slots
+	// both VFOs can be other slots': then there is none to put it in, and the request is refused (the watch goes on)
 	bool to_vfo = req->type == RREQ_VFO_COPY || req->type == RREQ_VFO_SET || (req->type == RREQ_VFO && req->arg != 0);
 	int vfo_pick = -1;
 	if (to_vfo && dual_running(sm) && !sm->dual[sm->dual_sel].vfo) {
-		const radio_dual_ref_t *o = &sm->dual[!sm->dual_sel];
-		vfo_pick = o->vfo && o->pos == sm->vfo_idx ? !sm->vfo_idx : sm->vfo_idx;
+		bool held[2] = { false, false };
+		for (uint8_t i = 0; i < sm->dual_n; i++) {
+			const radio_dual_ref_t *o = &sm->dual[i];
+			if (i != sm->dual_sel && o->vfo) {
+				held[o->pos & 1u] = true;
+			}
+		}
+		if (held[0] && held[1]) {
+			return;
+		}
+		vfo_pick = held[sm->vfo_idx] ? !sm->vfo_idx : sm->vfo_idx;
 	}
 #endif
 	if ((flags & RQ_RETUNES) != 0) {
@@ -9807,6 +10058,9 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 	case RREQ_SCAN: scan_request(sm, req, now_ms); break;
 #if CONFIG_DUAL_WATCH
 	case RREQ_DUAL: dual_request(sm, req, now_ms); break;
+#endif
+#if CONFIG_WATCH_SLOTS
+	case RREQ_DUAL_SLOTS: dual_slots_request(sm, req, now_ms); break;
 #endif
 	case RREQ_SCAN_VFO:
 		if (!busy && !sm->ptt) {

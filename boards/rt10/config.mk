@@ -46,6 +46,7 @@ BOARD_UNSUPPORTED += VFO	# no display or keypad: the knob picks programmed chann
 BOARD_UNSUPPORTED += VFO_FM	# the VFO (above)
 BOARD_UNSUPPORTED += VFO_DMR	# the VFO (above)
 BOARD_UNSUPPORTED += DUAL_WATCH	# no display: channel B can't be picked or shown
+BOARD_UNSUPPORTED += WATCH_SLOTS	# dual watch (above)
 BOARD_UNSUPPORTED += DTMF	# no keypad: no digits to dial
 BOARD_UNSUPPORTED += FONT_XL	# no display
 BOARD_UNSUPPORTED += UI_COLOR	# no display: no colors to set

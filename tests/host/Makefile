@@ -374,6 +374,13 @@ radioCoreTestNoStandbyBlink: $(RCORE) $(wildcard $(CORE)/radio/*.h) $(wildcard $
                              $(CORE)/dmr/dmrDataService.h $(CORE)/ui/ui_svc.h
 	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 -DCONFIG_STANDBY_BLINK=0 -o $@ $(RCORE) -lm
 
+# The same without watch slots (CONFIG_WATCH_SLOTS=0): dual watch is a pair, the debug link's watch section says
+# watch.built=0 and its SCAN slots is unavailable
+TESTS   += radioCoreTestNoWatchSlots
+radioCoreTestNoWatchSlots: $(RCORE) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dmr/call/*.h) \
+                           $(CORE)/dmr/dmrDataService.h $(CORE)/ui/ui_svc.h
+	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 -DCONFIG_WATCH_SLOTS=0 -o $@ $(RCORE) -lm
+
 # The same with a modem that plays the voice itself (CAP_MODEM_VOICE): the speaker path during a call
 TESTS   += radioCoreTestModemVoice
 radioCoreTestModemVoice: $(RCORE) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dmr/call/*.h) $(CORE)/dmr/dmrDataService.h \
@@ -475,6 +482,13 @@ TESTS   += radioFeaturesTestNoDual
 radioFeaturesTestNoDual: $(RFTEST) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dmr/call/*.h) $(wildcard $(CORE)/usbaudio/*.h)
 	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_HOTSPOT=0 -DCONFIG_APRS=0 \
 		-DCONFIG_NET_USRP=1 -DCONFIG_DUAL_WATCH=0 -o $@ $(RFTEST) -lm
+
+# The same without CONFIG_WATCH_SLOTS: dual watch on two channels, as upstream's (every two-channel test unchanged)
+TESTS   += radioFeaturesTestNoWatchSlots
+radioFeaturesTestNoWatchSlots: $(RFTEST) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dmr/call/*.h) \
+                               $(wildcard $(CORE)/usbaudio/*.h)
+	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_HOTSPOT=0 -DCONFIG_APRS=0 \
+		-DCONFIG_NET_USRP=1 -DCONFIG_WATCH_SLOTS=0 -o $@ $(RFTEST) -lm
 
 # A volume potentiometer read on an ADC, as a position
 TESTS   += volumePotTest
@@ -603,7 +617,7 @@ boardBandTest: boardBandTest.c $(ROOT)/hal/board.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ boardBandTest.c
 
 run: run-core
-run-core: radioCoreTest radioCoreTestNoVfoDmr radioCoreTestNoThemes radioCoreTestNoStandbyBlink radioCoreTestModemVoice radioCoreTestNoAm radioCoreTestP25 radioCoreTestP25NoCodec radioCoreTestP25T radioCoreTestNxdn radioCoreTestNxdnModemVoice radioCoreTestP25Nxdn radioCoreTestAprs radioCoreTestAprsDmr radioFeaturesTest radioFeaturesTestNoDual roamTest radioListenBandsTest inputTest switchFollowTest aprsRadioTest quadratureTest serialmicTest anytoneMicTest btAtTest miclevelTest resampleTest \
+run-core: radioCoreTest radioCoreTestNoVfoDmr radioCoreTestNoThemes radioCoreTestNoStandbyBlink radioCoreTestNoWatchSlots radioCoreTestModemVoice radioCoreTestNoAm radioCoreTestP25 radioCoreTestP25NoCodec radioCoreTestP25T radioCoreTestNxdn radioCoreTestNxdnModemVoice radioCoreTestP25Nxdn radioCoreTestAprs radioCoreTestAprsDmr radioFeaturesTest radioFeaturesTestNoDual radioFeaturesTestNoWatchSlots roamTest radioListenBandsTest inputTest switchFollowTest aprsRadioTest quadratureTest serialmicTest anytoneMicTest btAtTest miclevelTest resampleTest \
           adcPcmTest sampleTapTest lineTapTest rx2LinkTest rx2DmrTest dlMemTest keyassignTest volumePotTest powerSwitchTest powerKeyTest boardBandTest batteryTest afskTonegenTest
 	./aprsRadioTest
 	./afskTonegenTest
@@ -611,6 +625,7 @@ run-core: radioCoreTest radioCoreTestNoVfoDmr radioCoreTestNoThemes radioCoreTes
 	./radioCoreTestNoVfoDmr
 	./radioCoreTestNoThemes
 	./radioCoreTestNoStandbyBlink
+	./radioCoreTestNoWatchSlots
 	./radioCoreTestModemVoice
 	./radioCoreTestNoAm
 	./radioCoreTestP25
@@ -623,6 +638,7 @@ run-core: radioCoreTest radioCoreTestNoVfoDmr radioCoreTestNoThemes radioCoreTes
 	./radioCoreTestAprsDmr
 	./radioFeaturesTest
 	./radioFeaturesTestNoDual
+	./radioFeaturesTestNoWatchSlots
 	./roamTest
 	./radioListenBandsTest
 	./inputTest
@@ -835,6 +851,8 @@ endif
 # UI drawing: text helpers, changed-row flushing, Home and quick settings at each display class (out/*.ppm to look at)
 UI      := $(CORE)/ui/gfx.c $(CORE)/ui/fonts.c $(CORE)/ui/fmt.c $(CORE)/ui/i18n.c $(CORE)/ui/ui_screens.c $(CORE)/ui/ui_splash_barf.c $(CORE)/ui/ui_svc_stub.c \
            $(CORE)/dmr/trunk/t3_sys.c
+# The list Home of three to five watch slots (CONFIG_WATCH_SLOTS): Home's drawing hands it three or more
+UI      += $(CORE)/ui/ui_watch.c
 TESTS   += gfxTest
 
 gfxTest: gfxTest.c $(UI) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc)
@@ -885,12 +903,18 @@ UIFLAGS := -std=gnu99 -Wall -Wextra -Wno-unused-parameter -Wshadow -g $(COVFLAGS
            '-DGFX_FB_BYTES=(320u*320u*2u)' -DGFX_MAX_ROWS=320 -DCONFIG_FONT_XL=1 -DFONT_BOTH -DGFX_INDEXED=1 -DGFX_FIT_TRACE
 UIDEPS  := $(UIAPP) $(ABOUT_H) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc sim/ui_sim.h)
 TESTS   += uiFlowTest uiFlowTestNoColor uiSim
-TESTS   += uiFlowTestSatellite uiFlowTestNoScreensaver
+TESTS   += uiFlowTestSatellite uiFlowTestNoScreensaver uiFlowTestNoWatchSlots
 
 # The screensaver's rain engine: a pure state machine, so it builds from its own file (core/ui/ui_rain.c)
 TESTS   += uiRainTest
 uiRainTest: uiRainTest.c $(CORE)/ui/ui_rain.c $(wildcard $(CORE)/ui/*.h)
 	$(CC) $(UIFLAGS) -o $@ uiRainTest.c $(CORE)/ui/ui_rain.c
+
+# The list Home of watch slots (core/ui/ui_watch.c): a slot's bars from its level and floor, and when its reading is too
+# old to show
+TESTS   += uiWatchTest
+uiWatchTest: uiWatchTest.c $(UIDEPS)
+	$(CC) $(UIFLAGS) -o $@ uiWatchTest.c $(UIAPP) -lz
 
 uiFlowTest: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_NXDN=1 -o $@ uiFlowTest.c $(UIAPP) -lz
@@ -912,6 +936,10 @@ uiFlowTestSatellite: uiFlowTest.c $(UIDEPS)
 # The same flows without the screensaver (CONFIG_SCREENSAVER=n): the backlight goes off at its off time, as upstream's
 uiFlowTestNoScreensaver: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_SCREENSAVER=0 -o $@ uiFlowTest.c $(UIAPP) -lz
+
+# The same flows without watch slots (CONFIG_WATCH_SLOTS=n): dual watch is the pair A and B, as upstream's
+uiFlowTestNoWatchSlots: uiFlowTest.c $(UIDEPS)
+	$(CC) $(UIFLAGS) -DCONFIG_WATCH_SLOTS=0 -o $@ uiFlowTest.c $(UIAPP) -lz
 
 # UI_LANG=<code> also builds that language in (CONFIG_LANG_<CODE>=1), so a gallery can render in a language that is
 # off by default: make -B uiSim UI_LANG=fr (docs/dev/translating.md). The CJK face compiles to nothing without Chinese
@@ -953,11 +981,12 @@ ui-sheets: uiSim
 	UI_GALLERY_COLORS="$(UI_GALLERY_COLORS)" ./uiSim --sheets out/sheets $(GEOM)
 
 run: run-ui
-run-ui: gfxTest gfxTestZh gfxFbEdgeTest uiRainTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiFlowTestNoScreensaver uiSim beepReel
+run-ui: gfxTest gfxTestZh gfxFbEdgeTest uiRainTest uiWatchTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiFlowTestNoScreensaver uiFlowTestNoWatchSlots uiSim beepReel
 	./gfxTest
 	./gfxTestZh
 	./gfxFbEdgeTest
 	./uiRainTest
+	./uiWatchTest
 	./i18nTest
 	./i18nTestNoLang
 	./i18nTestDefault
@@ -965,6 +994,7 @@ run-ui: gfxTest gfxTestZh gfxFbEdgeTest uiRainTest i18nTest i18nTestNoLang i18nT
 	./uiFlowTestNoColor
 	./uiFlowTestSatellite
 	./uiFlowTestNoScreensaver
+	./uiFlowTestNoWatchSlots
 	./uiSim --layout
 	./beepReel --out out/beep-reel --no-frames > /dev/null	# checks every beep has a scene and the scenes still run
 .PHONY: run-ui ui-gallery ui-sheets

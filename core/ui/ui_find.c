@@ -434,6 +434,10 @@ static void find_select(uint16_t i, bool hold)
 		ui_go_home();
 		break;
 	case FR_FREQ:
+#if CONFIG_WATCH_SLOTS
+		if (!ui_dual_vfo_free())
+			break;		// watch slots: both VFOs are other slots' (the toast says so); Find stays
+#endif
 		radio_req_vfo_set(r->ref);	// opens the VFO there; its mode, power and tones stay
 		ui_go_home();
 		break;

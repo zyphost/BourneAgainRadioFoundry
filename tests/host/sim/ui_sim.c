@@ -16,17 +16,20 @@
 //   wait:<ms>           time passes
 //   reboot              power off and on: the screens start over, the settings stay
 //   receivers:2         a receiver per dual watch channel; rxa:/rxb:<src>,<dst>,g|p a call on A's / B's own,
-//                       rxaend / rxbend its end
-//   tune:a|b            dual watch: the receiver moves to channel A or B (a call there holds it)
-//   hop:a|b             the same just before the next key, with no UI pass between: the key reads the view as the
-//                       radio left it
-//   busy:a|b|none       dual watch: the radio's mark for a signal found on A / B in the wait after a call
+//                       rxaend / rxbend its end. With one receiver, or slots C..E (rxc: .. rxe:, rxcend ..), the
+//                       receiver goes to the slot and hears the call there (not while transmitting)
+//   tune:a..e           dual watch: the receiver moves to slot A..E's channel (a call there holds it)
+//   hop:a..e            the same just before the next key or pttdown, with no UI pass between: the key reads the
+//                       view as the radio left it
+//   busy:a..e|none      dual watch: the radio's mark for a signal found on that slot in the wait after a call
+//   lvl:a..e,<dbm>[,<floor>]  watch slots: the radio read the slot's strength now (dBm), over its floor (-120 dBm)
 //   dlpos:<n>           another task (the debug link) asks the radio for position n of the zone
-//   dldual:<n>          the debug link's scan dual: the radio watches the channel it is on (A) and position n
+//   dldual:<n>[,<m>..]  the debug link's scan dual: the radio watches the channel it is on (A) and position n; with
+//                       more positions, scan slots (B, C ...)
 //   dlstop              the debug link's scan stop (dual watch: ends on the selected channel, view.dual_stops)
-//   dlsel:a|b           the debug link selects A or B of the dual watch (view.dual_sel); no UI tick after it
-//   cpwrite, cpdel:<n>, zonesize:<z>,<n>   the codeplug is written: channel 40 first in zone 0, channel n deleted,
-//                       zone z cut to n channels
+//   dlsel:a..e          the debug link selects a slot of the dual watch (view.dual_sel); no UI tick after it
+//   cpwrite, cpdel:<n>, zonesize:<z>,<n>, cptrunk:<n>   the codeplug is written: channel 40 first in zone 0, channel
+//                       n deleted, zone z cut to n channels, channel n made a trunked (Tier III) one
 //   zonejob:<z>         another task (an import) deletes zone z (0-based) through the zone storage job
 //   fmrx / fmrxend      an FM signal opens / closes the squelch
 //   p25rx:<src>,<dst>[,u|e|o]   a P25 call (CONFIG_P25 builds): u a unit call, e encrypted, o another talk group
@@ -102,6 +105,7 @@
 #include "stubentry/stub_entry.h"
 #include "ui/ui_svc_aprs.h"
 #include "ui/ui_saver.h"
+#include "ui/ui_watch.h"
 #include "radio/battery.h"
 #include "codeplug/codeplug_tag.h"
 #if CONFIG_P25
@@ -765,6 +769,34 @@ bool ui_svc_codeplug_answer(uint8_t answer)
 // (ui_svc_storage.c); here they are plain values
 static int32_t sim_late[UI_SET_COUNT - UI_SET_RAM_COUNT];
 
+#if CONFIG_WATCH_SLOTS
+// Dual watch's slot list, kept as the firmware keeps it (ui_svc_storage.c): refused unless every slot has a code, with
+// the pair upstream reads (UI_SET_DUAL_B) written beside it; a pair written alone drops the list. It outlives reboot
+static struct { uint16_t code[UI_DUAL_SLOTS]; uint8_t n, sel; } sim_slots;
+bool ui_svc_dual_slots_load(uint16_t code[UI_DUAL_SLOTS], uint8_t *n, uint8_t *sel)
+{
+	if (sim_slots.n == 0)
+		return false;
+	memcpy(code, sim_slots.code, sim_slots.n * sizeof code[0]);
+	*n = sim_slots.n;
+	*sel = sim_slots.sel;
+	return true;
+}
+bool ui_svc_dual_slots_save(const uint16_t *code, uint8_t n, uint8_t sel, bool on)
+{
+	if (n < 2 || n > UI_DUAL_SLOTS || sel >= n)
+		return false;
+	for (uint8_t i = 0; i < n; i++)
+		if (code[i] == 0 || code[i] > UI_DUAL_B_VFO2)
+			return false;
+	memcpy(sim_slots.code, code, n * sizeof code[0]);
+	sim_slots.n = n;
+	sim_slots.sel = sel;
+	ui_svc_ram_set(UI_SET_DUAL_B, code[(sel + 1u) % n] | (on ? UI_DUAL_ON : 0));
+	return true;
+}
+#endif
+
 int32_t ui_svc_setting_get(uint8_t id)
 {
 	return id >= UI_SET_RAM_COUNT && id < UI_SET_COUNT ? sim_late[id - UI_SET_RAM_COUNT] : ui_svc_ram_get(id);
@@ -772,6 +804,10 @@ int32_t ui_svc_setting_get(uint8_t id)
 
 bool ui_svc_setting_set(uint8_t id, int32_t value)
 {
+#if CONFIG_WATCH_SLOTS
+	if (id == UI_SET_DUAL_B)
+		sim_slots.n = 0;	// a pair now: no list stored
+#endif
 	if (id < UI_SET_RAM_COUNT || id >= UI_SET_COUNT)
 		return ui_svc_ram_set(id, value);
 	if (id == UI_SET_SIG_STEP) {	// a whole step: the firmware writes one record, here its two settings
@@ -984,7 +1020,7 @@ static bool sim_zone_builtin(uint16_t index, zone_t *out);
 
 uint16_t codeplug_zone_count(void) { return sim_zones_edited ? sim_zn : 3; }
 
-// A codeplug written while the radio runs (cpwrite, cpdel:N, zonesize:Z,N): codeplug_serial() moves on
+// A codeplug written while the radio runs (cpwrite, cpdel:N, zonesize:Z,N, cptrunk:N): codeplug_serial() moves on
 static uint32_t sim_cp_serial;
 static bool sim_cp_insert;		// cpwrite: zone 0 starts with channel 40, its other channels one position down
 static uint16_t sim_cp_deleted;		// cpdel:N: channel N is in no zone
@@ -1086,7 +1122,7 @@ void storage_unlock(void) { }
 
 static radio_view_t view;
 static void load_channel(void);
-static ui_dual_ref_t sim_dual[2];
+static ui_dual_ref_t sim_dual[RADIO_DUAL_SLOTS];	// the slots: A, B, then C..E (CONFIG_WATCH_SLOTS)
 
 // The zone editor's job, run at once. The radio follows its zone through zone_edit's log as the radio core's reload
 // does, and stays on its channel (by number); a refusal is the job's failure toast
@@ -1103,7 +1139,7 @@ bool ui_svc_zone_edit(const zone_op_t *op)
 		return true;
 	}
 	uint16_t to;
-	for (int i = 0; i < 2; i++) {
+	for (int i = 0; i < RADIO_DUAL_SLOTS; i++) {
 		// Dual watch's channels follow their zones as in the radio core; the UI finds a deleted one's channel again
 		if (!sim_dual[i].vfo && zone_edit_map(from, zone_edit_shifts(), sim_dual[i].zone, &to) != ZONE_MAP_LOST)
 			sim_dual[i].zone = to;
@@ -1325,6 +1361,7 @@ static void sim_vfo_use(uint8_t idx)
 	view.vfo_index = idx;
 }
 static uint8_t sim_sel;
+static uint8_t sim_n = 2;	// the slots the radio watches: 2 (a pair), up to RADIO_DUAL_SLOTS (a list)
 static uint32_t reply_until;
 static uint32_t ptt_up_at;
 static bool rx_on;
@@ -1559,9 +1596,29 @@ void radio_req_vfo_step(int8_t dir)
 	view.ch.tx_hz = vfo_tx_hz;
 	changed();
 }
+// The VFO the radio core puts the selected slot's channel in during dual watch (radio_sm_request): one no other slot
+// is on, the one last used first. -1: no watch, or the slot is a VFO itself; -2: other slots have both (three or more
+// slots), and the radio refuses the request
+static int sim_vfo_pick(void)
+{
+	if (view.scan != 3 || sim_dual[sim_sel].vfo)
+		return -1;
+	bool held[2] = { false, false };
+	for (uint8_t i = 0; i < sim_n; i++)
+		if (i != sim_sel && sim_dual[i].vfo)
+			held[sim_dual[i].pos & 1u] = true;
+	if (held[0] && held[1])
+		return -2;
+	return held[view.vfo_index] ? !view.vfo_index : view.vfo_index;
+}
 // As the radio core: off the VFO, the VFO opens on the frequency (Find's Tune VFO)
 void radio_req_vfo_set(uint32_t hz)
 {
+	int pick = sim_vfo_pick();
+	if (pick == -2)
+		return;
+	if (pick >= 0)
+		sim_vfo_use((uint8_t)pick);
 	retune();
 	sim_vfo_rx(hz);
 	if (!view.vfo)
@@ -1586,11 +1643,11 @@ uint8_t ui_svc_vfo_copy(const radio_view_t *v)
 		return VFO_COPY_NO_MODE;
 	if (v->ch.rx_hz < 136000000 || v->ch.rx_hz > 480000000 || (v->ch.rx_hz > 174000000 && v->ch.rx_hz < 400000000))
 		return VFO_COPY_OUT_OF_BAND;
-	if (view.scan == 3) {	// dual watch: a VFO the other channel isn't on
-		const ui_dual_ref_t *o = &sim_dual[!sim_sel];
-		uint8_t idx = view.vfo_index;
-		sim_vfo_use(o->vfo && o->pos == idx ? (uint8_t)!idx : idx);
-	}
+	int pick = sim_vfo_pick();	// dual watch: a VFO no other slot is on
+	if (pick == -2)
+		return VFO_COPY_OK;	// the check passed; the radio core then refuses the request
+	if (pick >= 0)
+		sim_vfo_use((uint8_t)pick);
 	retune();
 	vfo_rx_hz = v->ch.rx_hz;
 	vfo_tx_hz = v->ch.tx_hz ? v->ch.tx_hz : v->ch.rx_hz;
@@ -2126,23 +2183,52 @@ bool ui_svc_scan_skip(void) { radio_req_channel_step(1); return true; }
 // keys act on it); `tune:a` / `tune:b` move it to a channel, as the alternating receiver does when a call holds it
 // Each channel keeps its changes for now while the receiver is on the other (as radio_sm.c's dual_keep)
 static uint8_t sim_at = 0xFF;		// the pane the receiver is on
-static int8_t hop_next = -1;		// hop:a|b: the pane the receiver moves to just before the next key (-1: none)
+static int8_t hop_next = -1;		// hop:a..e: the pane the receiver moves to just before the next key (-1: none)
 static void sim_tune(int pane);
-static radio_view_t sim_keep[2];
-static uint32_t sim_keep_target[2];
-static bool sim_keep_ok[2];
+static radio_view_t sim_keep[RADIO_DUAL_SLOTS];
+static uint32_t sim_keep_target[RADIO_DUAL_SLOTS];
+static bool sim_keep_ok[RADIO_DUAL_SLOTS];
 static bool sim_same(const ui_dual_ref_t *a, const ui_dual_ref_t *b)
 {
 	return a->vfo == b->vfo && a->pos == b->pos && (a->vfo || a->zone == b->zone);
 }
+// A channel the radio can watch, as the core checks each one: there, and not trunked (it follows its system)
+static bool sim_watchable(const ui_dual_ref_t *r)
+{
+	zone_t z;
+	channel_t c;
+	return r->vfo || (codeplug_zone(r->zone, &z) && r->pos < z.count && codeplug_channel(z.channels[r->pos], &c) &&
+			  !codeplug_kind_trunked(c.kind));
+}
 bool ui_svc_dual_get(ui_dual_ref_t ref[2], uint8_t *sel)
 {
-	if (view.scan != 3)
-		return false;
+	if (view.scan != 3 || sim_n > 2)
+		return false;	// more slots: the list (ui_svc_dual_slots_get), as radio_get_dual
 	ref[0] = sim_dual[0];
 	ref[1] = sim_dual[1];
 	*sel = sim_sel;
 	return true;
+}
+// As the radio core: the receiver stays where it is when that is one of the slots (a new selection alone never
+// retunes), else it tunes the selected one
+static void sim_watch(uint8_t sel)
+{
+	ui_dual_ref_t here = { view.vfo, view.zone_index, view.vfo ? view.vfo_index : view.zone_pos };
+	uint8_t at = 0xFF;
+	for (uint8_t i = 0; i < sim_n; i++)
+		if (sim_same(&here, &sim_dual[i]) && (at == 0xFF || i == sel))
+			at = i;
+	sim_sel = sel;
+	view.dual_sel = sel;
+#if CONFIG_WATCH_SLOTS
+	view.dual_n = sim_n;
+#endif
+	if (at != 0xFF)
+		sim_at = at;
+	else
+		sim_tune(sel);
+	view.scan = 3;	// SCAN_DUAL
+	changed();
 }
 bool ui_svc_dual(const ui_dual_ref_t ref[2], uint8_t sel)
 {
@@ -2150,36 +2236,94 @@ bool ui_svc_dual(const ui_dual_ref_t ref[2], uint8_t sel)
 		if (view.scan == 3)
 			sim_tune(sim_sel);	// the radio stops on the selected channel
 		view.scan = 0;
-		sim_keep_ok[0] = sim_keep_ok[1] = false;
+#if CONFIG_WATCH_SLOTS
+		view.dual_n = 0;
+#endif
+		memset(sim_keep_ok, 0, sizeof sim_keep_ok);
 		changed();
 		return true;
 	}
 	for (int i = 0; i < 2; i++) {
-		if (!ref[i].vfo) {
-			zone_t z;
-			if (!codeplug_zone(ref[i].zone, &z) || ref[i].pos >= z.count)
-				return false;
-		}
+		if (!sim_watchable(&ref[i]))
+			return false;
 		if (!sim_same(&sim_dual[i], &ref[i]))
 			sim_keep_ok[i] = false;
 	}
 	sim_dual[0] = ref[0];
 	sim_dual[1] = ref[1];
-	sim_sel = sel;
-	view.dual_sel = sel;
-	// As the radio core: the receiver stays where it is when that is one of the two (a new selection alone never
-	// retunes), else it tunes the selected one
-	ui_dual_ref_t here = { view.vfo, view.zone_index, view.vfo ? view.vfo_index : view.zone_pos };
-	if (sim_same(&here, &ref[sel]))
-		sim_at = sel;
-	else if (sim_same(&here, &ref[!sel]))
-		sim_at = (uint8_t)!sel;
-	else
-		sim_tune(sel);
-	view.scan = 3;	// SCAN_DUAL
-	changed();
+	if (sim_n > 2 && sim_at >= 2)
+		sim_at = 0xFF;	// the receiver was on a slot the pair hasn't
+	sim_n = 2;
+	sim_watch(sel);
 	return true;
 }
+#if CONFIG_WATCH_SLOTS
+// The list, as radio_req_dual_slots: refused as the core refuses it (a slot twice, a channel not there or trunked);
+// each slot's changes for now (and its busy bit) go with its channel, wherever it is in the new list
+bool ui_svc_dual_slots(const ui_dual_ref_t *ref, uint8_t n, uint8_t sel)
+{
+	if (ref == NULL)
+		return ui_svc_dual(NULL, 0);
+	if (n < 2 || n > RADIO_DUAL_SLOTS || sel >= n)
+		return false;
+	for (uint8_t i = 0; i < n; i++) {
+		if (!sim_watchable(&ref[i]))
+			return false;
+		for (uint8_t j = 0; j < i; j++)
+			if (sim_same(&ref[i], &ref[j]))
+				return false;
+	}
+	static radio_view_t keep[RADIO_DUAL_SLOTS];
+	static uint32_t keep_target[RADIO_DUAL_SLOTS];
+	static bool keep_ok[RADIO_DUAL_SLOTS];
+	uint8_t busy = 0, at = 0xFF;
+	for (uint8_t i = 0; i < n; i++) {
+		keep_ok[i] = false;
+		for (uint8_t j = 0; j < sim_n && view.scan == 3; j++) {
+			if (!sim_same(&ref[i], &sim_dual[j]))
+				continue;
+			keep[i] = sim_keep[j];
+			keep_target[i] = sim_keep_target[j];
+			keep_ok[i] = sim_keep_ok[j];
+			busy |= (uint8_t)((view.dual_busy >> j & 1u) << i);
+			if (j == sim_at)
+				at = i;
+		}
+	}
+	memcpy(sim_keep, keep, sizeof sim_keep);
+	memcpy(sim_keep_target, keep_target, sizeof sim_keep_target);
+	memcpy(sim_keep_ok, keep_ok, sizeof sim_keep_ok);
+	memcpy(sim_dual, ref, n * sizeof sim_dual[0]);
+	view.dual_busy = busy;
+	sim_at = at;
+	sim_n = n;
+	sim_watch(sel);
+	return true;
+}
+bool ui_svc_dual_can_watch(const ui_dual_ref_t *ref)
+{
+	return sim_watchable(ref);
+}
+bool ui_svc_dual_slots_get(ui_dual_ref_t ref[UI_DUAL_SLOTS], uint8_t *n, uint8_t *sel, uint8_t *at)
+{
+	if (view.scan != 3)
+		return false;
+	memcpy(ref, sim_dual, sim_n * sizeof sim_dual[0]);
+	*n = sim_n;
+	*sel = sim_sel;
+	*at = sim_at;
+	return true;
+}
+bool ui_svc_dual_level(uint8_t slot, int16_t *lvl_dbm, int16_t *floor_dbm, uint32_t *age_ms)
+{
+	if (view.scan != 3 || slot >= sim_n)
+		return false;
+	*lvl_dbm = view.dual_lvl[slot];
+	*floor_dbm = view.dual_floor[slot];
+	*age_ms = now_ms - view.dual_lvl_ms[slot];
+	return true;
+}
+#endif
 // The selected channel for a request that acts on it (power, squelch, the monitor, a talk target), as the radio core
 static void to_selected(void)
 {
@@ -2189,7 +2333,7 @@ static void to_selected(void)
 static void sim_tune(int pane)
 {
 	const ui_dual_ref_t *r = &sim_dual[pane];
-	if (sim_at < 2 && view.scan == 3) {
+	if (sim_at < RADIO_DUAL_SLOTS && view.scan == 3) {
 		sim_keep[sim_at] = view;
 		sim_keep_target[sim_at] = temp_target;
 		sim_keep_ok[sim_at] = true;
@@ -2226,8 +2370,8 @@ uint8_t ui_svc_receivers(void) { return sim_receivers; }
 bool ui_svc_dual_rx(const radio_view_t *v, uint8_t pane, ui_dual_rx_t *out)
 {
 	(void)v;
-	if (sim_receivers < 2 || pane > 1)
-		return false;
+	if (sim_receivers < 2 || pane > 1 || sim_n > 2)
+		return false;	// more slots: one receiver goes round them
 	*out = sim_drx[pane];
 	return true;
 }
@@ -2907,6 +3051,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	ui_svc_setting_set(UI_SET_RX_DIM, 0);
 	for (int id = UI_SET_SAVER; id <= UI_SET_SAVER_DENSITY; id++)
 		ui_svc_setting_set((ui_setting_t)id, 0);
+	ui_svc_setting_set(UI_SET_WATCH_UPDOWN, 0);
 	rx_dim_state = -1;
 	ui_svc_setting_set(UI_SET_POS_SOURCE, 0);
 	ui_svc_setting_set(UI_SET_POS_FIXED_LAT, 0);
@@ -2951,9 +3096,10 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	ui_svc_setting_set(UI_SET_DUAL_TALK_BACK, 0);
 	ui_svc_setting_set(UI_SET_DUAL_B, 0);
 	memset(sim_dual, 0, sizeof sim_dual);
+	sim_n = 2;
 	sim_at = 0xFF;
 	hop_next = -1;
-	sim_keep_ok[0] = sim_keep_ok[1] = false;
+	memset(sim_keep_ok, 0, sizeof sim_keep_ok);
 #endif
 	memset(&crash_sim, 0, sizeof crash_sim);
 	memset(&zs_sim, 0, sizeof zs_sim);
@@ -3134,20 +3280,35 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "scanning") == 0) snprintf(got, sizeof got, "%u", view.scan != 0 && view.scan != 3);
 #if CONFIG_DUAL_WATCH
 	else if (strcmp(key, "dual") == 0) snprintf(got, sizeof got, "%u", ui_st.dual.on && view.scan == 3);
-	else if (strcmp(key, "azone") == 0) snprintf(got, sizeof got, "%u", sim_dual[0].zone);
-	else if (strcmp(key, "apos") == 0) snprintf(got, sizeof got, "%u", sim_dual[0].pos + 1u);
-	else if (strcmp(key, "bzone") == 0) snprintf(got, sizeof got, "%u", sim_dual[1].zone);
-	else if (strcmp(key, "bvfo") == 0) snprintf(got, sizeof got, "%u", sim_dual[1].vfo);
-	else if (strcmp(key, "bpos") == 0) snprintf(got, sizeof got, "%u", sim_dual[1].pos + 1u);
-	else if (strcmp(key, "avfo") == 0) snprintf(got, sizeof got, "%u", sim_dual[0].vfo);
+	// apos / azone / avfo .. epos / ezone / evfo: the radio's slots A..E
+	else if (key[0] >= 'a' && key[0] < 'a' + RADIO_DUAL_SLOTS && strcmp(key + 1, "zone") == 0)
+		snprintf(got, sizeof got, "%u", sim_dual[key[0] - 'a'].zone);
+	else if (key[0] >= 'a' && key[0] < 'a' + RADIO_DUAL_SLOTS && strcmp(key + 1, "pos") == 0)
+		snprintf(got, sizeof got, "%u", sim_dual[key[0] - 'a'].pos + 1u);
+	else if (key[0] >= 'a' && key[0] < 'a' + RADIO_DUAL_SLOTS && strcmp(key + 1, "vfo") == 0)
+		snprintf(got, sizeof got, "%u", sim_dual[key[0] - 'a'].vfo);
+#if CONFIG_WATCH_SLOTS
+	else if (strcmp(key, "n") == 0) snprintf(got, sizeof got, "%u", ui_st.dual.n);
+	else if (strcmp(key, "bars") == 0) {	// the list Home: each slot's lit bars as last drawn, "600"
+		for (uint8_t i = 0; i < ui_st.dual.n && i < RADIO_DUAL_SLOTS; i++)
+			got[i] = (char)('0' + ui_watch_drawn[i]);
+		got[ui_st.dual.n < RADIO_DUAL_SLOTS ? ui_st.dual.n : RADIO_DUAL_SLOTS] = 0;
+	} else if (strcmp(key, "states") == 0) {	// the list Home: each slot's state as last drawn, "a-R" (ui_watch.h)
+		for (uint8_t i = 0; i < ui_st.dual.n && i < RADIO_DUAL_SLOTS; i++)
+			got[i] = ui_watch_state[i];
+		got[ui_st.dual.n < RADIO_DUAL_SLOTS ? ui_st.dual.n : RADIO_DUAL_SLOTS] = 0;
+	}
+#endif
 	else if (strcmp(key, "bfreq") == 0) snprintf(got, sizeof got, "%u", (unsigned)ui_st.dual.pane[1].rx_hz);
 	// What the UI works from (ui_view): in dual watch, the selected channel wherever the receiver is
 	else if (strcmp(key, "uipos") == 0) snprintf(got, sizeof got, "%u", ui_view()->zone_pos + 1u);
 	else if (strcmp(key, "uitemp") == 0) snprintf(got, sizeof got, "%u", ui_view()->temporary);
 	else if (strcmp(key, "entry") == 0) snprintf(got, sizeof got, "%s", ui_st.entry ? ui_st.entry_digits : "none");
-	else if (strcmp(key, "sel") == 0) snprintf(got, sizeof got, "%c", ui_st.dual.sel ? 'B' : 'A');
-	else if (strcmp(key, "rx") == 0) snprintf(got, sizeof got, "%c", "AB-"[ui_st.dual.rx > 1 ? 2 : ui_st.dual.rx]);
-	else if (strcmp(key, "last") == 0) snprintf(got, sizeof got, "%c", "AB-"[ui_st.dual.last > 1 ? 2 : ui_st.dual.last]);
+	else if (strcmp(key, "sel") == 0) snprintf(got, sizeof got, "%c", 'A' + ui_st.dual.sel);
+	else if (strcmp(key, "rx") == 0)
+		snprintf(got, sizeof got, "%c", ui_st.dual.rx < RADIO_DUAL_SLOTS ? 'A' + ui_st.dual.rx : '-');
+	else if (strcmp(key, "last") == 0)
+		snprintf(got, sizeof got, "%c", ui_st.dual.last < RADIO_DUAL_SLOTS ? 'A' + ui_st.dual.last : '-');
 	else if (strcmp(key, "calls") == 0) snprintf(got, sizeof got, "%u", ui_st.dual.calls);
 #endif
 	else if (strcmp(key, "privacy") == 0) snprintf(got, sizeof got, "%u", view.dmr.privacy);
@@ -3295,6 +3456,10 @@ static bool run_token(char *t, char *err, size_t len)
 	if (strcmp(t, "pttdown") == 0) {	// PTT held until pttup (for a look at the TX screen)
 		presses++;
 		input_event_t ev = { ACT_PTT, GESTURE_DOWN, 0 };
+		if (hop_next >= 0) {	// the radio moved while the UI task waited, as before a key
+			sim_tune(hop_next);
+			hop_next = -1;
+		}
 		ui_app_key(&ev);
 		if (!ptt_blocked)
 			ptt(true);
@@ -3423,28 +3588,50 @@ static bool run_token(char *t, char *err, size_t len)
 		sim_receivers = (uint8_t)atoi(arg);
 		return true;
 	}
-	if ((strcmp(t, "rxa") == 0 || strcmp(t, "rxb") == 0) && arg != NULL) {
+	// rxa: .. rxe: a call on slot A..E, rxaend .. rxeend its end. A pair on a radio with a receiver each: on that
+	// slot's own receiver. Else the one receiver: it goes to the slot and hears the call (not while transmitting)
+	if (strlen(t) == 3 && t[0] == 'r' && t[1] == 'x' && t[2] >= 'a' && t[2] < 'a' + RADIO_DUAL_SLOTS &&
+			arg != NULL) {
 		unsigned src = 0, dst = 0;
 		char kind = 'g';
+		int slot = t[2] - 'a';
 		if (sscanf(arg, "%u,%u,%c", &src, &dst, &kind) < 2) {
 			snprintf(err, len, "bad %s", t);
 			return false;
 		}
-		ui_dual_rx_t *x = &sim_drx[t[2] == 'b'];
+		if (sim_receivers < 2 || sim_n > 2 || slot > 1) {
+			if (view.state != RS_TX) {
+				sim_tune(slot);
+				rx_start(src, dst, kind != 'p', NULL);
+			}
+			advance(300);
+			return true;
+		}
+		ui_dual_rx_t *x = &sim_drx[slot];
 		memset(x, 0, sizeof *x);
 		x->active = x->dmr = true;
-		x->heard = !sim_drx[t[2] != 'b'].active;
+		x->heard = !sim_drx[!slot].active;
 		x->group = kind != 'p';
 		x->src = src;
 		x->dst = dst;
-		x->rssi_dbm = t[2] == 'b' ? -92 : -71;
+		x->rssi_dbm = slot ? -92 : -71;
 		strncpy(x->src_name, contact_name(src, false), sizeof x->src_name - 1);
 		changed();
 		advance(300);
 		return true;
 	}
-	if (strcmp(t, "rxaend") == 0 || strcmp(t, "rxbend") == 0) {
-		ui_dual_rx_t *x = &sim_drx[t[2] == 'b'], *o = &sim_drx[t[2] != 'b'];
+	if (strlen(t) == 6 && t[0] == 'r' && t[1] == 'x' && t[2] >= 'a' && t[2] < 'a' + RADIO_DUAL_SLOTS &&
+			strcmp(t + 3, "end") == 0) {
+		int slot = t[2] - 'a';
+		if (sim_receivers < 2 || sim_n > 2 || slot > 1) {
+			if (view.state == RS_TX)
+				rx_on = false;	// cut off by the transmission: the receiver wasn't there
+			else
+				rx_end();
+			advance(300);
+			return true;
+		}
+		ui_dual_rx_t *x = &sim_drx[slot], *o = &sim_drx[!slot];
 		x->active = x->heard = false;
 		o->heard = o->active;	// the other call's audio now
 		changed();
@@ -3452,11 +3639,25 @@ static bool run_token(char *t, char *err, size_t len)
 		return true;
 	}
 	if (strcmp(t, "cpwrite") == 0 || (strcmp(t, "cpdel") == 0 && arg != NULL) ||
-			(strcmp(t, "zonesize") == 0 && arg != NULL)) {	// the codeplug changes under the radio
+			(strcmp(t, "zonesize") == 0 && arg != NULL) ||
+			(strcmp(t, "cptrunk") == 0 && arg != NULL)) {	// the codeplug changes under the radio
 		if (t[2] == 'w') {
 			sim_cp_insert = true;
 		} else if (t[2] == 'd') {
 			sim_cp_deleted = (uint16_t)atoi(arg);
+		} else if (t[2] == 't') {
+			channel_t c;
+			uint16_t n = (uint16_t)atoi(arg);
+			if (!codeplug_channel(n, &c)) {
+				snprintf(err, len, "bad %s", t);
+				return false;
+			}
+			c.kind = CODEPLUG_KIND_DMR_TRUNK;
+			if (sim_write(n, &c) < 0) {
+				snprintf(err, len, "no room for %s", t);
+				return false;
+			}
+			sim_rec.codeplug_writes--;	// not a write of the UI's
 		} else {
 			unsigned zi = 0, n = 0;
 			if (sscanf(arg, "%u,%u", &zi, &n) == 2 && zi < 3)
@@ -3564,12 +3765,22 @@ static bool run_token(char *t, char *err, size_t len)
 		return true;
 	}
 	if (strcmp(t, "dldual") == 0 && arg != NULL && view.scan == 0) {	// the debug link's scan dual: the channel
-		sim_dual[0] = (ui_dual_ref_t){ view.vfo, view.zone_index,	// here (A, selected) and position N
-					       view.vfo ? view.vfo_index : view.zone_pos };
-		sim_dual[1] = (ui_dual_ref_t){ false, view.zone_index, (uint16_t)(atoi(arg) - 1) };
+		// Here (A, selected) and position N, or positions N,M,.. (scan slots)
+		sim_dual[0] = (ui_dual_ref_t){ view.vfo, view.zone_index, view.vfo ? view.vfo_index : view.zone_pos };
+		uint8_t n = 1;
+		for (const char *p = arg; p != NULL && n < RADIO_DUAL_SLOTS; n++) {
+			sim_dual[n] = (ui_dual_ref_t){ false, view.zone_index, (uint16_t)(atoi(p) - 1) };
+			p = strchr(p, ',');
+			if (p != NULL)
+				p++;
+		}
+		sim_n = n;
 		sim_sel = 0;
 		sim_at = 0;
 		view.dual_sel = 0;
+#if CONFIG_WATCH_SLOTS
+		view.dual_n = sim_n;
+#endif
 		view.scan = 3;
 		changed();
 		advance(100);
@@ -3585,27 +3796,45 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(100);
 		return true;
 	}
-	if (strcmp(t, "dlsel") == 0 && arg != NULL && view.scan == 3) {	// the debug link selects A or B
-		sim_sel = arg[0] == 'b';
+	if (strcmp(t, "dlsel") == 0 && arg != NULL && view.scan == 3 && arg[0] >= 'a' && arg[0] < 'a' + sim_n) {
+		sim_sel = (uint8_t)(arg[0] - 'a');	// the debug link selects A..E
 		view.dual_sel = sim_sel;
 		changed();	// no UI tick here: a request right after it races the UI, as on the radio
 		return true;
 	}
-	if (strcmp(t, "tune") == 0 && arg != NULL && (arg[0] == 'a' || arg[0] == 'b')) {	// dual watch: the receiver
-		sim_tune(arg[0] == 'b');							// on A or B
+	if (strcmp(t, "tune") == 0 && arg != NULL && arg[0] >= 'a' && arg[0] < 'a' + sim_n) {
+		sim_tune(arg[0] - 'a');	// dual watch: the receiver on slot A..E
 		advance(100);
 		return true;
 	}
-	if (strcmp(t, "hop") == 0 && arg != NULL && (arg[0] == 'a' || arg[0] == 'b')) {	// the same, just before the
-		hop_next = arg[0] == 'b';	// next key: the UI reads the view the radio left, with no pass between (ui.c)
+	if (strcmp(t, "hop") == 0 && arg != NULL && arg[0] >= 'a' && arg[0] < 'a' + sim_n) {
+		// The same, just before the next key (or PTT): the UI reads the view the radio left, with no pass between
+		// (ui.c)
+		hop_next = (int8_t)(arg[0] - 'a');
 		return true;
 	}
-	if (strcmp(t, "busy") == 0 && arg != NULL) {	// dual watch: the looks in the wait found a signal there
-		view.dual_busy = arg[0] == 'a' ? 1 : arg[0] == 'b' ? 2 : 0;
+	if (strcmp(t, "busy") == 0 && arg != NULL) {	// dual watch: the looks in the wait found a signal there (none)
+		view.dual_busy = arg[0] >= 'a' && arg[0] < 'a' + RADIO_DUAL_SLOTS ? (uint8_t)(1u << (arg[0] - 'a')) : 0;
 		changed();
 		advance(100);
 		return true;
 	}
+#if CONFIG_WATCH_SLOTS
+	if (strcmp(t, "lvl") == 0 && arg != NULL) {	// watch slots: a slot's strength read now, over its floor
+		char slot = 0;
+		int dbm = 0, floor_dbm = -120;
+		if (sscanf(arg, "%c,%d,%d", &slot, &dbm, &floor_dbm) < 2 || slot < 'a' || slot >= 'a' + RADIO_DUAL_SLOTS) {
+			snprintf(err, len, "bad %s", t);
+			return false;
+		}
+		view.dual_lvl[slot - 'a'] = (int16_t)dbm;
+		view.dual_floor[slot - 'a'] = (int16_t)floor_dbm;
+		view.dual_lvl_ms[slot - 'a'] = now_ms;
+		changed();
+		advance(100);
+		return true;
+	}
+#endif
 	if (strcmp(t, "dlmode") == 0 && arg != NULL) {	// the debug link sets the mode (DMR_FIELDS): fm, dmr, p25 or nxdn
 		ui_svc_mode(strcmp(arg, "p25") == 0 ? RADIO_MODE_P25 : strcmp(arg, "nxdn") == 0 ? RADIO_MODE_NXDN :
 			    strcmp(arg, "dmr") == 0 ? RADIO_MODE_DMR : RADIO_MODE_FM);

@@ -172,8 +172,14 @@ void item_num_set(ui_item_t *it, uint16_t n);
 void ui_dual_reset(void);			// at ui_app_init
 bool ui_dual_start(const ui_dual_ref_t *b);	// A = the channel on view, B = b; false with a toast when it can't
 void ui_dual_stop(void);			// off, staying on the selected channel
-void ui_dual_select(uint8_t pane);		// PTT and the keys on pane 0 (A) or 1 (B)
+void ui_dual_select(uint8_t pane);		// PTT and the keys on pane 0 (A) or 1 (B), or slot `pane`
+void ui_dual_rotate(int8_t dir);		// the next slot (+1) or the previous one (-1); talk back: back at once
 void ui_dual_ab_key(void);			// the A/B key: the other channel (a toast when the watch is off)
+#if CONFIG_WATCH_SLOTS
+bool ui_dual_add_slot(void);			// a slot after the last, selected (false with a toast when it can't)
+bool ui_dual_remove_slot(void);			// the selected slot goes; the one before it is selected (false: two)
+bool ui_dual_vfo_free(void);			// a VFO for the selected slot (false with a toast: other slots have both)
+#endif
 bool ui_dual_zone_step(int dir);		// the zone keys: the selected channel's zone (false: the watch is off)
 bool ui_dual_zone_home(void);			// the Home zone key: the selected channel to the first zone (same)
 void ui_dual_key(void);				// the Dual watch key: on (the last B, or the picker) / off

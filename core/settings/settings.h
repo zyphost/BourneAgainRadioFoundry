@@ -274,7 +274,13 @@ typedef struct {
 	// The standby blink and the display flags. They were bytes 406 and 407 until upstream gave 406 to bt_off
 	uint8_t rs_blink;		// radio_settings_t.standby_blink_s + 1, 0 = never set: the default
 	uint8_t disp_flags;		// SETTINGS_DISP_* (an older record reads 0, every flag off)
-	uint8_t fork_reserved[3];	// 0
+	// Dual watch's slot list (UI_DUAL_SLOTS, ui_svc_dual_slots_*): bits 0-2 the count (SETTINGS_DUAL_SLOTS_N; 0 = none
+	// stored, an older record: dual_b and dual_state are the pair), bits 3-5 the selected index; the codes follow in
+	// dual_b's encoding. dual_b and dual_state still hold the selected slot and the next, for firmware without a list
+	uint8_t dual_slots;
+	uint16_t dual_slot[5];
+	uint8_t watch_flags;		// dual watch keys (SETTINGS_WATCH_*; 0 in an older record: as before)
+	uint8_t fork_reserved[3];	// 0 (429-431: the record is a multiple of 4 bytes)
 } settings_t;
 
 // Pages: settings_t is stored as records of SETTINGS_PAGE_BYTES each (settings-store.md 2.1). Only the pages its size
@@ -298,6 +304,8 @@ typedef struct {
 #define SETTINGS_DUAL_VFO	1025u	// dual_b: 1025 the first VFO, 1026 the second
 #define SETTINGS_DUAL_ON	0x01u	// dual_state: it ran at power off, and comes back at power on
 #define SETTINGS_DUAL_B_SEL	0x02u	// ... with B selected: dual_b is then A's (the radio powers up on B)
+#define SETTINGS_DUAL_SLOTS_N	0x07u	// dual_slots: the count (0 none stored)
+#define SETTINGS_DUAL_SLOTS_SEL_SHIFT	3	// ... and the selected index above it (3 bits)
 
 // Zone shares are accepted unless the user turned them off: 0 (a record from before, or never set) and the old Ask
 // (1) both accept
@@ -444,6 +452,8 @@ static inline void settings_set_tones_off(settings_t *s, uint8_t off)
 #define SETTINGS_SAVER_RAIN		0x01u	// digital rain in place of the backlight's off step
 #define SETTINGS_SAVER_SPEED_SHIFT	1	// 0 medium, 1 slow, 2 fast (3 reads as 0)
 #define SETTINGS_SAVER_DENSITY_SHIFT	3	// 0 medium, 1 sparse, 2 dense (3 reads as 0)
+// settings_t.watch_flags (this fork's):
+#define SETTINGS_WATCH_UPDOWN_SLOT	0x01u	// Up/Down selects slot: a short press selects the slot above or below
 
 // The vocoder's mic options in settings_t.accent bits 6-7: no byte was left for them, and a record from before reads
 // as 0, noise reduction on and AGC off

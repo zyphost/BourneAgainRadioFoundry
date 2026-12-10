@@ -369,6 +369,31 @@ bool ui_svc_zone_offer_import(uint32_t serial, uint16_t zone);
 #define UI_DUAL_CODE	0xFFFF
 #define UI_DUAL_ON	0x10000
 #define UI_DUAL_B_SEL	0x20000
+// Dual watch's slot list (settings_t.dual_slots, dual_slot): read only when stored, and UI_SET_DUAL_B clears it (a pair
+// then; the old setter is for a build without the list); with CONFIG_WATCH_SLOTS the UI saves through
+// ui_svc_dual_slots_save. Up to UI_DUAL_SLOTS codes, each as UI_SET_DUAL_B's code
+// (0 is not a code; UI_DUAL_B_VFO + n a VFO). Load: false when no list is stored (read UI_SET_DUAL_B as the pair) or the
+// stored one is out of range. Save: the list, its count and the selected index, and whether the watch runs (it comes
+// back at power on); with the watch off the list and selection stay for the next start. dual_b is kept as the selected
+// slot's next one (UI_DUAL_B_SEL clear), the pair upstream firmware reads
+#define UI_DUAL_SLOTS	RADIO_DUAL_SLOTS
+#if CONFIG_WATCH_SLOTS
+bool ui_svc_dual_slots_load(uint16_t code[UI_DUAL_SLOTS], uint8_t *n, uint8_t *sel);
+bool ui_svc_dual_slots_save(const uint16_t *code, uint8_t n, uint8_t sel, bool on);
+// Dual watch on n slots (2..UI_DUAL_SLOTS), visited in turn, ref[sel] the selected one (radio_req_dual_slots): each
+// slot's changes for now go with its channel when the list changes. NULL refs stop the watch on the selected slot.
+// False: the radio can't watch this list (a slot it can't read, two slots on one channel or one VFO)
+bool ui_svc_dual_slots(const ui_dual_ref_t *ref, uint8_t n, uint8_t sel);
+// Whether the radio can watch ref as a slot: the check ui_svc_dual and ui_svc_dual_slots make of each one (a channel
+// that is there and not trunked, or a VFO the build has)
+bool ui_svc_dual_can_watch(const ui_dual_ref_t *ref);
+// The radio's dual watch now, any number of slots: its n slots, the selected one, the one the receiver is on. False:
+// it isn't watching
+bool ui_svc_dual_slots_get(ui_dual_ref_t ref[UI_DUAL_SLOTS], uint8_t *n, uint8_t *sel, uint8_t *at);
+// Slot `slot`'s last strength (dBm, 0: none yet), its own floor (dBm, 0: none yet) and how long ago it was read
+// (radio_view_t.dual_lvl). False: the watch isn't running or has no such slot
+bool ui_svc_dual_level(uint8_t slot, int16_t *lvl_dbm, int16_t *floor_dbm, uint32_t *age_ms);
+#endif
 
 #define UI_KEY_ROLES	9	// KEYASSIGN_ROLES (core/input/keyassign.h)
 
@@ -471,6 +496,7 @@ typedef enum {
 	UI_SET_SAVER_COLOR,	// 0 Theme, 1 Green, 2 Red, 3 Orange, 4 Yellow, 5 Cyan, 6 Blue, 7 Pink, 8 White (settings_t.saver_color)
 	UI_SET_SAVER_SPEED,	// 0 Medium, 1 Slow, 2 Fast (settings_t.saver bits 1-2)
 	UI_SET_SAVER_DENSITY,	// 0 Medium, 1 Sparse, 2 Dense (settings_t.saver bits 3-4)
+	UI_SET_WATCH_UPDOWN,	// Up/Down selects slot: 1 a short press in dual watch selects a slot (settings_t.watch_flags)
 	UI_SET_COUNT
 } ui_setting_t;
 
