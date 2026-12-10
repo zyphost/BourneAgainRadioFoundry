@@ -85,7 +85,9 @@ Branding is kept small so upstream merges stay clean:
 - This file and `CHANGELOG.md`.
 - `boards/d578uv/config.mk`: the screensaver and the watch slots off by default and out of the maximal build. That
   radio's RAM is full (99.9 % without them); the screensaver overflowed it by 1.2 KB, the watch slots by 2 KB (dual
-  watch stays upstream's two channels there).
+  watch stays upstream's two channels there). The fork's settings block costs 60 bytes of RAM even with them off (the
+  record's five copies), so the maximal build also leaves out the backlight test, smoothed fonts and the French,
+  Italian and Chinese catalogs; the default build has 24 bytes to spare.
 
 Internal names stay upstream's on purpose: `rfoundry_*` images, `RFOUNDRY_*` macros, the `rfoundry` tool, and the USB,
 host link and protocol identity strings. Tools and other software read those.
