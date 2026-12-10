@@ -959,18 +959,21 @@ static void test_settings_layout(void)
 		{ offsetof(settings_t, aprs_cp_freq), 399 },
 		{ offsetof(settings_t, sig_dmr), 400 },
 		{ offsetof(settings_t, sig_fm), 403 },
-		{ offsetof(settings_t, rs_blink), 406 },
-		{ offsetof(settings_t, disp_flags), 407 },
+		{ offsetof(settings_t, bt_off), 406 },
+		{ offsetof(settings_t, reserved11), 407 },
 		{ offsetof(settings_t, aes_mi_res), 408 },
 		{ offsetof(settings_t, theme_x), 412 },	// this fork's block (FORK.md)
 		{ offsetof(settings_t, saver), 413 },
 		{ offsetof(settings_t, saver_color), 414 },
-		{ offsetof(settings_t, dual_slots), 415 },
-		{ offsetof(settings_t, dual_slot), 416 },
-		{ offsetof(settings_t, watch_flags), 426 },
-		{ offsetof(settings_t, time_offset_q), 427 },
+		{ offsetof(settings_t, rs_blink), 415 },	// 406 until upstream took it for bt_off
+		{ offsetof(settings_t, disp_flags), 416 },
+		{ offsetof(settings_t, dual_slots), 417 },
+		{ offsetof(settings_t, dual_slot), 418 },
+		{ offsetof(settings_t, watch_flags), 428 },
+		{ offsetof(settings_t, time_offset_q), 429 },
+		{ offsetof(settings_t, fork_reserved), 430 },
 	};
-	CHECK(sizeof(settings_t) == 428);
+	CHECK(sizeof(settings_t) == 432);
 	for (unsigned i = 0; i < sizeof(offs) / sizeof(offs[0]); i++) {
 		if (offs[i].got != offs[i].want) {
 			printf("FAIL settings_t field %u at %zu, layout 1 has it at %zu\n", i, offs[i].got, offs[i].want);

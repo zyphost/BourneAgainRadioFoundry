@@ -25,10 +25,10 @@ repeated here.
 - Settings > Location > Time offset, last row: -12:00 to +14:00 in 15-minute steps with Up, Down or the knob, shown
   "UTC", "UTC-6", "UTC+5:30". UTC by default. No daylight saving: change it by hand.
 - Switch `CONFIG_GPS_CLOCK` (on with `CONFIG_GPS`). Costs 844 B of flash and 40 B of RAM on the 240x320 radio, 764 B and
-  48 B on the 160x128 one (switch on vs off, same commit).
-- Settings byte 427 (`time_offset_q`, quarter hours) takes the last spare byte of the fork's block: the next fork
-  setting grows the record. New screen flag `SF_BODY_LINE` (0x80) and settings id `UI_SET_TIME_OFFSET`; FORK.md lists
-  them.
+  48 B on the 160x128 one (switch on vs off, same commit). Off by default, and out of the maximal build, on the one
+  radio whose RAM it overflowed (by 8 bytes; FORK.md).
+- Settings byte 429 (`time_offset_q`, quarter hours) takes the first spare byte after the watch slots; two are left.
+  New screen flag `SF_BODY_LINE` (0x80) and settings id `UI_SET_TIME_OFFSET` (170); FORK.md lists them.
 - Simulator and tests: `clock:` and `timeoffset:` script keys, `expect:tzoff`, gallery screens `hub_clock` and
   `hub_clock_offset`.
 
@@ -44,7 +44,8 @@ repeated here.
   Busy, TX, how long ago its last call ended) for each slot, with the strip saying W3 to W5. The selected slot's filled
   number and arrow mark where PTT goes. Under the list the last calls, as many as fit (one with five slots on
   160x128). The bars come from a floor each slot keeps, so an empty channel reads empty; traffic on a slot doesn't
-  raise its floor. On the 240x320 radios two lines a slot; on 160x128 one 16 px row.
+  raise its floor, and a strong signal on one slot doesn't pull the others' floors down. On the 240x320 radios two
+  lines a slot; on 160x128 one 16 px row.
 - Keys: A/B, SK2 and **#** **1** go to the next slot, Left to the previous one (with two slots Left and Right still
   select A and B). **#** actions with three or more: 1 Next slot (during talk back, Back to slot N), 2 Change slot N,
   3 Remove slot N, 4 Caller, 5 Stop, 6 Add slot.
@@ -58,14 +59,32 @@ repeated here.
 - Switch `CONFIG_WATCH_SLOTS` (on with `CONFIG_DUAL_WATCH`): off, dual watch is upstream's two channels. Costs 10,180 B
   of flash and 2,240 B of RAM on the 240x320 radio, 9,968 B and 2,024 B on the 160x128 one (switch on vs off, same
   commit).
-- Settings bytes 415 (`dual_slots`: count and selected slot) and 416-425 (`dual_slot[5]`), 426-427 spare;
-  `settings_t` is 428 bytes. `dual_b` and `dual_state` are still written, so an older firmware starts a plain two-slot
-  watch. FORK.md lists the upstream files this changes.
-- Debug link: view section 42 `watch` (slots, selection, each slot's level, floor and age; the `dmrip` section 41 now
-  exists in every build so 42 never moves), `radio scan slots POS...` and `select 1..5`. The HIL test
+- Settings bytes 417 (`dual_slots`: count and selected slot), 418-427 (`dual_slot[5]`) and 428 (`watch_flags`), 429-431
+  spare; `settings_t` is 432 bytes. `dual_b` and `dual_state` are still written, so an older firmware starts a plain
+  two-slot watch. FORK.md lists the upstream files this changes.
+- Debug link: view section 43 `watch` (slots, selection, each slot's level, floor and age), `radio scan slots POS...`
+  (scan command 9; upstream has 8 for its VFO pair) and `select 1..5`. The HIL test
   `test_watch_slots_debug_link` is opt-in and untested on a radio until the owner flashes it; it leaves a three-slot
   list stored, as the debug link can't read or restore the stored slots.
-- CI: no `MAXIMAL_SKIP` change; the 160x128 radio's maximal build still fits (9.3 KB free).
+- CI: no `MAXIMAL_SKIP` change for the two radios this fork runs on; the 160x128 radio's maximal build still fits. One
+  of the radios the 2026-12-09 sync brought has no RAM for it: off by default there and out of its maximal build
+  (FORK.md).
+
+### Synced with upstream at `9ffe1586` (#21)
+
+2026-12-09.
+
+- Brings upstream's fix for radios with the newer FD6818 RF section (`rf B` in the diagnostics), which got no DMR sync
+  from an MMDVM hotspot at the hotspot's normal level (upstream #909, issue #1463). Also two new radios, a Bluetooth
+  on/off setting, the keypad light, an RGB LED's colors, upstream's other DMR fixes and fixed debug link section
+  numbers.
+- Moved to make room (FORK.md, fork-owned numbers): the standby blink and Dim during receive from settings bytes 406
+  and 407 to 415 and 416 (upstream took 406 for Bluetooth). After the update the blink is back at its default once:
+  pick it again in Settings > Display if you had changed it, and Dim during receive starts Off. The debug link's `leds`
+  section moved from 40 to 42, and the fork's setting ids each moved up by one.
+- Fixes found by the sync's checks: the screensaver's code no longer sits in the UI task's frame (a radio with no
+  stack to spare overflowed by 40 bytes), and the radio reports `UI_COLOR` in its build info, which the screensaver's
+  HIL test reads to count the Rain color row (before, the test took every radio for monochrome).
 
 ### Screensaver: digital rain (#17)
 

@@ -142,7 +142,9 @@ A sketch on the 160x128 class:
 
 - **Bars** show the last strength read on that slot at its last visit or look, past the settle. Each slot keeps its
   own floor (the lowest reading of a visit, rising 1 dB a visit while the readings stay higher and the visit heard
-  nothing: traffic doesn't raise it, owner 2026-12-08 after the readings), and the bars count
+  nothing: traffic doesn't raise it, owner 2026-12-08 after the readings; a visit while a slot on another frequency heard
+  something at its last visit leaves it, and one visit lowers it 3 dB at most, since a strong signal cuts the gain on the other slots:
+  owner 2026-12-09 after the second radio's readings), and the bars count
   from it in 6 dB steps, so an empty channel reads empty and not as an uncalibrated noise floor (gotchas 17.3, 17.4).
   Ruling at planning: the scan's own floor ring is fed only on digital stops and mixes every channel's band, so it
   can't serve an FM slot or a VHF slot beside a UHF one.
