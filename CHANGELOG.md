@@ -14,7 +14,7 @@ repeated here.
 
 ## Unreleased
 
-### Synced with upstream at `9ffe1586`
+### Synced with upstream at `9ffe1586` (#21)
 
 2026-12-09.
 
