@@ -762,6 +762,13 @@ static const flow_t flows[] = {
 	// apos .. epos are the radio's slots, n= the UI's slot count, sel=A..E the selected slot
 	{ "W watch: add a third slot", "quick 7", "ctx 6", "dual=1 n=3 sel=C uipos=5 cpos=5 toast=Added_slot_3", 2, false },
 	{ "W watch: five slots", "quick 7 ctx 6 ctx 6", "ctx 6", "dual=1 n=5 sel=E uipos=7", 2, false },
+#if CONFIG_YSF
+	// A YSF channel in a slot is watched like any other mode (channel 5 is the third slot's; the pane shows its name)
+	{ "W watch: a YSF channel in a slot", "chkind:5,ysf,Home_YSF quick 7", "ctx 6",
+	  "dual=1 n=3 sel=C cpos=5 shows=Home_YSF toast=Added_slot_3", 2, false },
+	{ "W watch: power off keeps a YSF slot", "chkind:5,ysf,Home_YSF quick 7 ctx 6", "reboot",
+	  "dual=1 n=3 sel=C cpos=5 shows=Home_YSF", 0, false },
+#endif
 	// A channel the radio can't watch (trunked) is passed over
 	{ "W watch: add a slot past a trunked channel", "cptrunk:5 quick 7", "ctx 6",
 	  "dual=1 n=3 sel=C cpos=6 uipos=6 toast=Added_slot_3", 2, false },
