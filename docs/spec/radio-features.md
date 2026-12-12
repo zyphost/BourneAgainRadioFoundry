@@ -166,7 +166,7 @@ P25 or NXDN call.
 This fork's dual watch takes 2 to 5 slots. `radio_req_dual_slots(ref, n, sel)` names them, in slot order, with the
 selected one; `radio_req_dual` is the two-slot form and behaves as above. `radio_get_dual_slots(ref, n, sel, at)` returns
 the list and the slot the receiver is on. The view's `dual_sel` is 0..4, `dual_busy` has a bit per slot, and the view
-carries each slot's last reading (`dual_lvl`, `dual_floor`, `dual_lvl_ms`; debug link section 43, `watch`). With the
+carries each slot's last reading (`dual_lvl`, `dual_floor`, `dual_lvl_ms`; debug link section 46, `watch`). With the
 switch off the arrays hold two and the rules above are the whole story.
 
 | Rule | What happens |
@@ -704,9 +704,10 @@ the radio. No new view field: `follow_volume` already filters the knob (2 %, the
 `volume_bar`, `volume_bar_call`.
 
 **Decoded voice's gain.** A board whose speaker plays decoded digital voice quieter than its FM sets
-`hal_radio_t.spk_voice_db`: that many dB on DMR's, NXDN's and P25's decoded voice at every step, through the peak limiter
-of 3.6 (`core/dsp/miclimit.h`), so loud speech is held under full scale rather than clipped. The gain goes on before
-beeps are mixed in, so beeps keep their level. 0 = as decoded. Tests: `p25VoiceTest` (`testSpkVoiceGain`).
+`hal_radio_t.spk_voice_db`: that many dB on DMR's, NXDN's, P25's and YSF's (DN and VW) decoded voice at every step,
+through the peak limiter of 3.6 (`core/dsp/miclimit.h`), so loud speech is held under full scale rather than clipped.
+The gain goes on before beeps are mixed in, so beeps keep their level. 0 = as decoded. Tests: `imbeVoiceTest`
+(`testSpkVoiceGain`).
 
 ### 4.3 Signaling tones (CONFIG_SIG_TONES)
 

@@ -25,9 +25,8 @@ CONFIG_NET_WEBCTL ?= $(CONFIG_NET_HTTP_GZIP)
 MAXIMAL_VARS := LTO=1 LTO_3P=1 CONFIG_SNMP=n
 # Left out of tools/ci.sh's maximal configuration: PPP stands in for the USB network adapter on UART-only radios
 # (docs/spec/ppp.md), and this one has the adapter; the APRS iGate is off by default (above); French and Italian, off
-# by default, so that the maximal build keeps satellite tracking, YSF and the soft modem's options and still fits the
-# app region (both build in the HR_C7000 radios' maximal configurations); Chinese stays out too (its glyph table does
-# not fit beside the rest)
+# by default, so that the maximal build keeps satellite tracking and still fits the app region (both build in other
+# radios' maximal configurations); Chinese stays out too (its glyph table does not fit beside the rest)
 MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH
 # This fork (FORK.md): YSF is off by default here (above), and the soft modem's receive options follow it by default
 MAXIMAL_SKIP += YSF AIR_RX_ADAPT

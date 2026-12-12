@@ -22,10 +22,12 @@ repeated here.
   channels in the codeplug and the Codeplug Editor. It comes from upstream pull request #1358 (with #999 and #1059),
   merged here at `09a83ed57` before upstream merges it. The soft modem's adaptive receive options (an equalizer, and a
   CTCSS and DCS remover that YSF channels use) come with it.
-- Set your YSF callsign first, on the Codeplug Editor's Radio tab. The radio won't transmit on YSF without one.
+- Set your YSF callsign first, on the radio (Settings > My radio) or on the Codeplug Editor's Radio tab. The radio
+  won't transmit on YSF without one.
 - A YSF channel can sit in a dual watch slot like any other channel.
-- The radio with the least flash left now leaves out hotspot mode by default, to make room for YSF. Where YSF doesn't
-  fit beside this fork's features, it is off by default instead ([FORK.md](FORK.md#fork-only-changes) lists each radio).
+- One radio now leaves out hotspot mode by default, to make room for YSF. Where YSF doesn't fit beside this fork's
+  features, or its voice path isn't written for the radio yet, it is off instead ([FORK.md](FORK.md#fork-only-changes)
+  lists each radio).
 - Fixed in the merge: the end of a YSF transmission no longer calls a check that YSF didn't provide, and a build
   without YSF keeps P25's smaller voice transmit queue, which saves 96 bytes of RAM.
 - Debug link: this fork's view sections moved to `leds` 45 and `watch` 46, after YSF's three. The fork's settings

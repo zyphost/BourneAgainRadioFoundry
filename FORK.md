@@ -78,7 +78,16 @@ Open upstream pull requests merged into this fork before upstream merges them.
 
 | Upstream PR | Merged at | Contains | At each sync |
 |---|---|---|---|
-| #1358 (YSF DN and VW, positions) | `09a83ed57` | #999, #1059 | Until upstream merges YSF, resolve conflicts and keep both sides. Once upstream has merged it, take upstream's version of every YSF file and drop the fork's, renumber this fork's numbers to follow upstream's, and remove this row |
+| #1358 (YSF DN and VW, positions) | `09a83ed57` | #999, #1059 | Until upstream merges YSF, resolve conflicts and keep both sides. Once upstream has merged it, first compare the stored numbers and formats below with upstream's. If they match, take upstream's version of every YSF file, drop the fork's, renumber this fork's other numbers to follow upstream's, and remove this row. If any differ, keep reading the values the fork shipped (radios and codeplugs already hold them) and ask the owner before changing them |
+
+Stored numbers and formats the fork ships ahead of upstream. Radios and codeplugs keep these across a flash, so a sync
+never renumbers them:
+
+- `core/input/keyassign.h`, `hal/hal_input.h`: the side-key function Rooms is `KEYFN_YSF_ROOMS` 23, after `main`'s
+  `KEYFN_SPLIT` 22. The pull request itself gives Rooms 22. Codeplugs store these numbers
+  (`tests/host/keyassignTest.c` pins them).
+- Channel kind 103 (0x67) and the YSF channel and radio-wide records (`docs/spec/ysf-codeplug.md`).
+- `SETTINGS_APRS2_YSF_GPS`, bit 0x80 of the settings' `aprs_flags2` (Send in YSF calls).
 
 What the fork changed in that pull request's code, to keep at each sync until upstream merges it:
 
@@ -104,11 +113,12 @@ Branding is kept small so upstream merges stay clean:
   2 KB (dual watch stays upstream's two channels there), the GPS clock by 8 bytes. The fork's settings block costs 60
   bytes of RAM even with them off (the record's five copies), so the maximal build also leaves out the backlight test,
   smoothed fonts and the French, Italian and Chinese catalogs. YSF (upstream pull request #1358, which this fork
-  carries) is off by default and out of the maximal build too: it overflowed the RAM by 1,048 bytes. Even with YSF off,
-  the full-rate voice path's transmit queue holds 8 frames, P25's, not YSF's 16 (`core/imbe/imbeVoice.h`), which keeps
-  96 bytes of RAM; the default build has 16 bytes to spare.
-- `boards/d578uva/config.mk`: YSF off by default and out of the maximal build, as on the GD32 build: with it the modem
-  task went 144 bytes past its stack.
+  carries) is listed as not written: its DN voice has no hand-off to the baseband that plays the voice (NXDN has one),
+  and VW's speaker path opens for P25 only. With it the RAM also overflowed by 1,048 bytes. The soft modem's receive
+  options, which follow YSF by default, stay out of the maximal build. Without YSF, the full-rate voice path's transmit
+  queue holds 8 frames, P25's, not YSF's 16 (`core/imbe/imbeVoice.h`), which keeps 96 bytes of RAM; the default build
+  has 16 bytes to spare.
+- `boards/d578uva/config.mk`: the same as the GD32 build; with YSF the modem task also went 144 bytes past its stack.
 - `boards/dm1701/config.mk`: YSF off by default and out of the maximal build. With the fork's features it ran 22,400
   bytes over the app region (the maximal build 17,884 bytes).
 - `boards/md9600/board.mk`: the start task gets 656 words of stack, not the default 640. After the YSF merge, link time
