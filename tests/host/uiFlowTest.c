@@ -103,6 +103,16 @@ static const flow_t flows[] = {
 	{ "Satellite detail shows sky while pass prediction is pending", "satpathpending",
 	  "ok 6 9 ok",
 	  "screen=satellite hides=Below_horizon", 13, false },
+	// Tracking needs the radio to itself (the satellite service refuses it during a scan): picking a pass ends the
+	// dual watch or a scan first, and says so
+	{ "Satellite tracking turns dual watch off", "quick 7", "ok 6 9 ok",
+	  "screen=satellite sattracking=1 dual=0 toast=Dual_watch_turned_off_for_tracking", 13, false },
+	{ "Satellite tracking stops a scan", "ok 6 1", "ok 6 9 ok",
+	  "screen=satellite sattracking=1 scanning=0 toast=Scan_stopped_for_tracking", 13, false },
+	{ "Satellite tracking without a scan says nothing of one", "", "ok 6 9 ok",
+	  "screen=satellite sattracking=1 toast=none", 13, false },
+	{ "Satellite OK track turns dual watch off", "ok 6 9 ok ok dldual:5 wait:1000", "ok",
+	  "screen=satellite sattracking=1 dual=0 toast=Dual_watch_turned_off_for_tracking", 1, false },
 	{ "Satellite detail returns to pass list", "", "ok 6 9 ok back",
 	  "screen=satellite-passes sattracking=0 toast=Tracking_stopped shows=Next_passes hides=Predicting_passes", 14, false },
 	{ "Satellite tracking stops on Home", "ok 6 9 ok", "long:back",

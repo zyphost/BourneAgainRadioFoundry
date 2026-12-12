@@ -532,6 +532,27 @@ static void satellite_pass_item(uint16_t row_index, ui_item_t *item)
 	sb_str(&b, GLYPH_DEGREE);
 }
 
+// Tracking needs the radio to itself: the satellite service doesn't start it while a scan, dual watch included, has
+// the radio, and the screen would only show tracking off. Choosing to track ends the watch or the scan first. The
+// radio takes the stop before the tracking request (one queue), so tracking starts on the channel the watch or the
+// scan stopped on. Returns the toast that says so (NULL when nothing ran), for the caller to show after any screen
+// change (ui_push clears the toast)
+static const char *satellite_free_radio(void)
+{
+#if CONFIG_DUAL_WATCH
+	if (ui_st.dual.on) {
+		ui_dual_stop();
+		return TR(SATELLITE_TOAST_WATCH_OFF, "Dual watch turned off for tracking");
+	}
+#endif
+	if (ui_st.scanning || ui_view()->scan != 0u) {
+		ui_svc_scan(false);
+		ui_st.scanning = false;
+		return TR(SATELLITE_TOAST_SCAN_STOPPED, "Scan stopped for tracking");
+	}
+	return NULL;
+}
+
 static void satellite_pass_select(uint16_t row_index, bool hold)
 {
 	(void)hold;
@@ -546,11 +567,14 @@ static void satellite_pass_select(uint16_t row_index, bool hold)
 	radio_satellite_pass_t pass;
 	if (!ui_svc_satellite_pass((uint8_t)(row_index - 1u), &pass))
 		return;
+	const char *freed = satellite_free_radio();
 	if (!ui_svc_satellite_track(true, pass.record_index)) {
 		ui_toast(TR(SATELLITE_UNAVAILABLE_4, "Satellite unavailable"));
 		return;
 	}
 	ui_push(SCR_SATELLITE, pass.record_index);
+	if (freed != NULL)
+		ui_toast(freed);
 }
 
 static void satellite_passes_enter(void)
@@ -695,8 +719,11 @@ static bool satellite_key(const input_event_t *ev)
 			radio_satellite_view_t satellite = {0};
 			ui_svc_satellite_view(&satellite);
 			bool active = satellite.tracking.tracking && satellite.tracking.index == selected;
+			const char *freed = active ? NULL : satellite_free_radio();
 			if (!ui_svc_satellite_track(!active, selected))
 				ui_toast(TR(SATELLITE_UNAVAILABLE_4, "Satellite unavailable"));
+			else if (freed != NULL)
+				ui_toast(freed);
 			ui_dirty();
 			return true;
 		}
