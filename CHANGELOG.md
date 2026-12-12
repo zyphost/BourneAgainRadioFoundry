@@ -14,6 +14,16 @@ repeated here.
 
 ## Unreleased
 
+### Satellite tracking turns dual watch off (#23)
+
+2026-12-11. Radios with satellite tracking.
+
+- Fixed: with dual watch on (or a scan running), choosing a satellite pass or pressing OK to track left the detail
+  screen at "Tracking: Off" with no reason given, because the radio doesn't track during a scan. Starting tracking now
+  turns dual watch off or stops the scan first. The screen then says "Dual watch turned off for tracking" or "Scan
+  stopped for tracking", and the Doppler-corrected frequencies appear. Dual watch stays off after tracking ends.
+- Translated into Spanish, Italian, French and Chinese.
+
 ### GPS clock on the OK menu (#20)
 
 2026-12-08. Radios with a GPS receiver.

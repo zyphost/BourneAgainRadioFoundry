@@ -4963,6 +4963,16 @@ msgid "No passes in next 24h"
 msgstr "Nessun passaggio nelle prossime 24 h"
 
 #: core/ui/ui_satellite.c
+msgctxt "SATELLITE_TOAST_WATCH_OFF"
+msgid "Dual watch turned off for tracking"
+msgstr "Doppio ascolto disattivato per il tracciamento"
+
+#: core/ui/ui_satellite.c
+msgctxt "SATELLITE_TOAST_SCAN_STOPPED"
+msgid "Scan stopped for tracking"
+msgstr "Scansione fermata per il tracciamento"
+
+#: core/ui/ui_satellite.c
 msgctxt "NEXT_PASSES"
 msgid "Next passes"
 msgstr "Prossimi passaggi"
