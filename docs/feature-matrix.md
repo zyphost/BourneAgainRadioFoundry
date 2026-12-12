@@ -114,8 +114,8 @@ is `tools/bringup.py list --radio <id>`.
 | `gps_clock` | not recorded | not recorded | ✕ | not recorded | not recorded | not recorded | not recorded | not recorded | off | ✕ |
 | `usb` | ✕ | pass (seed) | ✕ | ✕ | not recorded | not recorded | not recorded | ✕ | not recorded | ✕ |
 | `hostlink` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
-| `hotspot` | pass (seed) | pass (seed) | pass (seed) | pass (seed) | not recorded | not recorded | pass, needs re-run | pass, needs re-run | not written | off |
-| `split_duplex` | pass (seed) | pass (seed) | pass (seed) | not written | not written | not recorded | partial, needs re-run | not written | not written | not written |
+| `hotspot` | pass (seed) | pass (seed) | pass (seed) | pass (seed) | not recorded | off | pass, needs re-run | pass, needs re-run | not written | off |
+| `split_duplex` | pass (seed) | pass (seed) | pass (seed) | not written | not written | off | partial, needs re-run | not written | not written | not written |
 | `debuglink` | pass (seed) | pass (seed) | pass (seed) | pass (seed) | pass (seed) | not recorded | pass, needs re-run | pass, needs re-run | pass | partial, needs re-run |
 | `task_stacks` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass | pass | pass | pass |
 | `debug_mem` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | not recorded | not recorded |
@@ -254,8 +254,8 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `HOSTLINK` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | `USB_NETWORK` | ✕ | ● | ✕ | ✕ | ● | ● | ● | ✕ | ○ | ✕ |
 | `NET_PPP` | ● | ○ | ● | ● | ○ | ○ | ○ | ● | ○ | ○ |
-| `HOTSPOT` | ● | ● | ● | ● | ● | ● | ● | ● | … | ○ |
-| `HOTSPOT_SPLIT` | ● | ● | ● | … | … | ● | ● | … | … | … |
+| `HOTSPOT` | ● | ● | ● | ● | ● | ○ | ● | ● | … | ○ |
+| `HOTSPOT_SPLIT` | ● | ● | ● | … | … | ○ | ● | … | … | … |
 | `DEBUGLINK` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | `DEBUGLINK_DMRIP` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `DEBUG_MEM` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |

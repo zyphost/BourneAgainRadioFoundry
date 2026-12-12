@@ -12,6 +12,9 @@ CONFIG_DISPLAY_INSET_LEFT ?= 2
 # APRS receive takes the HR_C6000's FM receive audio from the I2S stream (docs/spec/aprs.md 5.3). The iGate (RF to
 # APRS-IS through tools/aprs_gate.py, 1.9 KB) is off by default
 CONFIG_APRS_IGATE ?= n
+# This fork's (FORK.md): hotspot mode (the radio as an MMDVM modem for a host) is off by default, to make room for YSF.
+# The owner's hotspot has a modem of its own. Leaving it out frees about 35 KB of flash and 6.9 KB of RAM
+CONFIG_HOTSPOT ?= n
 # tools/ci.sh's maximal configuration links the third-party code with LTO too (about 3 KB smaller): with this fork's
 # features (CHANGELOG.md), a build with every switch on no longer fits the app region without it
 MAXIMAL_VARS := LTO=1 LTO_3P=1
@@ -21,6 +24,9 @@ MAXIMAL_VARS := LTO=1 LTO_3P=1
 # region, and Italian (off by default too) since that build came within 100 bytes of the region; Chinese stays out too
 # (its glyph table does not fit beside the rest)
 MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH
+# This fork's (FORK.md): hotspot mode is off by default here (above), so the maximal build leaves it out too. With the
+# fork's features and hotspot mode on, that build was 28 bytes over the app region
+MAXIMAL_SKIP += HOTSPOT
 
 # What the radio's hardware can't do, one switch per line with the reason (tools/boards.py checks there is one;
 # docs/build-config.md, "Unsupported, not written, unconfirmed"): ci's maximal configuration leaves these off
