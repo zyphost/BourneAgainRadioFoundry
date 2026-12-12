@@ -2,7 +2,7 @@
 <!-- Copyright (c) 2026 The RadioFoundry Authors -->
 # YSF on the handhelds, from upstream's open pull request: design
 
-Draft for the owner's approval (2026-12-11). The owner chose the approach: "go with 1, YSF now".
+Draft for the owner's approval (2026-12-11), after a builder check. The owner chose the approach: "go with 1, YSF now".
 
 ## Intent
 
@@ -21,10 +21,10 @@ clean-room rules:
 |---|---|---|
 | #999 | YSF basic: frame structure, DN voice, DG-IDs, data, Rooms | open, 59 commits behind upstream `main`, conflicts there |
 | #1358 | YSF full set: VW voice, positions in DN calls, V/D mode 1 receive. Contains all of #999 | open, head `09a83ed57` |
-| #1059 | Soft modem: CTCSS and DCS removal for YSF receive through repeaters | open, not taken (Non-goals) |
+| #1059 | Soft modem: CTCSS and DCS removal for YSF receive through repeaters | open; its branch is already in #1358's history, so it comes along |
 
-Upstream's figures for #1358: YSF costs 28,076 B of flash on the DM-32UV and 25,712 B on the DM-1701, an Arm radio like
-the RT3S. #999 alone costs about 3.4 KB of RAM on the DM-32UV. #999 says it was tested on the air on a DM-32UV and on
+Upstream's figures for #1358, with #1059's receive options (`CONFIG_AIR_RX_ADAPT`, on with YSF when `CONFIG_SUBTONE`
+is on): YSF costs 28,076 B of flash on the DM-32UV and 25,712 B on the DM-1701, an Arm radio like the RT3S. #999 alone costs about 3.4 KB of RAM on the DM-32UV. #999 says it was tested on the air on a DM-32UV and on
 MD-UV380 boards (the RT3S's model), direct and through a hotspot.
 
 Two GPL repositories are related and must never be opened: `donttellmeimcute/DM32-nxdn-p25` (GPL-3.0) and
@@ -43,7 +43,6 @@ Two GPL repositories are related and must never be opened: `donttellmeimcute/DM3
 
 - D-STAR (upstream #809). It comes after this, for the DM-32UV only, once upstream merges it or as a second fork step.
   #809 and #1358 conflict with each other in 60 files.
-- #1059, the CTCSS and DCS removal. Fusion repeaters need it; the owner's hotspot and radio-to-radio don't.
 - Group Monitor, News, images, or any YSF behavior #1358 doesn't have.
 - A sync with upstream's newer `main` (23 commits). That is its own sync PR (FORK.md).
 
@@ -68,18 +67,28 @@ Two GPL repositories are related and must never be opened: `donttellmeimcute/DM3
 - Branch `feat/ysf` from `main`, one pull request into the fork. Merge commits only (FORK.md). #1358's head `09a83ed57`
   is merged with `git merge`, so its commits and authors are kept. The merge message and the CHANGELOG name the PR
   numbers, the head commit and the authors.
-- Conflicts resolve to "both": upstream's changes since #1358's base (`a8941a69`), the fork's changes, and YSF.
+- Conflicts resolve to "both": upstream's changes since #1358's base (`a8941a69`), the fork's changes, and YSF. The
+  merge is three-way from `a8941a69`, so it brings only #1358's own changes. Upstream's later changes already in the
+  fork stay, and the pull request's older copies of upstream files don't replace them.
+- **#1358's board changes are taken as they are.** On the RT3S, web control now follows `CONFIG_NET_HTTP_GZIP`, which is
+  on, so it stays. The maximal build turns SNMP off and leaves Italian out.
 - **The RT3S leaves out hotspot mode by default** (`CONFIG_HOTSPOT ?= n` in `boards/mduv380/config.mk`, with the
   reason). On main `95e25772` the RT3S has 3,832 B of flash and 2,260 B of RAM free. Leaving out hotspot mode frees
   35,240 B of flash and 6,888 B of RAM. Hotspot mode means the radio acting as a Pi-Star modem. The owner's WPSD has its
-  own modem, so they don't use it. The DM-32UV keeps hotspot mode: it has about 113 KB of flash free.
+  own modem, so they don't use it. Leaving it out also drops `CONFIG_HOTSPOT_SPLIT` and nothing else. The DM-32UV keeps
+  hotspot mode: it has about 113 KB of flash free.
+- **The RT3S's default image keeps every other feature it has today.** If it still doesn't fit, P25 trunking goes next
+  (`CONFIG_P25_TRUNK=n`, 13,964 B), with its reason in `config.mk`. Any cut beyond that goes back to the owner first.
 - **Settings:** #1358 adds only a bit (`SETTINGS_APRS2_YSF_GPS`, 0x80 in an existing byte) and no new settings bytes.
-  So the fork block stays at 412-431, `sizeof(settings_t)` stays 432 and `SETTINGS_FORK_LAYOUT` stays 1. The build
-  must show that holds. If it doesn't, follow FORK.md (bump the layout).
+  So the fork block stays at 412-431, `sizeof(settings_t)` stays 432 and `SETTINGS_FORK_LAYOUT` stays 1.
+  `tests/host/settingsTest.c`'s offset table must pass unchanged. If it doesn't, follow FORK.md (bump the layout).
+- **Codeplugs:** #1358 adds a YSF channel kind and a YSF record, and leaves existing channels as they are. The owner's
+  codeplugs keep working: the host codeplug tests pass, and after each flash a codeplug read matches the one before.
 - **Shared numbers:** YSF takes the numbers upstream would give it, after upstream's last ones. The fork's own numbers
   move after YSF's, as FORK.md's table says to do at a sync. That covers debug link view sections (YSF adds `ysf`,
   `ysf_rx` and `ysf_rooms`; the fork has `leds` 42 and `watch` 43), RADIO ops (YSF adds `DL_OP_YSF` 44) and `UI_SET`
-  ids. FORK.md's table is updated to match.
+  ids. None of these numbers is stored on the radio, so moving them loses no setting. FORK.md's table,
+  `VIEW_SECTIONS` in `tools/rfoundry_debug.py` and `PINNED` in `tests/hil/test_view_sections.py` are updated to match.
 - **The callsign** YSF sends comes from the codeplug's YSF record, and the radio ID from the MCU's unique ID. Without a
   callsign, PTT is refused. The owner's codeplugs get the YSF record and YSF channels after the flash (Rollout).
 - **FORK.md** gets a section for upstream pull requests the fork carries. It names #1358 at `09a83ed57` and says what to
