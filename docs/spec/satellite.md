@@ -146,6 +146,11 @@ tracking and restores the prior channel or VFO frequencies, mode, bandwidth and 
 such as the TLE editor or Quick settings, does not stop tracking. OK on the active satellite also stops tracking.
 Restoration waits until an active transmission ends. Starting another satellite replaces the previous tracking session.
 Changing channel/VFO context, entering scan or hotspot mode, or losing required inputs stops the session.
+The service doesn't start a session while a scan, dual watch included, has the radio. Starting tracking from the
+pass list or with OK on the detail screen therefore stops the dual watch (`ui_dual_stop`) or the scan first, and then
+asks for tracking. The radio task takes both requests from one queue in that order, so the session starts on the channel
+the watch or scan stopped on. The detail screen then shows "Dual watch turned off for tracking" or "Scan stopped for
+tracking". The watch doesn't restart when tracking stops.
 
 Press **#** on a selected satellite's detail screen to replace its orbital elements on the radio. Enter line 1 and
 line 2 as separate exact 69-character fields with the keypad editor. The catalog ID and name stay unchanged. The radio

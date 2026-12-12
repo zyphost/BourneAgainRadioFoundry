@@ -30,7 +30,9 @@ MAXIMAL_VARS := LTO=1 LTO_3P=1 CONFIG_SNMP=n
 # the region; Chinese stays out too (its glyph table does not fit beside the rest)
 MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH
 # This fork's (FORK.md): hotspot mode is off by default here (above), so the maximal build leaves it out too. With the
-# fork's features and hotspot mode on, that build was 28 bytes over the app region
+# fork's features and hotspot mode on, that build overflowed the app region (by 236 bytes once satellite tracking
+# stopped the dual watch, #23, which left out the backlight tests for it). Without hotspot mode the backlight tests
+# build again and the maximal image keeps about 15 KB free
 MAXIMAL_SKIP += HOTSPOT
 
 # What the radio's hardware can't do, one switch per line with the reason (tools/boards.py checks there is one;

@@ -126,7 +126,9 @@ Branding is kept small so upstream merges stay clean:
   check found it 16 bytes short.
 - `boards/mduv380/config.mk`: hotspot mode (the radio as an MMDVM modem for a host) is off by default and out of the
   maximal build, to make room for YSF. The owner's hotspot has a modem of its own. It frees 35,240 B of flash and
-  6,888 B of RAM; the maximal build was 28 bytes over the app region with it.
+  6,888 B of RAM. With hotspot mode the maximal build overflowed the 720 KB app region (by 236 bytes after #23, which
+  left out the backlight tests for it); without it the backlight tests build again and that image keeps about 15 KB
+  free.
 - `boards/dm32/config.mk`: the maximal build leaves out the Italian and French catalogs, both off by default there. With
   the fork's features on it overflowed the 880 KB of code space by 144 bytes, and by 380 bytes more with YSF; the
   default image, which has neither, keeps about 61 KB free.

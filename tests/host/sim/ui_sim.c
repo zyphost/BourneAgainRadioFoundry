@@ -2683,6 +2683,13 @@ bool ui_svc_satellite_track(bool enabled, uint8_t index)
 		return false;
 	if (enabled && index >= ui_svc_satellite_count())
 		return false;
+	if (enabled && view.scan != 0) {
+		// As the radio's satellite service: no tracking while a scan (dual watch too) has the radio. The request
+		// itself is taken, so the screen just shows tracking off
+		satellite_view.tracking.tracking = false;
+		changed();
+		return true;
+	}
 	if (enabled)
 		sim_satellite_selected = index;
 	satellite_view.tracking.tracking = enabled;
