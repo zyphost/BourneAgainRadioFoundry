@@ -15,14 +15,19 @@ CONFIG_APRS_IGATE ?= n
 # This fork's (FORK.md): hotspot mode (the radio as an MMDVM modem for a host) is off by default, to make room for YSF.
 # The owner's hotspot has a modem of its own. Leaving it out frees about 35 KB of flash and 6.9 KB of RAM
 CONFIG_HOTSPOT ?= n
+# Stored uncompressed, web control's page and drawing take about 18.5 KB more flash, and with YSF and the soft modem's
+# options the image has less free than that: CONFIG_NET_HTTP_GZIP=n ran 7.2 KB over the app region. So web control
+# goes with the compression: without it the plain status page is built instead
+CONFIG_NET_WEBCTL ?= $(CONFIG_NET_HTTP_GZIP)
 # tools/ci.sh's maximal configuration links the third-party code with LTO too (about 3 KB smaller): with this fork's
-# features (CHANGELOG.md), a build with every switch on no longer fits the app region without it
-MAXIMAL_VARS := LTO=1 LTO_3P=1
+# features (CHANGELOG.md), a build with every switch on no longer fits the app region without it. SNMP (about 6 KB)
+# follows the IP gateway, so it is off there too, for YSF's VW and positions (the default image keeps it)
+MAXIMAL_VARS := LTO=1 LTO_3P=1 CONFIG_SNMP=n
 # Left out of tools/ci.sh's maximal configuration: PPP stands in for the USB network adapter on UART-only radios
 # (docs/spec/ppp.md), and this one has the adapter; the APRS iGate is off by default (above); French, off by
-# default, so that the maximal build keeps satellite tracking and the second receiver's code and still fits the app
-# region, and Italian (off by default too) since that build came within 100 bytes of the region; Chinese stays out too
-# (its glyph table does not fit beside the rest)
+# default, so that the maximal build keeps satellite tracking, the second receiver's code, YSF and the soft modem's
+# options and still fits the app region, and Italian (off by default too) since that build came within 100 bytes of
+# the region; Chinese stays out too (its glyph table does not fit beside the rest)
 MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH
 # This fork's (FORK.md): hotspot mode is off by default here (above), so the maximal build leaves it out too. With the
 # fork's features and hotspot mode on, that build was 28 bytes over the app region
