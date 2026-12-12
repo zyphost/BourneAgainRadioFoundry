@@ -90,6 +90,9 @@ Branding is kept small so upstream merges stay clean:
   smoothed fonts and the French, Italian and Chinese catalogs; the default build has 24 bytes to spare.
 - `boards/dm32/config.mk`: the maximal build leaves out the Italian catalog. With the fork's features on it overflowed
   the 880 KB of code space by 144 bytes; the default image, which has no Italian, keeps about 93 KB free.
+- `boards/mduv380/config.mk`: the maximal build also leaves out the backlight tests (a diagnostic screen, off by
+  default). With the fork's features on it overflowed the 720 KB app region by 236 bytes; without them it has about
+  1 KB free. The default image keeps about 3.5 KB free.
 
 Internal names stay upstream's on purpose: `rfoundry_*` images, `RFOUNDRY_*` macros, the `rfoundry` tool, and the USB,
 host link and protocol identity strings. Tools and other software read those.

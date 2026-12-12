@@ -23,6 +23,8 @@ repeated here.
   turns dual watch off or stops the scan first. The screen then says "Dual watch turned off for tracking" or "Scan
   stopped for tracking", and the Doppler-corrected frequencies appear. Dual watch stays off after tracking ends.
 - Translated into Spanish, Italian, French and Chinese.
+- CI: the 160x128 radio's maximal build leaves out the backlight tests now. With this change it was 236 bytes over its
+  app region; its default build, which has no backlight tests, keeps about 3.5 KB free (FORK.md).
 
 ### Fork settings reset to their defaults when a sync moves them (#22)
 
