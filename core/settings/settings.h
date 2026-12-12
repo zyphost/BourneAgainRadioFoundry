@@ -282,8 +282,17 @@ typedef struct {
 	uint8_t watch_flags;		// dual watch keys (SETTINGS_WATCH_*; 0 in an older record: as before)
 	int8_t time_offset_q;		// local time's offset from UTC in quarter hours, -48..56 (Settings > Location > Time offset;
 				// 0 in an older record: UTC; outside the range reads 0)
-	uint8_t fork_reserved[2];	// 0 (430-431: the record is a multiple of 4 bytes)
+	uint8_t fork_reserved;		// 0 (430)
+	// The fork layout of the firmware that wrote the record (SETTINGS_FORK_LAYOUT), always settings_t's last byte, so
+	// every record carries it at its own end wherever the block above has moved (settings.c fork_layout_check). The
+	// first build with the block here wrote 0 in this byte (then fork_reserved[1]): a record that long reads it as 1
+	uint8_t fork_layout;
 } settings_t;
+
+// The fork block's layout (FORK.md): bumped whenever a sync moves the block or one of its fields, with the moved
+// fields' entry in settings.c fork_fields. A record of another fork layout loads those fields as their defaults instead
+// of the bytes that held something else
+#define SETTINGS_FORK_LAYOUT	1u
 
 // Pages: settings_t is stored as records of SETTINGS_PAGE_BYTES each (settings-store.md 2.1). Only the pages its size
 // needs are written, each with its own length, so settings_t grows by appending fields; the record's page field
