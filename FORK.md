@@ -72,6 +72,22 @@ Sync through a branch instead of GitHub's "Sync fork" button. The merge then get
 - This fork sends no pull requests, issues or comments upstream for now.
 - In this fork, `gh` defaults to the parent repository. Pass `-R zyphost/BourneAgainRadioFoundry` every time.
 
+## Upstream pull requests this fork carries
+
+Open upstream pull requests merged into this fork before upstream merges them.
+
+| Upstream PR | Merged at | Contains | At each sync |
+|---|---|---|---|
+| #1358 (YSF DN and VW, positions) | `09a83ed57` | #999, #1059 | Until upstream merges YSF, resolve conflicts and keep both sides. Once upstream has merged it, take upstream's version of every YSF file and drop the fork's, renumber this fork's numbers to follow upstream's, and remove this row |
+
+What the fork changed in that pull request's code, to keep at each sync until upstream merges it:
+
+- `core/ysf/ysf_engine.{c,h}`, `core/radio/radio_ysf.c`: `ysf_engine_tx_failed` and the `tx_failed` member of YSF's
+  air operations, which this fork's `main` added to `radio_air_ops_t`.
+- `core/imbe/imbeVoice.h`: the transmit queue holds 16 frames only with `CONFIG_YSF`, 8 (P25's) without.
+- `core/radio/radio_nxdn.c`, `core/nxdn/nxdn_engine.c`, `core/debuglink/debuglink_view_nxdn.c`: the pull request's
+  shared air voice code wraps `main`'s NXDN modem voice and its transmit failure count.
+
 ## Fork-only changes
 
 Branding is kept small so upstream merges stay clean:
