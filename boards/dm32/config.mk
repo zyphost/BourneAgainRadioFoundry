@@ -37,6 +37,9 @@ CONFIG_VOX ?= n
 # every switch but USB and USB_NETWORK (platform/hrc7000/config.mk), and NAND_STORAGE (below), and keeps about
 # 520 B free
 BOARD_UNSUPPORTED += NAND_STORAGE	# the data flash is SPI NOR, GD25Q128 class (docs/spec/hardware-dm32.md 10)
+# SNMP (about 6 KB) follows the IP gateway, so the maximal configuration turns it off here, for YSF's VW and
+# positions: with it the maximal image ran past the 880 KB of code space (the default image keeps SNMP)
+MAXIMAL_VARS := CONFIG_SNMP=n
 # What the hardware can do but this radio's driver or glue doesn't yet (docs/build-config.md, "Unsupported, not
 # written, unconfirmed"): off by default, and off in ci's maximal configuration too
 BOARD_NOT_WRITTEN += VOX	# no hal_power_t.mic_level hook yet
@@ -44,5 +47,6 @@ BOARD_NOT_WRITTEN += AUDIO_PROBE	# no board.audio_tap yet
 BOARD_NOT_WRITTEN += NET_USRP	# USRP's 8 kHz PCM both ways needs more than the host link's 115200 baud
 # Left out of tools/ci.sh's maximal configuration (this fork's, FORK.md): with the fork's features on, that image
 # overflowed the 880 KB of code space by 144 bytes. Without the Italian catalog, as other radios leave out theirs, it
-# has about 22 KB free; the default image (no Italian) is not affected
-MAXIMAL_SKIP := LANG_IT
+# had about 22 KB free; the default image (no Italian) is not affected. With YSF (upstream pull request #1358, which
+# this fork carries) it ran 380 bytes over again, so the French catalog, off by default here too, stays out as well
+MAXIMAL_SKIP := LANG_IT LANG_FR

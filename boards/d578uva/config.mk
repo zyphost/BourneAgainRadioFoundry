@@ -50,6 +50,9 @@ BOARD_UNSUPPORTED += VIBRATE	# no vibration motor (a mobile)
 # stands in for the USB network adapter on radios without one
 MAXIMAL_SKIP := NET_PPP NET_TCP NET_KISS NET_HTTP NET_HTTP_GZIP NET_WEBCTL NET_RIGCTL NET_APRSIS SATELLITE_TLE \
 	SNMP P25_TRUNK SIG_TONES VOICE_CAPTURE MDNS
+# This fork (FORK.md): the soft modem's receive options follow YSF by default (not written here, below); with P25 and
+# NXDN alone they would still take RAM the maximal build doesn't have
+MAXIMAL_SKIP += AIR_RX_ADAPT
 # (they follow the USB network, the IP gateway, the debug link and beeps by default, so the maximal configuration
 # turns them off by name)
 MAXIMAL_VARS := CONFIG_SATELLITE_TLE=n CONFIG_SIG_TONES=n CONFIG_MDNS=n
@@ -59,6 +62,11 @@ BOARD_NOT_WRITTEN += HOTSPOT_SPLIT	# needs the hotspot (above)
 BOARD_NOT_WRITTEN += SFR	# needs the voice frames on the MCU (above)
 BOARD_NOT_WRITTEN += SFR_DUALPATH_RX	# needs SFR (above)
 BOARD_NOT_WRITTEN += SFR_CWID	# needs SFR (above)
+# YSF (upstream's pull request #1358, which this fork carries; FORK.md): its DN voice goes through the MCU's vocoder
+# path only, with nothing yet that hands the frames to the baseband as NXDN's are (radio_nxdn_modem_voice), and VW's
+# speaker path opens for P25 alone. With it the RAM also overflowed by 1,048 bytes (the Artery build's modem task went
+# 144 bytes past its stack)
+BOARD_NOT_WRITTEN += YSF	# the baseband plays the voice: YSF's hand-off to it isn't written (above)
 BOARD_NOT_WRITTEN += AUDIO_PROBE	# the probe taps an audio chip's PCM path; the voice stays in the baseband here
 BOARD_NOT_WRITTEN += NET_USRP	# needs an audio tap (PCM both ways): the voice stays in the baseband, only receive audio reaches the MCU
 BOARD_REQUIRED := FM

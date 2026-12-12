@@ -12,14 +12,24 @@ CONFIG_DISPLAY_INSET_BOTTOM ?= 0
 # APRS receive takes the HR_C6000's FM receive audio from the I2S stream (docs/spec/aprs.md 5.3). The iGate (RF to
 # APRS-IS through tools/aprs_gate.py, 1.9 KB) is off by default
 CONFIG_APRS_IGATE ?= n
+# This fork (FORK.md): YSF from upstream's pull request #1358 is off by default here. With this fork's features the
+# image ran 22,400 bytes over the app region with it (the maximal build 17,884 bytes)
+CONFIG_YSF ?= n
+# Stored uncompressed, web control's page and drawing take about 18.5 KB more flash, and with YSF and the soft modem's
+# options the image has less free than that: CONFIG_NET_HTTP_GZIP=n ran 7.2 KB over the app region. So web control
+# goes with the compression: without it the plain status page is built instead
+CONFIG_NET_WEBCTL ?= $(CONFIG_NET_HTTP_GZIP)
 # tools/ci.sh's maximal configuration links the third-party code with LTO too (about 3 KB smaller): with this fork's
-# features (CHANGELOG.md), a build with every switch on no longer fits the app region without it
-MAXIMAL_VARS := LTO=1 LTO_3P=1
+# features (CHANGELOG.md), a build with every switch on no longer fits the app region without it. SNMP (about 6 KB)
+# follows the IP gateway, so it is off there too, for YSF's VW and positions (the default image keeps it)
+MAXIMAL_VARS := LTO=1 LTO_3P=1 CONFIG_SNMP=n
 # Left out of tools/ci.sh's maximal configuration: PPP stands in for the USB network adapter on UART-only radios
 # (docs/spec/ppp.md), and this one has the adapter; the APRS iGate is off by default (above); French and Italian, off
-# by default, so that the maximal build keeps satellite tracking and still fits the app region (both build in the other
-# boards' maximal configurations); Chinese stays out too (its glyph table does not fit beside the rest)
+# by default, so that the maximal build keeps satellite tracking and still fits the app region (both build in other
+# radios' maximal configurations); Chinese stays out too (its glyph table does not fit beside the rest)
 MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH
+# This fork (FORK.md): YSF is off by default here (above), and the soft modem's receive options follow it by default
+MAXIMAL_SKIP += YSF AIR_RX_ADAPT
 
 # What the radio's hardware can't do, one switch per line with the reason (tools/boards.py checks there is one;
 # docs/build-config.md, "Unsupported, not written, unconfirmed"): ci's maximal configuration leaves these off
@@ -42,7 +52,8 @@ BOARD_UNSUPPORTED += FAULT_TRACE	# needs a host UART: the host port is USB, and 
 # panel (docs/spec/ui.md 2.5). Off by default like on every radio. Its glyph table (about 27 KB, docs/feature-matrix.md)
 # is far smaller than the old GB2312 one: the `chinese` CI extra builds it beside the default build
 #
-#	make BOARD=dm1701 CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y
+#	make BOARD=dm1701 CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y CONFIG_SATELLITE_TLE=n CONFIG_NXDN=n CONFIG_SNMP=n
 #
 # board.toml's "chinese" ci extra builds exactly that. The web flasher offers Chinese to a browser that asks for it
-# (docs/user/02-installing.md); the build fits without dropping Spanish (docs/user/23-radios.md)
+# (docs/user/02-installing.md); the build keeps Spanish, and leaves out satellite tracking, NXDN and SNMP to make room for
+# the glyph table beside YSF (docs/user/23-radios.md)
