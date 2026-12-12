@@ -80,6 +80,8 @@ BOARD_UNSUPPORTED += GPS_SKY	# the GPS receiver and APRS are SoC A's
 BOARD_NOT_WRITTEN += P25	# B's receiver can; B's app and the link to A take FM and DMR only so far (A alternates)
 BOARD_NOT_WRITTEN += P25_TRUNK	# with P25 on B
 BOARD_NOT_WRITTEN += NXDN	# B's receiver can; B's app and the link to A take FM and DMR only so far (A alternates)
+BOARD_NOT_WRITTEN += YSF	# B's receiver can; B's app and the link to A take FM and DMR only so far (A alternates)
+BOARD_NOT_WRITTEN += AIR_RX_ADAPT	# with an air interface mode on B
 BOARD_UNSUPPORTED += AIR_RAW	# B has no host port, only the link to A (UART3)
 # Every unsupported or not written switch defaults off, read before the platform's defaults (CONFIG_HOSTLINK among them)
 $(foreach f,$(BOARD_UNSUPPORTED) $(BOARD_NOT_WRITTEN),$(eval CONFIG_$(f) ?= n))

@@ -12,6 +12,9 @@ CONFIG_DISPLAY_INSET_BOTTOM ?= 0
 # APRS receive takes the HR_C6000's FM receive audio from the I2S stream (docs/spec/aprs.md 5.3). The iGate (RF to
 # APRS-IS through tools/aprs_gate.py, 1.9 KB) is off by default
 CONFIG_APRS_IGATE ?= n
+# This fork (FORK.md): YSF from upstream's pull request #1358 is off by default here. With this fork's features the
+# image ran 22,400 bytes over the app region with it (the maximal build 17,884 bytes)
+CONFIG_YSF ?= n
 # Stored uncompressed, web control's page and drawing take about 18.5 KB more flash, and with YSF and the soft modem's
 # options the image has less free than that: CONFIG_NET_HTTP_GZIP=n ran 7.2 KB over the app region. So web control
 # goes with the compression: without it the plain status page is built instead
@@ -26,6 +29,8 @@ MAXIMAL_VARS := LTO=1 LTO_3P=1 CONFIG_SNMP=n
 # app region (both build in the HR_C7000 radios' maximal configurations); Chinese stays out too (its glyph table does
 # not fit beside the rest)
 MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH
+# This fork (FORK.md): YSF is off by default here (above), and the soft modem's receive options follow it by default
+MAXIMAL_SKIP += YSF AIR_RX_ADAPT
 
 # What the radio's hardware can't do, one switch per line with the reason (tools/boards.py checks there is one;
 # docs/build-config.md, "Unsupported, not written, unconfirmed"): ci's maximal configuration leaves these off

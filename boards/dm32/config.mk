@@ -47,5 +47,6 @@ BOARD_NOT_WRITTEN += AUDIO_PROBE	# no board.audio_tap yet
 BOARD_NOT_WRITTEN += NET_USRP	# USRP's 8 kHz PCM both ways needs more than the host link's 115200 baud
 # Left out of tools/ci.sh's maximal configuration (this fork's, FORK.md): with the fork's features on, that image
 # overflowed the 880 KB of code space by 144 bytes. Without the Italian catalog, as other radios leave out theirs, it
-# has about 22 KB free; the default image (no Italian) is not affected
-MAXIMAL_SKIP := LANG_IT
+# had about 22 KB free; the default image (no Italian) is not affected. With YSF (upstream pull request #1358, which
+# this fork carries) it ran 380 bytes over again, so the French catalog, off by default here too, stays out as well
+MAXIMAL_SKIP := LANG_IT LANG_FR

@@ -29,6 +29,9 @@ CONFIG_SCREENSAVER ?= n
 CONFIG_WATCH_SLOTS ?= n
 # ... nor the GPS clock (its 40-byte line text overflowed the RAM by 8 bytes)
 CONFIG_GPS_CLOCK ?= n
+# ... nor YSF from upstream's pull request #1358, which this fork carries (FORK.md): with it the RAM overflowed by
+# 1,048 bytes, and the Artery build's modem task went 144 bytes past its stack. Not tried on this radio's baseband yet
+CONFIG_YSF ?= n
 ifeq ($(CONFIG_DMR),y)
 CONFIG_USB_NETWORK ?= n
 CONFIG_ZONE_SHARE ?= n
@@ -63,6 +66,9 @@ MAXIMAL_SKIP := USB_NETWORK NET_PPP DMR_IP_GATEWAY NET_TCP NET_KISS NET_HTTP NET
 # off here (above). What the maximal configuration adds over the default, the backlight test, smoothed fonts and the
 # French, Italian and Chinese catalogs, no longer fits beside it either
 MAXIMAL_SKIP += BACKLIGHT_TEST FONT_AA LANG_FR LANG_IT LANG_ZH
+# YSF is off by default here (above), and the soft modem's receive options follow it by default: the maximal build
+# leaves both out
+MAXIMAL_SKIP += YSF AIR_RX_ADAPT
 # (those two follow the debug link and beeps by default, so the maximal configuration turns them off by name)
 MAXIMAL_VARS := CONFIG_SATELLITE_TLE=n CONFIG_SIG_TONES=n
 # What the hardware can do but this radio's driver or glue doesn't yet

@@ -12,6 +12,9 @@ APP_BASE   := 0x0800C000
 # The 128x64 panel is 1 bit per pixel (display_md9600.c): 1 KB of frame buffer and 64 rows, not the 40 KB / 160 row
 # default
 MCU_DEFS   += -DGFX_FB_BYTES=1024u -DGFX_MAX_ROWS=64u
+# The start task's deepest chain (the radio core's set-up down to the flash driver behind SPI2's lock) took 2,240 bytes
+# with this fork's YSF merge (FORK.md), 16 past the default 640 words with the check's margin (make stack-check)
+MCU_DEFS   += -DSTART_TASK_STACK=656
 # The revision driven when none is stored and the probe has no verdict: v5 (V4A / V5, the current boards), v4 or v1v3
 MD9600_REV_DEFAULT ?= v5
 MCU_DEFS   += -DMD9600_REV_DEFAULT=MD9600_REV_$(shell echo $(MD9600_REV_DEFAULT) | tr a-z A-Z)

@@ -87,12 +87,27 @@ Branding is kept small so upstream merges stay clean:
   build. That radio's RAM is full (99.9 % without them); the screensaver overflowed it by 1.2 KB, the watch slots by
   2 KB (dual watch stays upstream's two channels there), the GPS clock by 8 bytes. The fork's settings block costs 60
   bytes of RAM even with them off (the record's five copies), so the maximal build also leaves out the backlight test,
-  smoothed fonts and the French, Italian and Chinese catalogs; the default build has 24 bytes to spare.
+  smoothed fonts and the French, Italian and Chinese catalogs. YSF (upstream pull request #1358, which this fork
+  carries) is off by default and out of the maximal build too: it overflowed the RAM by 1,048 bytes. Even with YSF off,
+  the full-rate voice path's transmit queue holds 8 frames, P25's, not YSF's 16 (`core/imbe/imbeVoice.h`), which keeps
+  96 bytes of RAM; the default build has 16 bytes to spare.
+- `boards/d578uva/config.mk`: YSF off by default and out of the maximal build, as on the GD32 build: with it the modem
+  task went 144 bytes past its stack.
+- `boards/dm1701/config.mk`: YSF off by default and out of the maximal build. With the fork's features it ran 22,400
+  bytes over the app region (the maximal build 17,884 bytes).
+- `boards/md9600/board.mk`: the start task gets 656 words of stack, not the default 640. After the YSF merge, link time
+  optimization grew one frame on its deepest chain (the radio core's set-up down to the flash driver), and the stack
+  check found it 16 bytes short.
 - `boards/mduv380/config.mk`: hotspot mode (the radio as an MMDVM modem for a host) is off by default and out of the
   maximal build, to make room for YSF. The owner's hotspot has a modem of its own. It frees 35,240 B of flash and
   6,888 B of RAM; the maximal build was 28 bytes over the app region with it.
-- `boards/dm32/config.mk`: the maximal build leaves out the Italian catalog. With the fork's features on it overflowed
-  the 880 KB of code space by 144 bytes; the default image, which has no Italian, keeps about 93 KB free.
+- `boards/dm32/config.mk`: the maximal build leaves out the Italian and French catalogs, both off by default there. With
+  the fork's features on it overflowed the 880 KB of code space by 144 bytes, and by 380 bytes more with YSF; the
+  default image, which has neither, keeps about 61 KB free.
+- `boards/gd88/config.mk`: YSF off by default and out of the maximal build. With it the RAM overflowed by 2,136 bytes.
+- `boards/gd88b/config.mk`: YSF and the soft modem's receive options are listed as not written, as P25 and NXDN are:
+  the second receiver's app and its link take FM and DMR only. Without the line, YSF came on by default there and
+  its build failed to link.
 
 Internal names stay upstream's on purpose: `rfoundry_*` images, `RFOUNDRY_*` macros, the `rfoundry` tool, and the USB,
 host link and protocol identity strings. Tools and other software read those.

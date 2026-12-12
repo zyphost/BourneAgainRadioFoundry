@@ -26,6 +26,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include "config.h"
 #include "hal_audio.h"
 #include "../mbe/imbe.h"
 #include "../mbe/mbe_est.h"
@@ -33,9 +34,14 @@
 #define IMBE_VOICE_QUEUE	32	// frames (640 ms), power of two: two of P25's LDUs and room for jitter
 #define IMBE_VOICE_PRIME_MAX	(IMBE_VOICE_QUEUE / 2)
 #define IMBE_VOICE_LEAD		2	// blocks of silence after the prime, the margin for the next group
-// Encoded frames waiting for the engine at most (320 ms), power of two; a mode takes fewer (imbeVoiceBegin). A YSF VW
-// transmission has 260 ms of air (preamble, header, the CSD3 in the first frame) ahead of the first block's speech
+// Encoded frames waiting for the engine at most, power of two; a mode takes fewer (imbeVoiceBegin). A YSF VW
+// transmission has 260 ms of air (preamble, header, the CSD3 in the first frame) ahead of the first block's speech, so
+// with YSF built the queue holds 16 (320 ms). P25 takes 8 (160 ms): a build without YSF keeps the 96 bytes for the rest
+#if CONFIG_YSF
 #define IMBE_VOICE_TX_QUEUE	16
+#else
+#define IMBE_VOICE_TX_QUEUE	8
+#endif
 
 typedef struct {
 	uint8_t seq;		// the call it belongs to

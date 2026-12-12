@@ -25,6 +25,9 @@ BOARD_MODEM_PCM := y
 # on it
 CONFIG_SNMP ?= n
 CONFIG_P25_TRUNK ?= n
+# This fork (FORK.md): YSF from upstream's pull request #1358 is off, as on the GD32 builds. With it the modem task
+# went 144 bytes past its stack (the GD32 build's RAM overflowed by 1,048 bytes). Not tried on this radio's baseband yet
+CONFIG_YSF ?= n
 CONFIG_NET_TCP ?= n
 # USRP needs PCM both ways (below)
 CONFIG_NET_USRP ?= n
@@ -50,6 +53,8 @@ BOARD_UNSUPPORTED += VIBRATE	# no vibration motor (a mobile)
 # stands in for the USB network adapter on radios without one
 MAXIMAL_SKIP := NET_PPP NET_TCP NET_KISS NET_HTTP NET_HTTP_GZIP NET_WEBCTL NET_RIGCTL NET_APRSIS SATELLITE_TLE \
 	SNMP P25_TRUNK SIG_TONES VOICE_CAPTURE MDNS
+# This fork (FORK.md): YSF is off by default here (above), and the soft modem's receive options follow it by default
+MAXIMAL_SKIP += YSF AIR_RX_ADAPT
 # (they follow the USB network, the IP gateway, the debug link and beeps by default, so the maximal configuration
 # turns them off by name)
 MAXIMAL_VARS := CONFIG_SATELLITE_TLE=n CONFIG_SIG_TONES=n CONFIG_MDNS=n
