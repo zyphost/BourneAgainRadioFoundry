@@ -71,6 +71,7 @@ void settings_defaults(settings_t *s)
 	s->vfo2_ts = 1;
 	s->satellite_index = SETTINGS_UNSET8;
 	s->power_levels = board.power_count;
+	s->fork_layout = SETTINGS_FORK_LAYOUT;
 }
 
 // Power levels stored against another level count (an older record, or a board whose levels changed) may name a
@@ -85,6 +86,46 @@ static void power_levels_check(settings_t *s)
 	s->master_power = SETTINGS_UNSET8;
 	s->aprs_power = 0u;	// the radio's current level
 	s->power_levels = board.power_count;
+}
+
+// This fork's fields (FORK.md) and the fork layout each last moved in (SETTINGS_FORK_LAYOUT). A record of an older
+// fork layout than a field's holds something else in its bytes, a newer one anything: the field loads as its default,
+// 0 for every one of them (settings_defaults). Layout 0 is every record from before the layout byte: the fork's block
+// then held the slot list at 415-427 and the blink and display flags at 406-407. A sync that moves the block bumps
+// SETTINGS_FORK_LAYOUT and gives the fields it moved the new number here
+typedef struct {
+	uint16_t off;
+	uint8_t len;
+	uint8_t moved;
+} fork_field_t;
+#define FORK_FIELD(f, moved) { offsetof(settings_t, f), sizeof(((settings_t *)0)->f), moved }
+static const fork_field_t fork_fields[] = {
+	FORK_FIELD(theme_x, 0), FORK_FIELD(saver, 0), FORK_FIELD(saver_color, 0),
+	FORK_FIELD(rs_blink, 1), FORK_FIELD(disp_flags, 1), FORK_FIELD(dual_slots, 1), FORK_FIELD(dual_slot, 1),
+	FORK_FIELD(watch_flags, 1), FORK_FIELD(time_offset_q, 1),
+};
+// The size of the first settings_t that ended in the layout byte (it wrote 0 there, then fork_reserved[1])
+#define FORK_LAYOUT_FIRST_SIZE	432u
+_Static_assert(offsetof(settings_t, fork_layout) == sizeof(settings_t) - 1u, "fork_layout is the record's last byte");
+
+// The record's fork layout from its length as written and its last byte
+static uint8_t fork_layout_of(size_t end, uint8_t last)
+{
+	if (end < FORK_LAYOUT_FIRST_SIZE) {
+		return 0u;
+	}
+	return last == 0u ? 1u : last;
+}
+
+static void fork_layout_check(settings_t *s, size_t end, uint8_t last)
+{
+	uint8_t was = fork_layout_of(end, last);
+	for (size_t i = 0; i < sizeof(fork_fields) / sizeof(fork_fields[0]); i++) {
+		if (was < fork_fields[i].moved || was > SETTINGS_FORK_LAYOUT) {
+			memset((uint8_t *)s + fork_fields[i].off, 0, fork_fields[i].len);
+		}
+	}
+	s->fork_layout = SETTINGS_FORK_LAYOUT;
 }
 
 // Page k of a settings_t: its offset and length
@@ -205,6 +246,9 @@ settings_load_t settings_init(void)
 		uint16_t n = (uint16_t)(r[10] | (r[11] << 8));
 		memcpy(&live, &r[HDR], n < page_len(0) ? n : page_len(0));
 		bool whole = n == page_len(0);
+		// The record's length as written and its last byte (fork_layout_check)
+		size_t end = n;
+		uint8_t last = n != 0u ? r[HDR + n - 1u] : 0u;
 		// Second pass: each other page, the newest of it older than page 0 (an older firmware's save wrote
 		// page 0 alone: the page from before it, else the defaults)
 		for (unsigned k = 1; k < SETTINGS_PAGES; k++) {
@@ -230,6 +274,10 @@ settings_load_t settings_init(void)
 				uint16_t nk = (uint16_t)(r[10] | (r[11] << 8));
 				memcpy((uint8_t *)&live + k * SETTINGS_PAGE_BYTES, &r[HDR], nk < page_len(k) ? nk : page_len(k));
 				whole = whole && nk == page_len(k) && qk == seq0 - k;
+				if (nk != 0u && k * SETTINGS_PAGE_BYTES + nk > end) {
+					end = k * SETTINGS_PAGE_BYTES + nk;
+					last = r[HDR + nk - 1u];
+				}
 				valid_mask |= 1u << sk;	// part of the set in force: saves must not erase it either
 			} else {
 				whole = false;
@@ -237,6 +285,7 @@ settings_load_t settings_init(void)
 		}
 		stats.load = whole ? SETTINGS_LOADED : SETTINGS_UPGRADED;
 		power_levels_check(&live);
+		fork_layout_check(&live, end, last);
 	}
 	storage_unlock();
 	saved = live;

@@ -637,6 +637,104 @@ static void test_settings_gateway_upgrade(void)
 	CHECK(st.load == SETTINGS_LOADED && s.ds_ip_gateway == 9996543u && s.vfo2_rx_hz == 446006250u);
 }
 
+// This fork's block (FORK.md) against the fork layout of the firmware that wrote the record, read from the record's
+// last byte (settings.h fork_layout). Page 1 of a set whose record is `end` bytes long, its last byte `last`; the
+// bytes past settings_t (a longer record) are 0
+static void fork_record(const settings_t *old, size_t end, uint8_t last)
+{
+	uint8_t p[SETTINGS_PAGE_BYTES];
+	size_t n1 = end - SETTINGS_PAGE_BYTES;
+	memset(p, 0, sizeof(p));
+	memcpy(p, (const uint8_t *)old + SETTINGS_PAGE_BYTES,
+	       end < sizeof(settings_t) ? n1 : sizeof(settings_t) - SETTINGS_PAGE_BYTES);
+	p[n1 - 1u] = last;
+	sim_flash_create(FLASH_SIZE, &map);
+	put_record(&map, 0, 0, 1, SETTINGS_LAYOUT | (1u << SETTINGS_PAGE_SHIFT), (uint16_t)n1, p, true, true);
+	put_record(&map, 0, 1, 2, SETTINGS_LAYOUT, SETTINGS_PAGE_BYTES, old, true, true);
+	boot();
+}
+
+static bool fork_kept(const settings_t *s)
+{
+	return s->theme_x == 20 && s->saver == 0x0B && s->saver_color == 3 && s->rs_blink == 11 && s->disp_flags == 1 &&
+	       s->dual_slots == 0x0Au && s->dual_slot[0] == 152 && s->dual_slot[1] == 154 && s->watch_flags == 1 &&
+	       s->time_offset_q == -24;
+}
+
+static void test_settings_fork_layout(void)
+{
+	settings_t old, s;
+
+	settings_defaults(&s);
+	CHECK(s.fork_layout == SETTINGS_FORK_LAYOUT && SETTINGS_FORK_LAYOUT == 1);
+	CHECK(offsetof(settings_t, fork_layout) == sizeof(settings_t) - 1u);	// always the record's last byte
+	settings_defaults(&old);
+	old.squelch = 4;
+	old.theme_x = 20;
+	old.saver = 0x0B;
+	old.saver_color = 3;
+	old.rs_blink = 11;
+	old.disp_flags = 1;
+	old.dual_slots = 0x0A;
+	old.dual_slot[0] = 152;
+	old.dual_slot[1] = 154;
+	old.watch_flags = 1;
+	old.time_offset_q = -24;
+	// The first build with the block where it is now wrote 0 in the last byte (then fork_reserved): layout 1, kept
+	fork_record(&old, sizeof(settings_t), 0);
+	settings_read(&s);
+	CHECK(s.squelch == 4 && fork_kept(&s) && s.fork_layout == SETTINGS_FORK_LAYOUT);
+	// This layout, written as such: kept; a save writes the layout in the last byte
+	fork_record(&old, sizeof(settings_t), SETTINGS_FORK_LAYOUT);
+	settings_read(&s);
+	CHECK(fork_kept(&s));
+	settings_begin()->squelch = 5;
+	settings_end(1);
+	CHECK(settings_flush());
+	boot();
+	settings_read(&s);
+	CHECK(s.squelch == 5 && fork_kept(&s) && s.fork_layout == SETTINGS_FORK_LAYOUT);
+	// A record of 428 bytes, the fork's layout before the 2026-12-09 sync: the slot list was at 415-427, so the bytes
+	// now under the blink, the display flags, the slot list, the watch keys and the time offset are something else.
+	// Those go back to their defaults; the theme and the screensaver, at the same bytes then, stay
+	uint8_t *ob = (uint8_t *)&old;
+	ob[415] = 0x0A;		// then dual_slots: now rs_blink
+	ob[416] = 0x98;		// then dual_slot[0] low byte: now disp_flags (bit 0, Dim during receive, set)
+	fork_record(&old, 428u, 0);
+	settings_read(&s);
+	CHECK(s.squelch == 4 && s.theme_x == 20 && s.saver == 0x0B && s.saver_color == 3);
+	CHECK(s.rs_blink == 0 && s.disp_flags == 0 && s.dual_slots == 0 && s.dual_slot[0] == 0 && s.dual_slot[1] == 0 &&
+	      s.watch_flags == 0 && s.time_offset_q == 0 && s.fork_layout == SETTINGS_FORK_LAYOUT);
+	// ... and the next save writes this layout, so the set loads whole from then on
+	settings_begin()->rs_blink = 3;
+	settings_end(1);
+	CHECK(settings_flush());
+	boot();
+	settings_read(&s);
+	CHECK(s.rs_blink == 3 && s.fork_layout == SETTINGS_FORK_LAYOUT && s.theme_x == 20);
+	settings_defaults(&old);
+	old.squelch = 4;
+	old.theme_x = 20;
+	old.saver = 0x0B;
+	old.saver_color = 3;
+	old.rs_blink = 11;
+	old.disp_flags = 1;
+	old.dual_slots = 0x0A;
+	old.dual_slot[0] = 152;
+	old.dual_slot[1] = 154;
+	old.watch_flags = 1;
+	old.time_offset_q = -24;
+	// A newer fork layout (a build that moved the block): nothing of it is known here, every fork field resets
+	fork_record(&old, sizeof(settings_t), SETTINGS_FORK_LAYOUT + 1u);
+	settings_read(&s);
+	CHECK(s.squelch == 4 && s.theme_x == 0 && s.saver == 0 && s.saver_color == 0 && s.rs_blink == 0 &&
+	      s.disp_flags == 0 && s.dual_slots == 0 && s.watch_flags == 0 && s.time_offset_q == 0);
+	// A longer record of this layout (a build that only appended fields, its layout byte last): kept
+	fork_record(&old, sizeof(settings_t) + 8u, SETTINGS_FORK_LAYOUT);
+	settings_read(&s);
+	CHECK(s.squelch == 4 && fork_kept(&s));
+}
+
 // Stored power levels count against the board's level count (power_levels): a record from before it (0), or from a
 // build whose board had another count, loads with the levels back to the defaults, since the same index may name a
 // higher power now; a record of this count keeps them
@@ -972,6 +1070,7 @@ static void test_settings_layout(void)
 		{ offsetof(settings_t, watch_flags), 428 },
 		{ offsetof(settings_t, time_offset_q), 429 },
 		{ offsetof(settings_t, fork_reserved), 430 },
+		{ offsetof(settings_t, fork_layout), 431 },	// the fork layout, always the last byte
 	};
 	CHECK(sizeof(settings_t) == 432);
 	for (unsigned i = 0; i < sizeof(offs) / sizeof(offs[0]); i++) {
@@ -1310,6 +1409,7 @@ int main(void)
 	test_map_for();
 	test_settings_pages();
 	test_settings_gateway_upgrade();
+	test_settings_fork_layout();
 	test_settings_power_levels();
 	test_settings_bad_records();
 	test_settings_worn_sector();
