@@ -6,11 +6,15 @@ Draft for the owner's approval (2026-12-11), after a builder check. The owner ch
 
 ## Intent
 
+The owner's two handhelds are called B1 and B2 here, as in CLAUDE.local.md's Builds table (this file is generic,
+tools/check_generic.py): B1 is the HR_C7000 radio with 880 KB of code space (radio 2 is one), B2 the Arm radio with 720
+KB.
+
 The owner's base and mobile radios are Yaesu System Fusion radios, and their WPSD hotspot stays in YSF mode. The
-DM-32UV and the RT3S should speak YSF too. Then every radio the owner has works through the same hotspot and rooms, and
+B1 and B2 should speak YSF too. Then every radio the owner has works through the same hotspot and rooms, and
 the handhelds can talk directly to the Yaesus.
 
-D-STAR is wanted as well, to try some rooms, and on the DM-32UV only. That is a separate, later step (Non-goals).
+D-STAR is wanted as well, to try some rooms, and on B1 only. That is a separate, later step (Non-goals).
 
 ## Where YSF comes from
 
@@ -24,8 +28,8 @@ clean-room rules:
 | #1059 | Soft modem: CTCSS and DCS removal for YSF receive through repeaters | open; its branch is already in #1358's history, so it comes along |
 
 Upstream's figures for #1358, with #1059's receive options (`CONFIG_AIR_RX_ADAPT`, on with YSF when `CONFIG_SUBTONE`
-is on): YSF costs 28,076 B of flash on the DM-32UV and 25,712 B on the DM-1701, an Arm radio like the RT3S. #999 alone costs about 3.4 KB of RAM on the DM-32UV. #999 says it was tested on the air on a DM-32UV and on
-MD-UV380 boards (the RT3S's model), direct and through a hotspot.
+is on): YSF costs 28,076 B of flash on B1 and 25,712 B on another Arm radio, like B2. #999 alone costs about 3.4 KB of RAM on B1. #999 says it was tested on the air on a B1 and on
+boards of B2's model, direct and through a hotspot.
 
 Two GPL repositories are related and must never be opened: `donttellmeimcute/DM32-nxdn-p25` (GPL-3.0) and
 `lycanananas/RadioFoundryC4FM`, the proof of concept #999 says it rewrote under MIT.
@@ -41,7 +45,7 @@ Two GPL repositories are related and must never be opened: `donttellmeimcute/DM3
 
 ## Non-goals
 
-- D-STAR (upstream #809). It comes after this, for the DM-32UV only, once upstream merges it or as a second fork step.
+- D-STAR (upstream #809). It comes after this, for B1 only, once upstream merges it or as a second fork step.
   #809 and #1358 conflict with each other in 60 files.
 - Group Monitor, News, images, or any YSF behavior #1358 doesn't have.
 - A sync with upstream's newer `main` (23 commits). That is its own sync PR (FORK.md).
@@ -70,14 +74,14 @@ Two GPL repositories are related and must never be opened: `donttellmeimcute/DM3
 - Conflicts resolve to "both": upstream's changes since #1358's base (`a8941a69`), the fork's changes, and YSF. The
   merge is three-way from `a8941a69`, so it brings only #1358's own changes. Upstream's later changes already in the
   fork stay, and the pull request's older copies of upstream files don't replace them.
-- **#1358's board changes are taken as they are.** On the RT3S, web control now follows `CONFIG_NET_HTTP_GZIP`, which is
+- **#1358's board changes are taken as they are.** On B2, web control now follows `CONFIG_NET_HTTP_GZIP`, which is
   on, so it stays. The maximal build turns SNMP off and leaves Italian out.
-- **The RT3S leaves out hotspot mode by default** (`CONFIG_HOTSPOT ?= n` in `boards/mduv380/config.mk`, with the
-  reason). On main `95e25772` the RT3S has 3,832 B of flash and 2,260 B of RAM free. Leaving out hotspot mode frees
+- **B2 leaves out hotspot mode by default** (`CONFIG_HOTSPOT ?= n` in `boards/<B2>/config.mk`, with the
+  reason). On main `95e25772` B2 has 3,832 B of flash and 2,260 B of RAM free. Leaving out hotspot mode frees
   35,240 B of flash and 6,888 B of RAM. Hotspot mode means the radio acting as a Pi-Star modem. The owner's WPSD has its
-  own modem, so they don't use it. Leaving it out also drops `CONFIG_HOTSPOT_SPLIT` and nothing else. The DM-32UV keeps
+  own modem, so they don't use it. Leaving it out also drops `CONFIG_HOTSPOT_SPLIT` and nothing else. B1 keeps
   hotspot mode: it has about 113 KB of flash free.
-- **The RT3S's default image keeps every other feature it has today.** If it still doesn't fit, P25 trunking goes next
+- **B2's default image keeps every other feature it has today.** If it still doesn't fit, P25 trunking goes next
   (`CONFIG_P25_TRUNK=n`, 13,964 B), with its reason in `config.mk`. Any cut beyond that goes back to the owner first.
 - **Settings:** #1358 adds only a bit (`SETTINGS_APRS2_YSF_GPS`, 0x80 in an existing byte) and no new settings bytes.
   So the fork block stays at 412-431, `sizeof(settings_t)` stays 432 and `SETTINGS_FORK_LAYOUT` stays 1.
@@ -97,7 +101,7 @@ Two GPL repositories are related and must never be opened: `donttellmeimcute/DM3
 ## Testing
 
 - Host: the full `make -C tests/host`, including #1358's YSF tests, the UI flows and the fork's own tests.
-- Firmware: `tools/ci.sh --quick --board mduv380,dm32 --steps firmware`, both radios with `CONFIG_YSF=n`, and each
+- Firmware: `tools/ci.sh --quick --board <B1>,<B2> --steps firmware`, both radios with `CONFIG_YSF=n`, and each
   other switch the merge touched built off. Zero warnings and the stack check.
 - `tools/i18n.py --check`, `tools/check_doc_links.py`, `tools/check_generic.py`, `tools/boards.py docs`.
 - On the air, with the owner, after they say to flash:
@@ -112,16 +116,16 @@ Two GPL repositories are related and must never be opened: `donttellmeimcute/DM3
 
 ## Rollout (each step only when the owner says, with the button sequence first)
 
-1. Back up each radio. Flash the DM-32UV (radio 2) and the RT3S with the merged build.
+1. Back up each radio. Flash B1 (radio 2) and B2 with the merged build.
 2. Add the YSF record (callsign KF0ZYR) and a YSF channel on the hotspot's frequency to each codeplug, with the Codeplug
    Editor scripts. Then read before, write, verify, read after.
-3. Run the on-air checks above. Record them in `~/Dropbox/HAM/DM-32UV/NOTES.md` and `~/Dropbox/HAM/RT3S/NOTES.md`.
+3. Run the on-air checks above. Record them in each radio's `NOTES.md` under `~/Dropbox/HAM`.
 
 ## Left to the builder
 
 - How each conflict is resolved, within the rules above.
 - Where the fork's numbers land, following the rule above.
-- What the RT3S's and the DM-32UV's maximal builds leave out to fit, measured, with the reason in each board's
+- What B2's and B1's maximal builds leave out to fit, measured, with the reason in each board's
   `config.mk` and FORK.md. Upstream's #1358 leaves SNMP out of some of them.
-- Whether the user docs need a fork note on the RT3S without hotspot mode. The feature matrix shows it once
+- Whether the user docs need a fork note on B2 without hotspot mode. The feature matrix shows it once
   `tools/boards.py docs` runs, and generic docs never name a radio.
