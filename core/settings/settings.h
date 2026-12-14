@@ -282,7 +282,10 @@ typedef struct {
 	uint8_t watch_flags;		// dual watch keys (SETTINGS_WATCH_*; 0 in an older record: as before)
 	int8_t time_offset_q;		// local time's offset from UTC in quarter hours, -48..56 (Settings > Location > Time offset;
 				// 0 in an older record: UTC; outside the range reads 0)
-	uint8_t fork_reserved;		// 0 (430)
+	// Receive voice (UI_SET_VOICE_LEVELING, UI_SET_VOICE_EQ): bits 0-2 the leveling choice 0..4 (Off, Quiet, Normal,
+	// Loud, Very loud), bits 3-5 the EQ preset 0..4 (Flat, Clean, Mid, Boost, Max); a value past 4 reads 0. Bits 6-7
+	// are written 0 and kept free for a later choice. The byte was a spare, so every older record reads Off/Flat
+	uint8_t rx_audio;		// (430)
 	// The fork layout of the firmware that wrote the record (SETTINGS_FORK_LAYOUT), always settings_t's last byte, so
 	// every record carries it at its own end wherever the block above has moved (settings.c fork_layout_check). The
 	// first build with the block here wrote 0 in this byte (then fork_reserved[1]): a record that long reads it as 1
@@ -465,6 +468,8 @@ static inline void settings_set_tones_off(settings_t *s, uint8_t off)
 #define SETTINGS_SAVER_DENSITY_SHIFT	3	// 0 medium, 1 sparse, 2 dense (3 reads as 0)
 #define SETTINGS_SAVER_TIME_SHIFT	5	// how long the rain runs before the light goes off: 0 no limit, 1 5, 2 15, 3 30 min
 // settings_t.watch_flags (this fork's):
+#define SETTINGS_RX_LEVEL_MASK		0x07u	// settings_t.rx_audio bits 0-2: the leveling choice
+#define SETTINGS_RX_EQ_SHIFT		3	// bits 3-5: the EQ preset (SETTINGS_RX_LEVEL_MASK wide)
 #define SETTINGS_WATCH_UPDOWN_SLOT	0x01u	// Up/Down selects slot: a short press selects the slot above or below
 
 // The vocoder's mic options in settings_t.accent bits 6-7: no byte was left for them, and a record from before reads

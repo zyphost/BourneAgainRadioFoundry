@@ -37,6 +37,9 @@
 #include "radio/spk_aux.h"
 #include "radio/sigtone.h"
 #include "radio/vibe.h"	// vibe_t (vibe_play only with CONFIG_VIBRATE)
+#if CONFIG_RX_AGC || CONFIG_VOICE_EQ
+#include "dsp/rx_voice.h"
+#endif
 #include "radio/tx_limit.h"	// the test TX limit (radio-features.md 3.1)
 #if CONFIG_P25 || CONFIG_NXDN || CONFIG_YSF
 #include "air/air_session.h"	// air_tx_state_t
@@ -8317,6 +8320,11 @@ static void apply_prefs(radio_sm_t *sm, const settings_t *st)
 		sm->privacy_type = DMR_PRIVACY_OFF;
 		sm->privacy_key = 0;
 	}
+#endif
+#if CONFIG_RX_AGC || CONFIG_VOICE_EQ
+	// The receive voice chain's stored choices; a field whose switch is off is not stored (ui_svc_storage.c) or read
+	rx_voice_configure(CONFIG_RX_AGC ? (uint8_t)(st->rx_audio & SETTINGS_RX_LEVEL_MASK) : 0u,
+			   CONFIG_VOICE_EQ ? (uint8_t)((st->rx_audio >> SETTINGS_RX_EQ_SHIFT) & SETTINGS_RX_LEVEL_MASK) : 0u);
 #endif
 #endif
 	set_temporary(sm);

@@ -6825,6 +6825,32 @@ static void test_ui_settings(void)
 	settings_end(0);
 	CHECK(ui_svc_setting_get(UI_SET_TIME_OFFSET) == 0);
 	CHECK(ui_svc_setting_set(UI_SET_TIME_OFFSET, 0));
+
+	// Voice leveling and EQ (this fork's): byte 430, bits 0-2 leveling, bits 3-5 EQ preset, 0 Off/Flat (an older record)
+	CHECK(ui_svc_setting_get(UI_SET_VOICE_LEVELING) == 0 && ui_svc_setting_get(UI_SET_VOICE_EQ) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_LEVELING, 3) && ui_svc_setting_set(UI_SET_VOICE_EQ, 4));
+	sav = settings_begin();
+	packed = sav->rx_audio == (3u | 4u << 3);
+	settings_end(0);
+	CHECK(packed);
+	CHECK(ui_svc_setting_get(UI_SET_VOICE_LEVELING) == 3 && ui_svc_setting_get(UI_SET_VOICE_EQ) == 4);
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_LEVELING, 1) && ui_svc_setting_get(UI_SET_VOICE_EQ) == 4);	// other field kept
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_EQ, 2) && ui_svc_setting_get(UI_SET_VOICE_LEVELING) == 1);
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_LEVELING, 5) && ui_svc_setting_get(UI_SET_VOICE_LEVELING) == 0 &&
+	      ui_svc_setting_get(UI_SET_VOICE_EQ) == 2);	// out of range: 0
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_LEVELING, 2) && ui_svc_setting_set(UI_SET_VOICE_LEVELING, -1) &&
+	      ui_svc_setting_get(UI_SET_VOICE_LEVELING) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_EQ, 7) && ui_svc_setting_get(UI_SET_VOICE_EQ) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_EQ, -1) && ui_svc_setting_get(UI_SET_VOICE_EQ) == 0);
+	sav = settings_begin();
+	sav->rx_audio = 7u | 6u << 3;		// a stored 7 or 6 reads 0
+	settings_end(0);
+	CHECK(ui_svc_setting_get(UI_SET_VOICE_LEVELING) == 0 && ui_svc_setting_get(UI_SET_VOICE_EQ) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_LEVELING, 0) && ui_svc_setting_set(UI_SET_VOICE_EQ, 0));
+	sav = settings_begin();
+	packed = sav->rx_audio == 0;		// bits 6-7 are written 0
+	settings_end(0);
+	CHECK(packed);
 }
 
 // ---- The DMR data service on the radio core (radio_sm.c's data glue): what it lets out, keyed like PTT, and the
