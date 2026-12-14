@@ -276,8 +276,9 @@ static double call_dbfs(uint8_t level, uint8_t eq, int sig, double dbfs_in, uint
 }
 
 // Leveled, a preset changes the tone only: the leveler reaches as far for every preset (its gate, its 24 dB of gain and
-// its memory act on the voice as it plays, not on the EQ's block taken down 6 dB for headroom). Where Flat reaches the
-// target, so do Clean and Max. Where it falls short, a preset plays as Flat plays the voice that preset's filters made
+// its memory act on the voice as it plays, not on the EQ's block taken down 6 dB for headroom). Inside the reach, Clean
+// and Max reach the target as Flat does. A preset's filters move the edge of the reach by their gain on the voice
+// (Clean's bass cut by up to about 2.5 dB), so near and past it a preset plays as Flat plays the voice its filters made
 static void t_leveled_reach_every_preset(void)
 {
 	static const uint8_t presets[] = { 1, 4 };

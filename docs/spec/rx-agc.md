@@ -179,8 +179,10 @@ real voice callbacks. Hardware playback, timing and sound quality remain unteste
 
 `tests/host/voiceEqTest.c` and `tests/host/rxVoiceTest.c` cover the EQ and the chain, and the voice engines' playback
 tests run it in their audio callbacks: the response table above within 0.5 dB, Off and Flat bit-exact, full-scale input never
-overflowing. With leveling on, Clean and Max play within 1 dB of Flat wherever Flat reaches the target. Past the
-leveler's 24 dB of reach, each preset plays as Flat plays the voice that preset's filters make. Leveled is never
+overflowing. With leveling on, Clean and Max play within 1 dB of Flat while the voice is inside the leveler's 24 dB
+of reach. A preset's filters move the edge of that reach by their gain on the voice (Clean's bass cut by up to about
+2.5 dB), so near the edge Clean can play up to about 2.5 dB under Flat. Past it, each preset plays as Flat plays the
+voice that preset's filters make. Leveled is never
 quieter than Off, and the leveler given a halved block matches the full block's gain, levels and ceilings. A block
 played while leveling is being turned off plays exactly as one after the change. `tests/hil/test_rx_audio.py` reads
 section 47 on a radio.
