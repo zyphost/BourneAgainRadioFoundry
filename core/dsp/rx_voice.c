@@ -99,11 +99,13 @@ void rx_voice_play(rx_voice_t *v, uint16_t board_q8, bool playing, bool learn, i
 	}
 #endif
 #if CONFIG_RX_AGC
-	// The make-up is dropped only when the leveler really ran: a call never begun, or already ended, plays unleveled
+	// The make-up is dropped only when the leveler really leveled: a call never begun, or already ended, plays
+	// unleveled. level_now only spares the leveler's work while Off; the choice the leveler read itself decides, as
+	// rx_agc_configure publishes it before level_now and a block can fall between the two stores
 	bool leveled = false;
 	if (playing && LOAD(level_now) != 0 && v->agc.started) {
 		rx_agc_process(&v->agc, pcm, learn, preset != 0);	// a preset other than Flat halved the block
-		leveled = true;
+		leveled = v->agc.choice != 0;
 	}
 #else
 	(void)learn;

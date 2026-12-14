@@ -394,6 +394,51 @@ static void t_agc_halved_as_played(void)
 	CHECK(abs(2 * half[0]) <= 29204, "halved, impulse at Very loud: doubled %d", 2 * half[0]);
 	rx_agc_configure(0);
 }
+
+// One choice decides both the leveler and the set gain. Turning leveling off is published in two stores (the leveler's
+// choice, then the chain's); a block played between them, which the leveler passes unleveled, must play exactly as an
+// unleveled block of the finished change
+static void t_turning_off_between_stores(void)
+{
+	static const uint8_t presets[] = { 1, 4 };
+	for (unsigned p = 0; p < 2; p++) {
+		rx_voice_t a, b;
+		int16_t pa[N], pb[N];
+		reset_all();
+		rx_voice_configure(2, presets[p]);
+		fresh(&a, 256);
+		fresh(&b, 256);
+		rx_voice_begin(&a, RX_AGC_DMR, 1234, 0);
+		rx_voice_begin(&b, RX_AGC_DMR, 1234, 0);
+		for (int blk = 0; blk < 100; blk++) {
+			voice_block(SIG_STEADY, -40, blk, pa);
+			memcpy(pb, pa, sizeof pa);
+			rx_voice_play(&a, 256, true, true, pa);
+			rx_voice_play(&b, 256, true, true, pb);
+		}
+		voice_block(SIG_STEADY, -40, 100, pa);
+		memcpy(pb, pa, sizeof pa);
+		rx_voice_configure(0, presets[p]);	// a: the change complete
+		rx_voice_play(&a, 256, true, true, pa);
+		rx_voice_configure(2, presets[p]);
+		rx_agc_configure(0);			// b: the leveler's store done, the chain's not yet
+		rx_voice_play(&b, 256, true, true, pb);
+		double ea = 0, eb = 0;
+		for (int i = 0; i < N; i++) {
+			ea += (double)pa[i] * pa[i];
+			eb += (double)pb[i] * pb[i];
+		}
+		double d = 10 * log10(eb / ea);
+		printf("preset %u, leveling turned off between the stores: %+.2f dB from the finished change\n", presets[p],
+		       d);
+		CHECK(memcmp(pa, pb, sizeof pa) == 0 && a.lim.gain_q8 == b.lim.gain_q8,
+		      "preset %u: the block between the stores %+.2f dB, limiter %u vs %u", presets[p], d, b.lim.gain_q8,
+		      a.lim.gain_q8);
+		rx_voice_end(&a);
+		rx_voice_end(&b);
+	}
+	rx_voice_configure(0, 0);
+}
 #endif
 
 static void t_callsign_id(void)
@@ -474,6 +519,7 @@ int main(void)
 	t_leveled_reach_every_preset();
 	t_leveled_never_quieter();
 	t_agc_halved_as_played();
+	t_turning_off_between_stores();
 #endif
 #if CONFIG_VOICE_EQ || CONFIG_RX_AGC
 	t_configure_range();

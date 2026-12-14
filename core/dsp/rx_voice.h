@@ -17,7 +17,8 @@
 // halved (rx_agc_process), so it measures the voice as it plays after the x 2 and reaches as far with every preset.
 //
 // Allocation free, and no RTOS or settings calls: it runs in the audio callback. The two choices are published as
-// single bytes the audio task reads once per block.
+// single bytes the audio task reads once per block; the leveling choice the leveler read for a block also decides
+// that block's set gain, so a change published mid-block can't split the two.
 #ifndef RX_VOICE_H
 #define RX_VOICE_H
 
