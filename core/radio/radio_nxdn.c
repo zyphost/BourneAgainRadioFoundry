@@ -143,9 +143,35 @@ bool radio_nxdn_modem_voice(void)
 	return board_modem_voice() && board.dmr != NULL && board.dmr->play_begin != NULL;
 }
 
+#if CONFIG_RX_AGC
+// The leveler files the call under its caller, and the engine keeps an identity per frame queued, so a change is
+// reported only when it is one (the source arrives after the call's first frames when it joined late)
+static uint32_t id_src;
+static uint16_t id_ran;
+static bool id_set;
+
+static void v_identify(const nxdn_call_t *c, bool start)
+{
+	uint32_t src = c->have_vcall ? c->vcall.src : 0;
+
+	if (!start && id_set && src == id_src && c->ran == id_ran)
+		return;
+	id_src = src;
+	id_ran = c->ran;
+	id_set = true;
+	ambeVoiceRxIdentity(RX_AGC_NXDN, src, c->ran);
+}
+
+static void v_update(const nxdn_call_t *c, void *ctx)
+{
+	(void)ctx;
+	if (!radio_nxdn_modem_voice())
+		v_identify(c, false);
+}
+#endif
+
 static void v_start(const nxdn_call_t *c, void *ctx)
 {
-	(void)c;
 	(void)ctx;
 	if (radio_nxdn_modem_voice()) {
 		modem_playing = board.dmr->play_begin();
@@ -153,6 +179,11 @@ static void v_start(const nxdn_call_t *c, void *ctx)
 			stats.modem_refused++;
 		return;
 	}
+#if CONFIG_RX_AGC
+	v_identify(c, true);	// before the first frame is queued
+#else
+	(void)c;
+#endif
 	radio_air_voice_rx_start();
 }
 
@@ -202,7 +233,13 @@ static uint16_t v_key(uint8_t system, uint8_t cipher, uint8_t id, void *ctx)
 #endif
 
 static const nxdn_engine_hooks_t voice_hooks = {
-	v_start, NULL, v_voice, v_end, v_tx,
+	v_start,
+#if CONFIG_RX_AGC
+	v_update,
+#else
+	NULL,
+#endif
+	v_voice, v_end, v_tx,
 #if CONFIG_NXDN_SCRAMBLER
 	v_key,
 #endif

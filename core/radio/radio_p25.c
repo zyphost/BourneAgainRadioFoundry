@@ -93,11 +93,40 @@ _Static_assert(P25_VOICE_FRAMES <= IMBE_VOICE_PRIME_MAX, "one LDU primes the voi
 #define TX_FRAMES	8	// encoded frames held for the engine (160 ms)
 
 // The voice path (imbe/imbeVoice.h) behind the engine's hooks
+#if CONFIG_RX_AGC
+// The leveler files the call under its caller and NAC. The engine keeps an identity per frame queued, so a change is
+// reported only when it is one: the source comes with the LDUs (a call joined late, or a header with a group only)
+static uint32_t id_src;
+static uint16_t id_nac;
+static bool id_set;
+
+static void v_identify(const p25_call_t *c, bool start)
+{
+	uint32_t src = c->have_lc ? c->lc.src : 0;
+
+	if (!start && id_set && src == id_src && c->nac == id_nac)
+		return;
+	id_src = src;
+	id_nac = c->nac;
+	id_set = true;
+	imbeVoiceRxIdentity(RX_AGC_P25, src, c->nac);
+}
+
+static void v_update(const p25_call_t *c, void *ctx) { (void)ctx; v_identify(c, false); }
+static void v_start(const p25_call_t *c, void *ctx) { (void)ctx; v_identify(c, true); imbeVoiceRxStart(); }
+#else
 static void v_start(const p25_call_t *c, void *ctx) { (void)c; (void)ctx; imbeVoiceRxStart(); }
+#endif
 static void v_frame(const uint8_t v[P25_IMBE_BYTES], uint8_t errs, void *ctx) { (void)ctx; imbeVoiceRxFrame(v, errs); }
 static void v_end(void *ctx) { (void)ctx; imbeVoiceRxEnd(); }
 static bool v_tx(uint8_t v[P25_IMBE_BYTES], void *ctx) { (void)ctx; return imbeVoiceTxNext(v); }
-static const p25_engine_hooks_t voice_hooks = { .rx_start = v_start, .rx_voice = v_frame, .rx_end = v_end, .tx_voice = v_tx };
+static const p25_engine_hooks_t voice_hooks = {
+	.rx_start = v_start,
+#if CONFIG_RX_AGC
+	.rx_update = v_update,
+#endif
+	.rx_voice = v_frame, .rx_end = v_end, .tx_voice = v_tx
+};
 #else
 // No decoder in the build: the silence frame (pitch code 216) for what the engine sends
 static const uint8_t silence_frame[P25_IMBE_BYTES] = { 0xD8 };

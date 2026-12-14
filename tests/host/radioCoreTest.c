@@ -3,6 +3,7 @@
 // The radio core's state machine (core/radio/radio_sm.c) against a fake board and a fake codeplug
 #include "input/input.h"
 #include "input/keyassign.h"
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 // The caps change at run time here (the status LED's colors): defined writable, the core sees it const
@@ -213,18 +214,26 @@ static void a_stop(void) { aud.started = false; aud.stops++; }
 static void a_pcm(bool on) { aud.pcm = on; }
 static const hal_audio_t fake_audio = { .start = a_start, .stop = a_stop, .speaker_pcm = a_pcm };
 
+// Each block the speaker callback filled, to a test that looks (the receive leveler's)
+static void (*aud_spk_hook)(const int16_t *spk);
+
 static bool codec_present;
 static bool v_present(void) { return codec_present; }
 static void v_reset(void) {}
 static void v_encode(const int16_t *pcm, uint8_t *bits) { (void)pcm; memset(bits, 0, VOCODER_BITS); }
 // Each frame the decoder is given, to a test that looks (the NXDN voice path's check)
 static void (*v_decode_hook)(const uint8_t *bits);
+// A steady 1 kHz tone of this peak from the decoder (0: silence), for the tests of the receive leveler
+static int16_t v_tone_amp;
 static void v_decode(const uint8_t *bits, int16_t *pcm)
 {
+	static const int8_t tone8[8] = { 0, 91, 127, 91, 0, -91, -127, -91 };
+
 	if (v_decode_hook != NULL) {
 		v_decode_hook(bits);
 	}
-	memset(pcm, 0, VOCODER_FRAME_SAMPLES * 2);
+	for (unsigned i = 0; i < VOCODER_FRAME_SAMPLES; i++)
+		pcm[i] = (int16_t)(tone8[i % 8] * v_tone_amp / 127);
 }
 static uint32_t v_options(void) { return VOCODER_OPT_NOISE_REDUCTION | VOCODER_OPT_TONE_FRAMES | VOCODER_OPT_AGC; }
 static void v_set_options(uint32_t opts) { (void)opts; }
@@ -2121,6 +2130,8 @@ static void run(uint32_t ms)
 			static const int16_t mic[AUDIO_BLOCK_SAMPLES];
 			int16_t spk[AUDIO_BLOCK_SAMPLES];
 			aud.cb(mic, spk, aud.ctx);
+			if (aud_spk_hook != NULL)
+				aud_spk_hook(spk);
 		}
 		if (now % RADIO_TICK_MS == 0) {
 			radio_sm_tick(&sm, now);
@@ -8242,6 +8253,57 @@ static bool scan_holds_on(uint16_t number, uint32_t ms, uint16_t *visits)
 }
 #endif
 
+#if CONFIG_RX_AGC && (CONFIG_P25 || CONFIG_NXDN || CONFIG_YSF)
+// ---- The receive leveler's caller memory through the engines (core/dsp/rx_agc.h): a second call from the same
+// caller starts at its level (cached), so each mode's engine must name the caller it queues frames for ----
+#include "dsp/rx_agc.h"
+#include "dsp/rx_voice.h"
+
+static rx_agc_mode_t agc_mode;
+static bool agc_cached, agc_on;
+static double agc_rms[400];	// the RMS of each block played, in dB re full scale (-200: silence)
+static unsigned agc_blocks;
+static void agc_hook(const int16_t *spk)
+{
+	rx_agc_view_t v;
+	double sum = 0;
+
+	for (unsigned i = 0; i < AUDIO_BLOCK_SAMPLES; i++)
+		sum += (double)spk[i] * spk[i];
+	if (sum > 0) {		// a block that played a frame: the call's leveler has begun, the view is its own
+		rx_agc_view(agc_mode, &v);
+		agc_cached = agc_cached || v.cached;
+		agc_on = agc_on || v.enabled;
+	}
+	if (agc_blocks < sizeof agc_rms / sizeof agc_rms[0])
+		agc_rms[agc_blocks++] = sum > 0 ? 10 * log10(sum / AUDIO_BLOCK_SAMPLES) - 90.3 : -200;
+}
+
+// Leveling on at Normal with a steady tone from the decoder, the readings of `mode` watched
+static void agc_begin(rx_agc_mode_t mode)
+{
+	rx_agc_reset();
+	rx_voice_configure(2, 0);
+	v_tone_amp = 463;
+	agc_mode = mode;
+	aud_spk_hook = agc_hook;
+}
+
+static void agc_watch_reset(void)
+{
+	agc_cached = agc_on = false;
+	agc_blocks = 0;
+}
+
+static void agc_end(void)
+{
+	aud_spk_hook = NULL;
+	v_tone_amp = 0;
+	rx_voice_configure(0, 0);
+	rx_agc_reset();
+}
+#endif
+
 #if CONFIG_P25
 // ---- P25 conventional in the radio core (docs/spec/p25.md 7): the far radio is a P25 engine on the other fake
 // provider; it transmits calls the radio under test hears, and hears what the radio sends ----
@@ -8266,8 +8328,22 @@ static void far_start(const p25_call_t *c, void *ctx) { (void)ctx; far_heard.sta
 static void far_update(const p25_call_t *c, void *ctx) { (void)ctx; far_heard.call = *c; }
 static void far_voice(const uint8_t imbe[P25_IMBE_BYTES], uint8_t errs, void *ctx) { (void)imbe; (void)errs; (void)ctx; far_heard.voice++; }
 static void far_end(void *ctx) { (void)ctx; far_heard.ends++; }
+// A voiced full-rate frame (pitch code 60, the rest varied) when a test wants speech; else none ready: silence
+static bool far_voiced;
+static uint8_t far_frame_n;
+static bool far_tx_voice(uint8_t imbe[P25_IMBE_BYTES], void *ctx)
+{
+	(void)ctx;
+	if (!far_voiced)
+		return false;
+	for (uint8_t i = 0; i < P25_IMBE_BYTES; i++)
+		imbe[i] = (uint8_t)(0x35 * (i + 1) + 7 * far_frame_n);
+	imbe[0] = 60;
+	far_frame_n++;
+	return true;
+}
 static const p25_engine_hooks_t far_hooks = { .rx_start = far_start, .rx_update = far_update, .rx_voice = far_voice,
-						.rx_end = far_end };
+						.rx_end = far_end, .tx_voice = far_tx_voice };
 
 static void far_step(void)
 {
@@ -8463,6 +8539,47 @@ static void test_p25_rx(void)
 	far_stop();
 	aud.feed = false;
 }
+
+#if CONFIG_RX_AGC
+// The leveler files a P25 call under its caller and NAC: a second call from the same unit starts cached, one from
+// another unit does not
+static void p25_leveled_call(uint32_t unit)
+{
+	agc_watch_reset();
+	far_begin(P25_NAC_DEFAULT, unit, false, 77);
+	far_voiced = true;
+	CHECK(p25_engine_tx_prepare(&far_eng) && p25_engine_tx_go(&far_eng));
+	far_tx = true;
+	run(1200);
+	p25_engine_tx_stop(&far_eng);
+	run(800);
+	far_voiced = false;
+}
+
+static void test_p25_leveling(void)
+{
+	if (radio_p25_running())
+		radio_p25_end();	// start() below forgets the radio, not the voice stream the last test left
+	setup_codeplug_p25();
+	start();
+	p25_defaults();
+	aud.feed = true;
+	req(RREQ_ZONE_POS, 2);
+	CHECK(radio_p25_running());
+	agc_begin(RX_AGC_P25);
+	v_tone_amp = 0;			// P25 decodes with its own decoder
+	p25_leveled_call(1001);
+	CHECK(agc_on && !agc_cached);	// the first call from 1001: nothing remembered
+	p25_leveled_call(1001);
+	CHECK(agc_cached);		// the same caller: its level from the first
+	p25_leveled_call(1002);
+	CHECK(agc_on && !agc_cached);	// another one
+	agc_end();
+	far_stop();
+	aud.feed = false;
+	p25_defaults();
+}
+#endif
 
 static void test_p25_tx(void)
 {
@@ -9978,6 +10095,9 @@ static void test_p25(void)
 	test_p25_conv_wacn_nogo();
 #endif
 	test_p25_rx();
+#if CONFIG_RX_AGC
+	test_p25_leveling();
+#endif
 	test_p25_stored();
 #if CONFIG_SCAN
 	test_p25_scan();
@@ -10241,6 +10361,44 @@ static void test_nxdn_rx(void)
 	nfar_stop();
 	nxdn_defaults();
 }
+
+#if CONFIG_RX_AGC
+// The leveler files an NXDN call under its caller and RAN: a second call from the same unit starts cached, one from
+// another unit does not
+static void nxdn_leveled_call(uint16_t unit)
+{
+	agc_watch_reset();
+	nfar_begin(true, 1, unit, false, 20);
+	CHECK(nxdn_engine_tx_prepare(&nfar) && nxdn_engine_tx_go(&nfar));
+	nfar_tx = true;
+	run(800);
+	nxdn_engine_tx_stop(&nfar);
+	for (int i = 0; i < 100 && (sm.view.state != RS_IDLE || (sm.view.nxdn.flags & RADIO_NXDN_RX)); i++)
+		run(5);
+	run(300);
+}
+
+static void test_nxdn_leveling(void)
+{
+	setup_codeplug_nxdn();
+	start();
+	nxdn_defaults();
+	aud.feed = true;
+	req(RREQ_ZONE_POS, 2);
+	CHECK(radio_nxdn_running());
+	agc_begin(RX_AGC_NXDN);
+	nxdn_leveled_call(2001);
+	CHECK(agc_on && !agc_cached);		// the first call from 2001: nothing remembered
+	nxdn_leveled_call(2001);
+	CHECK(agc_cached);			// the same caller: its level from the first
+	nxdn_leveled_call(2002);
+	CHECK(agc_on && !agc_cached);		// another one
+	agc_end();
+	nfar_stop();
+	aud.feed = false;
+	nxdn_defaults();
+}
+#endif
 
 #if FAKE_MODEM_VOICE
 // A modem that plays the voice itself and can take frames from the MCU (play hooks): an NXDN call's frames go to it,
@@ -11050,6 +11208,9 @@ static void test_nxdn_system(void)
 static void test_nxdn(void)
 {
 	test_nxdn_rx();
+#if CONFIG_RX_AGC
+	test_nxdn_leveling();
+#endif
 	test_nxdn_tx();
 #if CONFIG_NXDN_SCRAMBLER
 	test_nxdn_system();
@@ -11087,6 +11248,7 @@ static void test_nxdn(void)
 static ysf_engine_t yfar;
 static bool yfar_running, yfar_tx, yfar_vw;
 static uint8_t yfar_next;
+static char yfar_cs[YSF_CS_LEN + 1] = "N1ABC";	// the far radio's callsign
 
 static bool yf_tx(uint8_t *v, void *ctx)
 {
@@ -11122,7 +11284,7 @@ static void yfar_begin(uint8_t dgid)
 	ysf_engine_cfg_t c = { .rx_dgid = YSF_DGID_ALL, .silence = dmr_ambe_silence, .silence_vw = imbe_silence,
 			       .tx.vw = yfar_vw };
 
-	strcpy(c.tx.callsign, "N1ABC");
+	strcpy(c.tx.callsign, yfar_cs);
 	strcpy(c.tx.radio_id, "AB123");
 	c.tx.dgid = dgid;
 	if (yfar_running)
@@ -11215,6 +11377,100 @@ static void yfar_call(bool vw, uint32_t ms)
 	ysf_engine_tx_stop(&yfar);
 	run(800);
 }
+
+#if CONFIG_RX_AGC
+// A far call of ms from cs (leveling watched), DN or VW; the radio's call is over when it returns
+static void ysf_leveled_call(bool vw, const char *cs, uint32_t ms)
+{
+	agc_watch_reset();
+	strcpy(yfar_cs, cs);
+	yfar_call(vw, ms);
+	strcpy(yfar_cs, "N1ABC");
+}
+
+// The leveler files a YSF call under its callsign and DG-ID, as DN or VW: a second call from the same station starts
+// cached, one from another station does not
+static void test_ysf_leveling(void)
+{
+	static const struct { bool vw; rx_agc_mode_t mode; } kinds[] = { { false, RX_AGC_YSF_DN }, { true, RX_AGC_YSF_VW } };
+
+	if (radio_ysf_running())
+		radio_ysf_end();	// start() below forgets the radio, not the voice stream the last test left
+	setup_codeplug();
+	add(3, "YSF rptr", 446100000, RADIO_MODE_DMR, false, 2);
+	chans[3].kind = CODEPLUG_KIND_YSF;
+	chans[3].system = 0xFF;
+	stored_ysf[3] = (ysf_chan_t){ .tx_vw = true };
+	air_nofit = false;
+	codec_present = true;
+	memset(fair, 0, sizeof(fair));
+	start();
+	req(RREQ_ZONE_POS, 2);
+	run(200);
+	aud.feed = true;
+	CHECK(radio_ysf_running());
+	for (unsigned k = 0; k < 2; k++) {
+		agc_begin(kinds[k].mode);
+		if (kinds[k].vw)
+			v_tone_amp = 0;	// VW decodes with its own decoder
+		ysf_leveled_call(kinds[k].vw, "N1ABC", 1500);
+		CHECK(agc_on && !agc_cached);	// the first call from N1ABC: nothing remembered
+		ysf_leveled_call(kinds[k].vw, "N1ABC", 1500);
+		CHECK(agc_cached);		// the same station: its level from the first
+		ysf_leveled_call(kinds[k].vw, "N2XYZ", 1500);
+		CHECK(agc_on && !agc_cached);	// another one
+		agc_end();
+	}
+	yfar_stop();
+	aud.feed = false;
+	setup_codeplug();
+	req(RREQ_RELOAD, 0);
+	run(50);
+}
+
+// A YSF DN call's callsign comes a few frames after its first (ysf.md 4): the frames before it have no caller. The
+// leveler is told when it does (v_update), and that must not move the level: no block of a steady tone jumps more than
+// 1 dB from the one before it, the name arriving included. A station heard before makes the call start at its level
+static void test_ysf_late_callsign(void)
+{
+	double worst = 0;
+	unsigned played = 0;
+
+	if (radio_ysf_running())
+		radio_ysf_end();
+	setup_codeplug();
+	add(3, "YSF rptr", 446100000, RADIO_MODE_DMR, false, 2);
+	chans[3].kind = CODEPLUG_KIND_YSF;
+	chans[3].system = 0xFF;
+	stored_ysf[3] = (ysf_chan_t){ .tx_vw = true };
+	air_nofit = false;
+	codec_present = true;
+	memset(fair, 0, sizeof(fair));
+	start();
+	req(RREQ_ZONE_POS, 2);
+	run(200);
+	aud.feed = true;
+	CHECK(radio_ysf_running());
+	agc_begin(RX_AGC_YSF_DN);
+	ysf_leveled_call(false, "N1ABC", 1500);		// the station is heard once
+	ysf_leveled_call(false, "N1ABC", 1500);		// again: the one under test
+	for (unsigned i = 0; i < agc_blocks; i++) {
+		if (agc_rms[i] < -100)
+			continue;		// not playing
+		if (played++ > 0 && fabs(agc_rms[i] - agc_rms[i - 1]) > worst && agc_rms[i - 1] > -100)
+			worst = fabs(agc_rms[i] - agc_rms[i - 1]);
+	}
+	CHECK(played > 40);
+	CHECK(worst <= 1.0);
+	CHECK(!strcmp(sm.view.ysf.src, "N1ABC"));	// the name did arrive
+	agc_end();
+	yfar_stop();
+	aud.feed = false;
+	setup_codeplug();
+	req(RREQ_RELOAD, 0);
+	run(50);
+}
+#endif
 
 static struct { uint8_t deny; uint32_t waited; } ysf_inside;
 static void ysf_ptt_inside(void)
@@ -14594,6 +14850,10 @@ int main(void)
 	test_ysf_wx();
 	test_ysf_no_callsign();
 	test_ysf_vw();
+#if CONFIG_RX_AGC
+	test_ysf_leveling();
+	test_ysf_late_callsign();
+#endif
 #if CONFIG_POSITION
 	test_ysf_gps();
 #endif
