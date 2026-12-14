@@ -3551,6 +3551,45 @@ static void test_watch_section_fits(void)
 	sm.scan.kind = SCAN_OFF;
 }
 
+// The rxaudio section (this fork's, section 47): the stored leveling and EQ choices, then each mode's leveler reading.
+// It exists in every build: without the leveler it says agc.built=0 in place of the per-mode keys
+static void test_rxaudio_section(void)
+{
+	static char buf[4 * DL_REPLY_MAX];
+	const size_t room = DL_VIEW_ROOM(DL_REPLY_MAX);
+	dl_text_t t;
+	start();
+	CHECK(DL_VIEW_RXAUDIO == 47);	// the host tool's VIEW_SECTIONS counts them in every build
+	dl_text_init(&t, buf, sizeof buf);
+	dl_text(&t, DL_VIEW_HEADER, "rxaudio");
+	debuglink_view_rxaudio(&t);
+	printf("rxaudio section with its header: %zu of %zu bytes\n", t.len, room);
+	CHECK(t.len <= room && !t.full);
+	CHECK(strstr(buf, "section=rxaudio\nrxaudio.built=") != NULL);
+	CHECK(strstr(buf, "rxaudio.level=0\nrxaudio.eq=0\n") != NULL);
+#if CONFIG_RX_AGC
+	CHECK(strstr(buf, "rxaudio.built=1\n") != NULL && strstr(buf, "agc.built=1\n") != NULL &&
+	      strstr(buf, "agc.0.enabled=") != NULL && strstr(buf, "agc.4.cached=") != NULL &&
+	      strstr(buf, "agc.5.") == NULL);
+#else
+	CHECK(strstr(buf, "agc.built=0\n") != NULL && strstr(buf, "agc.0.") == NULL);
+#endif
+#if CONFIG_RX_AGC || CONFIG_VOICE_EQ
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_LEVELING, 2) && ui_svc_setting_set(UI_SET_VOICE_EQ, 3));
+	dl_text_init(&t, buf, sizeof buf);
+	debuglink_view_rxaudio(&t);
+#if CONFIG_RX_AGC
+	CHECK(strstr(buf, "rxaudio.level=2\n") != NULL);
+#endif
+#if CONFIG_VOICE_EQ
+	CHECK(strstr(buf, "rxaudio.eq=3\n") != NULL);
+#endif
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_LEVELING, 0) && ui_svc_setting_set(UI_SET_VOICE_EQ, 0));
+#else
+	CHECK(strstr(buf, "rxaudio.built=0\n") != NULL);
+#endif
+}
+
 #if CONFIG_DUAL_WATCH
 // The debug link's SCAN slots (cmd 9: a count, then { vfo u8, zone u16, pos u16 } a slot): three slots watched in a
 // build with CONFIG_WATCH_SLOTS. Without it the command is unavailable whatever the count, as the other switched
@@ -14847,6 +14886,7 @@ int main(void)
 	test_standby_blink_debuglink();
 	test_leds_section_fits_reply();
 	test_watch_section_fits();
+	test_rxaudio_section();
 #if CONFIG_DUAL_WATCH
 	test_dl_scan_slots();
 #endif

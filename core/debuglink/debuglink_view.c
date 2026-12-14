@@ -850,6 +850,9 @@ void debuglink_view_section(uint8_t section, const radio_view_t *v, dl_text_t *t
 	case DL_VIEW_WATCH:
 		debuglink_view_watch(v, t);
 		break;
+	case DL_VIEW_RXAUDIO:
+		debuglink_view_rxaudio(t);
+		break;
 	case DL_VIEW_USRP:
 #if CONFIG_NET_USRP
 		usrp_net_view(t);

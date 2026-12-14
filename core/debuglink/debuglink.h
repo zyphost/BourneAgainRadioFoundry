@@ -70,7 +70,8 @@ void debuglink_start(void);
 	X(YSF_RX, 43, "ysf_rx")		/* ... its voice paths (VW) and the soft modem's receive options (the same file) */ \
 	X(YSF_ROOMS, 44, "ysf_rooms")	/* ... its rooms: what was asked, the node's reply (the same file) */ \
 	X(LEDS, 45, "leds")		/* this fork's (FORK.md): the LEDs the core drives, the standby blink, the screensaver (debuglink_view_radio.c) */ \
-	X(WATCH, 46, "watch")		/* this fork's (FORK.md, CONFIG_WATCH_SLOTS): dual watch's slots and each one's strength (debuglink_view_radio.c) */
+	X(WATCH, 46, "watch")		/* this fork's (FORK.md, CONFIG_WATCH_SLOTS): dual watch's slots and each one's strength (debuglink_view_radio.c) */ \
+	X(RXAUDIO, 47, "rxaudio")	/* this fork's (FORK.md, CONFIG_RX_AGC, CONFIG_VOICE_EQ): the voice leveling and EQ choices, each mode's leveler (debuglink_view_radio.c) */
 
 typedef enum {
 #define DL_VIEW_ID(id, n, name)	DL_VIEW_##id = (n),
@@ -111,6 +112,7 @@ void debuglink_dmr_reset(void);
 void debuglink_view_radio(const radio_view_t *v, dl_text_t *t);
 void debuglink_view_leds(const radio_view_t *v, dl_text_t *t);
 void debuglink_view_watch(const radio_view_t *v, dl_text_t *t);
+void debuglink_view_rxaudio(dl_text_t *t);
 void debuglink_view_audio(dl_text_t *t);
 // The p25 section (debuglink_view_p25.c; "p25.built=0" without CONFIG_P25) and its counter reset
 void debuglink_view_p25(const radio_view_t *v, dl_text_t *t);

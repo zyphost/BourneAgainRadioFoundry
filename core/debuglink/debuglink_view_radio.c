@@ -4,6 +4,7 @@
 // extras, battery, beeps, settings) and the RADIO operations that drive them (scan, beep, tone burst, one setting,
 // roaming)
 #include "config.h"
+#include "dsp/rx_agc.h"
 #if CONFIG_AIR_RX_ADAPT
 #include "air/air_softmodem.h"
 #endif
@@ -195,6 +196,48 @@ void debuglink_view_watch(const radio_view_t *v, dl_text_t *t)
 #else
 	(void)v;
 	dl_text(t, "watch.built=0\n");
+#endif
+}
+
+// The "rxaudio" section: receive voice leveling and EQ (docs/spec/rx-agc.md). level and eq are the stored choices
+// (settings byte 430, 0..4; a choice whose switch is off, or a stored value out of range, reads 0). rxaudio.built is 1
+// with either switch. With CONFIG_RX_AGC, per mode m (0 DMR, 1 P25, 2 NXDN, 3 YSF DN, 4 YSF VW) the leveler's atomic
+// snapshot: input and output in whole dBFS before user volume, gain in whole dB, and whether it is enabled, holds a
+// current reading (valid), is still converging (acquiring) or started from a remembered caller's gain (cached).
+// Without it, agc.built=0 in place of those keys
+void debuglink_view_rxaudio(dl_text_t *t)
+{
+	unsigned level = 0, eq = 0;
+
+#if CONFIG_RX_AGC || CONFIG_VOICE_EQ
+	const settings_t *cfg = settings_begin();
+	unsigned stored = cfg->rx_audio;
+
+	settings_end(hal_millis());	// nothing changed: nothing to save
+#if CONFIG_RX_AGC
+	level = stored & SETTINGS_RX_LEVEL_MASK;
+#endif
+#if CONFIG_VOICE_EQ
+	eq = (stored >> SETTINGS_RX_EQ_SHIFT) & SETTINGS_RX_LEVEL_MASK;
+#endif
+	level = level <= 4 ? level : 0;
+	eq = eq <= 4 ? eq : 0;
+#endif
+	dl_text(t, "rxaudio.built=%u\nrxaudio.level=%u\nrxaudio.eq=%u\n", CONFIG_RX_AGC || CONFIG_VOICE_EQ ? 1u : 0u,
+		level, eq);
+#if CONFIG_RX_AGC
+	dl_text(t, "agc.built=1\n");
+	for (unsigned m = 0; m < RX_AGC_MODES; m++) {
+		rx_agc_view_t a;
+
+		rx_agc_view((rx_agc_mode_t)m, &a);
+		dl_text(t, "agc.%u.enabled=%u\nagc.%u.input=%d\nagc.%u.output=%d\nagc.%u.gain=%d\n"
+			"agc.%u.valid=%u\nagc.%u.acquiring=%u\nagc.%u.cached=%u\n",
+			m, a.enabled, m, a.input_dbfs, m, a.output_dbfs, m, a.gain_db,
+			m, a.valid, m, a.acquiring, m, a.cached);
+	}
+#else
+	dl_text(t, "agc.built=0\n");
 #endif
 }
 
