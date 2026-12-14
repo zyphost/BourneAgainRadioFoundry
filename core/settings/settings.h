@@ -284,7 +284,7 @@ typedef struct {
 				// 0 in an older record: UTC; outside the range reads 0)
 	// Receive voice (UI_SET_VOICE_LEVELING, UI_SET_VOICE_EQ): bits 0-2 the leveling choice 0..4 (Off, Quiet, Normal,
 	// Loud, Very loud), bits 3-5 the EQ preset 0..4 (Flat, Clean, Mid, Boost, Max); a value past 4 reads 0. Bits 6-7
-	// are written 0 and kept free for a later choice. The byte was a spare, so every older record reads Off/Flat
+	// are kept 0, free for a later choice. The byte was a spare, so every older record reads Off/Flat
 	uint8_t rx_audio;		// (430)
 	// The fork layout of the firmware that wrote the record (SETTINGS_FORK_LAYOUT), always settings_t's last byte, so
 	// every record carries it at its own end wherever the block above has moved (settings.c fork_layout_check). The

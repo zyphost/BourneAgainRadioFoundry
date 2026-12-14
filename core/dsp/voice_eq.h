@@ -8,7 +8,7 @@
 // 6 dB back, plus voice_eq_makeup_db() for the preset's own loudness loss from the high-pass and shelf.
 // The result is saturated to 16 bits, never wrapped.
 //
-// Pure DSP and allocation free: the voice chain calls it on its own blocks (docs/spec/radio-features.md).
+// Pure DSP and allocation free: the voice chain calls it on its own blocks (docs/spec/rx-agc.md 5).
 #ifndef VOICE_EQ_H
 #define VOICE_EQ_H
 

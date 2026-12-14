@@ -8322,7 +8322,8 @@ static void apply_prefs(radio_sm_t *sm, const settings_t *st)
 	}
 #endif
 #if CONFIG_RX_AGC || CONFIG_VOICE_EQ
-	// The receive voice chain's stored choices; a field whose switch is off is not stored (ui_svc_storage.c) or read
+	// The receive voice chain's stored choices. A field whose switch is off goes to the chain as 0 whatever the byte
+	// holds: the settings API still stores it and reads it back as 0 (ui_svc_storage.c)
 	rx_voice_configure(CONFIG_RX_AGC ? (uint8_t)(st->rx_audio & SETTINGS_RX_LEVEL_MASK) : 0u,
 			   CONFIG_VOICE_EQ ? (uint8_t)((st->rx_audio >> SETTINGS_RX_EQ_SHIFT) & SETTINGS_RX_LEVEL_MASK) : 0u);
 #endif

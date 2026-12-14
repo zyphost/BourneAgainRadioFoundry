@@ -395,7 +395,7 @@
 #ifndef CONFIG_RX_AGC
 #define CONFIG_RX_AGC			CONFIG_DMR
 #endif
-// Voice EQ presets for decoded digital voice (core/dsp/voice_eq, docs/spec/radio-features.md)
+// Voice EQ presets for decoded digital voice (core/dsp/voice_eq, docs/spec/rx-agc.md 5)
 #ifndef CONFIG_VOICE_EQ
 #define CONFIG_VOICE_EQ			CONFIG_DMR
 #endif
