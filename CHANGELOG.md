@@ -14,7 +14,7 @@ repeated here.
 
 ## Unreleased
 
-### Screensaver time
+### Screensaver time (#25)
 
 2026-12-13. Radios with the screensaver ([docs/feature-matrix.md](docs/feature-matrix.md)).
 
