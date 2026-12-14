@@ -1241,6 +1241,16 @@ static const flow_t flows[] = {
 	{ "S vibrate on an emergency", "", "emergency:91", "vibes=1 vibe=2", 0, false },
 	{ "S vibrate off", "ok 7 1 down down down down down down down down down down down ok long:back", "msg:9991234,Hi", "vibes=0 beep=2", 0,
 	  false },
+	// Voice leveling and Voice EQ are the last rows of Settings > Sound: up from the first row wraps to the last
+#if CONFIG_VOICE_EQ
+	{ "S voice EQ: Flat by default", "", "ok 7 1 up expect:focus=Voice_EQ", "set174=0 shows=Flat", 4, false },
+	{ "S voice EQ: Clean", "", "ok 7 1 up ok", "set174=1 shows=Clean", 5, false },
+#endif
+#if CONFIG_RX_AGC && CONFIG_VOICE_EQ
+	{ "S voice leveling: Off by default", "", "ok 7 1 up up expect:focus=Voice_leveling", "set173=0 shows=Off", 5,
+	  false },
+	{ "S voice leveling: Normal", "", "ok 7 1 up up ok ok", "set173=2 shows=Normal", 7, false },
+#endif
 	{ "S low battery warning", "", "battery:14", "banner=Battery_14%", 0, false },
 	// What reaches the user lights the screen; the radio's own traffic doesn't (radio_view_wakes covers the radio side)
 	{ "S a message lights the screen", "", "msg:9991234,Hi", "wake=1", 0, false },
