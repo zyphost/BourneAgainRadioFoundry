@@ -124,6 +124,8 @@ Branding is kept small so upstream merges stay clean:
 - `boards/dm1701/config.mk`: YSF off by default and out of the maximal build. With the fork's features it ran 22,400
   bytes over the app region (the maximal build 17,884 bytes). Voice leveling and voice EQ are off by default and out
   of the maximal build too: with them the default image ran 1,024 bytes over (144 bytes with leveling alone).
+- `boards/md9600/config.mk`: voice leveling and voice EQ off by default and out of the maximal build. With them the
+  default image ran 2,596 bytes over the app region (272 bytes with the EQ alone).
 - `boards/md9600/board.mk`: the start task gets 656 words of stack, not the default 640. After the YSF merge, link time
   optimization grew one frame on its deepest chain (the radio core's set-up down to the flash driver), and the stack
   check found it 16 bytes short.
