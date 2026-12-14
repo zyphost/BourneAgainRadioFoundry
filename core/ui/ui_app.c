@@ -2247,6 +2247,7 @@ void ui_apply_setting(uint8_t id, int32_t v)
 		break;
 #if CONFIG_SCREENSAVER
 	case UI_SET_SAVER ... UI_SET_SAVER_DENSITY:
+	case UI_SET_SAVER_TIME:
 		ui_saver_setting(id, v);
 		break;
 #endif

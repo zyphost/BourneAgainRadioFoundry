@@ -15,7 +15,7 @@
 #if CONFIG_SCREENSAVER
 // ui_app_init: hidden, the four settings read from the store
 void ui_saver_reset(void);
-// A setting changed (ui_apply_setting): UI_SET_SAVER .. UI_SET_SAVER_DENSITY
+// A setting changed (ui_apply_setting): UI_SET_SAVER .. UI_SET_SAVER_DENSITY and UI_SET_SAVER_TIME
 void ui_saver_setting(uint8_t id, int32_t v);
 // The backlight level the UI glue computed in (0 at the off time), the level to set out. At 0 with Rain chosen and the
 // battery OK the rain starts and the light stays at the dim level; anything else ends it and passes the level on.

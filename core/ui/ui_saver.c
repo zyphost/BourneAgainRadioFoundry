@@ -32,6 +32,7 @@ static ui_rain_t rain;
 static bool showing;
 static bool rain_on;			// Screensaver: Rain
 static uint8_t color, speed, density;	// the stored codes (ui_svc.h)
+static uint8_t time_code;		// Screensaver time: 0 no limit, 1 5 min, 2 15 min, 3 30 min
 static uint8_t low_pct;			// Settings > Power saving > Low battery warning, 0 off
 static bool batt_low;			// the battery is at the warning level: latched as battery_tick's warning is
 static uint32_t last_ms;		// the rain's last step
@@ -62,6 +63,9 @@ void ui_saver_setting(uint8_t id, int32_t v)
 	case UI_SET_SAVER_DENSITY:
 		density = (uint8_t)(v > UI_RAIN_MEDIUM && v <= UI_RAIN_HIGH ? v : UI_RAIN_MEDIUM);
 		break;
+	case UI_SET_SAVER_TIME:
+		time_code = (uint8_t)(v >= 0 && v <= 3 ? v : 0);
+		break;
 	case UI_SET_LOW_BATTERY:
 		low_pct = (uint8_t)(v >= 0 && v <= 50 ? v : 15);	// as ui_apply_setting reads it
 		if (low_pct == 0)
@@ -79,6 +83,7 @@ void ui_saver_reset(void)
 	batt_low = false;
 	for (uint8_t id = UI_SET_SAVER; id <= UI_SET_SAVER_DENSITY; id++)
 		ui_saver_setting(id, ui_svc_setting_get(id));
+	ui_saver_setting(UI_SET_SAVER_TIME, ui_svc_setting_get(UI_SET_SAVER_TIME));
 	ui_saver_setting(UI_SET_LOW_BATTERY, ui_svc_setting_get(UI_SET_LOW_BATTERY));
 }
 

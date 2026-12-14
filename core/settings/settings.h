@@ -267,8 +267,8 @@ typedef struct {
 	// upstream theme, so upstream firmware shows one close to the choice. It was byte 399 until upstream gave that
 	// byte to aprs_cp_freq (#1185)
 	uint8_t theme_x;
-	// The screensaver (UI_SET_SAVER*): bit 0 Rain, bits 1-2 speed code, bits 3-4 density code (SETTINGS_SAVER_*; 0 is
-	// the default of each, so an older record reads Off, medium, medium)
+	// The screensaver (UI_SET_SAVER*): bit 0 Rain, bits 1-2 speed code, bits 3-4 density code, bits 5-6 time code
+	// (SETTINGS_SAVER_*; 0 is the default of each, so an older record reads Off, medium, medium, no limit)
 	uint8_t saver;
 	uint8_t saver_color;		// 0 theme, 1..8 a fixed color (UI_SET_SAVER_COLOR); above 8 reads as 0
 	// The standby blink and the display flags. They were bytes 406 and 407 until upstream gave 406 to bt_off
@@ -459,10 +459,11 @@ static inline void settings_set_tones_off(settings_t *s, uint8_t off)
 #define SETTINGS_UI_DUAL_TALK_BACK	0x80u	// dual watch: after a call on the other channel, PTT talks there a while
 // settings_t.disp_flags (this fork's, FORK.md):
 #define SETTINGS_DISP_RX_DIM		0x01u	// Dim during receive: the backlight keeps its brightness (hal_display_t.set_backlight_rx_dim)
-// settings_t.saver (this fork's): the screensaver's style and its two two-bit codes
+// settings_t.saver (this fork's): the screensaver's style and its three two-bit codes
 #define SETTINGS_SAVER_RAIN		0x01u	// digital rain in place of the backlight's off step
 #define SETTINGS_SAVER_SPEED_SHIFT	1	// 0 medium, 1 slow, 2 fast (3 reads as 0)
 #define SETTINGS_SAVER_DENSITY_SHIFT	3	// 0 medium, 1 sparse, 2 dense (3 reads as 0)
+#define SETTINGS_SAVER_TIME_SHIFT	5	// how long the rain runs before the light goes off: 0 no limit, 1 5, 2 15, 3 30 min
 // settings_t.watch_flags (this fork's):
 #define SETTINGS_WATCH_UPDOWN_SLOT	0x01u	// Up/Down selects slot: a short press selects the slot above or below
 
