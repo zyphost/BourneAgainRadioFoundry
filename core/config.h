@@ -391,6 +391,10 @@
 #ifndef CONFIG_NXDN_SCRAMBLER
 #define CONFIG_NXDN_SCRAMBLER		0
 #endif
+// Voice EQ presets for decoded digital voice (core/dsp/voice_eq, docs/spec/radio-features.md)
+#ifndef CONFIG_VOICE_EQ
+#define CONFIG_VOICE_EQ			CONFIG_DMR
+#endif
 // YSF (C4FM) voice, DN and VW (core/ysf, docs/spec/ysf.md)
 #ifndef CONFIG_YSF
 #define CONFIG_YSF			0
@@ -665,6 +669,9 @@
 #endif
 #if CONFIG_NXDN && !CONFIG_DMR
 #error "CONFIG_NXDN needs CONFIG_DMR (its voice is the DMR vocoder's)"
+#endif
+#if CONFIG_VOICE_EQ && !CONFIG_DMR
+#error "CONFIG_VOICE_EQ needs CONFIG_DMR (its voice path is DMR's)"
 #endif
 #if CONFIG_YSF && !CONFIG_DMR
 #error "CONFIG_YSF needs CONFIG_DMR (its voice is the DMR vocoder's)"
