@@ -307,6 +307,10 @@ run: $(TESTS)
 	./airFramerTest
 	./p25Test
 	./fxpTest
+	./voiceEqTest
+	./rxAgcTest
+	./rxVoiceTest
+	./rxVoicePlainTest
 	./mbeTest | tail -1
 	./imbeEncTest | tail -1
 	./mbe2400Test | tail -1
