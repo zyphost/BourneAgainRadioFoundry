@@ -49,7 +49,7 @@ Some settings are on the menu before the feature behind them exists, or don't ap
 | Message tone | On, Off | On | A three-note tone when a text message arrives | Works |
 | Vibrate | On, Off | On | The radio vibrates for a text message, a call alert, a private call to you and an emergency it hears. Only on radios with a vibration motor ([Radio reference](23-radios.md)) | Works |
 | Voice leveling | Off, Quiet, Normal, Loud, Very loud | Off | Brings digital callers (DMR, YSF, P25, NXDN) to about the same loudness. The radio remembers the last ten callers' levels, so a known caller starts at the right volume. FM is not affected | Works |
-| Voice EQ | Flat, Clean, Mid, Boost, Max | Flat | Shapes the tone of digital voice for the speaker. With Voice leveling Off, Boost and Max also make it louder. If the radio feeds a network over USB, choose Flat | Works |
+| Voice EQ | Flat, Clean, Mid, Boost, Max | Flat | Shapes the tone of digital voice for the speaker. With Voice leveling Off, Boost and Max also make it louder. If the radio feeds a network over USB, choose Flat here and Off for Voice leveling | Works |
 
 ### Display (key 2)
 

@@ -296,7 +296,8 @@ static void t_leveled_reach_every_preset(void)
 		}
 		CHECK(fabs(flat + 15) <= 1.0, "Very loud, sig %d at %.0f: Flat %.2f dBFS", reach[r].sig, reach[r].in, flat);
 	}
-	// Very loud at the edge of the reach and past it: the review's points (Flat itself plays short of -15 there)
+	// Very loud at the edge of the reach and past it, the review's points: Clean, and at most of them Flat, play short
+	// of -15 there
 	static const struct { int sig; double in; } edge[] = { { SIG_STEADY, -40 }, { SIG_STEADY, -50 },
 								 { SIG_SYLLABLES, -35 }, { SIG_SYLLABLES, -40 } };
 	for (unsigned r = 0; r < 4; r++) {
