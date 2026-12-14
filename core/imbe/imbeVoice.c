@@ -5,6 +5,7 @@
 #if CONFIG_IMBE	// the whole file
 #include "imbeVoice.h"
 #include "dsp/miclimit.h"
+#include "dsp/rx_voice.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -47,14 +48,51 @@ static bool cb_speaker_unsent;
 static uint8_t cb_lead;			// silent blocks left before the first frame plays
 static uint32_t cb_call_frames;
 static miclimit_t cb_limit;		// the mic gain's limiter, for the transmission cb_tx_gen
-static miclimit_t cb_spk_limit;		// decoded voice's gain on the speaker (spk_gain_q8; audio callback)
-static volatile uint16_t spk_gain_q8 = MICLIMIT_UNITY;	// imbeVoiceSetSpkGainQ8
+static volatile uint16_t spk_gain_q8 = MICLIMIT_UNITY;	// imbeVoiceSetSpkGainQ8: the receive chain's set gain
+// The receive chain (EQ, leveling, the speaker gain's limiter; core/dsp/rx_voice.h) and whether this block's voice was
+// decoded from a good frame: the leveler learns only from those, not from concealment
+static rx_voice_t cb_rx;
+static bool cb_rx_good;
+
+#if CONFIG_RX_AGC
+// The receiving caller (imbeVoiceRxIdentity). A frame carries the number of the identity it was queued under, not the
+// identity: seven bytes more a frame would not fit the memory a vocoder lends this path (radio_ysf.c). Each new
+// identity takes the next slot, so one is written again only after IDENT_SLOTS changes, each a call or a late ID:
+// far more than the 640 ms the queue holds can span
+#define IDENT_SLOTS	4u	// power of two
+typedef struct {
+	uint32_t source;
+	uint16_t scope;
+	uint8_t mode;		// rx_agc_mode_t
+} ident_t;
+static ident_t idents[IDENT_SLOTS] = { { .mode = RX_AGC_P25 } };
+static uint8_t rx_ident;		// the provider's task: the slot frames are queued under
+#endif
 
 static imbe_voice_stats_t stats;
 static imbe_voice_mixer_t mixer;
 static imbe_voice_mic_gate_t mic_gate;
 
 // --- the engine's side (provider's task) ---
+
+void imbeVoiceRxIdentity(rx_agc_mode_t mode, uint32_t source, uint16_t scope)
+{
+#if CONFIG_RX_AGC
+	const ident_t *c = &idents[rx_ident];
+	if (c->mode == (uint8_t)mode && c->source == source && c->scope == scope) {
+		return;		// unchanged: no slot used up
+	}
+	uint8_t n = (uint8_t)((rx_ident + 1u) & (IDENT_SLOTS - 1u));
+	idents[n].source = source;
+	idents[n].scope = scope;
+	idents[n].mode = (uint8_t)mode;
+	rx_ident = n;		// frames from now on; the queue's head store publishes the slot with them
+#else
+	(void)mode;
+	(void)source;
+	(void)scope;
+#endif
+}
 
 void imbeVoiceRxStart(void)
 {
@@ -86,6 +124,9 @@ void imbeVoiceRxFrame(const uint8_t imbe[IMBE_BYTES], uint8_t errs)
 		stats.rx_queue_max = used + 1u;
 	}
 	imbe_voice_entry_t *e = &mem->q[h & (IMBE_VOICE_QUEUE - 1)];
+#if CONFIG_RX_AGC
+	e->ident = rx_ident;
+#endif
 	e->seq = rx_seq;
 	e->errs = errs;
 	memcpy(e->imbe, imbe, IMBE_BYTES);
@@ -141,7 +182,9 @@ static void rx_block(int16_t *spk)
 {
 	uint8_t seq = LOAD(rx_seq);
 	if (seq != cb_seq) {
-		// A new call: the decoder starts over. The speaker route may be off (an end, a stop): sent again in any case
+		// A new call: the decoder starts over, the leveler with its first frame. The speaker route may be off (an
+		// end, a stop): sent again in any case
+		rx_voice_end(&cb_rx);
 		cb_seq = seq;
 		cb_live = true;
 		cb_primed = cb_playing = cb_speaker = false;
@@ -196,12 +239,22 @@ static void rx_block(int16_t *spk)
 		return;
 	}
 	const imbe_voice_entry_t *e = &mem->q[t & (IMBE_VOICE_QUEUE - 1)];
+#if CONFIG_RX_AGC
+	// The leveler follows the frame that plays: begun with the call's first, told a later frame's caller (a late ID)
+	const ident_t *id = &idents[e->ident & (IDENT_SLOTS - 1u)];
+	if (!cb_rx.agc.started) {
+		rx_voice_begin(&cb_rx, (rx_agc_mode_t)id->mode, id->source, id->scope);
+	} else {
+		rx_voice_identify(&cb_rx, id->source, id->scope);
+	}
+#endif
 	int run = imbe_dec_frame(&dec, e->imbe, e->errs, spk);
 	STORE(rx_tail, (uint8_t)(t + 1));
 	if (run != 0) {
 		stats.rx_concealed++;
 		return;
 	}
+	cb_rx_good = true;
 	stats.rx_frames++;
 	cb_call_frames++;
 	for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i++) {
@@ -277,6 +330,7 @@ void imbeVoiceAudioBlock(const int16_t *mic, int16_t *spk, void *ctx)
 			stats.tx_mic_low_q8 = cb_limit.low_q8;
 			imbe_enc_init(&enc);
 			cb_primed = cb_playing = false;
+			rx_voice_end(&cb_rx);	// the call is cut: its next played frame begins the leveler again
 			if (!cb_mixing) {
 				speaker(false);
 			}
@@ -296,9 +350,13 @@ void imbeVoiceAudioBlock(const int16_t *mic, int16_t *spk, void *ctx)
 			cb_tx_gen = g;
 			imbe_dec_init(&dec);
 		}
+		cb_rx_good = false;
 		rx_block(spk);
-		// the voice's gain before the beeps are mixed in
-		miclimit_play_block(&cb_spk_limit, LOAD(spk_gain_q8), cb_playing, spk, AUDIO_BLOCK_SAMPLES);
+		if (!cb_live) {
+			rx_voice_end(&cb_rx);	// the call is over
+		}
+		// the voice's EQ, leveling and gain before the beeps are mixed in
+		rx_voice_play(&cb_rx, LOAD(spk_gain_q8), cb_playing, cb_rx_good, spk);
 	}
 	imbe_voice_mixer_t mix = LOAD(mixer);
 	if (mix != NULL && mix(spk)) {
@@ -339,6 +397,7 @@ void imbeVoiceBegin(imbe_voice_mem_t *m, uint8_t frames, uint8_t tx_frames)
 	tx_gen = cb_tx_gen = 0;
 	cb_seq = 0;
 	cb_live = cb_primed = cb_playing = cb_speaker = cb_mixing = false;
+	rx_voice_end(&cb_rx);
 	dec.s = &m->st;
 	dec.p = &m->pr;
 	dec.mbe.s = &m->ms;
@@ -394,6 +453,9 @@ void imbeVoiceEnd(void)
 		}
 	}
 	streaming = false;
+	// The callback has stopped: the leveler's reading is put away, and the next mode names its own callers
+	rx_voice_end(&cb_rx);
+	imbeVoiceRxIdentity(RX_AGC_P25, 0, 0);
 	STORE(mem, (imbe_voice_mem_t *)NULL);
 }
 
