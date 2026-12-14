@@ -36,7 +36,7 @@ Settings live in the fork's spare settings byte (430).
 - `CONFIG_RX_AGC` and `CONFIG_VOICE_EQ`, both `?= $(CONFIG_DMR)` in `config/features.mk` (needing DMR, as #1008's
   check does), with `core/config.h` defaults. Both build clean off; zero warnings in every configuration.
 - No screen readout: #1008's receive row, `rx_audio_levels` and `ui_screens.c` changes are not carried.
-- B2's (`mduv380`) default build keeps at least 4 KB of flash free with both on. If it doesn't, stop
+- B2's (`$B2`) default build keeps at least 4 KB of flash free with both on. If it doesn't, stop
   and report the numbers. Its maximal build may add both to `MAXIMAL_SKIP`.
 - Credit: the commit that brings #1008's code in names "upstream #1008 by dbehnke" and ends with
   `Co-Authored-By: Trinity AI Agent <267220563+trinity-ai-agent@users.noreply.github.com>` (the PR commit's author)
@@ -430,15 +430,15 @@ Settings live in the fork's spare settings byte (430).
   Expected: 0 broken links; no radio named.
 
 - [ ] **Step 2: Sizes.** Build both radios default and with both switches off:
-  `make BOARD=dm32 VARIANT=amateur -j4`, `make BOARD=mduv380 -j4`, and each with
+  B1 and B2 as CLAUDE.local.md's Builds table builds them (`$B1`, `$B2` below are their board ids), and each with
   `CONFIG_RX_AGC=n CONFIG_VOICE_EQ=n BUILD=build/t-off-<board>`. Record flash and RAM deltas in the ledger and the
-  FORK.md cost rows. Expected: mduv380 default keeps at least 4096 B free; if not, stop and report.
+  FORK.md cost rows. Expected: B2's default keeps at least 4096 B free; if not, stop and report.
   Remove `build/t-*` afterwards.
 
 - [ ] **Step 3: Host suite.** `make -C tests/host -j4 > /tmp/claude-voice-host.log 2>&1; tail -3 /tmp/claude-voice-host.log`
   Expected: no failures.
 
-- [ ] **Step 4: CI.** `PATH=~/.venvs/rfoundry/bin:$PATH JOBS=4 tools/ci.sh --board dm32,mduv380 --matrix --steps firmware`
+- [ ] **Step 4: CI.** `PATH=~/.venvs/rfoundry/bin:$PATH JOBS=4 tools/ci.sh --board "$B1,$B2" --matrix --steps firmware`
   and `PATH=~/.venvs/rfoundry/bin:$PATH JOBS=4 tools/ci.sh --steps firmware` (every board's default build).
   Expected: both end with "all checks passed". A board whose build no longer fits gets the switches off in its
   `config.mk` (written as "doesn't fit", as FORK.md's other fit notes) and a ledger ruling. Then `rm -rf build/ci`.
