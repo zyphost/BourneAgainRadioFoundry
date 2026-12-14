@@ -14,6 +14,22 @@ repeated here.
 
 ## Unreleased
 
+### Voice leveling and Voice EQ (#26)
+
+2026-12-14. Radios with digital voice decoded on the processor ([docs/feature-matrix.md](docs/feature-matrix.md)).
+
+- New: Settings > Sound > Voice leveling (Off, Quiet, Normal, Loud, Very loud). It brings digital callers (DMR, YSF,
+  P25, NXDN) to about the same loudness. The radio remembers the last ten callers' levels, so a known caller starts at
+  the right volume. FM is not affected. It comes from upstream pull request #1008 (by dbehnke), merged here before
+  upstream merges it, with one choice for every mode, YSF added, and no readout on the receive screen.
+- New: Settings > Sound > Voice EQ (Flat, Clean, Mid, Boost, Max). It shapes the tone of digital voice for the speaker.
+  With Voice leveling off, Boost and Max also make the voice louder, up to 8 dB, without clipping. If the radio feeds
+  a network over USB, choose Flat.
+- Both default to off and Flat, which sound as before. Both are stored in settings byte 430, which was spare.
+- Debug link: view section 47 `rxaudio` reads the choices and, per mode, the leveler's levels and gain.
+- Cost, with both switches on versus off: 4,112 B of flash and 488 B of RAM on the radio with 880 KB of code
+  space, 3,572 B and 496 B on the one with 720 KB, which keeps 6,452 B free. Each switch builds clean off ([FORK.md](FORK.md#fork-only-changes)).
+
 ### Screensaver time (#25)
 
 2026-12-13. Radios with the screensaver ([docs/feature-matrix.md](docs/feature-matrix.md)).
