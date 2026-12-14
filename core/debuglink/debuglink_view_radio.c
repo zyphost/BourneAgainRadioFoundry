@@ -155,7 +155,8 @@ void debuglink_view_leds(const radio_view_t *v, dl_text_t *t)
 	dl_text(t, "leds=%u\nblink.built=0\n", v->leds);
 #endif
 #if CONFIG_SCREENSAVER
-	// The bytes as stored: bit 0 Rain, bits 1-2 speed, bits 3-4 density (settings.h); the times as the radio uses them
+	// The bytes as stored: bit 0 Rain, bits 1-2 speed, bits 3-4 density, bits 5-6 time (settings.h); the backlight
+	// times as the radio uses them
 	const settings_t *cfg = settings_begin();
 	unsigned saver = cfg->saver, color = cfg->saver_color;
 
