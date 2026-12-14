@@ -206,6 +206,11 @@ TESTS   += voiceEqTest
 voiceEqTest: voiceEqTest.c $(CORE)/dsp/voice_eq.c $(CORE)/dsp/voice_eq.h
 	$(CC) $(CFLAGS) -DCONFIG_VOICE_EQ=1 -Wshadow -o $@ voiceEqTest.c $(CORE)/dsp/voice_eq.c -lm
 
+# The receive leveler (core/dsp/rx_agc, upstream #1008): generated PCM only
+TESTS   += rxAgcTest
+rxAgcTest: rxAgcTest.c $(CORE)/dsp/rx_agc.c $(CORE)/dsp/rx_agc.h
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -DCONFIG_RX_AGC=1 -Wshadow -o $@ rxAgcTest.c $(CORE)/dsp/rx_agc.c
+
 # The soft modem's receiver on a modeled tap, alone and under the framer and the P25 receive hooks
 TESTS   += airSoftmodemTest
 airSoftmodemTest: airSoftmodemTest.c $(CORE)/air/air_softmodem.c $(CORE)/air/air_softmodem.h $(CORE)/radio/tones.c $(CORE)/dsp/fxp.h $(CORE)/air/air_framer.c $(P25) $(FEC) $(ROOT)/hal/hal_baseband.h
