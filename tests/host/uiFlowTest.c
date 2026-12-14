@@ -39,14 +39,14 @@
 #define ADV_BELOW_DIAG_N	0
 #endif
 
-// Settings > Display: the screensaver's rows (mode, color, speed, density) sit between Standby blink and Language, so a
-// flow that counts up from Language passes this many more (the color row is a color-screen setting)
+// Settings > Display: the screensaver's rows (mode, color, speed, density, time) sit between Standby blink and Language,
+// so a flow that counts up from Language passes this many more (the color row is a color-screen setting)
 #if CONFIG_SCREENSAVER && CONFIG_UI_COLOR
+#define SAVER_UPS	" up up up up up"
+#define SAVER_UPS_N	5
+#elif CONFIG_SCREENSAVER
 #define SAVER_UPS	" up up up up"
 #define SAVER_UPS_N	4
-#elif CONFIG_SCREENSAVER
-#define SAVER_UPS	" up up up"
-#define SAVER_UPS_N	3
 #else
 #define SAVER_UPS	""
 #define SAVER_UPS_N	0
@@ -606,16 +606,21 @@ static const flow_t flows[] = {
 	  "set78=0 toast=Not_in_this_build screen=language", 7, false },
 #endif
 #if CONFIG_SCREENSAVER
-	// Settings > Display > Screensaver and its three rows (set166 mode, set167 color, set168 speed, set169 density), the
-	// rows between Standby blink and Language; each flow starts at the defaults
+	// Settings > Display > Screensaver and its four rows (set166 mode, set167 color, set168 speed, set169 density, set172
+	// time), the rows between Standby blink and Language; each flow starts at the defaults
 	{ "S screensaver: Off by default", "", "ok 7 2 up" SAVER_UPS, "focus=Screensaver set166=0", 4 + SAVER_UPS_N, false },
 	{ "S screensaver: Rain", "", "ok 7 2 up" SAVER_UPS " ok", "set166=1 shows=Rain", 5 + SAVER_UPS_N, false },
-	{ "S rain density: Dense, then Sparse", "", "ok 7 2 up up expect:focus=Rain_density expect:set169=0 ok expect:set169=2 ok",
-	  "set169=1 shows=Sparse", 7, false },
-	{ "S rain speed: Fast", "", "ok 7 2 up up up expect:focus=Rain_speed expect:set168=0 ok", "set168=2 shows=Fast", 7, false },
-#if CONFIG_UI_COLOR
-	{ "S rain color: Green", "", "ok 7 2 up up up up expect:focus=Rain_color expect:set167=0 ok", "set167=1 shows=Green", 8,
+	{ "S screensaver time: No limit by default", "", "ok 7 2 up up expect:focus=Screensaver_time",
+	  "set172=0 shows=No_limit", 5, false },
+	{ "S screensaver time: 5 min", "", "ok 7 2 up up ok", "set172=1 shows=5_min", 6, false },
+	{ "S screensaver time: back to No limit", "", "ok 7 2 up up ok ok ok ok", "set172=0 shows=No_limit", 9, false },
+	{ "S rain density: Dense, then Sparse", "",
+	  "ok 7 2 up up up expect:focus=Rain_density expect:set169=0 ok expect:set169=2 ok", "set169=1 shows=Sparse", 8, false },
+	{ "S rain speed: Fast", "", "ok 7 2 up up up up expect:focus=Rain_speed expect:set168=0 ok", "set168=2 shows=Fast", 8,
 	  false },
+#if CONFIG_UI_COLOR
+	{ "S rain color: Green", "", "ok 7 2 up up up up up expect:focus=Rain_color expect:set167=0 ok", "set167=1 shows=Green",
+	  9, false },
 #endif
 #endif
 #if CONFIG_STANDBY_BLINK

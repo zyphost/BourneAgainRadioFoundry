@@ -7145,6 +7145,10 @@ static const tr_id_t n_rain_speed[] = { TRN(SET_VALUE_RAIN_SLOW, "Slow"), TRN(SE
 	TRN(SET_VALUE_RAIN_FAST, "Fast") };
 static const tr_id_t n_rain_density[] = { TRN(SET_VALUE_RAIN_SPARSE, "Sparse"), TRN(SET_VALUE_RAIN_MEDIUM, "Medium"),
 	TRN(SET_VALUE_RAIN_DENSE, "Dense") };
+// Screensaver time: how long the rain runs before the light goes off (the keys share it on most radios)
+static const int16_t v_saver_time[] = { 0, 1, 2, 3 };
+static const tr_id_t n_saver_time[] = { TRN(SET_VALUE_NO_LIMIT, "No limit"), TRN(VALUE_5_MIN, "5 min"),
+	TRN(VALUE_15_MIN, "15 min"), TRN(VALUE_30_MIN, "30 min") };
 #endif
 static const set_item_t s_display[] = {
 	NUMBER(TRN(SET_LABEL_BRIGHTNESS, "Brightness"), "backlight", UI_SET_BRIGHTNESS, 10, 100, 10, "%"),
@@ -7179,6 +7183,8 @@ static const set_item_t s_display[] = {
 		n_rain_speed),
 	LIST(TRN(SET_LABEL_RAIN_DENSITY, "Rain density"), "screensaver digital rain", UI_SET_SAVER_DENSITY, v_rain_speed,
 		n_rain_density),
+	LIST(TRN(SET_LABEL_SCREENSAVER_TIME, "Screensaver time"), "screensaver rain dark off keys", UI_SET_SAVER_TIME,
+		v_saver_time, n_saver_time),
 #endif
 	// Last, so the rows above keep their places; its search words are "language" in other languages, for a user who
 	// can't read the English
