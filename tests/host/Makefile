@@ -211,6 +211,14 @@ TESTS   += rxAgcTest
 rxAgcTest: rxAgcTest.c $(CORE)/dsp/rx_agc.c $(CORE)/dsp/rx_agc.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -DCONFIG_RX_AGC=1 -Wshadow -o $@ rxAgcTest.c $(CORE)/dsp/rx_agc.c
 
+# The shared receive chain (core/dsp/rx_voice): EQ, leveling and limiter on generated PCM, and the build with both off
+TESTS   += rxVoiceTest rxVoicePlainTest
+RXV_SRC  = rxVoiceTest.c $(CORE)/dsp/rx_voice.c $(CORE)/dsp/rx_voice.h $(CORE)/dsp/miclimit.h
+rxVoiceTest: $(RXV_SRC) $(CORE)/dsp/voice_eq.c $(CORE)/dsp/rx_agc.c
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -DCONFIG_RX_AGC=1 -DCONFIG_VOICE_EQ=1 -Wshadow -o $@ rxVoiceTest.c $(CORE)/dsp/rx_voice.c $(CORE)/dsp/voice_eq.c $(CORE)/dsp/rx_agc.c -lm
+rxVoicePlainTest: $(RXV_SRC)
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -DCONFIG_RX_AGC=0 -DCONFIG_VOICE_EQ=0 -Wshadow -o $@ rxVoiceTest.c $(CORE)/dsp/rx_voice.c -lm
+
 # The soft modem's receiver on a modeled tap, alone and under the framer and the P25 receive hooks
 TESTS   += airSoftmodemTest
 airSoftmodemTest: airSoftmodemTest.c $(CORE)/air/air_softmodem.c $(CORE)/air/air_softmodem.h $(CORE)/radio/tones.c $(CORE)/dsp/fxp.h $(CORE)/air/air_framer.c $(P25) $(FEC) $(ROOT)/hal/hal_baseband.h

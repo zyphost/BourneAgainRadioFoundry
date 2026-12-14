@@ -1,0 +1,212 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The RadioFoundry Authors
+// The shared receive voice chain (core/dsp/rx_voice.h): bit-exact Off/Flat, EQ loudness, leveling, limiter, ids
+#include <math.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "dsp/rx_voice.h"
+#include "hal_audio.h"
+
+static int failures, checks;
+#define CHECK(c, ...) do { checks++; if (!(c)) { failures++; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
+
+#define N AUDIO_BLOCK_SAMPLES
+
+#if CONFIG_RX_AGC && CONFIG_VOICE_EQ
+static double dbfs(double rms)
+{
+	return 20 * log10(rms / 32768.0);
+}
+
+static void reset_all(void)
+{
+	rx_agc_reset();
+}
+#endif
+
+// A new chain as the engine leaves it: zeroed, then a not-playing block starts the limiter at the set gain
+static void fresh(rx_voice_t *v, uint16_t board)
+{
+	int16_t idle[N] = { 0 };
+	memset(v, 0, sizeof *v);
+	rx_voice_play(v, board, false, false, idle);
+}
+
+static void t_off_flat_bit_exact(void)
+{
+	static const uint16_t boards[] = { 256, 512 };
+	for (unsigned b = 0; b < 2; b++) {
+		rx_voice_t v;
+		miclimit_t ref;
+		rx_voice_configure(0, 0);
+		fresh(&v, boards[b]);
+		miclimit_reset(&ref, boards[b]);
+		srand(7);
+		for (int blk = 0; blk < 50; blk++) {
+			int16_t a[N], r[N];
+			int amp = 500 + (blk % 7) * 4000;
+			for (int i = 0; i < N; i++)
+				a[i] = r[i] = (int16_t)((rand() % (2 * amp + 1)) - amp);
+			rx_voice_play(&v, boards[b], true, true, a);
+			miclimit_play_block(&ref, boards[b], true, r, N);
+			CHECK(memcmp(a, r, sizeof a) == 0, "board %u block %d differs", boards[b], blk);
+		}
+	}
+}
+
+#if CONFIG_VOICE_EQ
+static double tone_rms(uint8_t eq, double hz, double dbfs_in, int blocks)
+{
+	rx_voice_t v;
+	rx_voice_configure(0, eq);
+	fresh(&v, 256);
+	double amp = 32768.0 * pow(10, dbfs_in / 20) * sqrt(2), e = 0;
+	int cnt = 0;
+	for (int b = 0; b < blocks; b++) {
+		int16_t p[N];
+		for (int i = 0; i < N; i++)
+			p[i] = (int16_t)lrint(amp * sin(2 * M_PI * hz * (b * N + i) / 8000.0));
+		rx_voice_play(&v, 256, true, true, p);
+		if (b >= blocks - 25)
+			for (int i = 0; i < N; i++, cnt++)
+				e += (double)p[i] * p[i];
+	}
+	return sqrt(e / cnt);
+}
+
+static void t_max_louder_unleveled(void)
+{
+	double flat = tone_rms(0, 1000, -30, 50), max = tone_rms(4, 1000, -30, 50);
+	double d = 20 * log10(max / flat);
+	printf("max vs flat at 1 kHz: %.2f dB\n", d);
+	CHECK(fabs(d - 13.9) <= 0.7, "Max is %.2f dB above Flat", d);
+}
+
+static void t_preset_change_no_burst(void)
+{
+	rx_voice_t v;
+	rx_voice_configure(0, 0);
+	fresh(&v, 256);
+	double amp = 32768.0 * pow(10, -20.0 / 20) * sqrt(2);
+	int16_t p[N];
+	int n = 0;
+	for (int b = 0; b < 40; b++) {
+		for (int i = 0; i < N; i++, n++)
+			p[i] = (int16_t)lrint(amp * sin(2 * M_PI * 1000.0 * n / 8000.0));
+		rx_voice_play(&v, 256, true, true, p);
+	}
+	rx_voice_configure(0, 4);
+	int first = 0, steady = 0;
+	for (int b = 0; b < 40; b++) {
+		for (int i = 0; i < N; i++, n++)
+			p[i] = (int16_t)lrint(amp * sin(2 * M_PI * 1000.0 * n / 8000.0));
+		rx_voice_play(&v, 256, true, true, p);
+		int pk = 0;
+		for (int i = 0; i < N; i++)
+			pk = abs(p[i]) > pk ? abs(p[i]) : pk;
+		CHECK(pk <= MICLIMIT_CEILING, "block %d peak %d", b, pk);
+		if (b == 0)
+			first = pk;
+		if (b == 39)
+			steady = pk;
+	}
+	printf("after switch: first peak %d, steady %d\n", first, steady);
+	CHECK(20 * log10((double)first / steady) <= 1.0, "first block %d vs steady %d", first, steady);
+}
+#endif
+
+#if CONFIG_RX_AGC && CONFIG_VOICE_EQ
+static double multitone_rms(uint8_t eq, uint8_t level)
+{
+	static const double hz[] = { 300, 500, 800, 1200, 1700, 2300, 3000 };
+	rx_voice_t v;
+	reset_all();
+	rx_voice_configure(level, eq);
+	fresh(&v, 256);
+	rx_voice_begin(&v, RX_AGC_DMR, 1234, 0);
+	double amp = 32768.0 * pow(10, -40.0 / 20) * sqrt(2) / sqrt(7.0), e = 0;
+	int blocks = 250, cnt = 0;
+	for (int b = 0; b < blocks; b++) {
+		int16_t p[N];
+		for (int i = 0; i < N; i++) {
+			double s = 0;
+			for (unsigned k = 0; k < 7; k++)
+				s += sin(2 * M_PI * hz[k] * (b * N + i) / 8000.0 + k);
+			p[i] = (int16_t)lrint(amp * s);
+		}
+		rx_voice_play(&v, 256, true, true, p);
+		if (b >= blocks - 50)
+			for (int i = 0; i < N; i++, cnt++)
+				e += (double)p[i] * p[i];
+	}
+	rx_voice_end(&v);
+	return sqrt(e / cnt);
+}
+
+static void t_leveled_eq_is_tone_only(void)
+{
+	double flat = dbfs(multitone_rms(0, 2)), max = dbfs(multitone_rms(4, 2));
+	printf("Normal: Flat %.2f dBFS, Max %.2f dBFS\n", flat, max);
+	CHECK(fabs(flat - max) <= 1.0, "Flat %.2f vs Max %.2f", flat, max);
+	CHECK(fabs(flat + 27) <= 1.5, "Flat at %.2f dBFS", flat);
+	CHECK(fabs(max + 27) <= 1.5, "Max at %.2f dBFS", max);
+}
+
+static void t_full_scale_capped(void)
+{
+	rx_voice_t v;
+	reset_all();
+	rx_voice_configure(4, 4);
+	fresh(&v, 256);
+	rx_voice_begin(&v, RX_AGC_DMR, 1234, 0);
+	int pk = 0;
+	for (int b = 0; b < 100; b++) {
+		int16_t p[N];
+		for (int i = 0; i < N; i++)
+			p[i] = (i / 4) % 2 ? -32768 : 32767;
+		rx_voice_play(&v, 256, true, true, p);
+		for (int i = 0; i < N; i++)
+			pk = abs(p[i]) > pk ? abs(p[i]) : pk;
+	}
+	CHECK(pk <= MICLIMIT_CEILING, "peak %d", pk);
+}
+#endif
+
+static void t_callsign_id(void)
+{
+	CHECK(rx_voice_callsign_id("") == 0, "empty");
+	CHECK(rx_voice_callsign_id("   ") == 0, "blank");
+	CHECK(rx_voice_callsign_id("W1AW") == rx_voice_callsign_id("W1AW  "), "trailing spaces");
+	CHECK(rx_voice_callsign_id("W1AW") != rx_voice_callsign_id("N0CALL"), "distinct");
+	CHECK(rx_voice_callsign_id("W1AW") != 0, "nonzero");
+}
+
+#if CONFIG_VOICE_EQ || CONFIG_RX_AGC
+static void t_configure_range(void)
+{
+	rx_voice_configure(9, 9);
+	t_off_flat_bit_exact();
+}
+#endif
+
+int main(void)
+{
+	t_off_flat_bit_exact();
+	t_callsign_id();
+#if CONFIG_VOICE_EQ
+	t_max_louder_unleveled();
+	t_preset_change_no_burst();
+#endif
+#if CONFIG_RX_AGC && CONFIG_VOICE_EQ
+	t_leveled_eq_is_tone_only();
+	t_full_scale_capped();
+#endif
+#if CONFIG_VOICE_EQ || CONFIG_RX_AGC
+	t_configure_range();
+#endif
+	printf("rxVoiceTest: %d checks, %d failures\n", checks, failures);
+	return failures ? 1 : 0;
+}
