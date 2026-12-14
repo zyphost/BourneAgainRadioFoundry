@@ -8259,12 +8259,18 @@ static bool scan_holds_on(uint16_t number, uint32_t ms, uint16_t *visits)
 #include "dsp/rx_agc.h"
 #include "dsp/rx_voice.h"
 
+#define AGC_ACQUIRE 15u		// rx_agc.c ACQUIRE_BLOCKS: blocks before the leveler stops stepping 3 dB
 static rx_agc_mode_t agc_mode;
 static bool agc_cached, agc_on;
 static double agc_rms[400];	// the RMS of each block played, in dB re full scale (-200: silence)
 static unsigned agc_blocks;
+static unsigned agc_named = ~0u;	// the block the YSF view first had a callsign in
 static void agc_hook(const int16_t *spk)
 {
+#if CONFIG_YSF
+	if (agc_named == ~0u && sm.view.ysf.src[0] != '\0' && sm.view.state == RS_RX)
+		agc_named = agc_blocks;
+#endif
 	rx_agc_view_t v;
 	double sum = 0;
 
@@ -8293,6 +8299,7 @@ static void agc_watch_reset(void)
 {
 	agc_cached = agc_on = false;
 	agc_blocks = 0;
+	agc_named = ~0u;
 }
 
 static void agc_end(void)
@@ -11428,9 +11435,12 @@ static void test_ysf_leveling(void)
 	run(50);
 }
 
-// A YSF DN call's callsign comes a few frames after its first (ysf.md 4): the frames before it have no caller. The
-// leveler is told when it does (v_update), and that must not move the level: no block of a steady tone jumps more than
-// 1 dB from the one before it, the name arriving included. A station heard before makes the call start at its level
+// A YSF DN call whose callsign comes after its voice began: the caller's identity changes mid-call, from none to a
+// callsign the leveler already remembers at another gain. That must not move the gain. N0CALL is heard at level A
+// (-22 dBFS, so its remembered gain is a cut); N2XYZ then at -40 dBFS, so the level a caller of unknown name starts at
+// is a boost; then N0CALL again at -40 dBFS with its name sent only 900 ms into the call. The call starts at the boost
+// and the name must leave it there: a cached gain taken when the name arrives would be an 18 dB cut. No block of the
+// steady tone jumps more than 1 dB from the one before it
 static void test_ysf_late_callsign(void)
 {
 	double worst = 0;
@@ -11452,17 +11462,33 @@ static void test_ysf_late_callsign(void)
 	aud.feed = true;
 	CHECK(radio_ysf_running());
 	agc_begin(RX_AGC_YSF_DN);
-	ysf_leveled_call(false, "N1ABC", 1500);		// the station is heard once
-	ysf_leveled_call(false, "N1ABC", 1500);		// again: the one under test
+	v_tone_amp = 2600;				// A
+	ysf_leveled_call(false, "N0CALL", 2500);	// learned and cached
+	v_tone_amp = 463;				// B, 18 dB under A
+	ysf_leveled_call(false, "N2XYZ", 2500);		// what a caller not known starts at
+	agc_watch_reset();
+	yfar_vw = false;
+	strcpy(yfar_cs, "");
+	yfar_begin(0);
+	CHECK(ysf_engine_tx_prepare(&yfar) && ysf_engine_tx_go(&yfar));
+	yfar_tx = true;
+	run(900);
+	CHECK(sm.view.ysf.src[0] == '\0');		// no name yet
+	strcpy(yfar.tx.id.callsign, "N0CALL");		// the DCH carries it from now on
+	run(1200);
+	ysf_engine_tx_stop(&yfar);
+	run(800);
+	strcpy(yfar_cs, "N1ABC");
 	for (unsigned i = 0; i < agc_blocks; i++) {
 		if (agc_rms[i] < -100)
 			continue;		// not playing
-		if (played++ > 0 && fabs(agc_rms[i] - agc_rms[i - 1]) > worst && agc_rms[i - 1] > -100)
+		if (played++ > 0 && agc_rms[i - 1] > -100 && fabs(agc_rms[i] - agc_rms[i - 1]) > worst) {
 			worst = fabs(agc_rms[i] - agc_rms[i - 1]);
+		}
 	}
 	CHECK(played > 40);
+	CHECK(agc_named != ~0u && agc_named > 14 + 20);	// the name came after the voice began
 	CHECK(worst <= 1.0);
-	CHECK(!strcmp(sm.view.ysf.src, "N1ABC"));	// the name did arrive
 	agc_end();
 	yfar_stop();
 	aud.feed = false;
