@@ -270,8 +270,9 @@ git commit -m "Screensaver time: Settings > Display row, translations and docs"
   Run: `make -C tests/host -j4 > /tmp/claude-saver-host.log 2>&1; tail -3 /tmp/claude-saver-host.log`
   Expected: the suite's final line reports no failures.
 
-- [ ] **Step 2: Firmware, both radios and the switch off.**
-  Run: `PATH=~/.venvs/rfoundry/bin:$PATH JOBS=4 tools/ci.sh --board dm32,mduv380 --matrix --steps firmware`
+- [ ] **Step 2: Firmware, both radios and the switch off** (`$B1`, `$B2`: the owner's two boards, from
+  CLAUDE.local.md's Builds table).
+  Run: `PATH=~/.venvs/rfoundry/bin:$PATH JOBS=4 tools/ci.sh --board "$B1,$B2" --matrix --steps firmware`
   Expected: ends with "all checks passed"; zero warnings, `CONFIG_SCREENSAVER=n` builds included. Note each radio's
   flash use against main 46543f0e in the ledger (expected well under 1 KB more). Then `rm -rf build/ci`.
 
