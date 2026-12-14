@@ -109,9 +109,10 @@ Branding is kept small so upstream merges stay clean:
 - The title of the radio's two web pages (`core/net/http_assets/index.html`, `core/net/webctl_assets/index.html`).
 - The banner at the top of `README.md`.
 - This file and `CHANGELOG.md`.
-- `boards/d578uv/config.mk`: the screensaver, the watch slots and the GPS clock off by default and out of the maximal
-  build. That radio's RAM is full (99.9 % without them); the screensaver overflowed it by 1.2 KB, the watch slots by
-  2 KB (dual watch stays upstream's two channels there), the GPS clock by 8 bytes. The fork's settings block costs 60
+- `boards/d578uv/config.mk`: the screensaver, the watch slots, the GPS clock, voice leveling and voice EQ off by default
+  and out of the maximal build. That radio's RAM is full (99.9 % without them); the screensaver overflowed it by
+  1.2 KB, the watch slots by 2 KB (dual watch stays upstream's two channels there), the GPS clock by 8 bytes, voice
+  leveling and voice EQ by 480 bytes (its baseband plays DMR and NXDN voice, so they would change P25 only). The fork's settings block costs 60
   bytes of RAM even with them off (the record's five copies), so the maximal build also leaves out the backlight test,
   smoothed fonts and the French, Italian and Chinese catalogs. YSF (upstream pull request #1358, which this fork
   carries) is listed as not written: its DN voice has no hand-off to the baseband that plays the voice (NXDN has one),
@@ -121,7 +122,8 @@ Branding is kept small so upstream merges stay clean:
   has 16 bytes to spare.
 - `boards/d578uva/config.mk`: the same as the GD32 build; with YSF the modem task also went 144 bytes past its stack.
 - `boards/dm1701/config.mk`: YSF off by default and out of the maximal build. With the fork's features it ran 22,400
-  bytes over the app region (the maximal build 17,884 bytes).
+  bytes over the app region (the maximal build 17,884 bytes). Voice leveling and voice EQ are off by default and out
+  of the maximal build too: with them the default image ran 1,024 bytes over (144 bytes with leveling alone).
 - `boards/md9600/board.mk`: the start task gets 656 words of stack, not the default 640. After the YSF merge, link time
   optimization grew one frame on its deepest chain (the radio core's set-up down to the flash driver), and the stack
   check found it 16 bytes short.

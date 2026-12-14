@@ -29,7 +29,8 @@ repeated here.
 - Debug link: view section 47 `rxaudio` reads the choices and, per mode, the leveler's levels and gain.
 - Cost, with both switches on versus off: 3,928 B of flash and 456 B of RAM on the radio with 880 KB of code space
   (its amateur variant), and 3,444 B and 464 B on the one with 720 KB, whose default image then leaves 6,580 B free.
-  Each switch builds clean off ([FORK.md](FORK.md#fork-only-changes)).
+  Each switch builds clean off ([FORK.md](FORK.md#fork-only-changes)). Two radios have both off by default because
+  they don't fit: one is out of RAM, and the other is out of flash.
 
 ### Screensaver time (#25)
 

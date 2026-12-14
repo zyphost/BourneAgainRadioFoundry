@@ -181,8 +181,8 @@ is `tools/bringup.py list --radio <id>`.
 | `air_rx_adapt` | not recorded | off | not recorded | not recorded | not written | not recorded | not recorded | off | off | not recorded |
 | `debuglink_dmrip` | off | off | off | off | off | off | off | off | off | off |
 | `audio_probe` | not written | off | not written | not written | not written | off | off | not written | not written | not written |
-| `rx_audio` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
-| `voice_eq` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
+| `rx_audio` | not recorded | off | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | off | not recorded |
+| `voice_eq` | not recorded | off | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | off | not recorded |
 <!-- end generated -->
 
 What the records don't hold yet: limits and known problems from the bring-up pages.
@@ -212,8 +212,8 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 <!-- generated: tools/boards.py docs feature-defaults; edit config/features.mk and boards/*/config.mk -->
 | Feature switch | DM-32UV | DM-1701 | DM-1801 Pro | DB25-D PRO | MD-380 | MD-UV380 | MD-9600 | GD-88 | AT-D578UV | RT10 |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| `RX_AGC` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
-| `VOICE_EQ` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| `RX_AGC` | ● | ○ | ● | ● | ● | ● | ● | ● | ○ | ● |
+| `VOICE_EQ` | ● | ○ | ● | ● | ● | ● | ● | ● | ○ | ● |
 | `USB_SERIAL_REQUEST` | ○ | ● | ○ | ○ | ● | ● | ● | ○ | ○ | ○ |
 | `FM` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | `SUBTONE` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
