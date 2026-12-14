@@ -13,6 +13,7 @@
 #define AVERAGE_BLOCKS 75u // 1.5 seconds of active speech
 #define GAIN_DEADBAND 128 // half a dB; preserve normal syllable variation
 #define PEAK_LIMIT 29204u // -1 dBFS headroom
+#define FULL_SCALE_POWER (1u << 30) // 32768 squared: 0 dBFS
 #define LOAD(x) __atomic_load_n(&(x), __ATOMIC_ACQUIRE)
 #define STORE(x, v) __atomic_store_n(&(x), (v), __ATOMIC_RELEASE)
 
@@ -100,8 +101,17 @@ static uint32_t average(uint32_t previous, uint32_t current, unsigned blocks)
 	return (uint32_t)((int32_t)previous + ((int32_t)current - (int32_t)previous) / (int32_t)divisor);
 }
 
+// A halved block's power as it will play, once the chain gives the 6 dB back (rx_agc_process): what the gate, the
+// estimate, the caller history and the view all use, so they read the voice's own level whatever the voice EQ preset.
+static uint32_t as_played(uint32_t power, bool halved)
+{
+	if (!halved)
+		return power;
+	return power >= FULL_SCALE_POWER / 4u ? FULL_SCALE_POWER : power * 4u;
+}
+
 // Round RMS up and the gain down: the guard must never underestimate a corrupt block's energy.
-static uint32_t safety_ceiling(uint8_t choice, uint32_t raw_power, bool acquiring)
+static uint32_t safety_ceiling(uint8_t choice, uint32_t raw_power, bool acquiring, bool halved)
 {
 	static const uint16_t amplitudes[RX_AGC_TARGETS] = { 0, 733, 1463, 2920, 5827 };
 	if (raw_power == 0)
@@ -123,6 +133,8 @@ static uint32_t safety_ceiling(uint8_t choice, uint32_t raw_power, bool acquirin
 	uint32_t amplitude = amplitudes[choice];
 	if (!acquiring)
 		amplitude *= 2; // about 6 dB of headroom preserves normal syllable dynamics
+	if (halved)
+		amplitude /= 2; // the chain doubles the block after: the bound on what plays stays the same
 	return amplitude * 4096u / root;
 }
 
@@ -201,7 +213,7 @@ static void remember(rx_agc_t *s, int16_t input)
 	callers[0] = (caller_t){ .source = s->source, .scope = s->scope, .input_q8 = input, .mode = s->mode };
 }
 
-void rx_agc_process(rx_agc_t *s, int16_t *pcm, bool learn)
+void rx_agc_process(rx_agc_t *s, int16_t *pcm, bool learn, bool halved)
 {
 	uint8_t choice = LOAD(choice_now);
 	if (choice != s->choice) {
@@ -210,7 +222,7 @@ void rx_agc_process(rx_agc_t *s, int16_t *pcm, bool learn)
 		s->choice = choice;
 	}
 	uint32_t raw_power;
-	uint32_t input_power = power(pcm, &raw_power);
+	uint32_t input_power = as_played(power(pcm, &raw_power), halved);
 	bool acquiring = s->speech_blocks < ACQUIRE_BLOCKS;
 	int16_t input = level(input_power);
 	bool speech = learn && input >= SPEECH_FLOOR;
@@ -242,8 +254,8 @@ void rx_agc_process(rx_agc_t *s, int16_t *pcm, bool learn)
 			uint32_t a = pcm[i] < 0 ? (uint32_t)-(int32_t)pcm[i] : (uint32_t)pcm[i];
 			if (a > peak) peak = a;
 		}
-		uint32_t ceiling = safety_ceiling(choice, raw_power, acquiring);
-		uint32_t peak_ceiling = peak ? PEAK_LIMIT * 4096u / peak : UINT16_MAX;
+		uint32_t ceiling = safety_ceiling(choice, raw_power, acquiring, halved);
+		uint32_t peak_ceiling = peak ? (halved ? PEAK_LIMIT / 2u : PEAK_LIMIT) * 4096u / peak : UINT16_MAX;
 		if (ceiling > peak_ceiling) ceiling = peak_ceiling;
 		uint32_t to = scale(s->gain_q8), from = s->scale_q12;
 		if (to > ceiling) to = ceiling;
@@ -258,7 +270,7 @@ void rx_agc_process(rx_agc_t *s, int16_t *pcm, bool learn)
 		s->scale_q12 = 4096;
 	}
 	if (speech) {
-		s->output_power = average(s->output_power, power(pcm, NULL), s->speech_blocks - 1u);
+		s->output_power = average(s->output_power, as_played(power(pcm, NULL), halved), s->speech_blocks - 1u);
 		s->output_q8 = level(s->output_power);
 		s->measured = true;
 	}

@@ -212,6 +212,188 @@ static void t_full_scale_capped(void)
 	}
 	CHECK(pk <= MICLIMIT_CEILING, "peak %d", pk);
 }
+
+enum { SIG_STEADY, SIG_SYLLABLES };
+#define SYLLABLE_BLOCKS	15	// 300 ms: 200 ms of voice, then 100 ms of silence
+
+// One block of a test voice. SIG_STEADY: seven tones from 300 Hz to 3 kHz at dbfs_in RMS. SIG_SYLLABLES: a 125 Hz voice
+// (its harmonics up to 3.4 kHz, falling 3 dB an octave) in syllables that rise and fall, dbfs_in the RMS at their peak
+static void voice_block(int sig, double dbfs_in, int b, int16_t *p)
+{
+	if (sig == SIG_STEADY) {
+		static const double hz[] = { 300, 500, 800, 1200, 1700, 2300, 3000 };
+		double amp = 32768.0 * pow(10, dbfs_in / 20) * sqrt(2) / sqrt(7.0);
+		for (int i = 0; i < N; i++) {
+			double s = 0;
+			for (unsigned k = 0; k < 7; k++)
+				s += sin(2 * M_PI * hz[k] * (b * N + i) / 8000.0 + k);
+			p[i] = (int16_t)lrint(amp * s);
+		}
+		return;
+	}
+	double norm = 0;
+	for (int h = 1; h <= 27; h++)
+		norm += 0.5 / h;
+	double amp = 32768.0 * pow(10, dbfs_in / 20) / sqrt(norm);
+	for (int i = 0; i < N; i++) {
+		int n = b * N + i, at = n % (SYLLABLE_BLOCKS * N), voiced = (SYLLABLE_BLOCKS - 5) * N;
+		double env = at < voiced ? sin(M_PI * at / voiced) : 0, s = 0;
+		for (int h = 1; h <= 27; h++)
+			s += sin(2 * M_PI * 125.0 * h * n / 8000.0 + M_PI * h * h / 27.0) / sqrt(h);
+		p[i] = (int16_t)lrint(amp * env * s);
+	}
+}
+
+// The level in dBFS a call plays at through the chain (board gain unity): the last 3 s of 10 s, the syllables' voice
+// without their silences. shaped: the voice is put through preset shaped's filters and given its 6 dB back before the
+// chain, which plays it at eq
+static double call_dbfs(uint8_t level, uint8_t eq, int sig, double dbfs_in, uint8_t shaped)
+{
+	rx_voice_t v;
+	voice_eq_t pre;
+	reset_all();
+	rx_voice_configure(level, eq);
+	fresh(&v, 256);
+	voice_eq_reset(&pre, shaped);
+	rx_voice_begin(&v, RX_AGC_DMR, 1234, 0);
+	double e = 0;
+	int blocks = 500, cnt = 0;
+	for (int b = 0; b < blocks; b++) {
+		int16_t p[N];
+		voice_block(sig, dbfs_in, b, p);
+		if (shaped != 0) {
+			voice_eq_block(&pre, p, N);
+			for (int i = 0; i < N; i++)
+				p[i] = (int16_t)(p[i] > 16383 ? 32767 : p[i] < -16384 ? -32768 : 2 * p[i]);
+		}
+		rx_voice_play(&v, 256, true, true, p);
+		if (b >= blocks - 10 * SYLLABLE_BLOCKS && (sig == SIG_STEADY || b % SYLLABLE_BLOCKS < SYLLABLE_BLOCKS - 5))
+			for (int i = 0; i < N; i++, cnt++)
+				e += (double)p[i] * p[i];
+	}
+	rx_voice_end(&v);
+	return dbfs(sqrt(e / cnt));
+}
+
+// Leveled, a preset changes the tone only: the leveler reaches as far for every preset (its gate, its 24 dB of gain and
+// its memory act on the voice as it plays, not on the EQ's block taken down 6 dB for headroom). Where Flat reaches the
+// target, so do Clean and Max. Where it falls short, a preset plays as Flat plays the voice that preset's filters made
+static void t_leveled_reach_every_preset(void)
+{
+	static const uint8_t presets[] = { 1, 4 };
+	static const char *const names[] = { "", "Clean", "", "", "Max" };
+	// Very loud (-15): within reach of every preset, steady and syllables
+	static const struct { int sig; double in; } reach[] = { { SIG_STEADY, -35 }, { SIG_STEADY, -38 },
+								  { SIG_SYLLABLES, -30 } };
+	for (unsigned r = 0; r < 3; r++) {
+		double flat = call_dbfs(4, 0, reach[r].sig, reach[r].in, 0);
+		for (unsigned p = 0; p < 2; p++) {
+			double d = call_dbfs(4, presets[p], reach[r].sig, reach[r].in, 0) - flat;
+			printf("Very loud, %s %.0f dBFS: Flat %.2f dBFS, %s %+.2f dB\n",
+			       reach[r].sig == SIG_STEADY ? "steady" : "syllables", reach[r].in, flat, names[presets[p]], d);
+			CHECK(fabs(d) <= 1.0, "Very loud, sig %d at %.0f: %s %+.2f dB from Flat", reach[r].sig, reach[r].in,
+			      names[presets[p]], d);
+		}
+		CHECK(fabs(flat + 15) <= 1.0, "Very loud, sig %d at %.0f: Flat %.2f dBFS", reach[r].sig, reach[r].in, flat);
+	}
+	// Very loud at the edge of the reach and past it: the review's points (Flat itself plays short of -15 there)
+	static const struct { int sig; double in; } edge[] = { { SIG_STEADY, -40 }, { SIG_STEADY, -50 },
+								 { SIG_SYLLABLES, -35 }, { SIG_SYLLABLES, -40 } };
+	for (unsigned r = 0; r < 4; r++) {
+		double flat = call_dbfs(4, 0, edge[r].sig, edge[r].in, 0);
+		for (unsigned p = 0; p < 2; p++) {
+			double got = call_dbfs(4, presets[p], edge[r].sig, edge[r].in, 0);
+			double want = call_dbfs(4, 0, edge[r].sig, edge[r].in, presets[p]);
+			printf("Very loud, %s %.0f dBFS: Flat %.2f, %s %.2f dBFS, Flat on %s's voice %.2f dBFS\n",
+			       edge[r].sig == SIG_STEADY ? "steady" : "syllables", edge[r].in, flat, names[presets[p]], got,
+			       names[presets[p]], want);
+			CHECK(fabs(got - want) <= 0.5, "Very loud, sig %d at %.0f: %s %.2f dBFS, as Flat on its voice %.2f",
+			      edge[r].sig, edge[r].in, names[presets[p]], got, want);
+		}
+	}
+}
+
+// Leveling only ever lifts a quiet caller: at Normal (-27) a -50 dBFS voice is never quieter leveled than Off, whatever
+// the preset (with Off the preset's make-up applies)
+static void t_leveled_never_quieter(void)
+{
+	static const uint8_t presets[] = { 0, 1, 4 };
+	for (unsigned p = 0; p < 3; p++) {
+		double off = call_dbfs(0, presets[p], SIG_STEADY, -50, 0);
+		double on = call_dbfs(2, presets[p], SIG_STEADY, -50, 0);
+		printf("Normal, steady -50 dBFS, preset %u: Off %.2f dBFS, leveled %.2f dBFS\n", presets[p], off, on);
+		CHECK(on >= off, "preset %u: leveled %.2f dBFS, quieter than Off at %.2f", presets[p], on, off);
+		CHECK(fabs(on + 27) <= 1.0, "preset %u: leveled %.2f dBFS, not at Normal", presets[p], on);
+	}
+}
+
+// The leveler on a block the EQ halved: it learns, remembers and shows the same levels and gain as for the block as it
+// plays (doubled), and what it lets through, doubled, stays inside the same peak and raw-RMS ceilings
+static void t_agc_halved_as_played(void)
+{
+	rx_agc_t a, h;
+	rx_agc_view_t va, vh;
+	int16_t full[N], half[N];
+	int worst = 0;
+	reset_all();
+	rx_agc_configure(1);	// Quiet, -33: the guard's lowest ceilings
+	rx_agc_begin(&a, RX_AGC_DMR, 1, 0);	// two modes, so neither reads the other's memory
+	rx_agc_begin(&h, RX_AGC_P25, 1, 0);
+	for (int b = 0; b < 300; b++) {
+		for (int i = 0; i < N; i++) {
+			full[i] = (int16_t)(2 * lrint((b < 150 ? 40 : 3000) * sin(2 * M_PI * 700.0 * (b * N + i) / 8000.0)));
+			half[i] = (int16_t)(full[i] / 2);
+		}
+		rx_agc_process(&a, full, true, false);
+		rx_agc_process(&h, half, true, true);
+		for (int i = 0; i < N; i++) {
+			int d = abs(2 * half[i] - full[i]);
+			worst = d > worst ? d : worst;
+		}
+	}
+	rx_agc_view(RX_AGC_DMR, &va);
+	rx_agc_view(RX_AGC_P25, &vh);
+	printf("halved: gain %d vs %d /256 dB, input %d vs %d dBFS, largest sample difference %d\n", h.gain_q8, a.gain_q8,
+	       vh.input_dbfs, va.input_dbfs, worst);
+	CHECK(abs(h.gain_q8 - a.gain_q8) <= 2 && abs(h.input_q8 - a.input_q8) <= 2, "halved: gain %d vs %d, input %d vs %d",
+	      h.gain_q8, a.gain_q8, h.input_q8, a.input_q8);
+	CHECK(vh.input_dbfs == va.input_dbfs && vh.output_dbfs == va.output_dbfs && vh.gain_db == va.gain_db,
+	      "halved: view %d/%d/%d vs %d/%d/%d", vh.input_dbfs, vh.output_dbfs, vh.gain_db, va.input_dbfs, va.output_dbfs,
+	      va.gain_db);
+	CHECK(worst <= 4, "halved: doubled, a sample %d from the full block's", worst);
+	// A corrupt full-scale block after a quiet caller taught a large boost: doubled, inside the full block's ceilings
+	rx_agc_end(&h);
+	rx_agc_begin(&h, RX_AGC_P25, 1, 0);
+	for (int b = 0; b < 60; b++) {
+		for (int i = 0; i < N; i++)
+			half[i] = (int16_t)(i % 8 < 4 ? 33 : -33);
+		rx_agc_process(&h, half, true, true);
+	}
+	for (int i = 0; i < N; i++)
+		half[i] = (int16_t)(i % 2 ? 32767 : -32768);
+	rx_agc_process(&h, half, false, true);
+	double e = 0;
+	int pk = 0;
+	for (int i = 0; i < N; i++) {
+		e += 4.0 * half[i] * half[i];
+		pk = abs(2 * half[i]) > pk ? abs(2 * half[i]) : pk;
+	}
+	printf("halved, corrupt block: doubled peak %d, RMS %.0f\n", pk, sqrt(e / N));
+	CHECK(pk <= 29204 && e <= 1466.0 * 1466.0 * N, "halved, corrupt block: doubled peak %d, RMS %.0f", pk, sqrt(e / N));
+	// An impulse at Very loud, where the peak ceiling binds before the raw-RMS one
+	rx_agc_configure(4);
+	for (int b = 0; b < 60; b++) {
+		for (int i = 0; i < N; i++)
+			half[i] = (int16_t)(i % 8 < 4 ? 33 : -33);
+		rx_agc_process(&h, half, true, true);
+	}
+	memset(half, 0, sizeof half);
+	half[0] = -16384;
+	rx_agc_process(&h, half, false, true);
+	printf("halved, impulse at Very loud: doubled %d\n", 2 * half[0]);
+	CHECK(abs(2 * half[0]) <= 29204, "halved, impulse at Very loud: doubled %d", 2 * half[0]);
+	rx_agc_configure(0);
+}
 #endif
 
 static void t_callsign_id(void)
@@ -289,6 +471,9 @@ int main(void)
 #if CONFIG_RX_AGC && CONFIG_VOICE_EQ
 	t_leveled_eq_is_tone_only();
 	t_full_scale_capped();
+	t_leveled_reach_every_preset();
+	t_leveled_never_quieter();
+	t_agc_halved_as_played();
 #endif
 #if CONFIG_VOICE_EQ || CONFIG_RX_AGC
 	t_configure_range();

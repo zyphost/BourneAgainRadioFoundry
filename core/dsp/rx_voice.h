@@ -5,12 +5,16 @@
 //   decoded voice -> EQ (-6 dB, filters) -> leveling -> peak limiter (set gain) -> local sounds mixed in
 //
 // Why this order: the leveler measures what will play, so the EQ comes first, and its high-pass keeps hum and rumble
-// out of the measurement. The limiter is last because the EQ and the leveler can both lift a peak; it keeps the
-// block under MICLIMIT_CEILING whatever they did.
+// out of the measurement. The limiter is last because the EQ and the leveler can both lift a peak. With its set gain
+// over unity it keeps the block under MICLIMIT_CEILING whatever they did. At or under unity it changes nothing: a
+// leveled block then stays under the leveler's own peak ceiling (about -1 dBFS), and with leveling Off and Flat the
+// decoded block plays as it comes, as before this chain existed.
 //
-// Set gain: with leveling Off it is the board gain x 2 (giving back the EQ's -6 dB pre-scale) x the preset's make-up;
-// with Flat that is the board gain alone, so Off and Flat sound and measure as before this chain existed. With
-// leveling on it is the board gain alone, because the leveler already brings the block to its target.
+// Set gain: the board gain. With a preset other than Flat, that gain (at least unity) x 2, giving back the EQ's -6 dB
+// pre-scale, and with leveling Off x the preset's make-up too. With Flat it is the board gain alone, so Off and Flat
+// sound and measure as before this chain existed. Leveled there is no make-up: the leveler brings the block to its
+// target, so the leveling level sets the loudness and the preset only the tone. The leveler is told the block was
+// halved (rx_agc_process), so it measures the voice as it plays after the x 2 and reaches as far with every preset.
 //
 // Allocation free, and no RTOS or settings calls: it runs in the audio callback. The two choices are published as
 // single bytes the audio task reads once per block.

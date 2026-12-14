@@ -17,7 +17,7 @@ static void settle(rx_agc_t *s, int amp, unsigned blocks)
 	int16_t pcm[AUDIO_BLOCK_SAMPLES];
 	for (unsigned i = 0; i < blocks; i++) {
 		tone(pcm, amp);
-		rx_agc_process(s, pcm, true);
+		rx_agc_process(s, pcm, true, false);
 	}
 }
 
@@ -53,7 +53,7 @@ static void test_syllable_average(void)
 	uint32_t input = s.input_power, output = s.output_power;
 	int16_t pcm[AUDIO_BLOCK_SAMPLES] = { 0 };
 	for (unsigned i = 0; i < 100; i++)
-		rx_agc_process(&s, pcm, true);
+		rx_agc_process(&s, pcm, true, false);
 	assert(s.gain_q8 == gain && s.input_power == input && s.output_power == output);
 	rx_agc_begin(&s, RX_AGC_DMR, 70, 0);
 	assert(s.cached && s.gain_q8 >= -1 * 256 && s.gain_q8 <= 1 * 256);
@@ -81,13 +81,13 @@ static void test_average_response(void)
 	uint32_t input = s.input_power, output = s.output_power;
 	int16_t pcm[AUDIO_BLOCK_SAMPLES];
 	tone(pcm, 32767);
-	rx_agc_process(&s, pcm, false);
+	rx_agc_process(&s, pcm, false, false);
 	assert(s.input_power == input && s.output_power == output);
 	// With settled gain, amplitude ratios survive: this is gain control, not a speech filter.
 	settle(&s, 1000, 600);
 	for (unsigned i = 0; i < AUDIO_BLOCK_SAMPLES; i++)
 		pcm[i] = (int16_t)(i % 4 == 0 ? 500 : i % 4 == 1 ? -500 : i % 4 == 2 ? 1000 : -1000);
-	rx_agc_process(&s, pcm, false);
+	rx_agc_process(&s, pcm, false, false);
 	for (unsigned i = 0; i < AUDIO_BLOCK_SAMPLES; i += 4) {
 		assert(pcm[i] == -pcm[i + 1] && pcm[i + 2] == -pcm[i + 3]);
 		assert(pcm[i + 2] >= 2 * pcm[i] - 1 && pcm[i + 2] <= 2 * pcm[i] + 1);
@@ -106,7 +106,7 @@ static void test_loud_after_quiet_start(void)
 	int16_t pcm[AUDIO_BLOCK_SAMPLES];
 	for (unsigned i = 0; i < 100; i++) {
 		tone(pcm, 3277); // normal voice is -20 dBFS
-		rx_agc_process(&s, pcm, true);
+		rx_agc_process(&s, pcm, true, false);
 		if (i == 9) assert(s.gain_q8 <= 0); // positive gain is gone within 200 ms
 	}
 	rx_agc_view(RX_AGC_DMR, &v);
@@ -134,7 +134,7 @@ static void test_stale_boost(void)
 			assert(s.gain_q8 >= 20 * 256);
 			int16_t pcm[AUDIO_BLOCK_SAMPLES] = { 0 };
 			for (unsigned i = 0; i < 100; i++)
-				rx_agc_process(&s, pcm, true);
+				rx_agc_process(&s, pcm, true, false);
 			if (cached) {
 				rx_agc_end(&s);
 				rx_agc_begin(&s, (rx_agc_mode_t)mode, 81, 0);
@@ -143,7 +143,7 @@ static void test_stale_boost(void)
 			for (unsigned i = 0; i < 100; i++) {
 				int16_t before = s.gain_q8;
 				tone(pcm, 3277);
-				rx_agc_process(&s, pcm, true);
+				rx_agc_process(&s, pcm, true, false);
 				assert(s.gain_q8 <= before); // a level increase never requests more boost
 				if (i == 29) assert(s.gain_q8 < 0);
 			}
@@ -194,7 +194,7 @@ static void test_startup_garble(void)
 	rx_agc_begin(&s, RX_AGC_DMR, 90, 0);
 	int16_t pcm[AUDIO_BLOCK_SAMPLES];
 	tone(pcm, 32767);
-	rx_agc_process(&s, pcm, false); // concealed garble must still be protected
+	rx_agc_process(&s, pcm, false, false); // concealed garble must still be protected
 	printf("startup garble: energy %llu, target ceiling %llu\n",
 		(unsigned long long)energy(pcm), (unsigned long long)733 * 733 * AUDIO_BLOCK_SAMPLES);
 	fflush(stdout);
@@ -226,21 +226,21 @@ static void test_target_sweep(void)
 				if (history == 4) {
 					for (unsigned block = 0; block < 30; block++) {
 						corrupt_block(pcm, 5);
-						rx_agc_process(&s, pcm, false);
+						rx_agc_process(&s, pcm, false, false);
 						assert(energy(pcm) <= (uint64_t)733 * 733 * AUDIO_BLOCK_SAMPLES);
 					}
 					assert(s.speech_blocks == 0 && s.input_power == 0);
 				}
 				for (unsigned block = 0; block < 15; block++) {
 					tone(pcm, amplitudes[a]);
-					rx_agc_process(&s, pcm, true);
+					rx_agc_process(&s, pcm, true, false);
 					assert(energy(pcm) <= (uint64_t)733 * 733 * AUDIO_BLOCK_SAMPLES);
 				}
 				assert(energy(pcm) >= (uint64_t)690 * 690 * AUDIO_BLOCK_SAMPLES);
 				int16_t gain = s.gain_q8;
 				for (unsigned block = 0; block < 100; block++) {
 					tone(pcm, amplitudes[a]);
-					rx_agc_process(&s, pcm, true);
+					rx_agc_process(&s, pcm, true, false);
 					assert(s.gain_q8 == gain); // constant talker level must not wander after acquisition
 					assert(energy(pcm) >= (uint64_t)690 * 690 * AUDIO_BLOCK_SAMPLES);
 					assert(energy(pcm) <= (uint64_t)778 * 778 * AUDIO_BLOCK_SAMPLES);
@@ -286,13 +286,13 @@ static void test_corrupt_blocks(void)
 				rx_agc_begin(&s, (rx_agc_mode_t)mode, 200, 0);
 				int16_t gain = s.gain_q8;
 				corrupt_block(pcm, pattern);
-				rx_agc_process(&s, pcm, learn != 0);
+				rx_agc_process(&s, pcm, learn != 0, false);
 				assert(energy(pcm) <= (uint64_t)733 * 733 * AUDIO_BLOCK_SAMPLES);
 				if (!learn)
 					assert(s.gain_q8 == gain && s.input_power == 0 && s.output_power == 0);
 				settle(&s, 66, 60);
 				corrupt_block(pcm, pattern);
-				rx_agc_process(&s, pcm, learn != 0);
+				rx_agc_process(&s, pcm, learn != 0, false);
 				assert(energy(pcm) <= (uint64_t)1466 * 1466 * AUDIO_BLOCK_SAMPLES);
 				for (unsigned i = 0; i < AUDIO_BLOCK_SAMPLES; i++)
 					assert(pcm[i] >= -29204 && pcm[i] <= 29204);
@@ -312,20 +312,20 @@ static void test_guard_target_changes(void)
 	settle(&s, 66, 60);
 	rx_agc_configure(1);
 	corrupt_block(pcm, 0);
-	rx_agc_process(&s, pcm, false);
+	rx_agc_process(&s, pcm, false, false);
 	assert(energy(pcm) <= (uint64_t)1466 * 1466 * AUDIO_BLOCK_SAMPLES);
 	rx_agc_configure(1); // lowest target: -33, with sustain headroom
 	corrupt_block(pcm, 2);
-	rx_agc_process(&s, pcm, false);
+	rx_agc_process(&s, pcm, false, false);
 	assert(energy(pcm) <= (uint64_t)1466 * 1466 * AUDIO_BLOCK_SAMPLES);
 	rx_agc_configure(4); // highest target: -15
 	corrupt_block(pcm, 0);
-	rx_agc_process(&s, pcm, false);
+	rx_agc_process(&s, pcm, false, false);
 	assert(energy(pcm) <= (uint64_t)11654 * 11654 * AUDIO_BLOCK_SAMPLES);
 	rx_agc_configure(0);
 	corrupt_block(pcm, 5);
 	memcpy(copy, pcm, sizeof pcm);
-	rx_agc_process(&s, pcm, false);
+	rx_agc_process(&s, pcm, false, false);
 	assert(memcmp(copy, pcm, sizeof pcm) == 0);
 }
 
@@ -353,11 +353,11 @@ int main(void)
 	rx_agc_begin(&s, RX_AGC_DMR, 1, 0);
 	tone(pcm, 1000);
 	memcpy(copy, pcm, sizeof pcm);
-	rx_agc_process(&s, pcm, true);
+	rx_agc_process(&s, pcm, true, false);
 	assert(memcmp(copy, pcm, sizeof pcm) == 0); // Off is bit-exact, even at full scale
 	pcm[0] = -32768; pcm[1] = 32767;
 	memcpy(copy, pcm, sizeof pcm);
-	rx_agc_process(&s, pcm, true);
+	rx_agc_process(&s, pcm, true, false);
 	assert(memcmp(copy, pcm, sizeof pcm) == 0);
 
 	rx_agc_reset();
@@ -373,11 +373,11 @@ int main(void)
 	int16_t gain = s.gain_q8;
 	memset(pcm, 0, sizeof pcm);
 	for (unsigned i = 0; i < 60; i++)
-		rx_agc_process(&s, pcm, true);
+		rx_agc_process(&s, pcm, true, false);
 	rx_agc_view(RX_AGC_DMR, &v);
 	assert(s.gain_q8 == gain && !v.valid); // pauses never turn up the gain
 	tone(pcm, 12000);
-	rx_agc_process(&s, pcm, false);
+	rx_agc_process(&s, pcm, false, false);
 	assert(s.gain_q8 == gain); // concealment does not teach the controller
 	for (unsigned i = 0; i < AUDIO_BLOCK_SAMPLES; i++)
 		assert(pcm[i] >= -29204 && pcm[i] <= 29204);
@@ -427,7 +427,7 @@ int main(void)
 	assert(s.gain_q8 <= 24 * 256);
 	for (unsigned i = 0; i < AUDIO_BLOCK_SAMPLES; i++)
 		pcm[i] = i % 2 ? 32767 : -32768;
-	rx_agc_process(&s, pcm, true);
+	rx_agc_process(&s, pcm, true, false);
 	for (unsigned i = 0; i < AUDIO_BLOCK_SAMPLES; i++)
 		assert(pcm[i] >= -29204 && pcm[i] <= 29204);
 	settle(&s, 30000, 3000); // sustained talker changes now move gently, about 1 dB/second
@@ -446,7 +446,7 @@ int main(void)
 	// Bypass takes effect on the next block, including after a target change or malformed setting.
 	rx_agc_configure(255);
 	tone(pcm, 1000); memcpy(copy, pcm, sizeof pcm);
-	rx_agc_process(&s, pcm, true);
+	rx_agc_process(&s, pcm, true, false);
 	assert(memcmp(copy, pcm, sizeof pcm) == 0);
 	puts("rxAgcTest: PASS");
 	return 0;

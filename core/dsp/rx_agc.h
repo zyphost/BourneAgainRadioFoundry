@@ -42,7 +42,10 @@ void rx_agc_configure(uint8_t choice);
 void rx_agc_begin(rx_agc_t *s, rx_agc_mode_t mode, uint32_t source, uint16_t scope);
 void rx_agc_identify(rx_agc_t *s, uint32_t source, uint16_t scope);
 // One 160-sample, 8 kHz block. learn=false for concealed/lost frames: apply gain, do not learn from them.
-void rx_agc_process(rx_agc_t *s, int16_t *pcm, bool learn);
+// halved (this fork's): the block comes taken down 6 dB, the voice EQ's headroom, and the chain doubles it after the
+// leveler. Its levels are then measured as it will play and its ceilings halved, so the leveler reaches as far and
+// bounds what plays the same as for a block as decoded.
+void rx_agc_process(rx_agc_t *s, int16_t *pcm, bool learn, bool halved);
 void rx_agc_end(rx_agc_t *s);
 // Any task: one atomic snapshot, safe even if the reader preempts the audio task.
 void rx_agc_view(rx_agc_mode_t mode, rx_agc_view_t *out);
