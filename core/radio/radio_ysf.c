@@ -200,26 +200,21 @@ static uint32_t path_waits;		// provider's task
 #define VW_PRIME	YSF_VCH_PER_FRAME	// a frame's voice is queued before a call plays
 
 #if CONFIG_RX_AGC
-// The leveler files a call under its callsign and DG-ID. The engines keep an identity per frame queued (the full-rate
-// one in a table of a few slots), so a change is reported only when it is one. The call's identity is worked out when
-// its fields come in (id_want); it is given to the path once that is on and the call begun there (id_sent), which can
-// be after: the stream is handed over a frame after the header
+// The leveler files a call under its callsign and DG-ID. The call's identity is worked out when its fields come in
+// (id_want), and given to the path with each frame fed once that path is on and the call begun there, which can be
+// after: the stream is handed over a frame after the header. Giving it again unchanged costs nothing: the full-rate
+// engine takes a slot only for an identity that changed, and the other only stores it for the frames it queues
 typedef struct {
 	uint32_t source;
 	uint16_t scope;
 	uint8_t mode;		// rx_agc_mode_t
 } ident_t;
-static ident_t id_want, id_sent;
-static bool id_sent_ok;
+static ident_t id_want;
 
 static void ident_send(uint8_t p)
 {
 	if (id_want.mode != (p == PATH_VW ? RX_AGC_YSF_VW : RX_AGC_YSF_DN))
 		return;		// the fields are of another kind of call than this path: v_kind is about to move it
-	if (id_sent_ok && id_sent.mode == id_want.mode && id_sent.source == id_want.source && id_sent.scope == id_want.scope)
-		return;
-	id_sent = id_want;
-	id_sent_ok = true;
 	if (p == PATH_VW)
 		imbeVoiceRxIdentity((rx_agc_mode_t)id_want.mode, id_want.source, id_want.scope);
 	else
@@ -291,9 +286,6 @@ static bool feed_enter(uint8_t p)
 			imbeVoiceRxStart();
 		else
 			radio_air_voice_rx_start();
-#if CONFIG_RX_AGC
-		id_sent_ok = false;	// a path just begun (or stopped and begun again) has no identity yet
-#endif
 	}
 #if CONFIG_RX_AGC
 	ident_send(p);		// before any frame of the call is queued

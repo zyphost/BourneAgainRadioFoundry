@@ -144,29 +144,18 @@ bool radio_nxdn_modem_voice(void)
 }
 
 #if CONFIG_RX_AGC
-// The leveler files the call under its caller, and the engine keeps an identity per frame queued, so a change is
-// reported only when it is one (the source arrives after the call's first frames when it joined late)
-static uint32_t id_src;
-static uint16_t id_ran;
-static bool id_set;
-
-static void v_identify(const nxdn_call_t *c, bool start)
+// The leveler files the call under its caller and RAN. The engine only stores the identity each frame queued takes
+// along, so an update gives it again as it is (the source arrives after the call's first frames when it joined late)
+static void v_identify(const nxdn_call_t *c)
 {
-	uint32_t src = c->have_vcall ? c->vcall.src : 0;
-
-	if (!start && id_set && src == id_src && c->ran == id_ran)
-		return;
-	id_src = src;
-	id_ran = c->ran;
-	id_set = true;
-	ambeVoiceRxIdentity(RX_AGC_NXDN, src, c->ran);
+	ambeVoiceRxIdentity(RX_AGC_NXDN, c->have_vcall ? c->vcall.src : 0, c->ran);
 }
 
 static void v_update(const nxdn_call_t *c, void *ctx)
 {
 	(void)ctx;
 	if (!radio_nxdn_modem_voice())
-		v_identify(c, false);
+		v_identify(c);
 }
 #endif
 
@@ -180,7 +169,7 @@ static void v_start(const nxdn_call_t *c, void *ctx)
 		return;
 	}
 #if CONFIG_RX_AGC
-	v_identify(c, true);	// before the first frame is queued
+	v_identify(c);	// before the first frame is queued
 #else
 	(void)c;
 #endif
