@@ -1286,6 +1286,23 @@ static const flow_t flows[] = {
 #if CONFIG_VOLUME_BAR
 	{ "SV the volume knob ends it", "knob:50 backlight:5 saver:1", "wait:20100 knob:60", "screen=home backlight=100",
 	  0, false },
+	// Screensaver time: the rain ends and the light goes off that long after the rain started (20 s here), until a key
+	// or the radio wakes the screen; then the cycle starts over
+	{ "SV time 5 min: dark after it", "backlight:5 saver:1 savertime:1",
+	  "wait:20100 expect:screen=saver wait:299800 expect:screen=saver wait:400", "screen=home backlight=0", 0, false },
+	{ "SV time 30 min: rain until then", "backlight:5 saver:1 savertime:3",
+	  "wait:20100 wait:1799000 expect:screen=saver wait:1200", "screen=home backlight=0", 0, false },
+	{ "SV no limit: rain after 31 min", "backlight:5 saver:1", "wait:1880000", "screen=saver backlight=20", 0, false },
+	{ "SV after the time a key wakes and the cycle starts over", "backlight:5 saver:1 savertime:1",
+	  "wait:320500 expect:backlight=0 ok wait:100 expect:backlight=100 wait:20100", "screen=saver backlight=20", 1,
+	  false },
+	{ "SV after the time a call wakes and the rain returns", "backlight:5 saver:1 savertime:1",
+	  "wait:320500 expect:backlight=0 rx:9991234,91,g wait:50 expect:backlight=100 rxend wait:20100",
+	  "screen=saver", 0, false },
+	{ "SV a shorter time set during the rain ends it", "backlight:5 saver:1",
+	  "wait:400000 expect:screen=saver savertime:1 wait:200", "screen=home backlight=0", 0, false },
+	{ "SV Rain off and on clears the time", "backlight:5 saver:1 savertime:1",
+	  "wait:320500 expect:backlight=0 saver:0 saver:1 ok wait:100 wait:20100", "screen=saver", 1, false },
 #endif
 #else
 	{ "SV not built: the light goes off as upstream's", "backlight:5", "wait:20100", "screen=home backlight=0", 0,
@@ -3387,6 +3404,21 @@ static void saver_checks(void)
 	const sim_geom_t *g160 = sim_geom_find("160x128");
 	const char *rain = "backlight:5 saver:1 wait:20200 expect:screen=saver";
 	char err[300];
+
+	// The time left that the debug link shows (ui.saver_left_s): 5 min from the rain's start at 20 s, read 60 s into it
+	if (saver_go(g160, "backlight:5 saver:1 savertime:1 wait:80100")) {
+		ui_app_status_t s;
+		ui_app_status(&s);
+		uint16_t left = ui_saver_left_s();
+		if (left < 239 || left > 240 || s.saver_left_s != left) {
+			printf("FAIL saver left: %u s (status %u), want 240\n", (unsigned)left, (unsigned)s.saver_left_s);
+			fails++;
+		}
+	}
+	if (saver_go(g160, "backlight:5 saver:1 wait:80100") && ui_saver_left_s() != 0) {
+		printf("FAIL saver left with no limit: %u s\n", (unsigned)ui_saver_left_s());
+		fails++;
+	}
 
 	// The palette, on one frame and the next
 	if (saver_go(g160, rain)) {

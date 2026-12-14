@@ -3099,6 +3099,9 @@ void ui_app_status(ui_app_status_t *s)
 	}
 	s->query = stack[sp].scr == SCR_FIND ? ui_find_query() : (d->flags & SF_FILTER) ? filter_keys : "";
 	s->draws = draws;
+#if CONFIG_SCREENSAVER
+	s->saver_left_s = ui_saver_left_s();
+#endif
 	s->strip_drawn = strip_ok;
 #if CONFIG_DUAL_WATCH
 	s->dual = ui_st.dual.on;
