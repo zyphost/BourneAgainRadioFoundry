@@ -58,23 +58,33 @@ static void t_off_flat_bit_exact(void)
 }
 
 #if CONFIG_VOICE_EQ
-static double tone_rms(uint8_t eq, double hz, double dbfs_in, int blocks)
+// mode 0: no call begun; 1: begun then ended before the audio (blocks still play)
+static double tone_rms_ex(uint8_t level, uint8_t eq, uint16_t board, int mode, double hz, double dbfs_in, int blocks)
 {
 	rx_voice_t v;
-	rx_voice_configure(0, eq);
-	fresh(&v, 256);
+	rx_voice_configure(level, eq);
+	fresh(&v, board);
+	if (mode == 1) {
+		rx_voice_begin(&v, RX_AGC_DMR, 1234, 0);
+		rx_voice_end(&v);
+	}
 	double amp = 32768.0 * pow(10, dbfs_in / 20) * sqrt(2), e = 0;
 	int cnt = 0;
 	for (int b = 0; b < blocks; b++) {
 		int16_t p[N];
 		for (int i = 0; i < N; i++)
 			p[i] = (int16_t)lrint(amp * sin(2 * M_PI * hz * (b * N + i) / 8000.0));
-		rx_voice_play(&v, 256, true, true, p);
+		rx_voice_play(&v, board, true, true, p);
 		if (b >= blocks - 25)
 			for (int i = 0; i < N; i++, cnt++)
 				e += (double)p[i] * p[i];
 	}
 	return sqrt(e / cnt);
+}
+
+static double tone_rms(uint8_t eq, double hz, double dbfs_in, int blocks)
+{
+	return tone_rms_ex(0, eq, 256, 0, hz, dbfs_in, blocks);
 }
 
 static void t_max_louder_unleveled(void)
@@ -84,6 +94,35 @@ static void t_max_louder_unleveled(void)
 	printf("max vs flat at 1 kHz: %.2f dB\n", d);
 	CHECK(fabs(d - 13.9) <= 0.7, "Max is %.2f dB above Flat", d);
 }
+
+// An EQ preset plays at the same level relative to Flat at any board gain, including under unity
+static void t_eq_relative_to_flat_low_board(void)
+{
+	static const uint16_t boards[] = { 128, 64 };
+	for (unsigned i = 0; i < 2; i++) {
+		double flat = tone_rms_ex(0, 0, boards[i], 0, 1000, -30, 50);
+		double max = 20 * log10(tone_rms_ex(0, 4, boards[i], 0, 1000, -30, 50) / flat);
+		double clean = 20 * log10(tone_rms_ex(0, 1, boards[i], 0, 1000, -30, 50) / flat);
+		printf("board %u: Max %.2f dB, Clean %.2f dB vs Flat\n", boards[i], max, clean);
+		CHECK(fabs(max - 13.9) <= 0.7, "board %u Max %.2f", boards[i], max);
+		CHECK(fabs(clean) <= 0.5, "board %u Clean %.2f", boards[i], clean);
+	}
+}
+
+#if CONFIG_RX_AGC
+// Leveling chosen but the call never begun (or already ended): no leveler runs, so the set gain is the unleveled one
+static void t_unbegun_call_keeps_makeup(void)
+{
+	for (int mode = 0; mode < 2; mode++) {
+		rx_agc_reset();
+		double off = tone_rms_ex(0, 4, 256, 0, 1000, -30, 50);
+		double lev = tone_rms_ex(2, 4, 256, mode, 1000, -30, 50);
+		double d = 20 * log10(lev / off);
+		printf("unbegun mode %d: %.3f dB vs Off+Max\n", mode, d);
+		CHECK(fabs(d) <= 0.1, "mode %d differs by %.3f dB", mode, d);
+	}
+}
+#endif
 
 static void t_preset_change_no_burst(void)
 {
@@ -199,6 +238,10 @@ int main(void)
 #if CONFIG_VOICE_EQ
 	t_max_louder_unleveled();
 	t_preset_change_no_burst();
+	t_eq_relative_to_flat_low_board();
+#if CONFIG_RX_AGC
+	t_unbegun_call_keeps_makeup();
+#endif
 #endif
 #if CONFIG_RX_AGC && CONFIG_VOICE_EQ
 	t_leveled_eq_is_tone_only();

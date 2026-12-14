@@ -71,9 +71,11 @@ void rx_voice_play(rx_voice_t *v, uint16_t board_q8, bool playing, bool learn, i
 	}
 #endif
 #if CONFIG_RX_AGC
-	bool leveled = LOAD(level_now) != 0;
-	if (playing && leveled && v->agc.started) {
+	// The make-up is dropped only when the leveler really ran: a call never begun, or already ended, plays unleveled
+	bool leveled = false;
+	if (playing && LOAD(level_now) != 0 && v->agc.started) {
 		rx_agc_process(&v->agc, pcm, learn);
+		leveled = true;
 	}
 #else
 	(void)learn;
@@ -81,7 +83,12 @@ void rx_voice_play(rx_voice_t *v, uint16_t board_q8, bool playing, bool learn, i
 #endif
 #if CONFIG_VOICE_EQ
 	if (!leveled && preset != 0) {
-		// Give back the EQ's 6 dB (x2) and add the preset's make-up; saturate rather than wrap
+		// Give back the EQ's 6 dB (x2) and add the preset's make-up; saturate rather than wrap. The board gain is
+		// floored at unity: the limiter changes nothing at or under unity, so Flat plays such a gain as unity, and
+		// the preset must sit at the same level relative to Flat
+		if (set < MICLIMIT_UNITY) {
+			set = MICLIMIT_UNITY;
+		}
 		set = set * 2u * miclimit_db_q8(voice_eq_makeup_db(preset)) / MICLIMIT_UNITY;
 		if (set > 0xFFFFu) {
 			set = 0xFFFFu;
