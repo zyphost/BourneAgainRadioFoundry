@@ -55,11 +55,35 @@ void rx_voice_end(rx_voice_t *v)
 #endif
 }
 
-void rx_voice_play(rx_voice_t *v, uint16_t board_q8, bool playing, bool learn, int16_t *pcm)
+// The limiter's set gain for a block: the board gain, and with an EQ preset other than Flat on a block not leveled, the
+// EQ's 6 dB given back plus the preset's make-up
+static uint16_t set_gain(uint16_t board_q8, uint8_t preset, bool leveled)
 {
 	uint32_t set = board_q8;
 #if CONFIG_VOICE_EQ
-	uint8_t preset = LOAD(eq_now);
+	if (!leveled && preset != 0) {
+		// Saturate rather than wrap. The board gain is floored at unity: the limiter changes nothing at or under
+		// unity, so Flat plays such a gain as unity, and the preset must sit at the same level relative to Flat
+		if (set < MICLIMIT_UNITY) {
+			set = MICLIMIT_UNITY;
+		}
+		set = set * 2u * miclimit_db_q8(voice_eq_makeup_db(preset)) / MICLIMIT_UNITY;
+		if (set > 0xFFFFu) {
+			set = 0xFFFFu;
+		}
+	}
+#else
+	(void)preset;
+	(void)leveled;
+#endif
+	return (uint16_t)set;
+}
+
+void rx_voice_play(rx_voice_t *v, uint16_t board_q8, bool playing, bool learn, int16_t *pcm)
+{
+	uint8_t preset = 0;
+#if CONFIG_VOICE_EQ
+	preset = LOAD(eq_now);
 	if (!playing) {
 		v->eq_in_use = 0xFF;	// the next played block starts the filters clean
 	} else {
@@ -81,23 +105,17 @@ void rx_voice_play(rx_voice_t *v, uint16_t board_q8, bool playing, bool learn, i
 	(void)learn;
 	bool leveled = false;
 #endif
+	miclimit_play_block(&v->lim, set_gain(board_q8, preset, leveled), playing, pcm, AUDIO_BLOCK_SAMPLES);
+}
+
+void rx_voice_reset(rx_voice_t *v, uint16_t board_q8)
+{
+	uint8_t preset = 0;
 #if CONFIG_VOICE_EQ
-	if (!leveled && preset != 0) {
-		// Give back the EQ's 6 dB (x2) and add the preset's make-up; saturate rather than wrap. The board gain is
-		// floored at unity: the limiter changes nothing at or under unity, so Flat plays such a gain as unity, and
-		// the preset must sit at the same level relative to Flat
-		if (set < MICLIMIT_UNITY) {
-			set = MICLIMIT_UNITY;
-		}
-		set = set * 2u * miclimit_db_q8(voice_eq_makeup_db(preset)) / MICLIMIT_UNITY;
-		if (set > 0xFFFFu) {
-			set = 0xFFFFu;
-		}
-	}
-#else
-	(void)leveled;
+	preset = LOAD(eq_now);
+	v->eq_in_use = 0xFF;
 #endif
-	miclimit_play_block(&v->lim, (uint16_t)set, playing, pcm, AUDIO_BLOCK_SAMPLES);
+	miclimit_reset(&v->lim, set_gain(board_q8, preset, false));
 }
 
 uint32_t rx_voice_callsign_id(const char *cs)

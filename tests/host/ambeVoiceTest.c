@@ -961,6 +961,55 @@ static void testOffFlatUnchanged(void)
 	ambeVoiceSetSpkGainQ8(MICLIMIT_UNITY);
 }
 
+// A stream starts with a call to play at once (a late entry: frames queued before the first block). Its chain starts as
+// after a block not played, not where the last stream left it: here a stream stopped in a call its limiter had cut.
+// With EQ Mid (twice the board gain) the first block comes out as the next call's first block does
+static void testStreamStartsAtFullGain(void)
+{
+	const dmr_voice_sink_t *s = ambeVoiceSink();
+	uint8_t bits[49], frame[9];
+	int s0 = starts, p0 = stops;
+	double first[2];
+
+	rx_voice_configure(0, 0);
+	ambeVoiceSetSpkGainQ8(miclimit_db_q8(12));
+	tone_amp = 30000;		// the limiter cuts +12 dB to under unity
+	s->begin(NULL, s->ctx);
+	for (int n = 0; n < 6; n++) {
+		makeFrame(n, bits, frame);
+		s->frame(frame, s->ctx);
+	}
+	for (int n = 0; n < 3; n++)
+		block();
+	ambeVoiceStop();		// in the middle of the call
+	ambeVoiceSetSpkGainQ8(MICLIMIT_UNITY);
+	rx_voice_configure(0, 2);
+	tone_amp = 8000;
+	for (int k = 0; k < 2; k++) {
+		double e = 0;
+		tone_n = 0;
+		s->begin(NULL, s->ctx);	// the first: starts the stream again
+		for (int n = 0; n < AMBE_VOICE_PRIME; n++) {
+			makeFrame(n, bits, frame);
+			s->frame(frame, s->ctx);
+		}
+		block();
+		for (int i = 0; i < 160; i++)
+			e += (double)spk[i] * spk[i];
+		first[k] = sqrt(e / 160);
+		s->end(s->ctx);
+		for (int n = 0; n < AMBE_VOICE_PRIME + 2; n++)
+			block();
+	}
+	double d = 20 * log10(first[0] / first[1]);
+	CHECK(first[1] > 1000 && fabs(d) <= 1.0, "the restarted stream's first block %.1f dB from the next call's (rms %.0f)",
+	      d, first[1]);
+	tone_amp = 0;
+	rx_voice_configure(0, 0);
+	starts = s0;			// this test's stop and start: main counts the stream's from before it
+	stops = p0;
+}
+
 int main(void)
 {
 	ambeVoiceInit(&audio, &vocoder);
@@ -983,6 +1032,9 @@ int main(void)
 	testCallerMemory();
 #endif
 	testOffFlatUnchanged();
+#if CONFIG_VOICE_EQ
+	testStreamStartsAtFullGain();
+#endif
 	ambeVoiceStop();
 	CHECK(stops == 1 && !speaker_on, "stop");
 	ambeVoiceSink()->begin(NULL, NULL);

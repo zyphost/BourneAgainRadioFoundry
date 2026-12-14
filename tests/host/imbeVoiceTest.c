@@ -596,9 +596,58 @@ static void testTxFlushesRx(void)
 	}
 }
 
+#if CONFIG_VOICE_EQ
+// One block: its rms
+static double block_rms(void)
+{
+	int16_t mic[AUDIO_BLOCK_SAMPLES] = { 0 }, spk[AUDIO_BLOCK_SAMPLES];
+	double e = 0;
+	imbeVoiceAudioBlock(mic, spk, NULL);
+	for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i++)
+		e += (double)spk[i] * spk[i];
+	return sqrt(e / AUDIO_BLOCK_SAMPLES);
+}
+
+// First in main: the engine's chain is still as the program started, zeroed, as at power-on. The first call starts the
+// stream with an LDU queued, so its lead-in and its frames play at once. With EQ Mid (twice the board gain) its first
+// LDU comes out as the next call's does (the stream running, idle blocks between them), not faded in from no gain
+static void testChainStartsAtFullGain(void)
+{
+	double ldu_rms[2];
+
+	rx_voice_configure(0, 2);
+	begin();
+	for (int k = 0; k < 2; k++) {
+		double e = 0;
+		imbeVoiceRxStart();
+		ldu(0);
+		imbeVoicePoll();	// the first call starts the stream
+		for (int i = 0; i < IMBE_VOICE_LEAD; i++)
+			block();
+		for (int i = 0; i < LDU; i++) {
+			double r = block_rms();
+			e += r * r;
+		}
+		ldu_rms[k] = sqrt(e / LDU);
+		imbeVoiceRxEnd();
+		for (int i = 0; i < 4; i++)
+			block();
+	}
+	CHECK(starts == 1, "the stream started %d times", starts);
+	imbeVoiceEnd();
+	rx_voice_configure(0, 0);
+	double d = 20 * log10(ldu_rms[0] / ldu_rms[1]);
+	CHECK(ldu_rms[1] > 50 && fabs(d) <= 1.0, "the first call's LDU %.1f dB from the next call's (rms %.1f)", d,
+	      ldu_rms[1]);
+}
+#endif
+
 int main(void)
 {
 	imbeVoiceInit(&audio);
+#if CONFIG_VOICE_EQ
+	testChainStartsAtFullGain();	// first: it needs the chain as at power-on
+#endif
 	testPlayback();
 	testBadAndOverflow();
 	testShortCallAndNewCall();

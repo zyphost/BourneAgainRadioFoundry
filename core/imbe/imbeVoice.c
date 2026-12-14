@@ -378,6 +378,7 @@ void imbeVoiceAudioBlock(const int16_t *mic, int16_t *spk, void *ctx)
 static void stream_start(void)
 {
 	STORE(cb_speaker_unsent, true);	// before the callback can run
+	rx_voice_reset(&cb_rx, LOAD(spk_gain_q8));	// the primed call plays from the first block
 	streaming = aud->start(imbeVoiceAudioBlock, NULL);
 }
 

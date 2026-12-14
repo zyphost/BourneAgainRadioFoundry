@@ -223,6 +223,48 @@ static void t_callsign_id(void)
 	CHECK(rx_voice_callsign_id("W1AW") != 0, "nonzero");
 }
 
+// rx_voice_reset, before a stream's first block: the chain as after a block not played, whatever it played before. The
+// next played block then matches a fresh chain's sample for sample (the EQ clean, the limiter at the full set gain)
+static void t_reset_like_idle_block(void)
+{
+	static const uint8_t presets[] = { 0, 2, 4 };
+	static const uint16_t boards[] = { 128, 256, 512 };
+	for (unsigned p = 0; p < 3; p++) {
+		for (unsigned b = 0; b < 3; b++) {
+			rx_voice_t v, ref;
+			int16_t loud[N];
+			bool same = true;
+			rx_voice_configure(0, presets[p]);
+			memset(&v, 0, sizeof v);	// zeroed, as at power-on
+			for (int i = 0; i < N; i++)
+				loud[i] = (i / 4) % 2 ? -32000 : 32000;
+			rx_voice_play(&v, boards[b], true, true, loud);	// the limiter cut, the filters full of history
+			rx_voice_reset(&v, boards[b]);
+			fresh(&ref, boards[b]);
+			for (int blk = 0; blk < 5; blk++) {
+				int16_t a[N], r[N];
+				for (int i = 0; i < N; i++)
+					a[i] = r[i] = (int16_t)lrint(6000 * sin(2 * M_PI * 700.0 * (blk * N + i) / 8000.0));
+				rx_voice_play(&v, boards[b], true, true, a);
+				rx_voice_play(&ref, boards[b], true, true, r);
+				same = same && memcmp(a, r, sizeof a) == 0;
+			}
+			CHECK(same, "preset %u board %u: after a reset, not as a fresh chain", presets[p], boards[b]);
+		}
+	}
+	// The limiter starts at the set gain the next block computes: Mid at unity gives back the EQ's 6 dB, Max adds 8
+	rx_voice_t v;
+	memset(&v, 0, sizeof v);
+	rx_voice_configure(0, 2);
+	rx_voice_reset(&v, 256);
+	CHECK(v.lim.gain_q8 == (CONFIG_VOICE_EQ ? 512 : 256), "Mid at unity: the limiter starts at %u", v.lim.gain_q8);
+	rx_voice_configure(0, 4);
+	rx_voice_reset(&v, 128);
+	CHECK(v.lim.gain_q8 == (CONFIG_VOICE_EQ ? 2 * miclimit_db_q8(8) : 128), "Max at half: the limiter starts at %u",
+	      v.lim.gain_q8);
+	rx_voice_configure(0, 0);
+}
+
 #if CONFIG_VOICE_EQ || CONFIG_RX_AGC
 static void t_configure_range(void)
 {
@@ -235,6 +277,7 @@ int main(void)
 {
 	t_off_flat_bit_exact();
 	t_callsign_id();
+	t_reset_like_idle_block();
 #if CONFIG_VOICE_EQ
 	t_max_louder_unleveled();
 	t_preset_change_no_burst();

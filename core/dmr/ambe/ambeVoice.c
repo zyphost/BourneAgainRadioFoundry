@@ -136,6 +136,7 @@ static void ensure_streaming(void)
 		// Our callback isn't installed yet: its state is the call task's until the start
 		cb_speaker = false;
 		STORE(cb_speaker_unsent, true);
+		rx_voice_reset(&cb_rx, LOAD(spk_gain_q8));	// a call queued already plays from the first block
 		streaming = aud->start(ambeVoiceAudioBlock, NULL);
 	}
 }

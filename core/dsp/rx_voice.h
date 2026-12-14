@@ -50,6 +50,11 @@ void rx_voice_end(rx_voice_t *v);
 // learned). Leveling runs only for a call begun with rx_voice_begin. Not playing: the EQ state starts over.
 void rx_voice_play(rx_voice_t *v, uint16_t board_q8, bool playing, bool learn, int16_t *pcm);
 
+// The chain as after a block not played: the EQ starts over and the limiter at the set gain the next block computes.
+// For the task that installs the audio callback, before it runs: a stream's first block can be one that plays (a call
+// queued before the start), and the chain must not start from where the last stream left it, or zeroed
+void rx_voice_reset(rx_voice_t *v, uint16_t board_q8);
+
 // A stable nonzero id for a callsign (FNV-1a 32, trailing spaces ignored) to tell callers apart; 0 for an empty name
 uint32_t rx_voice_callsign_id(const char *cs);
 
