@@ -20,7 +20,7 @@ repeated here.
 
 - New: Settings > Display > Screensaver time (No limit, 5 min, 15 min, 30 min). After that long, the rain stops and
   the screen turns off. On radios whose keys share the screen's light, the keys go dark too. Any key or call wakes the
-  screen, and the rain starts again at the next off time. No limit, the default, keeps the rain running as before.
+  screen, and the rain starts again the next time the screen would turn off. No limit, the default, keeps the rain running as before.
 
 ### YSF (System Fusion), from upstream's open pull request (#24)
 

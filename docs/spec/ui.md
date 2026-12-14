@@ -790,6 +790,7 @@ draw the anti-aliased fonts (`CONFIG_FONT_AA`), and `240x320i10x5` and `320x240`
 | `power:<n>` | the radio's power level index |
 | `backlight:<s>` | Settings > Display > Backlight Dim/Off, set directly: dims after s seconds and goes off after 4 × s; below 0 dims after -s and never goes off. The simulator sets the backlight after each tick as `ui.c` does (`expect:backlight`) |
 | `saver:<mode>[,<color>[,<speed>[,<density>]]]` | the screensaver's settings as stored (`UI_SET_SAVER`..`UI_SET_SAVER_DENSITY`; 1 Rain), set directly (2.6) |
+| `savertime:<code>` | Screensaver time as stored (`UI_SET_SAVER_TIME`: 0 no limit, 1 5 min, 2 15 min, 3 30 min), set directly (2.6) |
 | `clock:<DDMMYY>,<HHMMSS>\|none` | the UTC date and time the GPS gives the Hub's clock line (`none`, the default: no time) |
 | `timeoffset:<min>` | Settings > Location > Time offset, in minutes (`expect:tzoff`) |
 | `battlevel:ok\|low\|critical` | the radio core's battery level (`radio_view_t.battery`); no time passes |

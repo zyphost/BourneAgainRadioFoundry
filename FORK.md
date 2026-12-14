@@ -182,6 +182,7 @@ resolve a conflict in these against `docs/ux/dual-watch.md` section 8 and `docs/
 | Build | `config/features.mk`, `core/config.h`, `boards/rt10/config.mk` (`BOARD_UNSUPPORTED`) | `CONFIG_WATCH_SLOTS`, `CONFIG_GPS_CLOCK` (also in every board's `BOARD_UNSUPPORTED` that lists GPS) |
 | Site | `site/data/screens.json`, `site/i18n/*.json` | the list Home and watch actions screens of the gallery, and their names |
 | GPS clock (`CONFIG_GPS_CLOCK`, 2026-12-08) | `core/position/position.{c,h}`, `core/ui/ui_menus.c`, `ui_app.c`, `ui_nav.h`, `ui_screens.{c,h}` (`ui_draw_list`'s separator, `ui_list_rows`, the quick-list initializer), `ui_svc.h`, `ui_svc_position.c`, `ui_svc_storage.c`, `ui_svc_stub.c`, `core/settings/settings.h`, `core/config.h`, `docs/spec/{position,ui,settings-store}.md` | `position_utc_fix`, the Hub's `body` and `SF_BODY_LINE`, Settings > Location > Time offset, byte 427 |
+| Screensaver time (`CONFIG_SCREENSAVER`, 2026-12-13) | `core/ui/ui_app.{c,h}` (`ui_app_status_t.saver_left_s`), `core/debuglink/debuglink_view.c` (`ui.saver_left_s` in the `link` section, after `ui.backlight`) | the seconds until the rain ends, for the debug link |
 | Tests and docs | `tests/host/*`, `tests/hil/*`, `docs/spec/{radio-features,debuglink,settings-store}.md`, `docs/ux/dual-watch.md`, `docs/user/12-scan.md`, `docs/build-config.md`, `docs/feature-matrix.md`, the translation catalogs | flows, HIL, the gallery |
 
 ## CI

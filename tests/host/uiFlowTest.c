@@ -1291,6 +1291,7 @@ static const flow_t flows[] = {
 #if CONFIG_VOLUME_BAR
 	{ "SV the volume knob ends it", "knob:50 backlight:5 saver:1", "wait:20100 knob:60", "screen=home backlight=100",
 	  0, false },
+#endif
 	// Screensaver time: the rain ends and the light goes off that long after the rain started (20 s here), until a key
 	// or the radio wakes the screen; then the cycle starts over
 	{ "SV time 5 min: dark after it", "backlight:5 saver:1 savertime:1",
@@ -1306,9 +1307,10 @@ static const flow_t flows[] = {
 	  "screen=saver", 0, false },
 	{ "SV a shorter time set during the rain ends it", "backlight:5 saver:1",
 	  "wait:400000 expect:screen=saver savertime:1 wait:200", "screen=home backlight=0", 0, false },
+	// Rain set again while the screen is dark after the time (from the debug link or the host: no key): the rain shows
+	// at once, as Rain chosen on a dark screen did before Screensaver time
 	{ "SV Rain off and on clears the time", "backlight:5 saver:1 savertime:1",
-	  "wait:320500 expect:backlight=0 saver:0 saver:1 ok wait:100 wait:20100", "screen=saver", 1, false },
-#endif
+	  "wait:320500 expect:backlight=0 saver:0 saver:1 wait:200", "screen=saver backlight=20", 0, false },
 #else
 	{ "SV not built: the light goes off as upstream's", "backlight:5", "wait:20100", "screen=home backlight=0", 0,
 	  false },
@@ -3423,6 +3425,15 @@ static void saver_checks(void)
 	if (saver_go(g160, "backlight:5 saver:1 wait:80100") && ui_saver_left_s() != 0) {
 		printf("FAIL saver left with no limit: %u s\n", (unsigned)ui_saver_left_s());
 		fails++;
+	}
+	// Screensaver time survives power off: stored, the screensaver's RAM copy cleared as a power cycle clears it, then
+	// read back at power on (ui_saver_reset)
+	if (saver_go(g160, "backlight:5 saver:1 savertime:1")) {
+		ui_saver_setting(UI_SET_SAVER_TIME, 0);
+		if (!sim_run("reboot wait:320500 expect:screen=home expect:backlight=0", err, sizeof err)) {
+			printf("FAIL saver time after power off: %s\n", err);
+			fails++;
+		}
 	}
 
 	// The palette, on one frame and the next
