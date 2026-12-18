@@ -4,35 +4,31 @@
 # the codec sectors 10 and 11 are never linked into (boards/mduv380/memory.ld, docs/spec/codec-placement.md).
 # 160x128 display, every row visible. The fault trace, the large font and LTO follow the platform
 # (platform/stm32f4/config.mk)
-# Safe area: the TYT housing's edge crowds the top row and the two left columns; unconfirmed on this radio
-# (hardware-mduv380.md 4)
-CONFIG_DISPLAY_INSET ?= 0
-CONFIG_DISPLAY_INSET_TOP ?= 1
-CONFIG_DISPLAY_INSET_LEFT ?= 2
 # APRS receive takes the HR_C6000's FM receive audio from the I2S stream (docs/spec/aprs.md 5.3). The iGate (RF to
 # APRS-IS through tools/aprs_gate.py, 1.9 KB) is off by default
 CONFIG_APRS_IGATE ?= n
-# This fork's (FORK.md): hotspot mode (the radio as an MMDVM modem for a host) is off by default, to make room for YSF.
-# The owner's hotspot has a modem of its own. Leaving it out frees about 35 KB of flash and 6.9 KB of RAM
+# This fork's (FORK.md): hotspot mode (the radio as an MMDVM modem for a host) is off by default, to make room for YSF
+# and the fork's features. The owner's hotspot has a modem of its own. Leaving it out frees about 35 KB of flash and
+# 6.9 KB of RAM
 CONFIG_HOTSPOT ?= n
-# Stored uncompressed, web control's page and drawing take about 18.5 KB more flash, and with YSF and the soft modem's
-# options the image has less free than that: CONFIG_NET_HTTP_GZIP=n ran 7.2 KB over the app region. So web control
-# goes with the compression: without it the plain status page is built instead
-CONFIG_NET_WEBCTL ?= $(CONFIG_NET_HTTP_GZIP)
+# SNMP (about 7 KB), rig control over the network (rigctld, about 4 KB) and the split duplex repeater (about 18 KB) are
+# off by default: since P25 trunking and Phase 2 came in, the app region holds YSF, the soft modem's receive options and
+# the single frequency repeater only without them. Web control stays. A build that wants one turns it on and makes room
+# elsewhere, CONFIG_YSF=n or CONFIG_LANG_ES=n (docs/user/23-radios.md)
+CONFIG_SNMP ?= n
+CONFIG_NET_RIGCTL ?= n
+CONFIG_HOTSPOT_SPLIT ?= n
 # tools/ci.sh's maximal configuration links the third-party code with LTO too (about 3 KB smaller): with this fork's
-# features (CHANGELOG.md), a build with every switch on no longer fits the app region without it. SNMP (about 6 KB)
-# follows the IP gateway, so it is off there too, for YSF's VW and positions (the default image keeps it)
-MAXIMAL_VARS := LTO=1 LTO_3P=1 CONFIG_SNMP=n
+# features (CHANGELOG.md), a build with every switch on no longer fits the app region without it
+MAXIMAL_VARS := LTO=1 LTO_3P=1
 # Left out of tools/ci.sh's maximal configuration: PPP stands in for the USB network adapter on UART-only radios
-# (docs/spec/ppp.md), and this one has the adapter; the APRS iGate is off by default (above); French, off by
-# default, so that the maximal build keeps satellite tracking, the second receiver's code, YSF and the soft modem's
-# options and still fits the app region, and Italian (off by default too) since that build came within 100 bytes of
-# the region; Chinese stays out too (its glyph table does not fit beside the rest)
-MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH
+# (docs/spec/ppp.md), and this one has the adapter; the APRS iGate is off by default (above); French, off by default,
+# and Italian, off by default too, for YSF and the soft modem's options (about 20 KB; the HR_C7000 radios' maximal
+# builds keep Italian); Chinese stays out too (its glyph table does not fit beside the rest); SNMP, rig control and
+# split duplex, off by default (above), stay out as well
+MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH SNMP NET_RIGCTL HOTSPOT_SPLIT
 # This fork's (FORK.md): hotspot mode is off by default here (above), so the maximal build leaves it out too. With the
-# fork's features and hotspot mode on, that build overflowed the app region (by 236 bytes once satellite tracking
-# stopped the dual watch, #23, which left out the backlight tests for it). Without hotspot mode the backlight tests
-# build again and the maximal image keeps about 15 KB free
+# fork's features and hotspot mode on, that build overflowed the app region
 MAXIMAL_SKIP += HOTSPOT
 
 # What the radio's hardware can't do, one switch per line with the reason (tools/boards.py checks there is one;
@@ -45,6 +41,7 @@ CONFIG_BCAST_FM ?= n
 BOARD_UNSUPPORTED += BCAST_FM	# no broadcast receiver (docs/spec/airband-and-broadcast.md)
 BOARD_UNSUPPORTED += NAND_STORAGE	# the data flash is a 16 MB SPI NOR (docs/spec/hardware-mduv380.md, the overview)
 BOARD_UNSUPPORTED += VIBRATE	# no vibration motor (docs/user/23-radios.md, What the MD-UV380 lacks)
+BOARD_UNSUPPORTED += SPEAKER_SELECT	# no speaker besides the one in the radio
 BOARD_UNSUPPORTED += BT_PTT	# no Bluetooth module
 BOARD_UNSUPPORTED += FAULT_TRACE	# needs a host UART: the host port is USB, and the one UART is the G models' GPS line
 

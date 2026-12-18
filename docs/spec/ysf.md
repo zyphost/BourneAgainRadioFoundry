@@ -18,7 +18,7 @@ State:
 |---|---|
 | Frame codec: sync, FICH, header and terminator channels, DCH, VCH, VW voice frames, CSD3 (2, 3) | written, host tested |
 | Receive, the call layer, the engine (4, 5) | written, host tested: header and late entry, the DG-ID squelch |
-| Voice | through the DMR side's voice path to the vocoder the board hosts (`hal_vocoder_t`), as NXDN's (5.2); VW's through the full-rate one (3.5, 5.5). VW isn't checked on a radio |
+| Voice | through the DMR side's voice path to the vocoder the board hosts (`hal_vocoder_t`), or to a baseband that plays the voice itself, as NXDN's (5); VW's through the full-rate one (3.5, 5.5). VW isn't checked on a radio |
 | The radio core: mode, PTT, scan, dual watch, debug link, Home (5) | written, host tested |
 | The radio ID (6) | written, host tested |
 | Codeplug channels, the site's Codeplug Editor ([ysf-codeplug.md](ysf-codeplug.md)) | written, host tested |
@@ -240,6 +240,7 @@ Commercial radios have lower case letters in theirs; ours never does (6.3).
 | Mode | `RADIO_MODE_YSF`, a channel's mode only: the board stays in its digital mode, its DMR stack stopped, as for P25 and NXDN. Offered where the board's air interface fits the profile (`radio_ysf_fits`) |
 | Channels | A stored channel of kind 103 runs in YSF with its own DG-IDs ([ysf-codeplug.md](ysf-codeplug.md)); the VFO and a channel in YSF for now take the RAM settings (DG-ID 0 both ways until the debug link sets others) |
 | Memory | The engine runs in P25's memory where P25's isn't lent to the vocoder, else in one block it shares with NXDN (`radio_air_mem.c`): one air mode runs at a time |
+| Voice | The DMR side's voice path, shared with NXDN (`radio_air_voice.c`, [air-interface.md](air-interface.md) 7.1): the vocoder the board hosts, or on a board whose baseband plays the voice (`CAP_MODEM_VOICE`) the modem's play and record hooks, with the speaker path opened while a call plays, as [nxdn.md](nxdn.md) 5 describes (`radioCoreTestAirModemVoice`) |
 | PTT | Refused without a callsign (`TXDENY_NO_CALLSIGN`, 5.2), without the vocoder where DN is sent (`TXDENY_NO_CODEC`; VW needs no stock codec), and where the provider can't transmit the profile |
 | Scan, dual watch | As NXDN: a stop holds on a call it would play. Dual watch pairs a YSF channel with any other mode's (FM, DMR, P25, NXDN, YSF): one receiver alternates, each look starts that channel's engine or the DMR stack and stops the other first, never two at once (`radioCoreTestAir`); a radio with a second receiver gives it the FM or DMR channel and alternates the main one only between two air channels |
 
@@ -279,14 +280,17 @@ The `ysf`, `ysf_rx` and `ysf_rooms` view sections ([debuglink.md](debuglink.md) 
 `ysf.dgid`, `ysf.played`, `ysf.late`, `ysf.not_dn`), who we are (`ysf.callsign`, `ysf.rid`, `ysf.rid_weak`), the
 DG-IDs set and in force, the provider's fit and the counters (`ysf.frames`, `ysf.fich_fail`, `ysf.dch_fail`,
 `ysf.csd_fail`, `ysf.voice`, `ysf.fec_bits`, `ysf.vch_fixed`, ...) and the receive options (5.4: `ysf.rx_eq`,
-`ysf.rx_tone_on`, `ysf.rx_tone` the tone notched, `ysf.rx_eq_center`). RADIO op 44 sets the RAM DG-IDs: u8 transmit,
+`ysf.rx_tone_on`, `ysf.rx_tone` the tone notched, `ysf.rx_eq_center`). RADIO op 45 sets the RAM DG-IDs: u8 transmit,
 u8 receive, 0-99 each, and optionally u8 bench: bit 0 turns the equalizer off, bit 1 the tone notch, bit 2 the DCS
 remover, for an A/B (0xFF: as they are), and optionally u8 vw: 1 sends VW, 0 or left out DN. The
 callsign and the radio ID can't be set there.
 
-The HIL tests (`tests/hil/test_ysf.py`, feature `ysf`) use them: the mode switch, the DG-IDs through op 44, a stored
-channel written over CPS (opt-in), and a transmission decoded off air by the bench's 4FSK receiver and
-`tools/bench/ysftool.py`, the firmware's own framer and call layer built for the host (opt-in, `--ysf-mhz`).
+The HIL tests (`tests/hil/test_ysf.py`, feature `ysf`) use them: the mode switch, the DG-IDs through op 45, a stored
+channel written over CPS (opt-in), and, opt-in with `--ysf-mhz`, both directions on air through
+`tools/bench/ysftool.py`, the firmware's own framer and call layer built for the host. The radio's DN and VW
+transmissions, and DN with its position, are decoded by the bench's 4FSK receiver; the bench sends DN, VW, V/D mode 1
+and DN with a position for the radio to receive. ysftool builds V/D mode 1 from the frame codec's channels as 3.6
+places them, so that test checks the receiver against this spec's layout, not against another maker's radio.
 
 ### 5.4 Receive through a repeater
 
@@ -456,7 +460,9 @@ The two channels of a frame are coded as CSD1 and CSD2 (3.2). FT is the last FN,
 wrapping), each block's FN 1 starting with a 0x00 before its 19 bytes (259 a block).
 
 A command is a transmission the radio core keys like a short PTT (about 500 ms: preamble, header, FN 0, FN 1,
-terminator) and the engine ends by itself; it is refused as PTT would be.
+terminator) and the engine ends by itself; it is refused as PTT would be. On a board whose baseband carries the voice
+(`CAP_MODEM_VOICE`), the baseband's encoder runs for a command too and its frames are discarded: a soft modem that
+transmits through the baseband's record path gets its samples onto the air only while that path runs.
 
 ### 9.2 Commands
 

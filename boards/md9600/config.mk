@@ -51,6 +51,7 @@ BOARD_UNSUPPORTED += FONT_AA	# a monochrome panel draws anti-aliased fonts as pl
 BOARD_UNSUPPORTED += AM_RX	# no air band receiver (docs/spec/airband-and-broadcast.md)
 BOARD_UNSUPPORTED += BCAST_FM	# no broadcast receiver (docs/spec/airband-and-broadcast.md)
 BOARD_UNSUPPORTED += VIBRATE	# no vibration motor
+BOARD_UNSUPPORTED += SPEAKER_SELECT	# no speaker besides the one in the radio
 BOARD_UNSUPPORTED += NAND_STORAGE	# the data flash is SPI NOR
 BOARD_UNSUPPORTED += FAULT_TRACE	# needs a host UART: the host port is USB, and the one UART is the GPS receive line
 # FM receive is the checked path: the matrix has no FM-less configuration
@@ -67,6 +68,10 @@ MAXIMAL_VARS := CONFIG_SATELLITE_TLE=n
 CONFIG_RX_AGC ?= n
 CONFIG_VOICE_EQ ?= n
 MAXIMAL_SKIP += RX_AGC VOICE_EQ
+# The watch slots too (about 10 KB): dual watch stays upstream's two channels here. With YSF on, as upstream has it
+# since the 2026-12-17 sync, the image ran 6,960 bytes over the app region with them
+CONFIG_WATCH_SLOTS ?= n
+MAXIMAL_SKIP += WATCH_SLOTS
 # English only (the owner's choice, 2026-11-03)
 CONFIG_LANG_ES ?= n
 # The maximal configuration leaves the other languages and their fonts (about 110 KB) out of its flash check.

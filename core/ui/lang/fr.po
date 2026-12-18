@@ -18,14 +18,14 @@ msgid "Couldn't save satellite TLE"
 msgstr "Impossible d'enregistrer le TLE satellite"
 
 #: core/stubentry/stub_entry.h
-msgctxt "STUB_TITLE_PC_LOADER"
-msgid "PC Loader Connected"
-msgstr "Chargeur PC connecté"
+msgctxt "STUB_TITLE_NO_POWER_OFF"
+msgid "Do Not Power Off"
+msgstr "Ne pas éteindre"
 
 #: core/stubentry/stub_entry.h
-msgctxt "STUB_HINT_POWER_CYCLE"
-msgid "Power-cycle to exit"
-msgstr "Redémarrer pr sortir"
+msgctxt "STUB_HINT_EXIT_WITH_PC"
+msgid "Exit with the PC"
+msgstr "Quitter via le PC"
 
 #: core/support/support_info.c
 msgctxt "ABOUT_VALUE_SOURCE_OFFICIAL"
@@ -4158,6 +4158,11 @@ msgid "Vibrate"
 msgstr "Vibration"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_HANDSET_SPK"
+msgid "Hand mic speaker"
+msgstr "Haut-parleur micro"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_VOICE_LEVELING"
 msgid "Voice leveling"
 msgstr "Nivellement de la voix"
@@ -4673,6 +4678,11 @@ msgid "Advanced"
 msgstr "Avancé"
 
 #: core/ui/ui_menus.c
+msgctxt "WHY_NOT_ON_THIS_RADIO"
+msgid "Not on this radio"
+msgstr "Indisponible radio"
+
+#: core/ui/ui_menus.c
 msgctxt "HINT_0_9_OPEN_BACK"
 msgid "0-9 open  Back"
 msgstr "0-9 ouvrir  Retour"
@@ -4791,11 +4801,6 @@ msgstr "AGC mic fixe le niv."
 msgctxt "WHY_NOISE_REDUCTION_NOT_IN_BUILD"
 msgid "Noise reduction: not in this build"
 msgstr "Réd. bruit indispo"
-
-#: core/ui/ui_menus.c
-msgctxt "WHY_NOT_ON_THIS_RADIO"
-msgid "Not on this radio"
-msgstr "Indisponible radio"
 
 #: core/ui/ui_menus.c
 msgctxt "WHY_MIC_AGC_NOT_IN_BUILD"
@@ -5338,6 +5343,16 @@ msgid "Registering"
 msgstr "Enregistrement"
 
 #: core/ui/ui_screens.c
+msgctxt "WHY_NO_CODEC"
+msgid "No codec: voice off"
+msgstr "Pas codec: voix off"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_STATE_P25T_PHASE2"
+msgid "{Phase 2 call skipped|Phase 2 skipped}"
+msgstr "{Appel Phase 2 ignoré|Phase 2 ignorée}"
+
+#: core/ui/ui_screens.c
 msgctxt "HOME_STATE_P25T_CONTROL"
 msgid "Control channel"
 msgstr "Canal de contrôle"
@@ -5423,11 +5438,6 @@ msgid "Mode: not in this build"
 msgstr "Mode non supporté"
 
 #: core/ui/ui_screens.c
-msgctxt "WHY_NO_CODEC"
-msgid "No codec: voice off"
-msgstr "Pas codec: voix off"
-
-#: core/ui/ui_screens.c
 msgctxt "DENY_WHY_MODEM_NOT_RUNNING"
 msgid "DMR modem not running"
 msgstr "Modem DMR inactif"
@@ -5481,6 +5491,16 @@ msgstr "Canal répét.: PTT off"
 msgctxt "DENY_WHY_RADIO_REFUSED"
 msgid "Radio refused to send"
 msgstr "Émission refusée"
+
+#: core/ui/ui_screens.c
+msgctxt "DENY_WHY_POWER_NOT_CALIBRATED"
+msgid "Power level not calibrated"
+msgstr "Puissance non calibrée"
+
+#: core/ui/ui_screens.c
+msgctxt "DENY_WHY_CANT_TUNE"
+msgid "Can't tune this frequency"
+msgstr "Fréquence impossible à accorder"
 
 #: core/ui/ui_screens.c
 msgctxt "DENY_WHY_AIR_BENCH"
@@ -5611,6 +5631,11 @@ msgstr "Fréq. hors bande"
 msgctxt "DENY_FIX_PICK_USER_CHANNEL"
 msgid "Pick a user channel to talk"
 msgstr "Choisir canal utilis."
+
+#: core/ui/ui_screens.c
+msgctxt "DENY_FIX_PICK_ANOTHER_POWER"
+msgid "Pick another power level"
+msgstr "Autre puissance"
 
 #: core/ui/ui_screens.c
 msgctxt "DENY_FIX_END_BENCH_ON_PC"
