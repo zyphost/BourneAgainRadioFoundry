@@ -415,18 +415,16 @@ void imbeVoiceBegin(imbe_voice_mem_t *m, uint8_t frames, uint8_t tx_frames)
 
 void imbeVoiceStart(void)
 {
-	if (!streaming && aud != NULL && LOAD(mem) != NULL) {
+	// Started for the first call, or at once where the stream is slow to start (retried here until the provider
+	// takes it: right after P25 starts the modem may still be busy)
+	if (!streaming && aud != NULL && LOAD(mem) != NULL && (LOAD(rx_seq) != 0 || aud->slow_start)) {
 		stream_start();
 	}
 }
 
 void imbeVoicePoll(void)
 {
-	// Started for the first call, or at once where the stream is slow to start (retried here until the provider
-	// takes it: right after P25 starts the modem may still be busy)
-	if (LOAD(rx_seq) != 0 || (aud != NULL && aud->slow_start)) {
-		imbeVoiceStart();
-	}
+	imbeVoiceStart();	// (which waits for the first call unless the stream is slow to start)
 }
 
 void imbeVoiceTx(bool on)

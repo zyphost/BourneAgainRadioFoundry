@@ -59,7 +59,6 @@ typedef struct {
 typedef struct {
 	radio_air_counts_t air;		// rx_calls, tx_calls, tx_filler; the session's rx_chunks, tx_underruns, tx_syms
 	uint32_t frames, lich_fail, sacch_fail, facch_fail, voice, voice_held, fec_bits, ran_rejects;	// the call layer's
-	uint32_t tx_failed;		// transmissions the provider's path ended early (the session's)
 	uint32_t begins, begin_fails;	// engine starts, and the ones the provider refused (no provider, no fit, no memory)
 	// A modem that plays the voice itself (radio_nxdn_modem_voice): frames handed to it, calls it wouldn't play.
 	// Written by the provider's task

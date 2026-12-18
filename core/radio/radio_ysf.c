@@ -18,6 +18,11 @@
 #include "dmr/call/dmr_lc.h"
 #include "imbe/imbeVoice.h"
 #include "dsp/rx_voice.h"
+#if !CONFIG_IMBE
+// VW's voice path is in every YSF build (features.mk turns CONFIG_IMBE on with YSF where the board has a PCM path or the
+// modem's stream): a board with neither builds YSF off
+#error "CONFIG_YSF needs CONFIG_IMBE: this board has no PCM path for the full-rate voice"
+#endif
 #include "position/position.h"
 #if CONFIG_APRS_RX
 #include "aprs/aprs.h"
@@ -119,7 +124,7 @@ bool radio_ysf_take(channel_t *ch)
 }
 
 // The board's vocoder lends VW its memory (hal_vocoder_t.lend)
-static bool vw_can(void)
+bool radio_ysf_vw_can(void)
 {
 	return board.vocoder != NULL && board.vocoder->lend != NULL;
 }
@@ -177,7 +182,7 @@ static void params(const channel_t *ch, uint16_t number, ysf_engine_cfg_t *c)
 		c->tx.dgid = set.tx_dgid;
 		c->tx.vw = set.tx_vw;
 	}
-	if (!vw_can())
+	if (!radio_ysf_vw_can())
 		c->tx.vw = false;
 	c->tx.mr = YSF_MR_DIRECT;
 	radio_ysf_callsign(c->tx.callsign);
@@ -251,18 +256,18 @@ static bool path_set(uint8_t to, uint8_t wait_ms)
 	if (was == PATH_VW)
 		imbeVoiceEnd();
 	else if (was == PATH_DN)
-		ambeVoiceStop();
+		radio_air_voice_close();
 	if (to == PATH_VW) {
 		m = vw_mem();		// after the stop: the vocoder is idle, and rebuilds its state at its next call
 		if (m == NULL) {
-			ambeVoiceStart();
+			radio_air_voice_open();
 			path = PATH_DN;
 			return false;
 		}
 		imbeVoiceBegin(m, VW_PRIME, IMBE_VOICE_TX_QUEUE);
 		imbeVoiceStart();
 	} else if (to == PATH_DN) {
-		ambeVoiceStart();
+		radio_air_voice_open();
 	}
 	if (was != PATH_NONE && to != PATH_NONE)
 		stats.voice_switches++;
@@ -376,10 +381,14 @@ static bool v_tx(uint8_t *v, void *ctx)
 
 static void voice_tx(bool on)
 {
-	if (path == PATH_VW)
+	if (path == PATH_VW) {
 		imbeVoiceTx(on);
-	else
+		// A room command's modem encoder runs whatever the path (ysf_tx_prepare)
+		if (!on && radio_air_voice_modem())
+			radio_air_voice_tx(false);
+	} else {
 		radio_air_voice_tx(on);
+	}
 }
 
 // Radio task, every tick: the stream to the path the call heard wants. Never while we transmit
@@ -513,7 +522,7 @@ bool radio_ysf_begin(const channel_t *ch, uint16_t number)
 	path_want = fed = PATH_NONE;
 	path_feeding = false;
 	(void)path_set(PATH_DN, 0);
-	if (!ysf_engine_begin(eng, board.air, &cfg, vw_can() ? &voice_hooks : &dn_hooks, NULL)) {
+	if (!ysf_engine_begin(eng, board.air, &cfg, radio_ysf_vw_can() ? &voice_hooks : &dn_hooks, NULL)) {
 		(void)path_set(PATH_NONE, 0);
 		eng = NULL;
 		stats.begin_fails++;
@@ -643,7 +652,7 @@ bool radio_ysf_poll(radio_ysf_view_t *v)
 		n.tx = AIR_TX_IDLE;
 		n.rx_dgid = set.rx_dgid;
 		n.tx_dgid = set.tx_dgid;
-		n.tx_vw = set.tx_vw && vw_can();
+		n.tx_vw = set.tx_vw && radio_ysf_vw_can();
 		n.tx_gps = own_goes_out(n.tx_vw);
 	} else {
 		path_poll();
@@ -657,7 +666,7 @@ bool radio_ysf_poll(radio_ysf_view_t *v)
 				n.flags |= RADIO_YSF_PLAYED;
 			if (ev.rx.late)
 				n.flags |= RADIO_YSF_LATE;
-			if (!ysf_dt_dn(ev.rx.dt) && !(ev.rx.dt == YSF_DT_VW && vw_can()))
+			if (!ysf_dt_dn(ev.rx.dt) && !(ev.rx.dt == YSF_DT_VW && radio_ysf_vw_can()))
 				n.flags |= RADIO_YSF_NOT_DN;
 			if (ev.rx.dt == YSF_DT_DATA)
 				n.flags |= RADIO_YSF_DATA;
@@ -705,8 +714,15 @@ static bool ysf_tx_prepare(void)
 		uint8_t cmd = wx_cmd;
 
 		wx_cmd = YSF_WX_NONE;
-		if (!ysf_engine_tx_prepare_data(eng, wx_buf, wx_len))
+		// A baseband that carries the voice may take a soft modem's samples only while its encoder runs (its record
+		// path): started for a room command too, its frames never read. tx_clear and tx_abort end it
+		if (radio_air_voice_modem() && !radio_air_voice_tx(true))
 			return false;
+		if (!ysf_engine_tx_prepare_data(eng, wx_buf, wx_len)) {
+			if (radio_air_voice_modem())
+				radio_air_voice_tx(false);
+			return false;
+		}
 		wx_seq++;
 		wx_state.asked++;
 		wx_state.asked_cmd = cmd;
@@ -738,10 +754,14 @@ static bool ysf_tx_go(void)
 	return eng != NULL && ysf_engine_tx_go(eng);
 }
 
+// The engine fills the frame on air with silence and asks for no more voice. DN on a modem that carries the voice: its
+// encoder ends at tx_clear, with the transmitter off (radio_air.h). VW's encoder is the MCU's, whatever the board: it ends
+// here
 static void ysf_tx_stop(void)
 {
 	if (eng != NULL) {
-		voice_tx(false);
+		if (path == PATH_VW || !radio_air_voice_modem())
+			voice_tx(false);
 		ysf_engine_tx_stop(eng);
 	}
 }

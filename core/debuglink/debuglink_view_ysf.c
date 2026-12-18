@@ -59,7 +59,8 @@ void debuglink_view_ysf(const radio_view_t *v, dl_text_t *t)
 	// fec_bits: bits the FICH, CSD and DCH decoders corrected; vch_fixed: voice bits the three copies' vote fixed
 	dl_text(t, "ysf.voice_held=%u\nysf.fec_bits=%u\nysf.vch_fixed=%u\nysf.rx_chunks=%u\n", (unsigned)c.voice_held,
 		(unsigned)c.fec_bits, (unsigned)c.vch_fixed, (unsigned)c.air.rx_chunks);
-	dl_text(t, "ysf.tx_underruns=%u\nysf.tx_syms=%u\n", (unsigned)c.air.tx_underruns, (unsigned)c.air.tx_syms);
+	dl_text(t, "ysf.tx_underruns=%u\nysf.tx_syms=%u\nysf.tx_failed=%u\n", (unsigned)c.air.tx_underruns,
+		(unsigned)c.air.tx_syms, (unsigned)c.air.tx_failed);
 #else
 	(void)v;
 	dl_text(t, "ysf.built=0\n");
@@ -90,7 +91,7 @@ void debuglink_view_ysf_rx(dl_text_t *t)
 		(unsigned)c.vd1_bad);
 #if CONFIG_AIR_RX_ADAPT
 	// The soft modem's equalizer and tone notch (ysf.md 5.4): running now (rx_eq, rx_tone_on), the tone notched in
-	// Hz (0.0 none), the center tap, and what the bench turned off (op 44's third byte)
+	// Hz (0.0 none), the center tap, and what the bench turned off (op 45's third byte)
 	air_softmodem_adapt_view_t a;
 
 	air_softmodem_adapt_get(&a);

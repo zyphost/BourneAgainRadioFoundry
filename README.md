@@ -41,7 +41,6 @@ follows RadioFoundry's `main` branch, merges it regularly and carries a small se
 |---|---|---|
 | **Voice leveling** | Brings quiet and loud digital callers (DMR, YSF, P25, NXDN) to about the same loudness. The radio remembers the last ten callers, so a known caller starts at the right volume. FM is not changed. From RadioFoundry pull request #1008 | Settings > Sound > Voice leveling: Off, Quiet, Normal, Loud, Very loud |
 | **Voice EQ** | Five tone presets for digital voice on the speaker | Settings > Sound > Voice EQ: Flat, Clean, Mid, Boost, Max |
-| **YSF (System Fusion)** | DN and VW voice, DG-IDs, Rooms through a hotspot, and YSF channels in the codeplug. From RadioFoundry pull request #1358 (with #999 and #1059), which this fork carried from 2026-12-12, before RadioFoundry merged it on 2026-12-15 | A YSF channel, after you set your YSF callsign in Settings > My radio |
 | **Dual watch with five slots** | Watch up to five channels instead of two. With three or more, Home is a list with signal bars, the last caller and when they were heard | **#** then **6** (Add slot) on Home |
 | **GPS clock** | The date and time from the GPS at the top of the OK menu, with your own offset from UTC | Settings > Location > Time offset |
 | **BARF boot screen** | The fork's boot screen, drawn in the colors of your theme | At power-on |
@@ -166,9 +165,9 @@ To RadioFoundry's own builds, install from [radiofoundry.org](https://radiofound
 
 ## Building
 
-You need make and Python 3.11 or later, plus a compiler for each radio: a `csky-elf` GCC for the DM-32UV
-(`tools/build-csky-toolchain.sh` builds it) and the Arm GNU toolchain (`arm-none-eabi-gcc`) for the RT3S. This fork's
-radios are the board ids `dm32` and `mduv380`:
+You need make and Python 3.11 or later, plus a compiler for each radio: `csky-elf` GCC 15 for the DM-32UV
+(`tools/build-csky-toolchain.sh` builds it) and the Arm GNU Toolchain 15.2 (`arm-none-eabi-gcc`,
+`tools/install-arm-toolchain.sh`) for the RT3S. This fork's radios are the board ids `dm32` and `mduv380`:
 
 ```
 make BOARD=dm32 VARIANT=amateur   # DM-32UV, the amateur build: build/dm32-amateur/rfoundry_dm32.bin
@@ -195,7 +194,7 @@ FAQ, is in [RadioFoundry's README](https://github.com/radiofoundry/radiofoundry#
 ## What RadioFoundry gives you
 
 Everything below is RadioFoundry's work and comes with this fork. On the RT3S, this fork leaves the hotspot out of the
-build to make room for YSF.
+build to make room for its own features.
 
 | Feature | What it does |
 |---|---|
@@ -203,6 +202,7 @@ build to make room for YSF.
 | **DMR data** | Text messages, wireless zone & channel sharing, ARS, LRRP, call alert, radio check ([dmr-data](docs/spec/dmr-data.md), [zone-share](docs/spec/zone-share.md)) |
 | **Emergency** | Alarm, emergency call with hot mic, alerts ([dmr-emergency](docs/spec/dmr-emergency.md)) |
 | **FM** | CTCSS/DCS, roger beep, 1750 Hz burst ([radio-features](docs/spec/radio-features.md)) |
+| **YSF (System Fusion)** | DN and VW voice, DG-IDs, Rooms through a hotspot and YSF channels in the codeplug ([ysf](docs/spec/ysf.md)) |
 | **Dual watch, scan, VFO** | Two channels at once; zone, VFO and dual watch scan that stops for DMR calls in progress; any frequency by hand in FM or DMR ([radio-features](docs/spec/radio-features.md)) |
 | **Roaming** | Moves to the strongest repeater of a zone, surveying sites during idle beacons ([dmr-roaming](docs/spec/dmr-roaming.md)) |
 | **APRS** | Position, status and messages on FM, positions over DMR to an APRS gateway, KISS TNC ([aprs](docs/spec/aprs.md)) |
@@ -228,14 +228,14 @@ RadioFoundry's status for every radio it supports. This fork releases images onl
 | [Radioddity DB25-D PRO](docs/spec/hardware-db25d.md), Kydera CDR-300UV (mobile) | ● | ● | ● | FM and DMR voice both ways, the hotspot, the DMR VFO, the PPP network services, cable programming and settings storage work on the radio. The older FD6818 batches run the same image, untested on a radio. Open: the Retevis RT73. |
 | [TYT MD-380](docs/testing/md380-bringup.md), MD-390, Retevis RT3 | ● | ● | ● | FM with CTCSS both ways, DMR voice and SMS in simplex and through a repeater or hotspot on either slot, and codeplug and ID database programming work on a UHF radio. Open: DCS, the tone deviation and the untested VHF image. |
 | [TYT MD-UV380](docs/testing/mduv380-bringup.md), MD-UV390, Retevis RT3S, MD-UV390 Plus 10 W | ● | ● | ● | Built on the UV380 family code, with the MD-UV380's keys, display, power tables and GPS. Run on radios by community testers. |
-| [TYT MD-9600](docs/spec/hardware-md9600.md), Retevis RT90 (mobile) | ● | ● | ● | One image serves every board revision. On a V1-V3 radio, FM and DMR on both bands, DMR voice and data, text messages, roaming, scan, dual watch, APRS, the hotspot, each split duplex half and the USB network services work on air, with every power level checked on a wattmeter on both bands. V4A/V5 boards are detected; on older boards the radio asks for the revision once. Open: V4 boards have not run on a radio, one V4A/V5 report has DMR transmit dropping out (#750), and SFR loses inbound voice frames. |
-| Radioddity GD-88, Kydera DR-880UV | ● | ● | ◐ | Analog FM, DMR voice and data, P25 and NXDN voice, dual watch on the second receiver, transmit, saved settings and the host link work on the radio. Open: a wattmeter check of the power levels. |
+| [TYT MD-9600](docs/spec/hardware-md9600.md), Retevis RT90 (mobile) | ● | ● | ● | One image serves every board revision. On a V1-V3 radio, FM and DMR on both bands, DMR voice and data, text messages, roaming, scan, dual watch, APRS, the hotspot, each split duplex half and the USB network services work on air, with every power level measured on both bands. V4A/V5 boards are detected; on older boards the radio asks for the revision once. Open: V4 boards have not run on a radio, one V4A/V5 report has DMR transmit dropping out (#750), and SFR loses inbound voice frames. |
+| Radioddity GD-88, Kydera DR-880UV | ● | ● | ◐ | Analog FM, DMR voice and data, P25 Phase 1+2 and NXDN voice, dual watch on the second receiver, transmit, saved settings and the host link work on the radio. Open: a wattmeter check of the power levels. |
 | AnyTone AT-D578UV, AT-D578UV PRO, AT-D578UV PLUS (mobile) | ● | ● | ◐ | FM, DMR voice, text messages and positions, P25 and NXDN voice, dual watch, GPS and the flash stub work on the GD32F303 radios. Open: air band AM on a radio with the KTMicro receiver. The AT32 radios take the d578uva beta build. |
 | [Retevis RT10](docs/spec/hardware-rt10.md) | ● | ● | ● | Boots from the boot ROM with the host link, stub entry, the watchdog and the crash log. FM receive with CTCSS/DCS decode, FM transmit, DMR transmit and receive with the radio's own codec, P25 (conventional, and trunked transmit) and NXDN at 4800 bit/s on stored channels, and APRS transmit work on the radio. |
+| [Baofeng DM-36](docs/spec/hardware-dm36.md), DM36UV, DM36PRO, DM36 PLUS, DM36Ultra, MD36UV, AT36D, GT36D | ● | ● | ◐ | Boot and debug link verified over the programming cable. Two-way FM and DMR voice checks are pending on this build. |
 | AnyTone AT-D878UV, AT-D878UV Plus, AT-D878UVII Plus, AT-D868UV v2b (96 KB RAM) | ◐ | ◐ | ◐ | In progress ([#391](https://github.com/radiofoundry/radiofoundry/pull/391)). FM, DMR, GPS, APRS, display, keys, settings, codeplug, USB programming and beeps work on the AT-D878UV; AT-D868UV v2b is untested. Open: Bluetooth. |
 | Radioddity GD-77 / GD-77S, TYT MD-760, Baofeng DM-1801 v1 / DM-860, RD-5R | ◐ | ◐ | ◐ | In progress ([#111](https://github.com/radiofoundry/radiofoundry/pull/111)). 128x64 UI, keys, power, FM receive and DMR data work. Open: transmit, codec and update path on a radio (newer DM-1801 and DR-1801 are different hardware). |
 | TYT MD-2017 / Retevis RT82 | ◐ | ◐ | ○ | In progress ([#297](https://github.com/radiofoundry/radiofoundry/pull/297)). Builds on the UV380 family with the MD-2017's pins, keys, navigation ring and second AT1846S; second receiver rests. Open: every function on air. |
-| Baofeng DM-36 | ○ | ○ | ○ | In progress ([#607](https://github.com/radiofoundry/radiofoundry/pull/607)). FM, display, keys and programming work. Open: DMR voice on air and power levels. |
 | AnyTone AT-D890UV, BTECH DA-7X2 / DA-7X2 PRO, BridgeCom Maverick / Maverick Pro | ○ | ○ | ○ | In progress ([#700](https://github.com/radiofoundry/radiofoundry/pull/700)). DA-7X2 (#639) and Maverick (#871) are the same radio. |
 | AnyTone AT-D168UV / AT-D168UV PRO, Radioddity GD-168 / GD-168 PRO | ○ | ○ | ○ | In progress ([#439](https://github.com/radiofoundry/radiofoundry/pull/439)). GD-168 (#743) is the same radio. |
 | Radioddity DB40-D, Kydera CDR-700UV (mobile) | ○ | ○ | ○ | Planned. Hardware needed. Dual HR_C7000-class SoCs (A and B); follows the GD-88 port. |

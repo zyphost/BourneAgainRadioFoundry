@@ -210,7 +210,7 @@ air_tx_state_t nxdn_engine_tx_state(const nxdn_engine_t *e)
 
 bool nxdn_engine_tx_failed(const nxdn_engine_t *e)
 {
-	return air_session_tx_failed(&e->av.session);
+	return air_voice_tx_failed(&e->av);
 }
 
 void nxdn_engine_tx_clear(nxdn_engine_t *e)
