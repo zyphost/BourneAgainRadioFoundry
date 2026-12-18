@@ -57,19 +57,18 @@ CONFIG_NET_USRP ?= n
 # docs/build-config.md, "Unsupported, not written, unconfirmed")
 BOARD_UNSUPPORTED += FONT_XL	# the 160x128 panel is too small for the large font (it is for 240 px and wider)
 BOARD_UNSUPPORTED += VIBRATE	# no vibration motor (a mobile)
+BOARD_UNSUPPORTED += SPEAKER_SELECT	# no speaker besides the one in the radio
 # Left out of tools/ci.sh's maximal configuration: what doesn't fit the RAM with DMR on (above). The USB network adapter
 # and everything that runs on it (about 30 KB together), zone sharing (about 6 KB there), Tier III trunking, P25
-# trunking, satellite tracking, signaling tones and voice capture (off by default, a bench tool; about 330 bytes)
-MAXIMAL_SKIP := USB_NETWORK NET_PPP DMR_IP_GATEWAY NET_TCP NET_KISS NET_HTTP NET_HTTP_GZIP NET_WEBCTL NET_RIGCTL \
+# trunking and Phase 2 on it, satellite tracking, signaling tones and voice capture (off by default, a bench tool; about 330 bytes)
+MAXIMAL_SKIP := USB_NETWORK NET_PPP DMR_IP_GATEWAY NET_TCP NET_KISS NET_HTTP NET_WEBCTL NET_RIGCTL \
 	NET_APRSIS MDNS TFTP TFTP_IDDB SNMP DMR_CONTROL_STATION ZONE_SHARE APRS_RX APRS_IGATE DMR_TRUNK DMR_TRUNK_TX \
-	DMR_TRUNK_SUPL DMR_TRUNK_GW P25_TRUNK SATELLITE_TLE SIG_TONES VOICE_CAPTURE SCREENSAVER WATCH_SLOTS GPS_CLOCK
+	DMR_TRUNK_SUPL DMR_TRUNK_GW P25_TRUNK P25_PHASE2 SATELLITE_TLE SIG_TONES VOICE_CAPTURE SCREENSAVER WATCH_SLOTS \
+	GPS_CLOCK
 # This fork (FORK.md): its settings block costs 60 bytes of RAM in the record's five copies, and its own features are
-# off here (above). What the maximal configuration adds over the default, the backlight test, smoothed fonts and the
-# French, Italian and Chinese catalogs, no longer fits beside it either
-MAXIMAL_SKIP += BACKLIGHT_TEST FONT_AA LANG_FR LANG_IT LANG_ZH
-# The soft modem's receive options follow YSF by default (not written here, below); with P25 and NXDN alone they
-# would still take RAM the maximal build doesn't have
-MAXIMAL_SKIP += AIR_RX_ADAPT
+# off here (above). What the maximal configuration adds over the default, smoothed fonts and the French, Italian and
+# Chinese catalogs, no longer fits beside it either
+MAXIMAL_SKIP += FONT_AA LANG_FR LANG_IT LANG_ZH
 # Voice leveling and voice EQ are off by default here (above)
 MAXIMAL_SKIP += RX_AGC VOICE_EQ
 # (those two follow the debug link and beeps by default, so the maximal configuration turns them off by name)
@@ -78,13 +77,5 @@ MAXIMAL_VARS := CONFIG_SATELLITE_TLE=n CONFIG_SIG_TONES=n
 BOARD_NOT_WRITTEN += HOTSPOT	# needs the voice frames on the MCU: the baseband's frame bypass isn't written
 BOARD_NOT_WRITTEN += HOTSPOT_SPLIT	# needs the hotspot (above)
 BOARD_NOT_WRITTEN += SFR	# needs the voice frames on the MCU (above)
-BOARD_NOT_WRITTEN += SFR_DUALPATH_RX	# needs SFR (above)
-BOARD_NOT_WRITTEN += SFR_CWID	# needs SFR (above)
-# YSF (upstream's pull request #1358, which this fork carries; FORK.md): its DN voice goes through the MCU's vocoder
-# path only, with nothing yet that hands the frames to the baseband as NXDN's are (radio_nxdn_modem_voice), and VW's
-# speaker path opens for P25 alone. With it the RAM also overflowed by 1,048 bytes (the Artery build's modem task went
-# 144 bytes past its stack)
-BOARD_NOT_WRITTEN += YSF	# the baseband plays the voice: YSF's hand-off to it isn't written (above)
-BOARD_NOT_WRITTEN += AUDIO_PROBE	# the probe taps an audio chip's PCM path; the voice stays in the baseband here
 BOARD_NOT_WRITTEN += NET_USRP	# needs an audio tap (PCM both ways): the voice stays in the baseband, only receive audio reaches the MCU
 BOARD_REQUIRED := FM

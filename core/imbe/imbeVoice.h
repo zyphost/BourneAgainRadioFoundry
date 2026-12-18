@@ -97,12 +97,13 @@ typedef struct {
 
 // The board's PCM audio (NULL: frames are counted, nothing plays). Once, at start-up
 void imbeVoiceInit(const hal_audio_t *audio);
-// Start on mem (radio task, before the engine); the stream starts with the first call, or at once when the provider
-// is slow to start (hal_audio_t.slow_start), in imbeVoicePoll, or now (imbeVoiceStart). prime: frames queued before a call plays, 1..IMBE_VOICE_PRIME_MAX;
+// Start on mem (radio task, before the engine); the stream starts with the first call (imbeVoicePoll), or now
+// (imbeVoiceStart). prime: frames queued before a call plays, 1..IMBE_VOICE_PRIME_MAX;
 // tx_depth: encoded frames held for the engine at most, 1..IMBE_VOICE_TX_QUEUE
 void imbeVoiceBegin(imbe_voice_mem_t *mem, uint8_t prime, uint8_t tx_depth);
 void imbeVoiceStart(void);
-// Radio task, every tick while it runs: starts the audio stream once a call is heard
+// Radio task, every tick while it runs: starts the audio stream once a call is heard, or at once where the stream is
+// slow to start (hal_audio_t.slow_start: the start is retried until the provider takes it)
 void imbeVoicePoll(void);
 // A transmission starts (the stream starts if it was not running; from the next block the mic is encoded) or ends.
 // Radio task, around the engine's transmit calls

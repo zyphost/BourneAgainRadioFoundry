@@ -341,13 +341,13 @@ void ui_bands_text(char *out, size_t len, bool tx)
 	sbuf_t b;
 	sb_init(&b, out, len);
 	for (int i = 0; i < board_band_count(); i++) {
-		if (tx && !board.bands[i].tx)
+		if (tx && !board_bands()[i].tx)
 			continue;	// a TX refusal lists only where it can transmit, not the receive-only ranges
 		if (b.p != out)
 			sb_chr(&b, ' ');
-		sb_u32(&b, board.bands[i].lo_hz / 1000000u, 1);
+		sb_u32(&b, board_bands()[i].lo_hz / 1000000u, 1);
 		sb_chr(&b, '-');
-		sb_u32(&b, board.bands[i].hi_hz / 1000000u, 1);
+		sb_u32(&b, board_bands()[i].hi_hz / 1000000u, 1);
 	}
 }
 
@@ -814,9 +814,7 @@ static const char *key_names(const char *text, char *out, size_t cap, bool hint)
 // takes a second line above it, so it is never shortened
 void ui_draw_hint(const char *text, bool toast)
 {
-#if CONFIG_VOLUME_BAR
 	ui_hint_draws++;
-#endif
 	// The key names go into each alternate once it is picked, in buffers this function has anyway: no static (RAM is
 	// tight on some radios) and no more stack (the UI task's deepest chain runs through here, docs/dev/stack-check.md)
 	const ui_layout_t *L = &ui_layout;
@@ -1223,7 +1221,9 @@ static void draw_talk(const radio_view_t *v, bool label_first)
 		// the control channel, a system that can't transmit (blocked, or set to listen only) says "RX only", as a
 		// conventional RX-only channel does; a call still reads "Following TG n"
 		bool txs = (v->p25.flags & RADIO_P25_TRUNK_TX) != 0 && v->p25.treg != P25_REG_BLOCKED;
-		if (v->p25.trunk == RADIO_P25_TRUNK_HUNT) {
+		// Before its identity is checked (nothing is sent until then), a system still reads as being found
+		if (v->p25.trunk == RADIO_P25_TRUNK_HUNT ||
+		    (v->p25.trunk == RADIO_P25_TRUNK_CONTROL && txs && !v->p25.tsys_ok)) {
 			sb_str(&b, TR(HOME_STATE_P25T_HUNT, "Finding system"));
 			c = ui_col.dim;
 		} else if (v->p25.trunk == RADIO_P25_TRUNK_CONTROL && txs && v->p25.treq == P25_REQ_WAIT) {
@@ -1240,6 +1240,16 @@ static void draw_talk(const radio_view_t *v, bool label_first)
 			   v->p25.treg != P25_REG_OFF && v->p25.treg != P25_REG_NO_TX) {
 			sb_str(&b, TR(HOME_STATE_P25T_REG, "Registering"));
 			c = ui_col.dim;
+		} else if (v->p25.trunk == RADIO_P25_TRUNK_CONTROL && v->p25.p2 == RADIO_P25_P2_NO_CODEC) {
+			// A call we want on a TDMA voice channel, which this radio follows but can't play: as DMR says it
+			sb_str(&b, TR(WHY_NO_CODEC, "No codec: voice off"));
+			c = ui_col.warn;
+		} else if (v->p25.trunk == RADIO_P25_TRUNK_CONTROL && RADIO_P25_P2_SKIPPED(v->p25.p2)) {
+			// A call we want on a TDMA voice channel this build or radio doesn't receive: say why none plays. The
+			// long form is cut on the narrower layouts (the arrow takes a column)
+			sb_str(&b, TR(HOME_STATE_P25T_PHASE2, TEXT_ALT_OPEN "Phase 2 call skipped" TEXT_ALT_NEXT "Phase 2 skipped"
+				      TEXT_ALT_CLOSE));
+			c = ui_col.warn;
 		} else if (v->p25.trunk == RADIO_P25_TRUNK_CONTROL && txs && v->p25.treg != P25_REG_NO_TX) {
 			sb_str(&b, "TG ");
 			sb_u32(&b, v->p25.talk, 1);
@@ -1536,6 +1546,10 @@ const char *ui_deny_text(const radio_view_t *v, uint8_t why, char *buf, size_t l
 	case TXDENY_SFR_RPT: sb_str(&b, TR(DENY_WHY_REPEATER_CHANNEL, "Repeater channel: PTT off")); break;
 	case TXDENY_HWOPT: hwopt_needed(&b); break;
 	case TXDENY_REFUSED: sb_str(&b, TR(DENY_WHY_RADIO_REFUSED, "Radio refused to send")); break;
+	case TXDENY_NO_PA_CAL: sb_str(&b, TR(DENY_WHY_POWER_NOT_CALIBRATED, "Power level not calibrated")); break;
+#if CONFIG_SYNTH_LOCK
+	case TXDENY_UNLOCKED: sb_str(&b, TR(DENY_WHY_CANT_TUNE, "Can't tune this frequency")); break;
+#endif
 	case TXDENY_BENCH: sb_str(&b, TR(DENY_WHY_AIR_BENCH, "Air bench: PTT off")); break;
 	case TXDENY_AIR_NO_TX: sb_str(&b, TR(DENY_WHY_AIR_NO_TX, "This mode: receive only")); break;
 	case TXDENY_NOT_DMR: sb_str(&b, TR(SHARE_BANNER_TRY_ON_DMR, "Try again on a DMR channel")); break;
@@ -1592,6 +1606,7 @@ static const char *deny_action(const radio_view_t *v)
 	case TXDENY_SFR_RPT: return TR(DENY_FIX_PICK_USER_CHANNEL, "Pick a user channel to talk");
 	case TXDENY_HWOPT: return hwopt_action();
 	case TXDENY_REFUSED: return TR(DENY_FIX_RELEASE_AND_RETRY, "Release PTT, try again");
+	case TXDENY_NO_PA_CAL: return TR(DENY_FIX_PICK_ANOTHER_POWER, "Pick another power level");
 	case TXDENY_BENCH: return TR(DENY_FIX_END_BENCH_ON_PC, "End the bench on the PC");
 	case TXDENY_MODEM_VERSION: return TR(DENY_FIX_REPORT_BASEBAND, "Report the baseband version");
 #if CONFIG_P25_TRUNK || CONFIG_DMR_TRUNK
@@ -2476,6 +2491,13 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 
 	// The monitor open on a quiet channel shows the meter too: what the receiver hears with nothing to open the squelch
 	bool meter = v->state == RS_RX || (v->state == RS_IDLE && v->monitor && v->ch.mode != RADIO_MODE_DMR);
+#if CONFIG_SYNTH_LOCK
+	if (v->rx_unlocked && v->state != RS_TX && v->state != RS_TX_DENIED) {	// in place of the meter and last call
+		gfx_text_fit(sm, TR(DENY_WHY_CANT_TUNE, "Can't tune this frequency"), w, fit, sizeof fit);
+		gfx_text(sm, 0, y + (L->activity_h - sm->h) / 2, fit, ui_col.warn);
+		return;
+	}
+#endif
 	switch (meter ? RS_RX : v->state) {
 	case RS_RX: {
 #if CONFIG_AIR
@@ -3331,11 +3353,9 @@ void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
 		gfx_hline(0, top + ph + gap / 2, w, ui_col.line);
 		dual_pane(v, s, 1, top + ph + gap, ph, pad, ft);
 		int ay = top + 2 * ph + gap + 2, bottom = L->hint_y;
-#if CONFIG_VOLUME_BAR
 		// The two volume bars on the bottom reach above the hint row: a line less, not a line cut
 		if (RFOUNDRY_VOLUME_B && s->volbar_b >= 0 && ui_volume_bars_y() < bottom)
 			bottom = ui_volume_bars_y();
-#endif
 		dual_activity(v, s, ay, ft->act ? (bottom - ay) / sm->h : 0);
 	}
 	ui_draw_banner(s);
@@ -3885,7 +3905,6 @@ static void volume_segments(int x, int y, int w, int h, int step)
 	}
 }
 
-#if CONFIG_VOLUME_BAR
 int ui_volume_bars_y(void)
 {
 	return gfx_height() - 2 * (ui_layout.tiny->h + 1);
@@ -3928,7 +3947,6 @@ __attribute__((noinline)) void ui_draw_volume_bar(const ui_state_t *s, bool top)
 		volume_segments(lw + 6, y + 1, w - lw - nw - 12, f->h - 2, step);
 	}
 }
-#endif
 
 // The volume screen: the step as a number (a word at 0) over a bar of RADIO_VOLUME_MAX segments.
 // Large type, no scale to read
@@ -4131,17 +4149,17 @@ bool ui_quick_tile(int tile, const radio_view_t *v, const ui_state_t *s, char *l
 		sb_str(&b, mode_word(v));	// what it is, as every other tile
 		// Only in the VFO (a channel's tile 4 is QT_TO_VFO), in a build with both VFO kinds; it keeps the mode like
 		// its other settings
-		return feat(UI_FEAT_MODE) && v->vfo && CONFIG_VFO_FM && CONFIG_VFO_DMR;
+		return feat(UI_FEAT_MODE) && v->vfo && CONFIG_VFO && CONFIG_FM && CONFIG_DMR;
 	case QT_TO_VFO:
 		sb_str(&b, TR(QUICK_VALUE_COPY, "Copy"));
-		return CONFIG_VFO_FM || CONFIG_VFO_DMR;	// a channel the VFO can't hold is refused on the press, with the reason
+		return CONFIG_VFO;	// a channel the VFO can't hold is refused on the press, with the reason
 	case QT_SPLIT:
 		if (editing && s->entry_len > 0) {
 			sb_str(&b, "TX");	// the typed frequency is too wide for a tile: the hint row has it whole
 		} else {
 			sb_split(&b, v->ch.rx_hz, v->ch.tx_hz);
 		}
-		return v->vfo && (CONFIG_VFO_FM || CONFIG_VFO_DMR);
+		return v->vfo && CONFIG_VFO;
 	case QT_MONITOR:
 		sb_str(&b, v->monitor ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off"));
 		return feat(UI_FEAT_MONITOR_LATCH);

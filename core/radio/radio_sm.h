@@ -26,8 +26,9 @@
 #include "radio/radio_trunk.h"	// not under roaming: trunking builds without it
 #endif
 
-#define RADIO_SM_CW		(CONFIG_HOTSPOT || CONFIG_SFR_CWID)	// the CW keyer (radio_sm.c)
+#define RADIO_SM_CW		(CONFIG_HOTSPOT || CONFIG_SFR)	// the CW keyer (radio_sm.c)
 #define RADIO_POLL_MS		25	// status poll and squelch period
+#define RADIO_UNLOCK_POLLS	4	// polls in a row before a synthesizer lock change shows in the view (CONFIG_SYNTH_LOCK)
 #define RADIO_RETUNE_SETTLE_MS	400	// RREQ_RETUNE: tune once the reference trim has held this long
 #define RADIO_TICK_MS		10	// DMR call stack poll (radio_sm_tick)
 // The LEDs on a repeater wake-up and a TX deny (docs/spec/radio-features.md 5.7): while the radio waits for a
@@ -317,7 +318,7 @@ typedef struct {
 	channel_t vfo_ch;		// the VFO's settings, kept while on a channel
 	bool vfo_seeded;		// vfo_ch holds a frequency
 	uint32_t vfo_step_set;		// the VFO's step as set, 0 = auto: from the width (view.vfo_step_hz has the one in use)
-	uint32_t vfo_talk_id;		// the DMR VFO's talk target (CONFIG_VFO_DMR), 0 = none chosen: talkgroup 9
+	uint32_t vfo_talk_id;		// the DMR VFO's talk target (CONFIG_VFO with CONFIG_DMR), 0 = none chosen: talkgroup 9
 	bool vfo_talk_private;
 	uint8_t vfo_idx;		// which VFO the four above are: 0 or 1 (view.vfo_index)
 #if CONFIG_DUAL_WATCH
@@ -439,11 +440,13 @@ typedef struct {
 	bool rx2_look_call;		// ... this look played a call for us
 	uint32_t rx2_look_ms;		// ... when the last look ended
 	// One receiver, in the wait after a signal: on another slot for a look (scan.tuned_ms its start), the wait's
-	// start and slot to go back to, the slot the next look visits, and whether this look heard a signal
+	// start and slot to go back to, the slot the next look visits, whether this look heard a signal, and a bit per
+	// slot this wait has looked at already (a carrier alone keeps that slot's mark then)
 	bool dual_peek;
 	bool dual_peek_heard;
 	uint8_t dual_wait_at;
 	uint8_t dual_look;
+	uint8_t dual_peek_again;
 #if CONFIG_WATCH_SLOTS
 	// The receiver's visit to slot dual_at (a stop, a hold, a look): when it was tuned there, the lowest reading since
 	// the settle, and whether there was one (view.dual_floor takes it when the receiver leaves)
@@ -478,6 +481,10 @@ typedef struct {
 	bool roger_lead;		// the tone running is the start tone on air (PTT is down): it ends with the microphone live
 	beep_seg_t roger_seg[SIG_STEPS];
 #endif
+#endif
+#if CONFIG_SIG_TONES
+	uint32_t fm_pre_ms;		// FM: PTT is down and the start tone plays on the speaker before keying (fm_start_before_key); its start, 0 = none
+	uint8_t fm_pre_go;		// ptt_down's second pass: 1 = the tone has played (key now), 2 = key without waiting
 #endif
 #if CONFIG_DTMF
 	bool dtmf_held;			// the key of the digit sounding (view.dtmf) is still down
@@ -580,9 +587,9 @@ typedef struct {
 	uint32_t cw_start_ms;		// carrier up
 	uint16_t cw_tone_hz;
 	bool cw_key;			// the tone keyed now
-	bool cw_sfr;			// the SFR repeater's ID (CONFIG_SFR_CWID), not the hotspot's
+	bool cw_sfr;			// the SFR repeater's ID (CONFIG_SFR), not the hotspot's
 #endif
-#if CONFIG_SFR_CWID
+#if CONFIG_SFR
 	radio_cwid_t cwid;		// the SFR repeater's ID schedule (the counts are in view.dmr)
 #endif
 #endif
@@ -676,6 +683,9 @@ typedef struct {
 	bool satellite_arm_active;
 	uint32_t satellite_arm_end_ms;
 #endif
+#endif
+#if CONFIG_SYNTH_LOCK
+	uint8_t unlock_polls;	// status polls in a row whose lock disagrees with view.rx_unlocked
 #endif
 } radio_sm_t;
 

@@ -14,6 +14,27 @@ repeated here.
 
 ## Unreleased
 
+### Synced with upstream at `21918e0e` (#29)
+
+2026-12-17.
+
+- YSF is now upstream's: upstream merged pull request #1358 (with #999 and #1059), which this fork had carried since
+  #24. Its stored numbers match what this fork shipped (the Rooms key function, channel kind 103, the YSF codeplug
+  records and the Send in YSF calls bit), so codeplugs, key assignments and settings carry over unchanged.
+- Brings upstream's firmware builds on GCC 15, transmit power levels from each radio's calibration (#1453), an FM
+  start tone you can hear on the speaker on HR_C7000 radios (#974), a Hand mic speaker setting, P25 Phase 2 voice on
+  trunked systems, dual watch Busy for calls only, receive fixes for radios with the FD6818 RF section (AFC off in FM,
+  DMR receive levels, gain and squelch per band) and a new radio.
+- Dual watch: upstream's Left and Right step the selected channel's zone on a radio with an A/B key (#1526). With
+  three or more watch slots they still select the previous and next slot, because the A/B key only moves forward.
+- The two radios this fork runs on keep every fork feature. With GCC 15 the image of the one with 720 KB of code space
+  has about 9 KB free (6.6 KB before).
+- Radios this fork doesn't test: upstream turned YSF on for two of them, so the watch slots are off by default there
+  (dual watch stays upstream's two channels). Two task stacks grew by 8 and 32 bytes for the fork's features, and one
+  radio keeps YSF off for RAM ([FORK.md](FORK.md#fork-only-changes) lists each).
+- Debug link: the fork's setting item ids each moved up by one, after upstream's Hand mic speaker (FORK.md). They are
+  not stored. The fork's view sections stay `leds` 45, `watch` 46 and `rxaudio` 47.
+
 ### Voice leveling and Voice EQ (#26)
 
 2026-12-14. Radios with digital voice decoded on the processor ([docs/feature-matrix.md](docs/feature-matrix.md)).
