@@ -39,14 +39,14 @@
 #define ADV_BELOW_DIAG_N	0
 #endif
 
-// Settings > Display: the screensaver's rows (mode, color, speed, density) sit between Standby blink and Language, so a
-// flow that counts up from Language passes this many more (the color row is a color-screen setting)
+// Settings > Display: the screensaver's rows (mode, color, speed, density, time) sit between Standby blink and Language,
+// so a flow that counts up from Language passes this many more (the color row is a color-screen setting)
 #if CONFIG_SCREENSAVER && CONFIG_UI_COLOR
+#define SAVER_UPS	" up up up up up"
+#define SAVER_UPS_N	5
+#elif CONFIG_SCREENSAVER
 #define SAVER_UPS	" up up up up"
 #define SAVER_UPS_N	4
-#elif CONFIG_SCREENSAVER
-#define SAVER_UPS	" up up up"
-#define SAVER_UPS_N	3
 #else
 #define SAVER_UPS	""
 #define SAVER_UPS_N	0
@@ -606,16 +606,21 @@ static const flow_t flows[] = {
 	  "set78=0 toast=Not_in_this_build screen=language", 7, false },
 #endif
 #if CONFIG_SCREENSAVER
-	// Settings > Display > Screensaver and its three rows (set166 mode, set167 color, set168 speed, set169 density), the
-	// rows between Standby blink and Language; each flow starts at the defaults
+	// Settings > Display > Screensaver and its four rows (set166 mode, set167 color, set168 speed, set169 density, set172
+	// time), the rows between Standby blink and Language; each flow starts at the defaults
 	{ "S screensaver: Off by default", "", "ok 7 2 up" SAVER_UPS, "focus=Screensaver set166=0", 4 + SAVER_UPS_N, false },
 	{ "S screensaver: Rain", "", "ok 7 2 up" SAVER_UPS " ok", "set166=1 shows=Rain", 5 + SAVER_UPS_N, false },
-	{ "S rain density: Dense, then Sparse", "", "ok 7 2 up up expect:focus=Rain_density expect:set169=0 ok expect:set169=2 ok",
-	  "set169=1 shows=Sparse", 7, false },
-	{ "S rain speed: Fast", "", "ok 7 2 up up up expect:focus=Rain_speed expect:set168=0 ok", "set168=2 shows=Fast", 7, false },
-#if CONFIG_UI_COLOR
-	{ "S rain color: Green", "", "ok 7 2 up up up up expect:focus=Rain_color expect:set167=0 ok", "set167=1 shows=Green", 8,
+	{ "S screensaver time: No limit by default", "", "ok 7 2 up up expect:focus=Screensaver_time",
+	  "set172=0 shows=No_limit", 5, false },
+	{ "S screensaver time: 5 min", "", "ok 7 2 up up ok", "set172=1 shows=5_min", 6, false },
+	{ "S screensaver time: back to No limit", "", "ok 7 2 up up ok ok ok ok", "set172=0 shows=No_limit", 9, false },
+	{ "S rain density: Dense, then Sparse", "",
+	  "ok 7 2 up up up expect:focus=Rain_density expect:set169=0 ok expect:set169=2 ok", "set169=1 shows=Sparse", 8, false },
+	{ "S rain speed: Fast", "", "ok 7 2 up up up up expect:focus=Rain_speed expect:set168=0 ok", "set168=2 shows=Fast", 8,
 	  false },
+#if CONFIG_UI_COLOR
+	{ "S rain color: Green", "", "ok 7 2 up up up up up expect:focus=Rain_color expect:set167=0 ok", "set167=1 shows=Green",
+	  9, false },
 #endif
 #endif
 #if CONFIG_STANDBY_BLINK
@@ -1236,6 +1241,16 @@ static const flow_t flows[] = {
 	{ "S vibrate on an emergency", "", "emergency:91", "vibes=1 vibe=2", 0, false },
 	{ "S vibrate off", "ok 7 1 down down down down down down down down down down down ok long:back", "msg:9991234,Hi", "vibes=0 beep=2", 0,
 	  false },
+	// Voice leveling and Voice EQ are the last rows of Settings > Sound: up from the first row wraps to the last
+#if CONFIG_VOICE_EQ
+	{ "S voice EQ: Flat by default", "", "ok 7 1 up expect:focus=Voice_EQ", "set174=0 shows=Flat", 4, false },
+	{ "S voice EQ: Clean", "", "ok 7 1 up ok", "set174=1 shows=Clean", 5, false },
+#endif
+#if CONFIG_RX_AGC && CONFIG_VOICE_EQ
+	{ "S voice leveling: Off by default", "", "ok 7 1 up up expect:focus=Voice_leveling", "set173=0 shows=Off", 5,
+	  false },
+	{ "S voice leveling: Normal", "", "ok 7 1 up up ok ok", "set173=2 shows=Normal", 7, false },
+#endif
 	{ "S low battery warning", "", "battery:14", "banner=Battery_14%", 0, false },
 	// What reaches the user lights the screen; the radio's own traffic doesn't (radio_view_wakes covers the radio side)
 	{ "S a message lights the screen", "", "msg:9991234,Hi", "wake=1", 0, false },
@@ -1287,6 +1302,25 @@ static const flow_t flows[] = {
 	{ "SV the volume knob ends it", "knob:50 backlight:5 saver:1", "wait:20100 knob:60", "screen=home backlight=100",
 	  0, false },
 #endif
+	// Screensaver time: the rain ends and the light goes off that long after the rain started (20 s here), until a key
+	// or the radio wakes the screen; then the cycle starts over
+	{ "SV time 5 min: dark after it", "backlight:5 saver:1 savertime:1",
+	  "wait:20100 expect:screen=saver wait:299800 expect:screen=saver wait:400", "screen=home backlight=0", 0, false },
+	{ "SV time 30 min: rain until then", "backlight:5 saver:1 savertime:3",
+	  "wait:20100 wait:1799000 expect:screen=saver wait:1200", "screen=home backlight=0", 0, false },
+	{ "SV no limit: rain after 31 min", "backlight:5 saver:1", "wait:1880000", "screen=saver backlight=20", 0, false },
+	{ "SV after the time a key wakes and the cycle starts over", "backlight:5 saver:1 savertime:1",
+	  "wait:320500 expect:backlight=0 ok wait:100 expect:backlight=100 wait:20100", "screen=saver backlight=20", 1,
+	  false },
+	{ "SV after the time a call wakes and the rain returns", "backlight:5 saver:1 savertime:1",
+	  "wait:320500 expect:backlight=0 rx:9991234,91,g wait:50 expect:backlight=100 rxend wait:20100",
+	  "screen=saver", 0, false },
+	{ "SV a shorter time set during the rain ends it", "backlight:5 saver:1",
+	  "wait:400000 expect:screen=saver savertime:1 wait:200", "screen=home backlight=0", 0, false },
+	// Rain set again while the screen is dark after the time (from the debug link or the host: no key): the rain shows
+	// at once, as Rain chosen on a dark screen did before Screensaver time
+	{ "SV Rain off and on clears the time", "backlight:5 saver:1 savertime:1",
+	  "wait:320500 expect:backlight=0 saver:0 saver:1 wait:200", "screen=saver backlight=20", 0, false },
 #else
 	{ "SV not built: the light goes off as upstream's", "backlight:5", "wait:20100", "screen=home backlight=0", 0,
 	  false },
@@ -3387,6 +3421,30 @@ static void saver_checks(void)
 	const sim_geom_t *g160 = sim_geom_find("160x128");
 	const char *rain = "backlight:5 saver:1 wait:20200 expect:screen=saver";
 	char err[300];
+
+	// The time left that the debug link shows (ui.saver_left_s): 5 min from the rain's start at 20 s, read 60 s into it
+	if (saver_go(g160, "backlight:5 saver:1 savertime:1 wait:80100")) {
+		ui_app_status_t s;
+		ui_app_status(&s);
+		uint16_t left = ui_saver_left_s();
+		if (left < 239 || left > 240 || s.saver_left_s != left) {
+			printf("FAIL saver left: %u s (status %u), want 240\n", (unsigned)left, (unsigned)s.saver_left_s);
+			fails++;
+		}
+	}
+	if (saver_go(g160, "backlight:5 saver:1 wait:80100") && ui_saver_left_s() != 0) {
+		printf("FAIL saver left with no limit: %u s\n", (unsigned)ui_saver_left_s());
+		fails++;
+	}
+	// Screensaver time survives power off: stored, the screensaver's RAM copy cleared as a power cycle clears it, then
+	// read back at power on (ui_saver_reset)
+	if (saver_go(g160, "backlight:5 saver:1 savertime:1")) {
+		ui_saver_setting(UI_SET_SAVER_TIME, 0);
+		if (!sim_run("reboot wait:320500 expect:screen=home expect:backlight=0", err, sizeof err)) {
+			printf("FAIL saver time after power off: %s\n", err);
+			fails++;
+		}
+	}
 
 	// The palette, on one frame and the next
 	if (saver_go(g160, rain)) {

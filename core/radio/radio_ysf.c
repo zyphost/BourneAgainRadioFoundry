@@ -17,6 +17,7 @@
 #include "dmr/call/dmr_call.h"
 #include "dmr/call/dmr_lc.h"
 #include "imbe/imbeVoice.h"
+#include "dsp/rx_voice.h"
 #include "position/position.h"
 #if CONFIG_APRS_RX
 #include "aprs/aprs.h"
@@ -198,6 +199,29 @@ static uint32_t path_waits;		// provider's task
 #define PATH_PTT_MS	200u		// PTT: far longer than the provider's task is ever in a path. Only a stuck one gets there
 #define VW_PRIME	YSF_VCH_PER_FRAME	// a frame's voice is queued before a call plays
 
+#if CONFIG_RX_AGC
+// The leveler files a call under its callsign and DG-ID. The call's identity is worked out when its fields come in
+// (id_want), and given to the path with each frame fed once that path is on and the call begun there, which can be
+// after: the stream is handed over a frame after the header. Giving it again unchanged costs nothing: the full-rate
+// engine takes a slot only for an identity that changed, and the other only stores it for the frames it queues
+typedef struct {
+	uint32_t source;
+	uint16_t scope;
+	uint8_t mode;		// rx_agc_mode_t
+} ident_t;
+static ident_t id_want;
+
+static void ident_send(uint8_t p)
+{
+	if (id_want.mode != (p == PATH_VW ? RX_AGC_YSF_VW : RX_AGC_YSF_DN))
+		return;		// the fields are of another kind of call than this path: v_kind is about to move it
+	if (p == PATH_VW)
+		imbeVoiceRxIdentity((rx_agc_mode_t)id_want.mode, id_want.source, id_want.scope);
+	else
+		ambeVoiceRxIdentity((rx_agc_mode_t)id_want.mode, id_want.source, id_want.scope);
+}
+#endif
+
 static void *vw_mem(void)
 {
 	size_t len = 0;
@@ -263,6 +287,9 @@ static bool feed_enter(uint8_t p)
 		else
 			radio_air_voice_rx_start();
 	}
+#if CONFIG_RX_AGC
+	ident_send(p);		// before any frame of the call is queued
+#endif
 	return true;
 }
 
@@ -290,8 +317,18 @@ static void v_kind(const ysf_call_t *c, bool start)
 {
 	uint8_t p = c->dt == YSF_DT_VW ? PATH_VW : PATH_DN;
 
-	if (!start && p == path_want)
+#if CONFIG_RX_AGC
+	id_want.mode = p == PATH_VW ? RX_AGC_YSF_VW : RX_AGC_YSF_DN;
+	id_want.source = rx_voice_callsign_id(c->src);	// 0 until the callsign is heard
+	id_want.scope = c->dgid;
+#endif
+	if (!start && p == path_want) {
+#if CONFIG_RX_AGC
+		if (fed == p && feed_enter(p))	// the name came late: the frames from now on carry it
+			feed_leave();
+#endif
 		return;
+	}
 	feed_end();		// a call that changed its kind, or whose end was not heard
 	path_want = p;
 	if (feed_enter(p))

@@ -27,6 +27,9 @@
 #include "radio/radio_keys.h"
 #include "dmr/dmr_emergency.h"	// the emergency tone (Settings > Sound); stubs without CONFIG_DMR_EMERGENCY
 #include "hal_time.h"
+#if CONFIG_RX_AGC || CONFIG_VOICE_EQ
+#include "dsp/rx_voice.h"
+#endif
 #include "config.h"
 #if CONFIG_HOSTLINK
 #include "hostlink/hostlink.h"
@@ -348,6 +351,28 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 								    SETTINGS_SAVER_DENSITY_SHIFT)) & 3u);
 		return code <= 2 ? code : 0;
 	}
+	case UI_SET_SAVER_TIME:
+		return (SETTINGS_FIELD(saver) >> SETTINGS_SAVER_TIME_SHIFT) & 3u;	// every code is a time
+	case UI_SET_VOICE_LEVELING:
+	case UI_SET_VOICE_EQ: {
+#if CONFIG_RX_AGC || CONFIG_VOICE_EQ
+		bool eq = id == UI_SET_VOICE_EQ;
+		unsigned v = (SETTINGS_FIELD(rx_audio) >> (eq ? SETTINGS_RX_EQ_SHIFT : 0)) & SETTINGS_RX_LEVEL_MASK;
+#if !CONFIG_RX_AGC
+		if (!eq) {
+			return 0;
+		}
+#endif
+#if !CONFIG_VOICE_EQ
+		if (eq) {
+			return 0;
+		}
+#endif
+		return v <= 4u ? (int32_t)v : 0;
+#else
+		return 0;
+#endif
+	}
 	case UI_SET_THEME:
 	{
 #if CONFIG_UI_EXTRA_THEMES
@@ -573,6 +598,27 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 		settings_end(hal_millis());
 		return true;
 	}
+	case UI_SET_SAVER_TIME:
+		st = settings_begin();
+		st->saver = (uint8_t)((st->saver & ~(3u << SETTINGS_SAVER_TIME_SHIFT)) |
+				      ((value >= 0 && value <= 3 ? (unsigned)value : 0u) << SETTINGS_SAVER_TIME_SHIFT));
+		settings_end(hal_millis());
+		return true;
+#if CONFIG_RX_AGC || CONFIG_VOICE_EQ
+	case UI_SET_VOICE_LEVELING:
+	case UI_SET_VOICE_EQ: {
+		unsigned shift = id == UI_SET_VOICE_EQ ? SETTINGS_RX_EQ_SHIFT : 0u;
+		st = settings_begin();
+		st->rx_audio = (uint8_t)((st->rx_audio & ~(SETTINGS_RX_LEVEL_MASK << shift)) |
+					 ((value >= 0 && value <= 4 ? (unsigned)value : 0u) << shift));
+		uint8_t both = st->rx_audio;
+		settings_end(hal_millis());
+		// Both choices go to the audio chain, which reads them once per block
+		rx_voice_configure(CONFIG_RX_AGC ? (uint8_t)(both & SETTINGS_RX_LEVEL_MASK) : 0u,
+				   CONFIG_VOICE_EQ ? (uint8_t)((both >> SETTINGS_RX_EQ_SHIFT) & SETTINGS_RX_LEVEL_MASK) : 0u);
+		return true;
+	}
+#endif
 	case UI_SET_BLUETOOTH:
 		st = settings_begin();
 		st->bt_off = value == 0;

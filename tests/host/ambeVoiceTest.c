@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
 // DMR voice glue (core/dmr/ambe/ambeVoice.c) against a fake audio driver and a fake vocoder
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include "dsp/miclimit.h"
+#include "dsp/rx_voice.h"
 
 #include "dmr/ambe/ambeVoice.h"
 #include "dmr/ambe/ambeFec.h"
@@ -29,8 +31,11 @@ static void fake_speaker(bool on) { speaker_on = on; speaker_calls++; }
 static const hal_audio_t audio = { .start = fake_start, .stop = fake_stop, .speaker_pcm = fake_speaker };
 
 // Vocoder: encode copies the low bit of the first 49 samples; decode writes the bits into samples 0..48 and a frame
-// marker into sample 159
+// marker into sample 159. With tone_amp set, decode plays a 500 Hz sine of that amplitude instead, its phase running on
+// from frame to frame: a steady voice to measure the receive chain with
 static int resets, decodes;
+static int tone_amp;
+static unsigned tone_n;
 static bool fake_present(void) { return true; }
 static void fake_reset(void) { resets++; }
 static int enc_peak;	// the largest sample the encoder was given (after the mic gain)
@@ -44,6 +49,11 @@ static void fake_encode(const int16_t pcm[VOCODER_FRAME_SAMPLES], uint8_t bits[V
 static void fake_decode(const uint8_t bits[VOCODER_BITS], int16_t pcm[VOCODER_FRAME_SAMPLES])
 {
 	decodes++;
+	if (tone_amp != 0) {
+		for (int i = 0; i < VOCODER_FRAME_SAMPLES; i++, tone_n++)
+			pcm[i] = (int16_t)lrint(tone_amp * sin(2 * M_PI * 500.0 * tone_n / 8000.0));
+		return;
+	}
 	memset(pcm, 0, VOCODER_FRAME_SAMPLES * sizeof(int16_t));
 	for (int i = 0; i < VOCODER_BITS; i++)
 		pcm[i] = bits[i];
@@ -815,6 +825,191 @@ static void testMicGate(void)
 	ambeVoiceSetMicGate(NULL);
 }
 
+#if CONFIG_RX_AGC
+// The receive chain (core/dsp/rx_voice.h) on DMR: one call of n tone frames from src, one frame a block after the
+// prime, then its end. The speaker's rms over the call's last `tail` blocks, in dBFS
+static double toneCall(uint32_t src, int n, int tail)
+{
+	const dmr_voice_sink_t *s = ambeVoiceSink();
+	dmr_caller_t caller = { .src = src };
+	uint8_t bits[49], frame[9];
+	double sum = 0;
+	long count = 0;
+
+	s->begin(&caller, s->ctx);
+	for (int k = 0; k < n; k++) {
+		makeFrame(k, bits, frame);
+		s->frame(frame, s->ctx);
+		if (k < AMBE_VOICE_PRIME - 1)
+			continue;
+		block();
+		for (int i = 0; k >= n - tail && i < 160; i++, count++)
+			sum += (double)spk[i] * spk[i];
+	}
+	s->end(s->ctx);
+	for (int k = 0; k < AMBE_VOICE_PRIME + 2; k++)
+		block();
+	return count != 0 && sum > 0 ? 20 * log10(sqrt(sum / count) / 32768.0) : -200;
+}
+
+// Voice leveling on: a caller 13 dB under the Normal target (-27 dBFS) is brought to it within the call
+static void testLevelingReachesTarget(void)
+{
+	rx_agc_reset();
+	rx_voice_configure(2, 0);	// Normal, EQ Flat
+	tone_amp = 463;			// -40 dBFS rms
+	double db = toneCall(1234, 200, 50);	// 4 s, the last second measured
+	CHECK(fabs(db - -27.0) <= 1.5, "leveled DMR voice %.2f dBFS (-27 +-1.5)", db);
+	rx_agc_view_t v;
+	rx_agc_view(RX_AGC_DMR, &v);
+	CHECK(v.enabled, "the DMR view shows leveling on");
+	tone_amp = 0;
+	rx_voice_configure(0, 0);
+}
+
+// The leveler remembers a caller: the next call from 1234 starts at that caller's level (cached after its first
+// block), one from another ID doesn't
+static void testCallerMemory(void)
+{
+	const dmr_voice_sink_t *s = ambeVoiceSink();
+	uint8_t bits[49], frame[9];
+	rx_agc_view_t v;
+
+	rx_agc_reset();
+	rx_voice_configure(2, 0);
+	tone_amp = 463;
+	(void)toneCall(1234, 50, 1);
+	for (int k = 0; k < 2; k++) {
+		dmr_caller_t caller = { .src = k == 0 ? 1234u : 4321u };
+		s->begin(&caller, s->ctx);
+		for (int n = 0; n < AMBE_VOICE_PRIME; n++) {
+			makeFrame(n, bits, frame);
+			s->frame(frame, s->ctx);
+		}
+		block();
+		rx_agc_view(RX_AGC_DMR, &v);
+		CHECK(v.cached == (k == 0), "call from %u: cached %d", (unsigned)caller.src, v.cached);
+		s->end(s->ctx);
+		for (int n = 0; n < AMBE_VOICE_PRIME + 2; n++)
+			block();
+	}
+	tone_amp = 0;
+	rx_voice_configure(0, 0);
+}
+#endif
+
+// Leveling Off and EQ Flat, chosen after a call played with others: the decoded voice plays as it did before the
+// chain existed, exactly as decoded at unity, and through the speaker gain's limiter alone at +6 dB
+static void testOffFlatUnchanged(void)
+{
+	const dmr_voice_sink_t *s = ambeVoiceSink();
+	uint8_t bits[6][49], frame[9];
+	bool same = true;
+
+	rx_voice_configure(3, 4);	// Loud and Max: the leveler and the filters run, then Off and Flat must undo them
+	tone_amp = 463;
+	s->begin(NULL, s->ctx);
+	for (int n = 0; n < 6; n++) {
+		makeFrame(n, bits[n], frame);
+		s->frame(frame, s->ctx);
+	}
+	s->end(s->ctx);
+	for (int n = 0; n < 8; n++)
+		block();
+	tone_amp = 0;
+	rx_voice_configure(0, 0);
+	s->begin(NULL, s->ctx);
+	for (int n = 0; n < 6; n++) {
+		makeFrame(n, bits[n], frame);
+		s->frame(frame, s->ctx);
+	}
+	s->end(s->ctx);
+	for (int n = 0; n < 6; n++) {
+		block();
+		same = same && spkIs(bits[n]);
+	}
+	CHECK(same, "Off/Flat at unity: every frame as decoded");
+	block();
+
+	// +6 dB on a loud tone: exactly the limiter alone, block for block
+	miclimit_t ref;
+	int16_t want[160];
+	uint16_t g = miclimit_db_q8(6);
+	ambeVoiceSetSpkGainQ8(g);
+	tone_amp = 20000;
+	tone_n = 0;
+	unsigned n0 = 0;
+	block();	// not playing: the limiter starts over, as the reference does
+	miclimit_play_block(&ref, g, false, want, 160);
+	s->begin(NULL, s->ctx);
+	for (int n = 0; n < 6; n++) {
+		makeFrame(n, bits[0], frame);
+		s->frame(frame, s->ctx);
+	}
+	s->end(s->ctx);
+	same = true;
+	for (int n = 0; n < 6; n++) {
+		for (int i = 0; i < 160; i++, n0++)
+			want[i] = (int16_t)lrint(tone_amp * sin(2 * M_PI * 500.0 * n0 / 8000.0));
+		miclimit_play_block(&ref, g, true, want, 160);
+		block();
+		same = same && memcmp(spk, want, sizeof want) == 0;
+	}
+	CHECK(same, "Off/Flat at +6 dB: the limiter's output alone");
+	block();
+	tone_amp = 0;
+	ambeVoiceSetSpkGainQ8(MICLIMIT_UNITY);
+}
+
+// A stream starts with a call to play at once (a late entry: frames queued before the first block). Its chain starts as
+// after a block not played, not where the last stream left it: here a stream stopped in a call its limiter had cut.
+// With EQ Mid (twice the board gain) the first block comes out as the next call's first block does
+static void testStreamStartsAtFullGain(void)
+{
+	const dmr_voice_sink_t *s = ambeVoiceSink();
+	uint8_t bits[49], frame[9];
+	int s0 = starts, p0 = stops;
+	double first[2];
+
+	rx_voice_configure(0, 0);
+	ambeVoiceSetSpkGainQ8(miclimit_db_q8(12));
+	tone_amp = 30000;		// the limiter cuts +12 dB to under unity
+	s->begin(NULL, s->ctx);
+	for (int n = 0; n < 6; n++) {
+		makeFrame(n, bits, frame);
+		s->frame(frame, s->ctx);
+	}
+	for (int n = 0; n < 3; n++)
+		block();
+	ambeVoiceStop();		// in the middle of the call
+	ambeVoiceSetSpkGainQ8(MICLIMIT_UNITY);
+	rx_voice_configure(0, 2);
+	tone_amp = 8000;
+	for (int k = 0; k < 2; k++) {
+		double e = 0;
+		tone_n = 0;
+		s->begin(NULL, s->ctx);	// the first: starts the stream again
+		for (int n = 0; n < AMBE_VOICE_PRIME; n++) {
+			makeFrame(n, bits, frame);
+			s->frame(frame, s->ctx);
+		}
+		block();
+		for (int i = 0; i < 160; i++)
+			e += (double)spk[i] * spk[i];
+		first[k] = sqrt(e / 160);
+		s->end(s->ctx);
+		for (int n = 0; n < AMBE_VOICE_PRIME + 2; n++)
+			block();
+	}
+	double d = 20 * log10(first[0] / first[1]);
+	CHECK(first[1] > 1000 && fabs(d) <= 1.0, "the restarted stream's first block %.1f dB from the next call's (rms %.0f)",
+	      d, first[1]);
+	tone_amp = 0;
+	rx_voice_configure(0, 0);
+	starts = s0;			// this test's stop and start: main counts the stream's from before it
+	stops = p0;
+}
+
 int main(void)
 {
 	ambeVoiceInit(&audio, &vocoder);
@@ -831,6 +1026,14 @@ int main(void)
 	testMicGate();
 #if CONFIG_VOICE_CAPTURE
 	testCapture();
+#endif
+#if CONFIG_RX_AGC
+	testLevelingReachesTarget();
+	testCallerMemory();
+#endif
+	testOffFlatUnchanged();
+#if CONFIG_VOICE_EQ
+	testStreamStartsAtFullGain();
 #endif
 	ambeVoiceStop();
 	CHECK(stops == 1 && !speaker_on, "stop");

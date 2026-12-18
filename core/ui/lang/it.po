@@ -4047,6 +4047,51 @@ msgctxt "SIG_VALUE_SPEAKER_AIR"
 msgid "Speaker + air"
 msgstr "Altoparlante + onda"
 
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_LEVEL_QUIET"
+msgid "Quiet"
+msgstr "Leggero"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_LEVEL_NORMAL"
+msgid "Normal"
+msgstr "Normale"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_LEVEL_LOUD"
+msgid "Loud"
+msgstr "Forte"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_LEVEL_VERY_LOUD"
+msgid "Very loud"
+msgstr "Molto forte"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_EQ_FLAT"
+msgid "Flat"
+msgstr "Piatto"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_EQ_CLEAN"
+msgid "Clean"
+msgstr "Chiaro"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_EQ_MID"
+msgid "Mid"
+msgstr "Medi"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_EQ_BOOST"
+msgid "Boost"
+msgstr "Enfasi"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_EQ_MAX"
+msgid "Max"
+msgstr "Max"
+
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_VOLUME"
 msgid "Volume"
@@ -4111,6 +4156,16 @@ msgstr "Tono messaggio"
 msgctxt "SET_LABEL_VIBRATE"
 msgid "Vibrate"
 msgstr "Vibrazione"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_VOICE_LEVELING"
+msgid "Voice leveling"
+msgstr "Livellamento voce"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_VOICE_EQ"
+msgid "Voice EQ"
+msgstr "Equalizzatore voce"
 
 #: core/ui/ui_menus.c
 msgctxt "SIG_ROW_DMR_START_TONE"
@@ -4213,6 +4268,11 @@ msgid "Dense"
 msgstr "Fitta"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_NO_LIMIT"
+msgid "No limit"
+msgstr "Nessun limite"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_BRIGHTNESS"
 msgid "Brightness"
 msgstr "Luminosità"
@@ -4271,6 +4331,11 @@ msgstr "Velocità pioggia"
 msgctxt "SET_LABEL_RAIN_DENSITY"
 msgid "Rain density"
 msgstr "Densità pioggia"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_SCREENSAVER_TIME"
+msgid "Screensaver time"
+msgstr "Durata pioggia"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_LANGUAGE"

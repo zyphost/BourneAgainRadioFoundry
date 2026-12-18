@@ -6,6 +6,7 @@
 #include "config.h"
 #include "radio/sigtone.h"
 #include "dsp/miclimit.h"
+#include "dsp/rx_voice.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -18,6 +19,11 @@
 #define STORE(x, v)	__atomic_store_n(&(x), (v), __ATOMIC_RELEASE)
 
 typedef struct {
+#if CONFIG_RX_AGC
+	uint32_t source;	// the caller's identity when it was queued (ambeVoiceRxIdentity), for the leveler
+	uint16_t scope;
+	uint8_t mode;		// rx_agc_mode_t
+#endif
 	uint8_t seq;		// call it belongs to
 	uint8_t bad;		// 1 uncorrectable, 2 lost
 	uint8_t bits[VOCODER_BITS];
@@ -57,6 +63,30 @@ static uint8_t cb_bad_run;
 static uint32_t cb_call_frames;		// frames played in this call (rx_underrun_at)
 static uint8_t last_bits[VOCODER_BITS];
 static bool have_last;
+// The receive chain (EQ, leveling, the speaker gain's limiter; core/dsp/rx_voice.h) and whether this block's voice was
+// decoded from a good frame: the leveler learns only from those, not from a concealed one or a transmission's silence
+static rx_voice_t cb_rx;
+static bool cb_rx_good;
+
+#if CONFIG_RX_AGC
+// The receiving caller, the call task's: each frame queued takes it along (rx_push)
+static uint8_t rx_mode = RX_AGC_DMR;
+static uint32_t rx_source;
+static uint16_t rx_scope;
+#endif
+
+void ambeVoiceRxIdentity(rx_agc_mode_t mode, uint32_t source, uint16_t scope)
+{
+#if CONFIG_RX_AGC
+	rx_mode = (uint8_t)mode;
+	rx_source = source;
+	rx_scope = scope;
+#else
+	(void)mode;
+	(void)source;
+	(void)scope;
+#endif
+}
 
 static ambe_voice_stats_t stats;
 static ambe_voice_mixer_t mixer;
@@ -68,8 +98,7 @@ static bool cb_mixing;
 static bool cb_tx_on, cb_dec_fresh;
 static uint16_t mic_gain_q8 = MICLIMIT_UNITY;	// ambeVoiceSetMicGainQ8: the mic samples times this / 256 before encoding
 static miclimit_t cb_limit;		// its limiter (audio callback)
-static miclimit_t cb_spk_limit;		// decoded voice's gain on the speaker (spk_gain_q8; audio callback)
-static volatile uint16_t spk_gain_q8 = MICLIMIT_UNITY;	// ambeVoiceSetSpkGainQ8
+static volatile uint16_t spk_gain_q8 = MICLIMIT_UNITY;	// ambeVoiceSetSpkGainQ8: the receive chain's set gain
 static bool test_signal;		// ambeVoiceSetTestSignal
 
 #if CONFIG_SIG_TONES
@@ -107,6 +136,7 @@ static void ensure_streaming(void)
 		// Our callback isn't installed yet: its state is the call task's until the start
 		cb_speaker = false;
 		STORE(cb_speaker_unsent, true);
+		rx_voice_reset(&cb_rx, LOAD(spk_gain_q8));	// a call queued already plays from the first block
 		streaming = aud->start(ambeVoiceAudioBlock, NULL);
 	}
 }
@@ -124,6 +154,11 @@ static void rx_push(const uint8_t bits[VOCODER_BITS], uint8_t bad)
 		stats.rx_queue_max = (uint8_t)(h + 1 - LOAD(rx_tail));
 	}
 	rx_entry_t *e = &rxq[h & (AMBE_VOICE_QUEUE - 1)];
+#if CONFIG_RX_AGC
+	e->source = rx_source;
+	e->scope = rx_scope;
+	e->mode = rx_mode;
+#endif
 	e->seq = rx_seq;
 	e->bad = bad;
 	if (bits != NULL) {
@@ -171,7 +206,10 @@ uint8_t ambeVoiceCapture(const ambe_cap_entry_t **entries, uint8_t *want)
 
 static void sink_begin(const dmr_caller_t *caller, void *ctx)
 {
-	(void)caller;
+	// A DMR call names its caller; NXDN and YSF DN begin with none, having given their own identity before
+	if (caller != NULL) {
+		ambeVoiceRxIdentity(RX_AGC_DMR, caller->src, 0);
+	}
 	(void)ctx;
 	rx_place = 0;
 	rx_have_prev = false;
@@ -355,7 +393,9 @@ static void rx_block(int16_t *spk)
 {
 	uint8_t seq = LOAD(rx_seq);
 	if (seq != cb_rx_seq) {
-		// a new call. The speaker route is off after an end or ambeVoiceStop(); re-send it in any case
+		// a new call. The speaker route is off after an end or ambeVoiceStop(); re-send it in any case. The leveler
+		// begins again with its first frame
+		rx_voice_end(&cb_rx);
 		cb_rx_seq = seq;
 		cb_speaker = false;
 		cb_rx_live = true;
@@ -414,6 +454,17 @@ static void rx_block(int16_t *spk)
 		return;
 	}
 	const rx_entry_t *e = &rxq[t & (AMBE_VOICE_QUEUE - 1)];
+#if CONFIG_RX_AGC
+	// The leveler follows the frame that plays: begun with the call's first, told a later frame's caller (a late ID).
+	// Not while transmitting: the frame plays as silence, and the leveler begins with the first one heard after it
+	if (!cb_tx_on) {
+		if (!cb_rx.agc.started) {
+			rx_voice_begin(&cb_rx, (rx_agc_mode_t)e->mode, e->source, e->scope);
+		} else {
+			rx_voice_identify(&cb_rx, e->source, e->scope);
+		}
+	}
+#endif
 	if (e->bad == 0) {
 		memcpy(last_bits, e->bits, VOCODER_BITS);
 		have_last = true;
@@ -423,6 +474,7 @@ static void rx_block(int16_t *spk)
 		cb_call_frames++;
 		if (voc_ok()) {
 			decode(last_bits, spk);
+			cb_rx_good = !cb_tx_on;	// transmitting, decode() played silence
 			// A decoder fed the wrong bits plays silence with every counter clean (a codec reading stale voice RAM)
 			for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i++) {
 				uint32_t a = (uint32_t)(spk[i] < 0 ? -spk[i] : spk[i]);
@@ -649,9 +701,13 @@ void ambeVoiceAudioBlock(const int16_t *mic, int16_t *spk, void *ctx)
 	(void)ctx;
 	// DMR is simplex: TX first (a fresh transmission resets the vocoder), then RX playback (silent while transmitting)
 	tx_block(mic);
+	cb_rx_good = false;
 	rx_block(spk);
-	// the voice's gain before the beeps are mixed in
-	miclimit_play_block(&cb_spk_limit, LOAD(spk_gain_q8), cb_rx_playing, spk, AUDIO_BLOCK_SAMPLES);
+	if (!cb_rx_live || cb_tx_on) {
+		rx_voice_end(&cb_rx);	// the call is over, or a transmission cut in: its next played frame begins again
+	}
+	// the voice's EQ, leveling and gain before the beeps are mixed in
+	rx_voice_play(&cb_rx, LOAD(spk_gain_q8), cb_rx_playing, cb_rx_good, spk);
 	ambe_voice_mixer_t mix = LOAD(mixer);
 	if (mix != NULL && mix(spk)) {
 		cb_mixing = true;
@@ -728,6 +784,9 @@ void ambeVoiceStop(void)
 		}
 	}
 	streaming = false;
+	// The callback has stopped: the leveler's reading is put away, and the next mode names its own callers
+	rx_voice_end(&cb_rx);
+	ambeVoiceRxIdentity(RX_AGC_DMR, 0, 0);
 }
 
 void ambeVoiceStart(void)

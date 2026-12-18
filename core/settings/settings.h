@@ -267,8 +267,8 @@ typedef struct {
 	// upstream theme, so upstream firmware shows one close to the choice. It was byte 399 until upstream gave that
 	// byte to aprs_cp_freq (#1185)
 	uint8_t theme_x;
-	// The screensaver (UI_SET_SAVER*): bit 0 Rain, bits 1-2 speed code, bits 3-4 density code (SETTINGS_SAVER_*; 0 is
-	// the default of each, so an older record reads Off, medium, medium)
+	// The screensaver (UI_SET_SAVER*): bit 0 Rain, bits 1-2 speed code, bits 3-4 density code, bits 5-6 time code
+	// (SETTINGS_SAVER_*; 0 is the default of each, so an older record reads Off, medium, medium, no limit)
 	uint8_t saver;
 	uint8_t saver_color;		// 0 theme, 1..8 a fixed color (UI_SET_SAVER_COLOR); above 8 reads as 0
 	// The standby blink and the display flags. They were bytes 406 and 407 until upstream gave 406 to bt_off
@@ -282,7 +282,10 @@ typedef struct {
 	uint8_t watch_flags;		// dual watch keys (SETTINGS_WATCH_*; 0 in an older record: as before)
 	int8_t time_offset_q;		// local time's offset from UTC in quarter hours, -48..56 (Settings > Location > Time offset;
 				// 0 in an older record: UTC; outside the range reads 0)
-	uint8_t fork_reserved;		// 0 (430)
+	// Receive voice (UI_SET_VOICE_LEVELING, UI_SET_VOICE_EQ): bits 0-2 the leveling choice 0..4 (Off, Quiet, Normal,
+	// Loud, Very loud), bits 3-5 the EQ preset 0..4 (Flat, Clean, Mid, Boost, Max); a value past 4 reads 0. Bits 6-7
+	// are kept 0, free for a later choice. The byte was a spare, so every older record reads Off/Flat
+	uint8_t rx_audio;		// (430)
 	// The fork layout of the firmware that wrote the record (SETTINGS_FORK_LAYOUT), always settings_t's last byte, so
 	// every record carries it at its own end wherever the block above has moved (settings.c fork_layout_check). The
 	// first build with the block here wrote 0 in this byte (then fork_reserved[1]): a record that long reads it as 1
@@ -459,11 +462,14 @@ static inline void settings_set_tones_off(settings_t *s, uint8_t off)
 #define SETTINGS_UI_DUAL_TALK_BACK	0x80u	// dual watch: after a call on the other channel, PTT talks there a while
 // settings_t.disp_flags (this fork's, FORK.md):
 #define SETTINGS_DISP_RX_DIM		0x01u	// Dim during receive: the backlight keeps its brightness (hal_display_t.set_backlight_rx_dim)
-// settings_t.saver (this fork's): the screensaver's style and its two two-bit codes
+// settings_t.saver (this fork's): the screensaver's style and its three two-bit codes
 #define SETTINGS_SAVER_RAIN		0x01u	// digital rain in place of the backlight's off step
 #define SETTINGS_SAVER_SPEED_SHIFT	1	// 0 medium, 1 slow, 2 fast (3 reads as 0)
 #define SETTINGS_SAVER_DENSITY_SHIFT	3	// 0 medium, 1 sparse, 2 dense (3 reads as 0)
+#define SETTINGS_SAVER_TIME_SHIFT	5	// how long the rain runs before the light goes off: 0 no limit, 1 5, 2 15, 3 30 min
 // settings_t.watch_flags (this fork's):
+#define SETTINGS_RX_LEVEL_MASK		0x07u	// settings_t.rx_audio bits 0-2: the leveling choice
+#define SETTINGS_RX_EQ_SHIFT		3	// bits 3-5: the EQ preset (SETTINGS_RX_LEVEL_MASK wide)
 #define SETTINGS_WATCH_UPDOWN_SLOT	0x01u	// Up/Down selects slot: a short press selects the slot above or below
 
 // The vocoder's mic options in settings_t.accent bits 6-7: no byte was left for them, and a record from before reads

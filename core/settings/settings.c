@@ -103,6 +103,7 @@ static const fork_field_t fork_fields[] = {
 	FORK_FIELD(theme_x, 0), FORK_FIELD(saver, 0), FORK_FIELD(saver_color, 0),
 	FORK_FIELD(rs_blink, 1), FORK_FIELD(disp_flags, 1), FORK_FIELD(dual_slots, 1), FORK_FIELD(dual_slot, 1),
 	FORK_FIELD(watch_flags, 1), FORK_FIELD(time_offset_q, 1),
+	FORK_FIELD(rx_audio, 1),
 };
 // The size of the first settings_t that ended in the layout byte (it wrote 0 there, then fork_reserved[1])
 #define FORK_LAYOUT_FIRST_SIZE	432u

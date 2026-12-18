@@ -729,6 +729,31 @@ static void test_settings_fork_layout(void)
 	settings_read(&s);
 	CHECK(s.squelch == 4 && s.theme_x == 0 && s.saver == 0 && s.saver_color == 0 && s.rs_blink == 0 &&
 	      s.disp_flags == 0 && s.dual_slots == 0 && s.watch_flags == 0 && s.time_offset_q == 0);
+	// The receive audio byte (430) was fork_reserved, always 0: a layout-1 record of the first size loads Off/Flat,
+	// one that holds something there keeps it, and a layout-0 record (a block that was elsewhere) always loads 0
+	settings_defaults(&old);
+	fork_record(&old, 432u, 0);
+	settings_read(&s);
+	CHECK(s.rx_audio == 0 && s.fork_layout == SETTINGS_FORK_LAYOUT);
+	old.rx_audio = 2u | 3u << 3;
+	fork_record(&old, sizeof(settings_t), SETTINGS_FORK_LAYOUT);
+	settings_read(&s);
+	CHECK(s.rx_audio == (2u | 3u << 3));
+	fork_record(&old, 428u, 0);
+	settings_read(&s);
+	CHECK(s.rx_audio == 0);
+	settings_defaults(&old);
+	old.squelch = 4;
+	old.theme_x = 20;
+	old.saver = 0x0B;
+	old.saver_color = 3;
+	old.rs_blink = 11;
+	old.disp_flags = 1;
+	old.dual_slots = 0x0A;
+	old.dual_slot[0] = 152;
+	old.dual_slot[1] = 154;
+	old.watch_flags = 1;
+	old.time_offset_q = -24;
 	// A longer record of this layout (a build that only appended fields, its layout byte last): kept
 	fork_record(&old, sizeof(settings_t) + 8u, SETTINGS_FORK_LAYOUT);
 	settings_read(&s);
@@ -1069,7 +1094,7 @@ static void test_settings_layout(void)
 		{ offsetof(settings_t, dual_slot), 418 },
 		{ offsetof(settings_t, watch_flags), 428 },
 		{ offsetof(settings_t, time_offset_q), 429 },
-		{ offsetof(settings_t, fork_reserved), 430 },
+		{ offsetof(settings_t, rx_audio), 430 },
 		{ offsetof(settings_t, fork_layout), 431 },	// the fork layout, always the last byte
 	};
 	CHECK(sizeof(settings_t) == 432);

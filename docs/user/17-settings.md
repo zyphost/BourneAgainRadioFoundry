@@ -48,6 +48,8 @@ Some settings are on the menu before the feature behind them exists, or don't ap
 | Voice prompts | On, Off | Off | Spoken prompts. There is no recorded speech yet | Dimmed |
 | Message tone | On, Off | On | A three-note tone when a text message arrives | Works |
 | Vibrate | On, Off | On | The radio vibrates for a text message, a call alert, a private call to you and an emergency it hears. Only on radios with a vibration motor ([Radio reference](23-radios.md)) | Works |
+| Voice leveling | Off, Quiet, Normal, Loud, Very loud | Off | Brings digital callers (DMR, YSF, P25, NXDN) to about the same loudness. The radio remembers the last ten callers' levels, so a known caller starts at the right volume. FM is not affected | Works |
+| Voice EQ | Flat, Clean, Mid, Boost, Max | Flat | Shapes the tone of digital voice for the speaker. With Voice leveling Off, Boost and Max also make it louder. If the radio feeds a network over USB, choose Flat here and Off for Voice leveling | Works |
 
 ### Display (key 2)
 
@@ -67,6 +69,7 @@ Some settings are on the menu before the feature behind them exists, or don't ap
 | Rain color | Theme, Green, Red, Orange, Yellow, Cyan, Blue, Pink, White | Theme | The color of the rain. Theme uses the theme's own color. Not on radios with a monochrome screen | Works |
 | Rain speed | Slow, Medium, Fast | Medium | How fast the characters fall | Works |
 | Rain density | Sparse, Medium, Dense | Medium | How many columns of rain fall at once | Works |
+| Screensaver time | No limit, 5 min, 15 min, 30 min | No limit | After this long, the rain stops and the screen turns off. On radios whose keys share the screen's light, the keys go dark too. Any key or call wakes the screen, and the rain starts again the next time the screen would turn off | Works |
 | Language | English, Español, Italiano, 中文 | English, or the Radio language picked in the web installer | The language of the menus and messages. A factory reset goes back to that default. The list shows every language RadioFoundry has; one that isn't in your firmware is dimmed. Pick it when you install with the web flasher to get it ([Installing](02-installing.md)). Chinese is off by default and needs a 16 px line ([Radio Reference](23-radios.md)). Names, callsigns and the standard radio abbreviations (TG, CC, VFO) stay as they are | Works |
 
 ### Talk & listen (key 3)

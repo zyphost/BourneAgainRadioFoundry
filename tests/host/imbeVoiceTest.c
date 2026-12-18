@@ -11,6 +11,7 @@
 
 #include "imbe/imbeVoice.h"
 #include "dsp/miclimit.h"
+#include "dsp/rx_voice.h"
 
 #define LDU		9	// frames a group (P25's), the prime
 #define TX_DEPTH	8
@@ -453,6 +454,84 @@ static void testSpkVoiceGain(void)
 	imbeVoiceSetSpkGainQ8(MICLIMIT_UNITY);
 }
 
+#if CONFIG_VOICE_EQ
+// The voice EQ on the full-rate path: the same call decoded at Flat, then at Max, leveling off. Max's mid lift and
+// make-up gain bring it out at least 6 dB louder
+static void testEqApplies(void)
+{
+	imbe_voice_stats_t s;
+
+	rx_voice_configure(0, 0);
+	double flat = loopback_rms(MICLIMIT_UNITY, 500, &s);
+	rx_voice_configure(0, 4);
+	double max = loopback_rms(MICLIMIT_UNITY, 500, &s);
+	rx_voice_configure(0, 0);
+	double db = 20 * log10(max / flat);
+	CHECK(db >= 6, "EQ Max came out %.1f dB over Flat (rms %.1f against %.1f)", db, max, flat);
+	CHECK(loopback_rms(MICLIMIT_UNITY, 500, &s) == flat, "Flat after Max did not play as Flat did before");
+}
+#endif
+
+#if CONFIG_RX_AGC
+// One call of two LDUs, leveling on: whether the view of `mode` showed leveling on in every block that played a frame
+// (the return), and whether the view of `other` ever did
+static bool leveledCall(rx_agc_mode_t mode, rx_agc_mode_t other, bool *other_on)
+{
+	rx_agc_view_t v;
+	bool on = true;
+
+	*other_on = false;
+	imbeVoiceRxStart();
+	ldu(0);
+	ldu(0);
+	imbeVoiceRxEnd();
+	for (int i = 0; i < IMBE_VOICE_LEAD + 2 * LDU; i++) {
+		block();
+		if (i < IMBE_VOICE_LEAD)
+			continue;	// the lead-in: no frame played yet
+		rx_agc_view(mode, &v);
+		on = on && v.enabled;
+		rx_agc_view(other, &v);
+		*other_on = *other_on || v.enabled;
+	}
+	block();
+	return on;
+}
+
+// The identity names the mode the leveler files a call under: YSF VW's, not P25's, though both play here. It goes with
+// the frames: a caller heard before starts cached, another one doesn't. Leaving the mode forgets it
+static void testIdentityMode(void)
+{
+	rx_agc_view_t v;
+	bool other;
+
+	rx_agc_reset();
+	rx_voice_configure(2, 0);
+	begin();
+	imbeVoiceRxIdentity(RX_AGC_YSF_VW, 77, 3);
+	CHECK(leveledCall(RX_AGC_YSF_VW, RX_AGC_P25, &other), "the YSF VW view did not show leveling while it played");
+	CHECK(!other, "the P25 view showed leveling for a YSF VW call");
+	for (int k = 0; k < 2; k++) {
+		imbeVoiceRxIdentity(RX_AGC_YSF_VW, k == 0 ? 77 : 78, 3);
+		imbeVoiceRxStart();
+		ldu(0);
+		for (int i = 0; i < IMBE_VOICE_LEAD + 1; i++)
+			block();
+		rx_agc_view(RX_AGC_YSF_VW, &v);
+		CHECK(v.cached == (k == 0), "a call from %d: cached %d", k == 0 ? 77 : 78, v.cached);
+		imbeVoiceRxEnd();
+		for (int i = 0; i < LDU + 1; i++)
+			block();
+	}
+	// imbeVoiceEnd (in begin) went back to P25 with no caller: a call nobody names is P25's
+	begin();
+	CHECK(leveledCall(RX_AGC_P25, RX_AGC_DMR, &other), "the P25 view did not show leveling while it played");
+	CHECK(!other, "the DMR view showed leveling for a P25 call");
+	imbeVoiceEnd();
+	rx_voice_configure(0, 0);
+}
+#endif
+
 // A beep's own stream left the speaker route on and the transmission took the running stream over (#705): the
 // first block gives the route back
 static void testRouteTakeover(void)
@@ -517,9 +596,58 @@ static void testTxFlushesRx(void)
 	}
 }
 
+#if CONFIG_VOICE_EQ
+// One block: its rms
+static double block_rms(void)
+{
+	int16_t mic[AUDIO_BLOCK_SAMPLES] = { 0 }, spk[AUDIO_BLOCK_SAMPLES];
+	double e = 0;
+	imbeVoiceAudioBlock(mic, spk, NULL);
+	for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i++)
+		e += (double)spk[i] * spk[i];
+	return sqrt(e / AUDIO_BLOCK_SAMPLES);
+}
+
+// First in main: the engine's chain is still as the program started, zeroed, as at power-on. The first call starts the
+// stream with an LDU queued, so its lead-in and its frames play at once. With EQ Mid (twice the board gain) its first
+// LDU comes out as the next call's does (the stream running, idle blocks between them), not faded in from no gain
+static void testChainStartsAtFullGain(void)
+{
+	double ldu_rms[2];
+
+	rx_voice_configure(0, 2);
+	begin();
+	for (int k = 0; k < 2; k++) {
+		double e = 0;
+		imbeVoiceRxStart();
+		ldu(0);
+		imbeVoicePoll();	// the first call starts the stream
+		for (int i = 0; i < IMBE_VOICE_LEAD; i++)
+			block();
+		for (int i = 0; i < LDU; i++) {
+			double r = block_rms();
+			e += r * r;
+		}
+		ldu_rms[k] = sqrt(e / LDU);
+		imbeVoiceRxEnd();
+		for (int i = 0; i < 4; i++)
+			block();
+	}
+	CHECK(starts == 1, "the stream started %d times", starts);
+	imbeVoiceEnd();
+	rx_voice_configure(0, 0);
+	double d = 20 * log10(ldu_rms[0] / ldu_rms[1]);
+	CHECK(ldu_rms[1] > 50 && fabs(d) <= 1.0, "the first call's LDU %.1f dB from the next call's (rms %.1f)", d,
+	      ldu_rms[1]);
+}
+#endif
+
 int main(void)
 {
 	imbeVoiceInit(&audio);
+#if CONFIG_VOICE_EQ
+	testChainStartsAtFullGain();	// first: it needs the chain as at power-on
+#endif
 	testPlayback();
 	testBadAndOverflow();
 	testShortCallAndNewCall();
@@ -527,6 +655,12 @@ int main(void)
 	testTransmit();
 	testMicGainLimiter();
 	testSpkVoiceGain();
+#if CONFIG_VOICE_EQ
+	testEqApplies();
+#endif
+#if CONFIG_RX_AGC
+	testIdentityMode();
+#endif
 	testRouteTakeover();
 	testTxFlushesRx();
 	testPollAfterManyCalls();

@@ -666,3 +666,15 @@ source = ["core/debuglink/debuglink_dmrip.c", "core/debuglink/dl_dmrip.c", "core
 [feature.audio_probe]
 switch = "AUDIO_PROBE"
 spec = "docs/spec/usb-audio.md"
+
+[feature.rx_audio]
+switch = "RX_AGC"
+spec = "docs/spec/rx-agc.md"
+source = ["core/dsp", "core/dmr/ambe/ambeVoice.c", "core/imbe/imbeVoice.c", "core/radio/radio_nxdn.c", "core/radio/radio_p25.c", "core/radio/radio_ysf.c"]
+manual = "Receive quiet and loud digital callers with each leveling level and EQ preset; listen for pumping, distortion and gaps."
+
+[feature.voice_eq]
+switch = "VOICE_EQ"
+spec = "docs/spec/rx-agc.md"
+source = ["core/dsp/voice_eq.c", "core/dsp/rx_voice.c"]
+manual = "Receive digital voice with each Voice EQ preset and listen for distortion, clicks when the preset changes, and the tone each preset gives."

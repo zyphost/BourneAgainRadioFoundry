@@ -28,6 +28,7 @@
 #include "hal_audio.h"
 #include "hal_vocoder.h"
 #include "radio/beep.h"	// beep_seg_t
+#include "dsp/rx_agc.h"	// rx_agc_mode_t
 #include "dmr/call/dmr_call.h"
 
 #define AMBE_VOICE_QUEUE	8	// frames each way (160 ms), power of two
@@ -95,9 +96,16 @@ void ambeVoiceSetMixer(ambe_voice_mixer_t mixer);
 typedef bool (*ambe_voice_mic_gate_t)(void);
 void ambeVoiceSetMicGate(ambe_voice_mic_gate_t gate);
 // Decoded voice's gain on the speaker, Q8 (radio/voice_gain.h: the board's hal_radio_t.spk_voice_db), through a peak
-// limiter before beeps are mixed in. MICLIMIT_UNITY (the default): as decoded. Any task; from the next block
+// limiter before beeps are mixed in. MICLIMIT_UNITY (the default): as decoded. Any task; from the next block. The
+// voice plays through the receive chain (core/dsp/rx_voice.h): the EQ and the leveling chosen there, then this gain
 void ambeVoiceSetSpkGainQ8(uint16_t q8);
 ambe_voice_mic_gate_t ambeVoiceMicGate(void);	// the gate set, for the host tests
+// Who is heard, for the voice leveling (core/dsp/rx_voice.h): the mode, the caller's ID (0 unknown) and its network
+// (scope: a RAN or DG-ID, 0 none). Call task, before a call's begin and again when a late ID arrives; it goes with each
+// frame queued after it, and the audio callback begins the leveler with the call's first played frame and relabels
+// it when a later frame names its caller. A DMR call's begin sets RX_AGC_DMR and its caller itself; ambeVoiceStop()
+// goes back to that. Empty without CONFIG_RX_AGC
+void ambeVoiceRxIdentity(rx_agc_mode_t mode, uint32_t source, uint16_t scope);
 // Microphone gain for DMR transmissions, Q8 (256 = as the board delivers it): the samples go through a peak limiter
 // (core/dsp/miclimit.h) before the vocoder, so a gain that lifts a quiet mic doesn't clip a loud one. Any task;
 // a transmission starts at the gain set then and follows a change from its next block. Set through radio_set_mic_gain

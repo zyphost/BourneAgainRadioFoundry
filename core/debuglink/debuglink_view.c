@@ -414,6 +414,9 @@ static void link_section(dl_text_t *t)
 	dl_text(t, "ui.banner=%s\nui.toast=%s\nui.query=%s\nui.draws=%u\nui.dual=%u\n", u.banner, u.toast, u.query,
 		(unsigned)u.draws, u.dual);
 	dl_text(t, "input.idle_ms=%u\nui.backlight=%u\n", (unsigned)input_idle_ms(), ui_backlight());
+#if CONFIG_SCREENSAVER
+	dl_text(t, "ui.saver_left_s=%u\n", (unsigned)u.saver_left_s);	// this fork's: Screensaver time's seconds left
+#endif
 	if (board.display != NULL && board.display->panel != NULL) {
 		// A board's hook fills only what it knows: the rest must read as not known, never as stack contents
 		hal_display_panel_t pi = { .factory = -1 };
@@ -846,6 +849,9 @@ void debuglink_view_section(uint8_t section, const radio_view_t *v, dl_text_t *t
 		break;
 	case DL_VIEW_WATCH:
 		debuglink_view_watch(v, t);
+		break;
+	case DL_VIEW_RXAUDIO:
+		debuglink_view_rxaudio(t);
 		break;
 	case DL_VIEW_USRP:
 #if CONFIG_NET_USRP

@@ -14,6 +14,13 @@ repeated here.
 
 ## Unreleased
 
+Nothing yet.
+
+## v26.12
+
+Released 2026-12-17, the fork's first release. It is based on upstream `main` at `9ffe1586` (the
+last sync, #21) and holds every change below.
+
 ### A README for this fork, and releases (#28)
 
 2026-12-17. No firmware change.
@@ -23,6 +30,40 @@ repeated here.
   RadioFoundry's credit, its feature and radio status tables, its clean-room text and its acknowledgements.
 - The fork now publishes releases by hand ([FORK.md](FORK.md#releases)). Each holds the images the README lists for
   the fork's two radios, without the codec, with their manifests and `SHA256SUMS`.
+
+### Voice leveling and Voice EQ (#26)
+
+2026-12-14. Radios with digital voice decoded on the processor ([docs/feature-matrix.md](docs/feature-matrix.md)).
+
+- New: Settings > Sound > Voice leveling (Off, Quiet, Normal, Loud, Very loud). It brings digital callers (DMR, YSF,
+  P25, NXDN) to about the same loudness. The radio remembers the last ten callers' levels, so a known caller starts at
+  the right volume. FM is not affected. It comes from upstream pull request #1008 (by dbehnke), merged here before
+  upstream merges it, with one choice for every mode, YSF added, and no readout on the receive screen.
+- New: Settings > Sound > Voice EQ (Flat, Clean, Mid, Boost, Max). It shapes the tone of digital voice for the speaker.
+  With Voice leveling off, Boost and Max also make the voice louder, up to 8 dB, without clipping. If the radio feeds
+  a network over USB, choose Flat here and Off for Voice leveling.
+- Both default to off and Flat, which sound as before. Both are stored in settings byte 430, which was spare.
+- Debug link: view section 47 `rxaudio` reads the choices and, per mode, the leveler's levels and gain.
+- Cost, with both switches on versus off: 3,928 B of flash and 456 B of RAM on the radio with 880 KB of code space
+  (its amateur variant), and 3,444 B and 464 B on the one with 720 KB, whose default image then leaves 6,580 B free.
+  Each switch builds clean off ([FORK.md](FORK.md#fork-only-changes)). Three radios have both off by default
+  because they don't fit: one is out of RAM, and two are out of flash.
+
+### Screensaver time (#25)
+
+2026-12-13. Radios with the screensaver ([docs/feature-matrix.md](docs/feature-matrix.md)).
+
+- New: Settings > Display > Screensaver time (No limit, 5 min, 15 min, 30 min). After that long, the rain stops and
+  the screen turns off. On radios whose keys share the screen's light, the keys go dark too. Any key or call wakes the
+  screen, and the rain starts again the next time the screen would turn off. No limit, the default, keeps the rain running as before.
+
+### The web flasher's satellite test passes again (#27)
+
+2026-12-17. No firmware change.
+
+- Fixed: the web flasher's satellite test failed on every run from 2026-12-13, so `PR checks` failed on every pull
+  request. Two of its checks built a TLE bundle on the clock, and the test's sample TLE had passed the 30-day age limit.
+  They now use the test's own date. This is upstream's fix (#1812, `f1f677586`), taken ahead of the next sync.
 
 ### YSF (System Fusion), from upstream's open pull request (#24)
 

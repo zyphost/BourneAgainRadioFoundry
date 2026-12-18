@@ -4049,6 +4049,51 @@ msgctxt "SIG_VALUE_SPEAKER_AIR"
 msgid "Speaker + air"
 msgstr "扬声器+空中"
 
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_LEVEL_QUIET"
+msgid "Quiet"
+msgstr "弱"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_LEVEL_NORMAL"
+msgid "Normal"
+msgstr "标准"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_LEVEL_LOUD"
+msgid "Loud"
+msgstr "大"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_LEVEL_VERY_LOUD"
+msgid "Very loud"
+msgstr "最大"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_EQ_FLAT"
+msgid "Flat"
+msgstr "平直"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_EQ_CLEAN"
+msgid "Clean"
+msgstr "清亮"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_EQ_MID"
+msgid "Mid"
+msgstr "中音"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_EQ_BOOST"
+msgid "Boost"
+msgstr "增大"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_EQ_MAX"
+msgid "Max"
+msgstr "最大"
+
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_VOLUME"
 msgid "Volume"
@@ -4113,6 +4158,16 @@ msgstr "消息提示音"
 msgctxt "SET_LABEL_VIBRATE"
 msgid "Vibrate"
 msgstr "振动"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_VOICE_LEVELING"
+msgid "Voice leveling"
+msgstr "语音电平"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_VOICE_EQ"
+msgid "Voice EQ"
+msgstr "语音均衡"
 
 #: core/ui/ui_menus.c
 msgctxt "SIG_ROW_DMR_START_TONE"
@@ -4215,6 +4270,11 @@ msgid "Dense"
 msgstr "多"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_NO_LIMIT"
+msgid "No limit"
+msgstr "不限"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_BRIGHTNESS"
 msgid "Brightness"
 msgstr "亮度"
@@ -4273,6 +4333,11 @@ msgstr "屏保速度"
 msgctxt "SET_LABEL_RAIN_DENSITY"
 msgid "Rain density"
 msgstr "屏保密度"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_SCREENSAVER_TIME"
+msgid "Screensaver time"
+msgstr "屏保时长"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_LANGUAGE"

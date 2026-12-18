@@ -15,6 +15,10 @@ CONFIG_APRS_IGATE ?= n
 # This fork (FORK.md): YSF from upstream's pull request #1358 is off by default here. With this fork's features the
 # image ran 22,400 bytes over the app region with it (the maximal build 17,884 bytes)
 CONFIG_YSF ?= n
+# Voice leveling and voice EQ (this fork) are off by default here too: with them the image ran 1,024 bytes over the
+# app region (144 bytes with leveling alone)
+CONFIG_RX_AGC ?= n
+CONFIG_VOICE_EQ ?= n
 # Stored uncompressed, web control's page and drawing take about 18.5 KB more flash, and with YSF and the soft modem's
 # options the image has less free than that: CONFIG_NET_HTTP_GZIP=n ran 7.2 KB over the app region. So web control
 # goes with the compression: without it the plain status page is built instead
@@ -28,8 +32,9 @@ MAXIMAL_VARS := LTO=1 LTO_3P=1 CONFIG_SNMP=n
 # by default, so that the maximal build keeps satellite tracking and still fits the app region (both build in other
 # radios' maximal configurations); Chinese stays out too (its glyph table does not fit beside the rest)
 MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH
-# This fork (FORK.md): YSF is off by default here (above), and the soft modem's receive options follow it by default
-MAXIMAL_SKIP += YSF AIR_RX_ADAPT
+# This fork (FORK.md): YSF, voice leveling and voice EQ are off by default here (above), and the soft modem's receive
+# options follow YSF by default
+MAXIMAL_SKIP += YSF AIR_RX_ADAPT RX_AGC VOICE_EQ
 
 # What the radio's hardware can't do, one switch per line with the reason (tools/boards.py checks there is one;
 # docs/build-config.md, "Unsupported, not written, unconfirmed"): ci's maximal configuration leaves these off

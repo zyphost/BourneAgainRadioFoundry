@@ -32,9 +32,14 @@ static ui_rain_t rain;
 static bool showing;
 static bool rain_on;			// Screensaver: Rain
 static uint8_t color, speed, density;	// the stored codes (ui_svc.h)
+static uint8_t time_code;		// Screensaver time: 0 no limit, 1 5 min, 2 15 min, 3 30 min
 static uint8_t low_pct;			// Settings > Power saving > Low battery warning, 0 off
 static bool batt_low;			// the battery is at the warning level: latched as battery_tick's warning is
 static uint32_t last_ms;		// the rain's last step
+static uint32_t start_ms;		// when the rain started: Screensaver time counts from it
+// The rain ran its time and the light is off: it stays off, as the off step's, until something lights the screen
+static bool timed_out;
+static uint16_t left_s;			// ui_saver_left_s, as of the last ui_saver_light
 // The action whose long press woke the screen: a repeating key sends repeats after it until it is released, and they
 // are the same hold, so they only woke the screen too. ACT_NONE once any other event comes
 static uint8_t spent_long;
@@ -50,8 +55,11 @@ void ui_saver_setting(uint8_t id, int32_t v)
 	switch (id) {
 	case UI_SET_SAVER:
 		rain_on = v == 1;
-		if (!rain_on && showing)
-			saver_end();
+		if (!rain_on) {
+			timed_out = false;	// a new choice of Rain starts it again at the next off time
+			if (showing)
+				saver_end();
+		}
 		break;
 	case UI_SET_SAVER_COLOR:
 		color = (uint8_t)(v > RAIN_THEME && v <= RAIN_WHITE ? v : RAIN_THEME);
@@ -61,6 +69,9 @@ void ui_saver_setting(uint8_t id, int32_t v)
 		break;
 	case UI_SET_SAVER_DENSITY:
 		density = (uint8_t)(v > UI_RAIN_MEDIUM && v <= UI_RAIN_HIGH ? v : UI_RAIN_MEDIUM);
+		break;
+	case UI_SET_SAVER_TIME:
+		time_code = (uint8_t)(v >= 0 && v <= 3 ? v : 0);
 		break;
 	case UI_SET_LOW_BATTERY:
 		low_pct = (uint8_t)(v >= 0 && v <= 50 ? v : 15);	// as ui_apply_setting reads it
@@ -75,10 +86,13 @@ void ui_saver_setting(uint8_t id, int32_t v)
 void ui_saver_reset(void)
 {
 	showing = false;
+	timed_out = false;
+	left_s = 0;
 	spent_long = ACT_NONE;
 	batt_low = false;
 	for (uint8_t id = UI_SET_SAVER; id <= UI_SET_SAVER_DENSITY; id++)
 		ui_saver_setting(id, ui_svc_setting_get(id));
+	ui_saver_setting(UI_SET_SAVER_TIME, ui_svc_setting_get(UI_SET_SAVER_TIME));
 	ui_saver_setting(UI_SET_LOW_BATTERY, ui_svc_setting_get(UI_SET_LOW_BATTERY));
 }
 
@@ -117,7 +131,7 @@ static void saver_start(uint32_t now)
 
 	// Seeded from the time it starts: a test's script gives the same frames every run (ui_rain_init clamps the grid)
 	ui_rain_init(&rain, (uint8_t)cols, (uint8_t)rows, speed, density, now | 1u);
-	last_ms = now;
+	last_ms = start_ms = now;
 	showing = true;
 	spent_long = ACT_NONE;
 	ui_dirty();
@@ -134,15 +148,31 @@ __attribute__((noinline)) uint8_t ui_saver_light(uint8_t pct, uint32_t now)	// u
 	// A low battery, by the board's voltage level or the warning's percentage, keeps the off step: a radio left on
 	// must not run itself flat
 	bool low = saver_batt_low();
-	if (pct == 0 && rain_on && !held && !low && v != NULL && v->battery == RADIO_BATT_OK) {
+	left_s = 0;
+	if (pct != 0)
+		timed_out = false;	// woken: the next off time starts the rain again
+	if (pct == 0 && rain_on && !held && !low && !timed_out && v != NULL && v->battery == RADIO_BATT_OK) {
 		if (!showing)
 			saver_start(now);
-		// The dim level, Backlight Dim/Off's first step (a fifth of Brightness, at least BATT_DIM_MIN_PCT)
-		return batt_backlight_pct(ui_app_brightness(), 1, 0, 1000, RADIO_BATT_OK);
+		// Screensaver time: the keys of most radios share the backlight, so they go dark only when the light does.
+		// Counted from the rain's start; a shorter time set while it shows ends it at once
+		static const uint8_t limit_min[] = { 0, 5, 15, 30 };
+		uint32_t limit_ms = limit_min[time_code & 3u] * 60000u, ran = now - start_ms;
+		if (limit_ms == 0 || ran < limit_ms) {
+			left_s = limit_ms == 0 ? 0 : (uint16_t)((limit_ms - ran + 999u) / 1000u);
+			// The dim level, Backlight Dim/Off's first step (a fifth of Brightness, at least BATT_DIM_MIN_PCT)
+			return batt_backlight_pct(ui_app_brightness(), 1, 0, 1000, RADIO_BATT_OK);
+		}
+		timed_out = true;
 	}
 	if (showing)
 		saver_end();
 	return pct;
+}
+
+uint16_t ui_saver_left_s(void)
+{
+	return left_s;
 }
 
 bool ui_saver_on(void)
