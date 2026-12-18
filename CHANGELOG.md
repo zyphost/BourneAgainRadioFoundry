@@ -14,6 +14,14 @@ repeated here.
 
 ## Unreleased
 
+### The web flasher's satellite test passes again (#27)
+
+2026-12-17. No firmware change.
+
+- Fixed: the web flasher's satellite test failed on every run from 2026-12-13, so `PR checks` failed on every pull
+  request. Two of its checks built a TLE bundle on the clock, and the test's sample TLE had passed the 30-day age limit.
+  They now use the test's own date. This is upstream's fix (#1812, `f1f677586`), taken ahead of the next sync.
+
 ### YSF (System Fusion), from upstream's open pull request (#24)
 
 2026-12-12. Radios with DMR and an air interface ([docs/feature-matrix.md](docs/feature-matrix.md)).
