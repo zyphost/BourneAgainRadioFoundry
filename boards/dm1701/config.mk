@@ -56,8 +56,9 @@ BOARD_UNSUPPORTED += FAULT_TRACE	# needs a host UART: the host port is USB, and 
 # panel (docs/spec/ui.md 2.5). Off by default like on every radio. Its glyph table (about 27 KB, docs/feature-matrix.md)
 # is far smaller than the old GB2312 one: the `chinese` CI extra builds it beside the default build
 #
-#	make BOARD=dm1701 CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y CONFIG_SATELLITE_TLE=n CONFIG_NXDN=n CONFIG_SNMP=n
+#	make BOARD=dm1701 CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y CONFIG_SATELLITE_TLE=n CONFIG_NXDN=n CONFIG_SNMP=n \
+#		CONFIG_SCREENSAVER=n
 #
 # board.toml's "chinese" ci extra builds exactly that. The web flasher offers Chinese to a browser that asks for it
-# (docs/user/02-installing.md); the build keeps Spanish, and leaves out satellite tracking, NXDN and SNMP to make room for
-# the glyph table beside YSF (docs/user/23-radios.md)
+# (docs/user/02-installing.md); the build keeps Spanish, and leaves out satellite tracking, NXDN, SNMP and this fork's
+# screensaver to make room for the glyph table beside YSF (docs/user/23-radios.md)

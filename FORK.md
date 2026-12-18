@@ -104,6 +104,9 @@ Branding is kept small so upstream merges stay clean:
   build. Upstream turned YSF on there at the 2026-12-17 sync, and with the watch slots the default image then ran
   1,704 bytes over the app region (it keeps about 9 KB free without them; dual watch stays upstream's two channels).
   With voice leveling and voice EQ it had run 1,024 bytes over (144 bytes with leveling alone).
+- `boards/dm1701/board.toml`, `boards/mduv380/board.toml`, `boards/dm1701/config.mk`, `docs/user/23-radios.md`: the
+  Chinese image (the `chinese` CI extra and the documented command) also leaves out the screensaver. With it the image
+  ran 792 bytes over the app region on one and 1,064 on the other (2026-12-17 sync).
 - `boards/md9600/config.mk`: voice leveling, voice EQ and the watch slots are off by default and out of the maximal
   build. With leveling and the EQ the default image ran 2,596 bytes over the app region (272 bytes with the EQ alone);
   with the watch slots and upstream's YSF, 6,960 bytes over. It keeps about 2.5 KB free.

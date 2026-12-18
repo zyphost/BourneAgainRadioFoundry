@@ -32,6 +32,7 @@ repeated here.
 - Radios this fork doesn't test: upstream turned YSF on for two of them, so the watch slots are off by default there
   (dual watch stays upstream's two channels). Two task stacks grew by 8 and 32 bytes for the fork's features, and one
   radio keeps YSF off for RAM ([FORK.md](FORK.md#fork-only-changes) lists each).
+- The Chinese images of the two radios with 720 KB of code space leave out the screensaver, so they still fit.
 - Debug link: the fork's setting item ids each moved up by one, after upstream's Hand mic speaker (FORK.md). They are
   not stored. The fork's view sections stay `leds` 45, `watch` 46 and `rxaudio` 47.
 
