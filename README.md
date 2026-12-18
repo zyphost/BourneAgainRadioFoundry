@@ -1,53 +1,223 @@
 # Bourne Again RadioFoundry
 
-> **This is a personal fork.** Bourne Again RadioFoundry is based on
-> [RadioFoundry](https://github.com/radiofoundry/radiofoundry), MIT licensed. It tracks upstream `main` and carries a
-> few local changes on top. It is not an official RadioFoundry release: report bugs in these builds here, not upstream.
-> It is flashed to the Baofeng DM-32UV (`make BOARD=dm32 VARIANT=amateur`) and the Retevis RT3S (`make BOARD=mduv380`).
-> The rest of this README is upstream's.
+**English** · [简体中文 (RadioFoundry's README, in Chinese)](README.zh.md)
 
-# RadioFoundry
+**Bourne Again RadioFoundry (BARF)** is a fork of [RadioFoundry](https://github.com/radiofoundry/radiofoundry), the
+free, MIT-licensed multi-mode firmware for affordable digital radios. It keeps everything RadioFoundry does and adds
+features for everyday listening: voice leveling and EQ for digital calls, a dual watch of up to five channels, a GPS
+clock, new themes and a screensaver. It is built, flashed and used daily on two handhelds, the **Baofeng DM-32UV** and
+the **Retevis RT3S**.
 
-**English** · [简体中文](README.zh.md)
-
-**Free, MIT-licensed multi-mode firmware for affordable digital radios: DMR, P25, NXDN and FM.** One shared core runs the digital voice stacks, the UI, the codeplug and
-the host tools; each radio adds a thin board layer. It brings the features low-cost stock firmware leaves
-out, with a UI designed from first principles. Anyone can use it for anything, commercial products included.
-
-### 🌐 [radiofoundry.org](https://radiofoundry.org)
-
-**The website is the recommended way to install RadioFoundry and to edit your radio's codeplug.** In a Chromium browser
-(Chrome, Edge), plug in the radio and use the [web installer](https://radiofoundry.org/flash/index.html) to back up,
-install, update and restore, and the [Codeplug Editor](https://radiofoundry.org/codeplug/index.html) for channels, zones,
-contacts and the DMR ID database. Nothing to install, and your files never leave your computer. The command line tools
-and the [manual steps](docs/user/02-installing.md) are for scripting and for browsers that can't talk to a radio.
-
-**[Install](docs/user/02-installing.md)** · **[User manual](docs/user/README.md)** · **[Radios](#radios-and-status)** ·
-**[Features](#features)** · **[Developer docs](docs/dev/README.md)**
+**[Install](#install)** · **[What's new in this fork](#whats-new-in-this-fork)** · **[Changelog](CHANGELOG.md)** ·
+**[User manual](docs/user/README.md)** · **[Credits](#acknowledgements)**
 
 <p>
-<img src="docs/ux/screens/240x320i10x5/boot.png" width="200" alt="Boot screen">
-<img src="docs/ux/screens/240x320i10x5/home_dual_two_rx.png" width="200" alt="Dual watch with both channels receiving">
-<img src="docs/ux/screens/240x320i10x5/tools.png" width="200" alt="Tools: scan, position, hotspot, USB network, repeater, roaming, APRS">
-<img src="docs/ux/screens/240x320i10x5/zone_offer.png" width="200" alt="A zone shared by another radio, offered for import">
-</p>
-<p>
-<img src="docs/ux/screens/160x120i5/rx_group.png" width="200" alt="A group call with the caller's name and location">
-<img src="docs/ux/screens/160x120i5/message_view.png" width="200" alt="A text message with quick replies">
-<img src="docs/ux/screens/160x120i5/zone_offer_preview.png" width="200" alt="Previewing a shared zone's channels">
-<img src="docs/ux/screens/160x120i5/emergency.png" width="200" alt="An emergency call">
-</p>
-<p>
-<img src="docs/ux/screens/128x64/home_fm.png" width="200" alt="Home screen on an FM channel">
-<img src="docs/ux/screens/128x64/tx.png" width="200" alt="Transmitting">
-<img src="docs/ux/screens/128x64/contacts.png" width="200" alt="Contacts">
-<img src="docs/ux/screens/128x64/zones.png" width="200" alt="Zones">
+<img src="docs/ux/screens/240x320i10x5/boot.png" width="180" alt="The BARF boot screen in the Night (green) theme">
+<img src="docs/ux/screens/240x320i10x5/home_watch5_heard.png" width="180" alt="Dual watch with five channels, two of them heard recently">
+<img src="docs/ux/screens/240x320i10x5/saver.png" width="180" alt="The digital rain screensaver">
+<img src="docs/ux/screens/240x320i10x5/channels__mono.png" width="180" alt="The channel list in the Mono Blue theme">
+<img src="docs/ux/screens/240x320i10x5/hub_clock.png" width="180" alt="The OK menu with the GPS date and time at the top">
 </p>
 
-<sub>Top to bottom: DM-32UV (240x320 color), DM-1701 (160x120 color) and DM-1801 Pro (128x64 mono) screens, rendered
-by the UI simulator (`make -C tests/host ui-gallery`).</sub>
+<sub>DM-32UV screens, rendered by the UI simulator (`make -C tests/host ui-gallery`). The RT3S shows the same features on
+its 160x128 screen.</sub>
+
+## Built on RadioFoundry
+
+Nearly all of this firmware is RadioFoundry's work: the DMR, P25 and NXDN voice stacks, the user interface, the
+codeplug, the hotspot, the radio drivers, the tools and the documentation. The credit for it belongs to the
+RadioFoundry authors and contributors ([AUTHORS](AUTHORS), [radiofoundry.org](https://radiofoundry.org)). This fork
+follows RadioFoundry's `main` branch, merges it regularly and carries a small set of changes on top
+([CHANGELOG.md](CHANGELOG.md) lists every one).
+
+- **This is not an official RadioFoundry build.** Report problems with these images to this fork, never to RadioFoundry.
+- **For any other radio, or for RadioFoundry's own builds,** use [radiofoundry.org](https://radiofoundry.org).
+- **The same license and rules apply.** The fork is MIT licensed and follows RadioFoundry's clean-room rules
+  ([below](#clean-room-and-licensing)).
+
+## What's new in this fork
+
+| Area | What it adds | Where to find it |
+|---|---|---|
+| **Voice leveling** | Brings quiet and loud digital callers (DMR, YSF, P25, NXDN) to about the same loudness. The radio remembers the last ten callers, so a known caller starts at the right volume. FM is not changed. From RadioFoundry pull request #1008 | Settings > Sound > Voice leveling: Off, Quiet, Normal, Loud, Very loud |
+| **Voice EQ** | Five tone presets for digital voice on the speaker | Settings > Sound > Voice EQ: Flat, Clean, Mid, Boost, Max |
+| **YSF (System Fusion)** | DN and VW voice, DG-IDs, Rooms through a hotspot, and YSF channels in the codeplug. From RadioFoundry pull request #1358 (with #999 and #1059), which this fork carried from 2026-12-12, before RadioFoundry merged it on 2026-12-15 | A YSF channel, after you set your YSF callsign in Settings > My radio |
+| **Dual watch with five slots** | Watch up to five channels instead of two. With three or more, Home is a list with signal bars, the last caller and when they were heard | **#** then **6** (Add slot) on Home |
+| **GPS clock** | The date and time from the GPS at the top of the OK menu, with your own offset from UTC | Settings > Location > Time offset |
+| **BARF boot screen** | The fork's boot screen, drawn in the colors of your theme | At power-on |
+| **More themes** | Seven Night colors and eight two-color Mono themes | Settings > Display > Theme |
+| **Screensaver** | Digital rain when the backlight would turn off, in a color you choose. Screensaver time stops it after 5, 15 or 30 minutes and turns the screen off | Settings > Display > Screensaver, Screensaver time |
+| **Standby blink** | The green LED blinks every 2, 5 or 10 seconds while the radio is on and idle, so you can see it is on | Settings > Display > Standby blink |
+| **Dim during receive** | Keeps the screen at its Brightness setting during a call, instead of going to full brightness (RT3S), as asked in RadioFoundry issue #1122 | Settings > Display > Dim during receive |
+| **Fixes** | Choosing a satellite pass stops dual watch or a scan first. The backlight's dim step is at least 10 %, so the RT3S screen no longer goes dark when it dims | |
+
+[CHANGELOG.md](CHANGELOG.md) describes each change in full, with its date and pull request. [FORK.md](FORK.md) is how
+the fork works: its branches, its CI and how it merges RadioFoundry.
+
+## Radios this fork releases
+
+This fork releases images for the two radios it is tested on. RadioFoundry supports more radios
+([all of them, below](#radios-and-status)): for those, use [radiofoundry.org](https://radiofoundry.org).
+
+| | Baofeng DM-32UV | Retevis RT3S (TYT MD-UV380, MD-UV390) |
+|---|---|---|
+| Image | `rfoundry-dm32-<version>.bin` | `rfoundry-mduv380-<version>.bin`; for the 10 W MD-UV390 Plus, `rfoundry-mduv380-10w-<version>.bin` |
+| Cable | The USB programming cable (the radio has no USB port of its own) | The radio's USB programming cable |
+| Keys for flashing | Hold **PTT** and **SK1** while you turn the radio on. The green LED lights (update mode) | Hold **PTT** and **SK1**, the side key above PTT, while you turn the radio on. The screen stays dark (bootloader) |
+| Stock firmware file, for the codec | Baofeng's `DM32.01.01.049.bin` | Any supported TYT or Retevis file, such as the RT3S's V219.60 ([the list](docs/spec/codec-mduv380.md#stock-files)) |
+| More | [DM-32UV in the user manual](docs/user/23-radios.md#baofeng-dm-32uv) | [MD-UV380 in the user manual](docs/user/23-radios.md#tyt-md-uv380) |
+
+The DM-32UV release also has `rfoundry-dm32-amateur-<version>.bin`, the amateur build these radios run here. It leaves
+out features meant for commercial service, such as encryption ([variants](docs/build-config.md#variants)).
+
+## Install
+
+### Before you start
+
+- **Download the firmware** from the [latest release](https://github.com/zyphost/BourneAgainRadioFoundry/releases/latest):
+  the image for your radio (table above), its `.json` manifest of the same name and `SHA256SUMS`. To check the
+  download, run `sha256sum --check --ignore-missing SHA256SUMS` in the folder that holds them.
+- **Get your radio's stock firmware file** (table above) from the radio's manufacturer. DMR voice needs DVSI's AMBE+2
+  codec, which this fork never distributes. The web installer or `rfoundry` takes the codec from that file on your
+  computer and writes it to the radio. Without it, FM works but DMR voice does not.
+- **Back up your codeplug** with the program you use now, such as the manufacturer's CPS. If you come from the stock
+  firmware, you need that backup to go back to it.
+
+You can install with RadioFoundry's web installer in a browser, or with `rfoundry` on the command line. Both install
+this fork's image only when you give it to them: by default they install RadioFoundry's own builds.
+
+### With the web installer
+
+You need Chrome or Edge on Windows, macOS, Linux or Android.
+
+1. Open RadioFoundry's [web installer](https://radiofoundry.org/flash/index.html) and select **Install**.
+2. Under **Radio**, select your radio: Baofeng DM-32UV, or the Retevis RT3S.
+3. Under **Build**, open **Use my own firmware build**. Select the `.json` manifest under **Manifest (.json,
+   optional)** first, then the image under **Firmware file (.bin)**.
+4. Follow the page through the remaining steps. It backs up the radio, asks for the stock firmware file when it needs
+   the codec, and tells you when to hold the keys for flashing.
+5. Keep the cable plugged in until the page says the installation is complete. The page then shows the version it
+   wrote and "DMR voice is ready".
+
+The web installer is RadioFoundry's page. If it offers to send a problem report about this fork's image, don't send it:
+report the problem to this fork instead.
+
+### With rfoundry on the command line
+
+You need Python 3.8 or later and git. Install `rfoundry` from a copy of this repository, because the DM-32UV's
+flashing route uses scripts from it:
+
+```
+git clone --depth 1 https://github.com/zyphost/BourneAgainRadioFoundry.git
+cd BourneAgainRadioFoundry
+python3 -m venv .venv
+.venv/bin/pip install -e tools/rfoundry
+```
+
+On Windows, use `.venv\Scripts\pip` and `.venv\Scripts\rfoundry`. On Linux, if `rfoundry` says it can't open the radio,
+it prints the udev rule to add; for the DM-32UV's cable, add yourself to the `dialout` group (`sudo usermod -aG dialout
+$USER`), then log in again.
+
+Each command below downloads the image from this fork's latest release (`--repo`), checks it, and prints what it will
+erase and write. Run it with `--dry-run` first to see that plan without touching the radio, then run it again without
+`--dry-run`. `--no-reporting` keeps rfoundry from sending problem reports to RadioFoundry.
+
+**Retevis RT3S.** Connect the radio, then run:
+
+```
+.venv/bin/rfoundry flash --release latest --repo zyphost/BourneAgainRadioFoundry --board mduv380 --stock STOCK.bin --no-reporting --dry-run
+```
+
+`STOCK.bin` is your TYT or Retevis stock firmware file. For the 10 W MD-UV390 Plus, add `--option POWER=10w`.
+`rfoundry` then asks you to turn the radio off and hold **PTT** and **SK1** while you turn it on, and writes when it
+finds the bootloader.
+
+**Baofeng DM-32UV, from the stock firmware.** Put the radio in update mode first: unplug the cable, turn the radio
+off, hold **PTT** and **SK1**, turn it on (the green LED lights), let go of the keys and plug the cable back in. Then
+run:
+
+```
+.venv/bin/rfoundry flash --release latest --repo zyphost/BourneAgainRadioFoundry --board dm32 --stock DM32.01.01.049.bin --port /dev/ttyUSB0 --no-reporting --dry-run
+```
+
+`--port` is the cable's serial port: `/dev/ttyUSB0` on Linux, `COM3` or similar on Windows. Update mode erases the
+whole firmware area, so `rfoundry` writes the codec from the stock file with the firmware.
+
+**Baofeng DM-32UV that already runs this fork or RadioFoundry.** Leave the radio on as usual, with the cable plugged
+in, and run the same command. When the radio's firmware offers it, `rfoundry` updates the radio over the cable without
+the keys, writes only what changed and keeps the codec already in the radio. Otherwise it asks you to put the radio in
+update mode.
+
+**A file you downloaded.** Instead of `--release latest --repo ...`, give the image's path, with its `.json` manifest
+next to it: `rfoundry flash rfoundry-dm32-amateur-<version>.bin --board dm32 ...`.
+
+When the radio restarts, `rfoundry` checks the version the radio reports and whether DMR voice is ready.
+
+### Updating
+
+Use the same steps with the newer release. Your channels and settings stay on the radio, and `rfoundry` keeps the
+codec already in the radio when it can. Keep `--stock` in the command anyway: `rfoundry` uses the file only when it
+needs it.
+
+### Going back
+
+To RadioFoundry's own builds, install from [radiofoundry.org](https://radiofoundry.org). To the stock firmware, see
+[Going back to the stock firmware](docs/user/02-installing.md#going-back-to-the-stock-firmware).
+
+## Building
+
+You need make and Python 3.11 or later, plus a compiler for each radio: a `csky-elf` GCC for the DM-32UV
+(`tools/build-csky-toolchain.sh` builds it) and the Arm GNU toolchain (`arm-none-eabi-gcc`) for the RT3S. This fork's
+radios are the board ids `dm32` and `mduv380`:
+
+```
+make BOARD=dm32 VARIANT=amateur   # DM-32UV, the amateur build: build/dm32-amateur/rfoundry_dm32.bin
+make BOARD=mduv380                # RT3S (5 W): build/mduv380/rfoundry_mduv380.bin
+make -C tests/host                # host tests
+```
+
+With your stock firmware file in `codecs/`, the build also writes an image with the codec merged in, for your own radio
+only: never share it. Toolchains and each radio's flashing route: [building](docs/dev/building.md). The fork's
+workflow and CI: [FORK.md](FORK.md).
+
+## Documentation
+
+| | |
+|---|---|
+| [User manual](docs/user/README.md) | RadioFoundry's manual, with this fork's features added: installing, keys and screens, FM, DMR, YSF, messages, hotspot, settings |
+| [CHANGELOG.md](CHANGELOG.md) | Every change this fork makes to RadioFoundry |
+| [FORK.md](FORK.md) | How this fork is maintained: branches, numbers it owns, CI, merging RadioFoundry |
+| [Developer docs](docs/dev/README.md), [specs](docs/spec/README.md) | Architecture, building, testing, protocols. Everything: [docs/README.md](docs/README.md) |
+
+More about RadioFoundry itself, such as how it interoperates with other radios and software, how it is tested and its
+FAQ, is in [RadioFoundry's README](https://github.com/radiofoundry/radiofoundry#readme).
+
+## What RadioFoundry gives you
+
+Everything below is RadioFoundry's work and comes with this fork. On the RT3S, this fork leaves the hotspot out of the
+build to make room for YSF.
+
+| Feature | What it does |
+|---|---|
+| **DMR voice** | Group and private calls, talker alias, basic privacy ([dmr-voice](docs/spec/dmr-voice.md)) |
+| **DMR data** | Text messages, wireless zone & channel sharing, ARS, LRRP, call alert, radio check ([dmr-data](docs/spec/dmr-data.md), [zone-share](docs/spec/zone-share.md)) |
+| **Emergency** | Alarm, emergency call with hot mic, alerts ([dmr-emergency](docs/spec/dmr-emergency.md)) |
+| **FM** | CTCSS/DCS, roger beep, 1750 Hz burst ([radio-features](docs/spec/radio-features.md)) |
+| **Dual watch, scan, VFO** | Two channels at once; zone, VFO and dual watch scan that stops for DMR calls in progress; any frequency by hand in FM or DMR ([radio-features](docs/spec/radio-features.md)) |
+| **Roaming** | Moves to the strongest repeater of a zone, surveying sites during idle beacons ([dmr-roaming](docs/spec/dmr-roaming.md)) |
+| **APRS** | Position, status and messages on FM, positions over DMR to an APRS gateway, KISS TNC ([aprs](docs/spec/aprs.md)) |
+| **Hotspot** | The radio is an MMDVM modem over USB, including MMDVM single frequency repeating ([mmdvm-protocol](docs/spec/mmdvm-protocol.md), [sfr](docs/spec/sfr.md)) |
+| **USB network** | The radio is a USB network adapter that routes IP over DMR, with a status page, rigctld, KISS over TCP, APRS-IS, mDNS, TFTP and SNMP on the link ([usb-network](docs/spec/usb-network.md), [tcp-services](docs/spec/tcp-services.md)) |
+| **Split duplex repeater** | Experimental: two radios on one MMDVM host as a full duplex repeater ([split-duplex](docs/spec/split-duplex.md)) |
+| **Programming** | The Codeplug Editor on the web site, or qdmr ([cps-protocol](docs/spec/cps-protocol.md)) |
+| **UI** | Designed from first principles, the same on a 128x64 mono LCD or a 240x320 color panel, keypad or knob, with press budgets checked by the host tests ([principles](docs/ux/principles.md), [screens](docs/ux/screens/)) |
+
+What each radio supports is in the [feature matrix](docs/feature-matrix.md). Every feature that costs flash has a
 
 ## Radios and status
+
+RadioFoundry's status for every radio it supports. This fork releases images only for the DM-32UV and the RT3S
+([Radios this fork releases](#radios-this-fork-releases)); for the others, use [radiofoundry.org](https://radiofoundry.org).
 
 <!-- generated: tools/boards.py docs radios; edit boards/*/board.toml [status] and docs/spec/radios.md -->
 | Radio | Builds | Host tests | On the radio | Support |
@@ -75,149 +245,17 @@ by the UI simulator (`make -C tests/host ui-gallery`).</sub>
 
 ● done&nbsp;&nbsp; ◐ partly, or only in the linked pull request so far&nbsp;&nbsp; ○ not yet
 
-- **Releases** carry firmware for the supported radios (without the codec), `rfoundry` for Windows, macOS and Linux,
-  and the user manual as a PDF. Nothing to build: install with the [web installer](https://radiofoundry.org/flash/index.html), or see [Installing](docs/user/02-installing.md).
 - **What has been checked on the air**, per feature and per radio: [on-air coverage](docs/testing/on-air-coverage.md)
   and the [feature matrix](docs/feature-matrix.md#checked-on-each-radio). "Host-tested" means it works against
   simulated chips, not yet on air.
 - **Check TX frequency** against an external reference (counter, service monitor or MMDVMCal) before relying on it:
   accuracy comes from each radio's factory calibration, and one MD-380 measured 1.9 kHz high
   ([#108](https://github.com/radiofoundry/radiofoundry/issues/108)).
-- The chips in each radio and the planned port order: [docs/spec/radios.md](docs/spec/radios.md).
-
-## Features
-
-| Feature | What it does |
-|---|---|
-| **DMR voice** | Group and private calls, talker alias, basic privacy ([dmr-voice](docs/spec/dmr-voice.md)) |
-| **DMR data** | Text messages, wireless zone & channel sharing, ARS, LRRP, call alert, radio check ([dmr-data](docs/spec/dmr-data.md), [zone-share](docs/spec/zone-share.md)) |
-| **Emergency** | Alarm, emergency call with hot mic, alerts ([dmr-emergency](docs/spec/dmr-emergency.md)) |
-| **FM** | CTCSS/DCS, roger beep, 1750 Hz burst ([radio-features](docs/spec/radio-features.md)) |
-| **Dual watch, scan, VFO** | Two channels at once; zone, VFO and dual watch scan that stops for DMR calls in progress; any frequency by hand in FM or DMR ([radio-features](docs/spec/radio-features.md)) |
-| **Roaming** | Moves to the strongest repeater of a zone, surveying sites during idle beacons ([dmr-roaming](docs/spec/dmr-roaming.md)) |
-| **APRS** | Position, status and messages on FM, positions over DMR to an APRS gateway, KISS TNC ([aprs](docs/spec/aprs.md)) |
-| **Hotspot** | The radio is an MMDVM modem over USB, including MMDVM single frequency repeating ([mmdvm-protocol](docs/spec/mmdvm-protocol.md), [sfr](docs/spec/sfr.md)) |
-| **USB network** | The radio is a USB network adapter that routes IP over DMR, with a status page, rigctld, KISS over TCP, APRS-IS, mDNS, TFTP and SNMP on the link ([usb-network](docs/spec/usb-network.md), [tcp-services](docs/spec/tcp-services.md)) |
-| **Split duplex repeater** | Experimental: two radios on one MMDVM host as a full duplex repeater ([split-duplex](docs/spec/split-duplex.md)) |
-| **Programming** | The Codeplug Editor on the web site, or qdmr ([cps-protocol](docs/spec/cps-protocol.md)) |
-| **UI** | Designed from first principles, the same on a 128x64 mono LCD or a 240x320 color panel, keypad or knob, with press budgets checked by the host tests ([principles](docs/ux/principles.md), [screens](docs/ux/screens/)) |
-
-What each radio supports is in the [feature matrix](docs/feature-matrix.md). Every feature that costs flash has a
-build switch ([build-config](docs/build-config.md)).
-
-## Interoperability
-
-**Across hardware.** One core runs on every radio, and never checks which radio it's on. A board file picks the chips
-and describes the bands, power levels, screen and keys. Today that's two MCUs (STM32F405, C-SKY CK803S), three DMR
-modems (HR_C5000, HR_C6000, HR_C7000) and four RF chips (AT1846S, BK4819, FD6818, SKY72310) under the same code.
-
-**With the radios and software people already have.** We support the formats other radios use:
-
-| Area | Supported now | Planned |
-|---|---|---|
-| Air interface | ETSI DMR Tier II: simplex, repeater, MMDVM SFR (single frequency repeater), repeater roaming | Standalone SFR (repeater and user roles on a channel); ETSI Tier III trunking |
-| Text messages | ETSI IP text (the default; individual texts confirmed); Motorola TMS; ETSI short data in 7-bit, ISO 8859, UTF-8 and UTF-16; ETSI UDT text | Hytera text format |
-| Location | Motorola LRRP location answers and ARS registration; ETSI GPS Info in voice calls (the caller's position shown with distance and bearing, ours sent from the APRS position); APRS position, status and messages on FM (Bell 202 AFSK) and positions over DMR to an APRS gateway ID; KISS TNC on USB | NMEA from the radio's GPS receiver, ETSI UDT location reports, APRS receive and iGate on radios that can sample received audio |
-| Signaling | call alert, radio check and emergency, each in the Motorola and ETSI forms; talker alias in all four ETSI formats | DTMF and 5-tone on FM |
-| Privacy and encryption | Motorola Basic Privacy, Anytone 16-bit Basic Privacy | ARC4 and AES-256 per the DMR Association interoperability profiles |
-| Programming | The Codeplug Editor on the web site: every RadioFoundry radio over USB or the programming cable, CSV and qdmr YAML import and export, DMR ID database and contacts from RadioID.net. qdmr, over its open-firmware codeplug protocol | an open, published native codeplug format with its own qdmr driver |
-| Hotspot and network | MMDVM modem protocol (MMDVMHost, Pi-Star, WPSD and the networks behind them); IP over DMR with the radio as a USB network adapter (confirmed data, SAP 3 compressed UDP headers, control station mode for dispatch software); HTTP status, Hamlib rigctld, KISS over TCP, APRS-IS, mDNS, TFTP and SNMPv2c on the USB link; two radios as one full duplex repeater (experimental, build switch; each half passes on air, one pair checked on the bench) | the split duplex host side (`tools/split_duplex_host.py` is a test host) |
-| Audio to a computer | | USRP over UDP (AllStarLink, DVSwitch), USB sound card with serial-line PTT ([usb-audio](docs/spec/usb-audio.md)) |
-
-"Supported now" means built and passing its tests; [Radios and status](#radios-and-status) says what is checked on air.
-Every format is specified in [docs/spec](docs/spec), so other projects can implement the same thing.
-
-## The AMBE codec
-
-DMR voice needs DVSI's proprietary AMBE+2 vocoder. RadioFoundry never ships it, in this repository or in any binary.
-
-Each radio runs the codec from its own stock firmware. [rfoundry](tools/rfoundry/README.md) takes it from the stock
-firmware file you downloaded, on your machine, checks that file by SHA-256 and writes the codec with RadioFoundry. If the radio
-already holds the right codec, it writes only RadioFoundry's own sectors. Without a codec the firmware runs FM only. Details
-and supported stock files: [the codec](docs/dev/codec.md).
-
-## Building
-
-You need make, Python 3.11 or later, and `arm-none-eabi-gcc` (STM32F405 radios) or a `csky-elf` GCC (HR_C7000
-radios).
-
-```
-tools/boards.py list        # the board ids
-make BOARD=dm1701           # one board's image; there is no default board
-make -C tests/host          # host tests
-tools/ci.sh                 # everything a pull request must pass
-```
-
-Toolchains, make targets and each radio's flashing route: [building](docs/dev/building.md).
-
-## Documentation
-
-| | |
-|---|---|
-| [User manual](docs/user/README.md) | Installing, keys and screens, FM, DMR, messages, hotspot, settings, troubleshooting (also a PDF in each release) |
-| [Developer docs](docs/dev/README.md) | Architecture, building, adding a radio, testing, the debug link, CPS, the codec, contributing, releases |
-| [Specs](docs/spec/README.md), [UX](docs/ux/), [Testing](docs/testing/README.md) | Behavior, hardware and protocols; UI design; test procedures. Everything: [docs/README.md](docs/README.md) |
-
-## How it's tested
-
-| Level | What it does |
-|---|---|
-| Unit | Single pieces (error correction, encoders, the settings format) against answers from the standards or real radios |
-| Software in the loop | The real firmware code, built for the host, runs whole features (calls, messages, codeplug writes) against simulated chips |
-| UI simulator | Draws the real screens at every display size, walks the menus with scripted keys, and renders every screenshot here |
-| Hardware in the loop | The same kind of scripts against a radio on USB over the [debug link](docs/spec/debuglink.md), with an SDR bench as the other station ([tests/hil](tests/hil/README.md)) |
-
-`tools/ci.sh` builds every radio with each feature switch on and off, checks that every image fits, and runs the
-license and clean-room checks. CI runs the host tests (also under ASan and UBSan) and every default build on each
-push, and the full matrix nightly ([CI](docs/dev/ci.md), [testing](docs/dev/testing.md)).
-
-## FAQ
-
-**Why allow commercial use?**
-
-Why not? Commercial use is the reason we can buy $40 DMR radios. If everything DMR were ham-only, we would still be
-paying $500 for a decent radio. Nobody "loses" here, because the project authors aren't trying to make any money off
-of this. If someone can figure out a way to use it in their product and make money, great! We're not in the business
-of selling DMR firmware, we just want everyone to have access to a decent one.
-
-**Why reinvent the wheel?**
-
-RadioFoundry covers most of these radios with one core under a license that lets anyone use it, so work on one radio
-helps every other.
-
-**Why another radio firmware?**
-
-DMR has features that cheaper radios almost never implement: data, location, emergency, roaming, IP. They are
-useful in commercial service and to hams alike.
-
-**How can I help?**
-
-Any way you can:
-
-- **Test and report.** Run RadioFoundry on your radio and [report what breaks](https://github.com/radiofoundry/radiofoundry/issues/new?template=bug_report.yml). If the radio restarted,
-  include the crash log from **Settings > Advanced > Crash log** ([settings](docs/user/17-settings.md#crash-log)).
-- **Ask.** [Request a feature](https://github.com/radiofoundry/radiofoundry/issues/new?template=feature_request.yml) or [a radio](https://github.com/radiofoundry/radiofoundry/issues/new?template=radio_request.yml) you'd like supported.
-- **Contribute.** Send pull requests for code or docs ([contributing](docs/dev/contributing.md)).
-- **Donate or lend a radio.** This helps the most, especially older models that are hard to find now, because every
-  port needs the hardware on the bench.
-
-**Can I use RadioFoundry in my own project?**
-
-Yes, including commercial and closed-source products. The license has one condition: keep our copyright and
-license notices in the code you copy and with the firmware you ship. We also ask that you give your project its
-own name. If you're adding a feature, we'd be glad to have it here, credited to you, on every radio whose
-hardware can run it: start a [discussion](https://github.com/radiofoundry/radiofoundry/discussions) or send a pull
-request. Details: [using RadioFoundry in your project](FORKING.md).
-
-**Was this project AI-generated?**
-
-No. This project is the result of thousands of hours of combined human effort from several contributors, spent on
-radio teardowns, reverse engineering, software architecture, and testing. AI was used as a pair programmer to speed up
-support for additional radios and to make the project's ambitious scope possible and sustainable.
+- The chips in each radio: [docs/spec/radios.md](docs/spec/radios.md).
 
 ## Clean room and licensing
 
-RadioFoundry is MIT licensed ([LICENSE](LICENSE)) and a clean-room project: code is written from prose specs, datasheets and
+This fork follows the same rules as RadioFoundry, and its own changes are MIT licensed too. RadioFoundry is MIT licensed ([LICENSE](LICENSE)) and a clean-room project: code is written from prose specs, datasheets and
 public standards, independent of earlier radio firmwares. No GPL code, no non-commercial code, no vendor SDKs. The
 rules and checks: [docs/CLEANROOM.md](docs/CLEANROOM.md). Third-party code in `third_party/` (FreeRTOS, TinyUSB, ST's
 HAL and CMSIS) keeps its own permissive license ([LICENSES/](LICENSES/)). So do the few files in the tree ported from
@@ -228,6 +266,13 @@ or binary, carries its notice and acknowledgment. To build on RadioFoundry in
 another project: [using RadioFoundry in your project](FORKING.md).
 
 ## Acknowledgements
+
+This firmware is RadioFoundry's work first. Thanks to the RadioFoundry maintainers and contributors
+([AUTHORS](AUTHORS), [contributors](https://github.com/radiofoundry/radiofoundry/graphs/contributors)), and to the
+authors of the RadioFoundry pull requests this fork took before RadioFoundry merged them: #1008 (voice leveling, by
+dbehnke), and #1358, #999 and #1059 (YSF, by lycanananas).
+
+RadioFoundry's own acknowledgements, which hold for this fork too:
 
 RadioFoundry builds on years of community work that opened these radios up. None of that code is in RadioFoundry (see above), but
 the reverse engineering and documentation behind it made this project possible. Thanks to:
@@ -246,10 +291,11 @@ And to the author of mbelib, whose ISC-licensed decoder the full-rate voice deco
 
 ## Contributing
 
-Issues and pull requests are welcome. Read [docs/CLEANROOM.md](docs/CLEANROOM.md) first, keep radio-specific code out
-of `core/`, put anything that costs flash behind a `CONFIG_` switch, and make sure `tools/ci.sh` passes. Details:
-[contributing](docs/dev/contributing.md). Building something on RadioFoundry in your own project? Read
-[FORKING.md](FORKING.md): what the license asks, and why we'd rather have your feature here.
+Bug reports about this fork's images belong here. Changes that would help RadioFoundry on every radio are best sent to
+[RadioFoundry](https://github.com/radiofoundry/radiofoundry) itself ([contributing](docs/dev/contributing.md)). Changes
+to this fork follow [FORK.md](FORK.md): read [docs/CLEANROOM.md](docs/CLEANROOM.md) first, keep radio-specific code out
+of `core/` and put anything that costs flash behind a `CONFIG_` switch. To build on this code in your own project, see
+[FORKING.md](FORKING.md).
 
 ## Layout
 
