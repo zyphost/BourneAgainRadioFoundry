@@ -3181,6 +3181,8 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 		ui_svc_setting_set((ui_setting_t)id, 0);
 	ui_svc_setting_set(UI_SET_SAVER_TIME, 0);
 	ui_svc_setting_set(UI_SET_WATCH_UPDOWN, 0);
+	ui_svc_setting_set(UI_SET_VOICE_LEVELING, 0);
+	ui_svc_setting_set(UI_SET_VOICE_EQ, 0);
 	ui_svc_setting_set(UI_SET_TIME_OFFSET, 0);
 #if CONFIG_GPS_CLOCK
 	sim_clock_ok = false;

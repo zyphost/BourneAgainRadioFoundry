@@ -7079,6 +7079,19 @@ static const tr_id_t n_sigout_local[] = { TRN(VALUE_DEFAULT, "Default"), TRN(VAL
 #define LIST(nm, syn_, sid, v, nms) { nm, syn_, ST_LIST, sid, sizeof v / sizeof v[0], { .values = v, .names = nms } }
 #define ACTION(nm, syn_, a) { nm, syn_, ST_ACTION, a, 0, { { 0, 0, 0, NULL } } }
 
+#if CONFIG_RX_AGC
+// Voice leveling: how hard the decoded voice is evened out between quiet and loud callers
+static const int16_t v_voice_level[] = { 0, 1, 2, 3, 4 };
+static const tr_id_t n_voice_level[] = { TRN(VALUE_OFF, "Off"), TRN(SET_VALUE_LEVEL_QUIET, "Quiet"),
+	TRN(SET_VALUE_LEVEL_NORMAL, "Normal"), TRN(SET_VALUE_LEVEL_LOUD, "Loud"),
+	TRN(SET_VALUE_LEVEL_VERY_LOUD, "Very loud") };
+#endif
+#if CONFIG_VOICE_EQ
+// Voice EQ: the tone shaping for the speaker
+static const int16_t v_voice_eq[] = { 0, 1, 2, 3, 4 };
+static const tr_id_t n_voice_eq[] = { TRN(SET_VALUE_EQ_FLAT, "Flat"), TRN(SET_VALUE_EQ_CLEAN, "Clean"),
+	TRN(SET_VALUE_EQ_MID, "Mid"), TRN(SET_VALUE_EQ_BOOST, "Boost"), TRN(SET_VALUE_EQ_MAX, "Max") };
+#endif
 static const set_item_t s_sound[] = {
 	NUMBER(TRN(TITLE_VOLUME, "Volume"), "speaker loudness", UI_SET_VOLUME, 0, RADIO_VOLUME_MAX, 1, NULL),
 	TOGGLE(TRN(SET_LABEL_KEY_TONES, "Key tones"), "beep", UI_SET_KEY_TONES),
@@ -7094,6 +7107,14 @@ static const set_item_t s_sound[] = {
 	TOGGLE(TRN(SET_LABEL_MESSAGE_TONE, "Message tone"), NULL, UI_SET_MESSAGE_TONE),
 #if CONFIG_VIBRATE
 	TOGGLE(TRN(SET_LABEL_VIBRATE, "Vibrate"), "vibration motor silent", UI_SET_VIBRATE),
+#endif
+#if CONFIG_RX_AGC
+	LIST(TRN(SET_LABEL_VOICE_LEVELING, "Voice leveling"), "AGC auto gain loud quiet callers digital",
+		UI_SET_VOICE_LEVELING, v_voice_level, n_voice_level),
+#endif
+#if CONFIG_VOICE_EQ
+	LIST(TRN(SET_LABEL_VOICE_EQ, "Voice EQ"), "equalizer tone speaker treble bass", UI_SET_VOICE_EQ, v_voice_eq,
+		n_voice_eq),
 #endif
 };
 #if CONFIG_SIG_TONES

@@ -29,6 +29,10 @@ CONFIG_SCREENSAVER ?= n
 CONFIG_WATCH_SLOTS ?= n
 # ... nor the GPS clock (its 40-byte line text overflowed the RAM by 8 bytes)
 CONFIG_GPS_CLOCK ?= n
+# ... nor voice leveling and voice EQ (about 480 bytes of RAM). The baseband plays DMR and NXDN voice itself here, so
+# they would change P25 only
+CONFIG_RX_AGC ?= n
+CONFIG_VOICE_EQ ?= n
 ifeq ($(CONFIG_DMR),y)
 CONFIG_USB_NETWORK ?= n
 CONFIG_ZONE_SHARE ?= n
@@ -66,6 +70,8 @@ MAXIMAL_SKIP += BACKLIGHT_TEST FONT_AA LANG_FR LANG_IT LANG_ZH
 # The soft modem's receive options follow YSF by default (not written here, below); with P25 and NXDN alone they
 # would still take RAM the maximal build doesn't have
 MAXIMAL_SKIP += AIR_RX_ADAPT
+# Voice leveling and voice EQ are off by default here (above)
+MAXIMAL_SKIP += RX_AGC VOICE_EQ
 # (those two follow the debug link and beeps by default, so the maximal configuration turns them off by name)
 MAXIMAL_VARS := CONFIG_SATELLITE_TLE=n CONFIG_SIG_TONES=n
 # What the hardware can do but this radio's driver or glue doesn't yet

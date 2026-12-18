@@ -79,6 +79,7 @@ Open upstream pull requests merged into this fork before upstream merges them.
 | Upstream PR | Merged at | Contains | At each sync |
 |---|---|---|---|
 | #1358 (YSF DN and VW, positions) | `09a83ed57` | #999, #1059 | Until upstream merges YSF, resolve conflicts and keep both sides. Once upstream has merged it, first compare the stored numbers and formats below with upstream's. If they match, take upstream's version of every YSF file, drop the fork's, renumber this fork's other numbers to follow upstream's, and remove this row. If any differ, keep reading the values the fork shipped (radios and codeplugs already hold them) and ask the owner before changing them |
+| #1008 (digital receive voice leveling, by dbehnke) | head `29ce516ea` | none | Until upstream merges it, resolve conflicts and keep both sides. The fork changed it: moved to `core/dsp/rx_agc.[ch]` and called from `core/dsp/rx_voice.[ch]`, after the fork's Voice EQ; one choice for every mode (Off, Quiet -33, Normal -27, Loud -21, Very loud -15 dBFS) in settings byte 430 `rx_audio` in place of the four per-mode bytes; YSF DN and VW added as modes; the receive-screen row and `rx_audio_levels` left out; debug link section 47; and `rx_agc_process` gained a fourth argument, `halved`, which `tests/host/rxAgcTest.c` passes as `false`. The Voice EQ hands the leveler a block taken down 6 dB that the limiter doubles after it: with `halved` the leveler measures, remembers and shows the level as it plays and halves its raw-RMS and peak ceilings for that block. Without it, the -55 dBFS gate and the +24 dB gain limit lose 6 dB of reach with every preset but Flat, and a preset changes loudness, not only tone. Once upstream has merged leveling, take upstream's, keep the `halved` argument (or an equal one) while the Voice EQ runs before the leveler, map the fork's byte onto its settings (or reset it with a `SETTINGS_FORK_LAYOUT` bump), keep the Voice EQ, and remove this row |
 
 Stored numbers and formats the fork ships ahead of upstream. Radios and codeplugs keep these across a flash, so a sync
 never renumbers them:
@@ -108,9 +109,10 @@ Branding is kept small so upstream merges stay clean:
 - The title of the radio's two web pages (`core/net/http_assets/index.html`, `core/net/webctl_assets/index.html`).
 - The banner at the top of `README.md`.
 - This file and `CHANGELOG.md`.
-- `boards/d578uv/config.mk`: the screensaver, the watch slots and the GPS clock off by default and out of the maximal
-  build. That radio's RAM is full (99.9 % without them); the screensaver overflowed it by 1.2 KB, the watch slots by
-  2 KB (dual watch stays upstream's two channels there), the GPS clock by 8 bytes. The fork's settings block costs 60
+- `boards/d578uv/config.mk`: the screensaver, the watch slots, the GPS clock, voice leveling and voice EQ off by default
+  and out of the maximal build. That radio's RAM is full (99.9 % without them); the screensaver overflowed it by
+  1.2 KB, the watch slots by 2 KB (dual watch stays upstream's two channels there), the GPS clock by 8 bytes, voice
+  leveling and voice EQ by 480 bytes (its baseband plays DMR and NXDN voice, so they would change P25 only). The fork's settings block costs 60
   bytes of RAM even with them off (the record's five copies), so the maximal build also leaves out the backlight test,
   smoothed fonts and the French, Italian and Chinese catalogs. YSF (upstream pull request #1358, which this fork
   carries) is listed as not written: its DN voice has no hand-off to the baseband that plays the voice (NXDN has one),
@@ -120,7 +122,10 @@ Branding is kept small so upstream merges stay clean:
   has 16 bytes to spare.
 - `boards/d578uva/config.mk`: the same as the GD32 build; with YSF the modem task also went 144 bytes past its stack.
 - `boards/dm1701/config.mk`: YSF off by default and out of the maximal build. With the fork's features it ran 22,400
-  bytes over the app region (the maximal build 17,884 bytes).
+  bytes over the app region (the maximal build 17,884 bytes). Voice leveling and voice EQ are off by default and out
+  of the maximal build too: with them the default image ran 1,024 bytes over (144 bytes with leveling alone).
+- `boards/md9600/config.mk`: voice leveling and voice EQ off by default and out of the maximal build. With them the
+  default image ran 2,596 bytes over the app region (272 bytes with the EQ alone).
 - `boards/md9600/board.mk`: the start task gets 656 words of stack, not the default 640. After the YSF merge, link time
   optimization grew one frame on its deepest chain (the radio core's set-up down to the flash driver), and the stack
   check found it 16 bytes short.
@@ -129,6 +134,9 @@ Branding is kept small so upstream merges stay clean:
   6,888 B of RAM. With hotspot mode the maximal build overflowed the 720 KB app region (by 236 bytes after #23, which
   left out the backlight tests for it); without it the backlight tests build again and that image keeps about 15 KB
   free.
+- Voice leveling and Voice EQ (`CONFIG_RX_AGC`, `CONFIG_VOICE_EQ`, both on with DMR): the two together cost 3,928 B of
+  flash and 456 B of RAM on the radio with 880 KB of code space (its amateur variant, 80,548 B left), and 3,444 B and
+  464 B on the one with 720 KB, whose default image then keeps 6,580 B free. Per switch, in `docs/feature-matrix.md`.
 - `boards/dm32/config.mk`: the maximal build leaves out the Italian and French catalogs, both off by default there. With
   the fork's features on it overflowed the 880 KB of code space by 144 bytes, and by 380 bytes more with YSF; the
   default image, which has neither, keeps about 61 KB free.
@@ -158,12 +166,15 @@ at an upstream sync and must be renumbered then.
 | `UI_SET_SAVER`..`UI_SET_SAVER_DENSITY` | `core/ui/ui_svc.h` | the screensaver's style, color, speed and density (166..169), after `UI_SET_RX_DIM` |
 | Settings byte 412, `theme_x` | settings store page 1 (`core/settings/settings.h`), appended after upstream's last field | the fork theme, 0 for an upstream one. `theme` bits 0-1 keep the nearest upstream theme, and `theme_x` counts only while they still hold it, so a theme chosen in firmware without it wins. It was byte 399 until the 2026-12-02 sync, when upstream gave that byte to `aprs_cp_freq` (#1185). Upstream's next appended field lands here too: move this block after it at that sync |
 | Settings bytes 413-414, `saver` and `saver_color` | settings store page 1, after `theme_x` | the screensaver: `saver` bit 0 Rain, bits 1-2 speed, bits 3-4 density, bits 5-6 time; `saver_color` 0 theme, 1..8 a fixed color. Move the block with `theme_x` when upstream appends a field |
-| Settings byte 417 `dual_slots`, bytes 418-427 `dual_slot[5]`, byte 428 `watch_flags`, bytes 429-431 (the next rows, `fork_reserved` between) | settings store page 1, after `disp_flags` | dual watch's slot list: `dual_slots` bits 0-2 the count (0 = none stored), bits 3-5 the selected index; `dual_slot[i]` in `dual_b`'s encoding; `watch_flags` bit 0 Up/Down selects slot; then the time offset, a spare byte (0) and `fork_layout`, `sizeof(settings_t)` 432. They were 415-427 until the 2026-12-09 sync. Move them with `theme_x` when upstream appends a field |
+| Settings byte 417 `dual_slots`, bytes 418-427 `dual_slot[5]`, byte 428 `watch_flags`, bytes 429-431 (the next rows) | settings store page 1, after `disp_flags` | dual watch's slot list: `dual_slots` bits 0-2 the count (0 = none stored), bits 3-5 the selected index; `dual_slot[i]` in `dual_b`'s encoding; `watch_flags` bit 0 Up/Down selects slot; then the time offset, `rx_audio` and `fork_layout`, `sizeof(settings_t)` 432. They were 415-427 until the 2026-12-09 sync. Move them with `theme_x` when upstream appends a field |
 | `UI_SET_WATCH_UPDOWN` | `core/ui/ui_svc.h` | Up/Down selects slot (Settings > Talk, 0 Off, 1 On), after `UI_SET_SAVER_DENSITY` (170) |
-| Settings byte 429, `time_offset_q` | settings store page 1, after `watch_flags` | the GPS clock's offset from UTC in quarter hours, int8 -48..56 (outside reads 0). It takes the first of `fork_reserved[3]` (was 427 until the 2026-12-09 sync); one spare byte is left, 430, before `sizeof(settings_t)` 432 grows. Move it with `theme_x` when upstream appends a field |
+| Settings byte 429, `time_offset_q` | settings store page 1, after `watch_flags` | the GPS clock's offset from UTC in quarter hours, int8 -48..56 (outside reads 0). It took the first of `fork_reserved[3]` (was 427 until the 2026-12-09 sync); byte 430 is `rx_audio`, and no spare byte is left before `sizeof(settings_t)` 432 grows. Move it with `theme_x` when upstream appends a field |
 | Settings byte 431, `fork_layout`, and `SETTINGS_FORK_LAYOUT` (1) | settings store page 1, always `settings_t`'s last byte; `core/settings/settings.c` `fork_fields` | the fork block's layout of the firmware that wrote the record, read from the record's own end. A field that moved after the record's layout loads as its default instead of another field's bytes (`docs/spec/settings-store.md` 3). **When a sync moves the block: bump `SETTINGS_FORK_LAYOUT`, give each moved field the new number in `fork_fields`, and keep `fork_layout` last** |
 | `UI_SET_TIME_OFFSET` | `core/ui/ui_svc.h` | Settings > Location > Time offset, in minutes (-720..840, step 15), after `UI_SET_WATCH_UPDOWN` (171) |
 | `UI_SET_SAVER_TIME` | `core/ui/ui_svc.h` | Settings > Display > Screensaver time (0 No limit, 1 5 min, 2 15 min, 3 30 min), after `UI_SET_TIME_OFFSET` (172) |
+| Settings byte 430, `rx_audio` | settings store page 1, after `time_offset_q` | bits 0-2 the Voice leveling choice (0 Off, 1 Quiet, 2 Normal, 3 Loud, 4 Very loud), bits 3-5 the Voice EQ preset (0 Flat, 1 Clean, 2 Mid, 3 Boost, 4 Max), bits 6-7 kept 0; a value above 4 reads as 0. It took the second of `fork_reserved[2]` (the last spare byte), so `FORK_FIELD(rx_audio, 1)`: a record of the older fork layout reads Off and Flat. Move it with `theme_x` when upstream appends a field. Upstream's #1008 appends four bytes of its own to upstream's block; they are not taken |
+| `UI_SET_VOICE_LEVELING`, `UI_SET_VOICE_EQ` | `core/ui/ui_svc.h` | Settings > Sound > Voice leveling (0..4) and Voice EQ (0..4), after `UI_SET_SAVER_TIME` (173, 174) |
+| View section 47, `rxaudio` | debug link view sections (`DL_VIEW_TABLE` in `core/debuglink/debuglink.h`), after `watch` | the stored choices and, per mode, the leveler's levels and gain (`docs/spec/rx-agc.md` 4). It is 47 in every build (`built=0` without both switches). A new upstream section takes 47 and moves it, with `VIEW_SECTIONS` in `tools/rfoundry_debug.py` and `PINNED` in `tests/hil/test_view_sections.py` |
 | `SF_BODY_LINE` | `core/ui/ui_nav.h`, screen flag 0x80 | a one-line list body drawn without the separator (the Hub's clock line). 0x80 is the last bit of `ui_scr_def_t.flags` (`uint8_t`): if upstream takes it, widen `flags` to `uint16_t` and move this flag to 0x100 |
 
 ## Upstream files this fork changes
@@ -183,6 +194,7 @@ resolve a conflict in these against `docs/ux/dual-watch.md` section 8 and `docs/
 | Site | `site/data/screens.json`, `site/i18n/*.json` | the list Home and watch actions screens of the gallery, and their names |
 | GPS clock (`CONFIG_GPS_CLOCK`, 2026-12-08) | `core/position/position.{c,h}`, `core/ui/ui_menus.c`, `ui_app.c`, `ui_nav.h`, `ui_screens.{c,h}` (`ui_draw_list`'s separator, `ui_list_rows`, the quick-list initializer), `ui_svc.h`, `ui_svc_position.c`, `ui_svc_storage.c`, `ui_svc_stub.c`, `core/settings/settings.h`, `core/config.h`, `docs/spec/{position,ui,settings-store}.md` | `position_utc_fix`, the Hub's `body` and `SF_BODY_LINE`, Settings > Location > Time offset, byte 427 |
 | Screensaver time (`CONFIG_SCREENSAVER`, 2026-12-13) | `core/ui/ui_app.{c,h}` (`ui_app_status_t.saver_left_s`), `core/debuglink/debuglink_view.c` (`ui.saver_left_s` in the `link` section, after `ui.backlight`) | the seconds until the rain ends, for the debug link |
+| Voice leveling and EQ (`CONFIG_RX_AGC`, `CONFIG_VOICE_EQ`, 2026-12-14) | `core/dmr/ambe/ambeVoice.{c,h}`, `core/imbe/imbeVoice.{c,h}` (the chain call in place of `miclimit_play_block`; the call's begin, identify and end), `core/radio/radio_{nxdn,p25,ysf}.c` (each call's caller for the leveler), `core/radio/radio_sm.c` (the stored choices to the chain, `rx_voice_configure`), `core/radio/voice_gain.h` (a comment: the gain is the chain's set gain), `core/settings/settings.{c,h}`, `core/ui/ui_menus.c`, `ui_svc_storage.c`, `ui_svc.h`, `core/debuglink/debuglink*`, `tools/rfoundry_debug.py`, `config/features.mk`, `core/config.h`, `Makefile` (`core/dsp` in `CORE_DIRS`), the catalogs | the shared receive chain in place of `miclimit_play_block`, byte 430, Settings > Sound, view section 47 |
 | Tests and docs | `tests/host/*`, `tests/hil/*`, `docs/spec/{radio-features,debuglink,settings-store}.md`, `docs/ux/dual-watch.md`, `docs/user/12-scan.md`, `docs/build-config.md`, `docs/feature-matrix.md`, the translation catalogs | flows, HIL, the gallery |
 
 ## CI

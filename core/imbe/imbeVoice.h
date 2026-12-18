@@ -28,6 +28,7 @@
 #include <stdint.h>
 #include "config.h"
 #include "hal_audio.h"
+#include "dsp/rx_agc.h"		// rx_agc_mode_t
 #include "../mbe/imbe.h"
 #include "../mbe/mbe_est.h"
 
@@ -44,6 +45,9 @@
 #endif
 
 typedef struct {
+#if CONFIG_RX_AGC
+	uint8_t ident;		// the caller's identity it was queued under, by number (imbeVoiceRxIdentity), for the leveler
+#endif
 	uint8_t seq;		// the call it belongs to
 	uint8_t errs;		// what the FEC corrected, packed (IMBE_ERRS)
 	uint8_t imbe[IMBE_BYTES];
@@ -120,8 +124,15 @@ void imbeVoiceSetMixer(imbe_voice_mixer_t mixer);
 typedef bool (*imbe_voice_mic_gate_t)(void);
 void imbeVoiceSetMicGate(imbe_voice_mic_gate_t gate);
 // Decoded voice's gain on the speaker, Q8 (radio/voice_gain.h: the board's hal_radio_t.spk_voice_db), through a peak
-// limiter before beeps are mixed in. MICLIMIT_UNITY (the default): as decoded. Any task; from the next block
+// limiter before beeps are mixed in. MICLIMIT_UNITY (the default): as decoded. Any task; from the next block. The
+// voice plays through the receive chain (core/dsp/rx_voice.h): the EQ and the leveling chosen there, then this gain
 void imbeVoiceSetSpkGainQ8(uint16_t q8);
+// Who is heard, for the voice leveling (core/dsp/rx_voice.h): the mode (RX_AGC_P25 or RX_AGC_YSF_VW), the caller's ID
+// (0 unknown) and its network (scope: a NAC or DG-ID, 0 none). Provider's task, before a call's start and again when a
+// late ID arrives; it goes with each frame queued after it, and the audio callback begins the leveler with the call's
+// first played frame and relabels it when a later frame names its caller. imbeVoiceEnd goes back to P25 with no
+// caller. Empty without CONFIG_RX_AGC
+void imbeVoiceRxIdentity(rx_agc_mode_t mode, uint32_t source, uint16_t scope);
 // Provider's task. A call that plays begins; its next frame, errs what the FEC corrected (IMBE_ERRS): frames with no
 // call open begin one; it ended
 void imbeVoiceRxStart(void);

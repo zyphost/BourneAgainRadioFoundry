@@ -391,6 +391,14 @@
 #ifndef CONFIG_NXDN_SCRAMBLER
 #define CONFIG_NXDN_SCRAMBLER		0
 #endif
+// Receive speech normalization for decoded digital voice (core/dsp/rx_agc, upstream #1008)
+#ifndef CONFIG_RX_AGC
+#define CONFIG_RX_AGC			CONFIG_DMR
+#endif
+// Voice EQ presets for decoded digital voice (core/dsp/voice_eq, docs/spec/rx-agc.md 5)
+#ifndef CONFIG_VOICE_EQ
+#define CONFIG_VOICE_EQ			CONFIG_DMR
+#endif
 // YSF (C4FM) voice, DN and VW (core/ysf, docs/spec/ysf.md)
 #ifndef CONFIG_YSF
 #define CONFIG_YSF			0
@@ -665,6 +673,12 @@
 #endif
 #if CONFIG_NXDN && !CONFIG_DMR
 #error "CONFIG_NXDN needs CONFIG_DMR (its voice is the DMR vocoder's)"
+#endif
+#if CONFIG_RX_AGC && !CONFIG_DMR
+#error "CONFIG_RX_AGC needs CONFIG_DMR (its voice path is DMR's)"
+#endif
+#if CONFIG_VOICE_EQ && !CONFIG_DMR
+#error "CONFIG_VOICE_EQ needs CONFIG_DMR (its voice path is DMR's)"
 #endif
 #if CONFIG_YSF && !CONFIG_DMR
 #error "CONFIG_YSF needs CONFIG_DMR (its voice is the DMR vocoder's)"

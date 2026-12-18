@@ -107,7 +107,7 @@ TARGET := $(BUILD)/rfoundry_$(BOARD)$(OPTION_SUFFIX)
 CORE_BASE_DIRS ?= core/app core/radio core/ui core/input core/codeplug core/settings core/storage
 CORE_DIRS := $(CORE_BASE_DIRS)
 ifeq ($(CONFIG_DMR),y)
-CORE_DIRS += core/dmr/call core/dmr/ambe core/dmr/fec
+CORE_DIRS += core/dmr/call core/dmr/ambe core/dmr/fec core/dsp
 endif
 # DMR Tier III trunking (the mobile station side): PDUs, system rules, channel plans, the engine
 ifeq ($(CONFIG_DMR_TRUNK),y)

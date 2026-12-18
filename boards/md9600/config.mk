@@ -62,6 +62,11 @@ BOARD_REQUIRED := FM
 # enabled, so only the maximal build turns it off; the default build keeps it on.
 MAXIMAL_SKIP := NET_PPP LANG_ES LANG_IT LANG_FR LANG_ZH
 MAXIMAL_VARS := CONFIG_SATELLITE_TLE=n
+# This fork (FORK.md): voice leveling and voice EQ are off by default and out of the maximal build. With them the image
+# ran 2,596 bytes over the app region (272 bytes with the EQ alone)
+CONFIG_RX_AGC ?= n
+CONFIG_VOICE_EQ ?= n
+MAXIMAL_SKIP += RX_AGC VOICE_EQ
 # English only (the owner's choice, 2026-11-03)
 CONFIG_LANG_ES ?= n
 # The maximal configuration leaves the other languages and their fonts (about 110 KB) out of its flash check.
