@@ -6757,8 +6757,25 @@ static void test_ui_settings(void)
 	sav->saver = (uint8_t)(3u << 1);		// a stored speed of 3 reads 0
 	settings_end(0);
 	CHECK(ui_svc_setting_get(UI_SET_SAVER_SPEED) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_SAVER_SPEED, 0));
+
+	// Screensaver time (this fork's): byte 413 bits 5-6, 0 No limit (an older record), 1 5 min, 2 15 min, 3 30 min
+	CHECK(ui_svc_setting_get(UI_SET_SAVER_TIME) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_SAVER, 1) && ui_svc_setting_set(UI_SET_SAVER_DENSITY, 2) &&
+	      ui_svc_setting_set(UI_SET_SAVER_TIME, 3));
+	sav = settings_begin();
+	packed = sav->saver == (1u | 2u << 3 | 3u << 5);
+	settings_end(0);
+	CHECK(packed);
+	CHECK(ui_svc_setting_get(UI_SET_SAVER_TIME) == 3 && ui_svc_setting_get(UI_SET_SAVER_DENSITY) == 2);
+	CHECK(ui_svc_setting_set(UI_SET_SAVER_TIME, 1) && ui_svc_setting_get(UI_SET_SAVER) == 1 &&
+	      ui_svc_setting_get(UI_SET_SAVER_DENSITY) == 2);	// other bits kept
+	CHECK(ui_svc_setting_set(UI_SET_SAVER_TIME, 4) && ui_svc_setting_get(UI_SET_SAVER_TIME) == 0);	// out of range: 0
+	CHECK(ui_svc_setting_set(UI_SET_SAVER_TIME, 2) && ui_svc_setting_set(UI_SET_SAVER_TIME, -1) &&
+	      ui_svc_setting_get(UI_SET_SAVER_TIME) == 0);
 	CHECK(ui_svc_setting_set(UI_SET_SAVER, 0) && ui_svc_setting_set(UI_SET_SAVER_SPEED, 0) &&
-	      ui_svc_setting_set(UI_SET_SAVER_DENSITY, 0) && ui_svc_setting_set(UI_SET_SAVER_COLOR, 0));
+	      ui_svc_setting_set(UI_SET_SAVER_DENSITY, 0) && ui_svc_setting_set(UI_SET_SAVER_COLOR, 0) &&
+	      ui_svc_setting_set(UI_SET_SAVER_TIME, 0));
 
 	// Up/Down selects slot (this fork's): byte 428 bit 0; the other bits kept, an older record (0) reads Off
 	CHECK(ui_svc_setting_get(UI_SET_WATCH_UPDOWN) == 0);

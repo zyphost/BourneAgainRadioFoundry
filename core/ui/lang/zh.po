@@ -4215,6 +4215,11 @@ msgid "Dense"
 msgstr "多"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_NO_LIMIT"
+msgid "No limit"
+msgstr "不限"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_BRIGHTNESS"
 msgid "Brightness"
 msgstr "亮度"
@@ -4273,6 +4278,11 @@ msgstr "屏保速度"
 msgctxt "SET_LABEL_RAIN_DENSITY"
 msgid "Rain density"
 msgstr "屏保密度"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_SCREENSAVER_TIME"
+msgid "Screensaver time"
+msgstr "屏保时长"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_LANGUAGE"

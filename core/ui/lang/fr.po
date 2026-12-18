@@ -4213,6 +4213,11 @@ msgid "Dense"
 msgstr "Dense"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_NO_LIMIT"
+msgid "No limit"
+msgstr "Illimité"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_BRIGHTNESS"
 msgid "Brightness"
 msgstr "Luminosité"
@@ -4271,6 +4276,11 @@ msgstr "Vitesse pluie"
 msgctxt "SET_LABEL_RAIN_DENSITY"
 msgid "Rain density"
 msgstr "Densité pluie"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_SCREENSAVER_TIME"
+msgid "Screensaver time"
+msgstr "Durée pluie"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_LANGUAGE"

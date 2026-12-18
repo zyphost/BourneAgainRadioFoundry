@@ -348,6 +348,8 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 								    SETTINGS_SAVER_DENSITY_SHIFT)) & 3u);
 		return code <= 2 ? code : 0;
 	}
+	case UI_SET_SAVER_TIME:
+		return (SETTINGS_FIELD(saver) >> SETTINGS_SAVER_TIME_SHIFT) & 3u;	// every code is a time
 	case UI_SET_THEME:
 	{
 #if CONFIG_UI_EXTRA_THEMES
@@ -573,6 +575,12 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 		settings_end(hal_millis());
 		return true;
 	}
+	case UI_SET_SAVER_TIME:
+		st = settings_begin();
+		st->saver = (uint8_t)((st->saver & ~(3u << SETTINGS_SAVER_TIME_SHIFT)) |
+				      ((value >= 0 && value <= 3 ? (unsigned)value : 0u) << SETTINGS_SAVER_TIME_SHIFT));
+		settings_end(hal_millis());
+		return true;
 	case UI_SET_BLUETOOTH:
 		st = settings_begin();
 		st->bt_off = value == 0;

@@ -848,9 +848,11 @@ def test_factory_reset(home):
 
 def _saver_rows(r):
     """Settings > Display's rows by position: Backlight Dim/Off is the second; Screensaver comes before Rain color (with
-    colors), Rain speed, Rain density and Language, which stay last (ui.focus is the row's number, not its name)."""
-    count = as_int(ui(r).get("ui.count"))
-    below = 4 if "UI_COLOR" in r.features() else 3
+    colors), Rain speed, Rain density, Screensaver time (in a build that has it: ui.saver_left_s in the link section)
+    and Language, which stay last (ui.focus is the row's number, not its name)."""
+    v = ui(r)
+    count = as_int(v.get("ui.count"))
+    below = (4 if "UI_COLOR" in r.features() else 3) + ("ui.saver_left_s" in v)
     return 1, count - 1 - below
 
 
@@ -911,6 +913,11 @@ def test_screensaver(home):
         want = max(brightness // 5, min(brightness, 10)) if brightness else 1
         got = as_int(v.get("ui.backlight"), 0)
         assert got == want if brightness else got > 0, f"backlight {got}, expected {want}"
+        # Screensaver time (settings bits 5-6, left as the owner set it): seconds left while it counts, 0 with No limit
+        if "ui.saver_left_s" in v:
+            code, left = (stored()[2] >> 5) & 3, as_int(v.get("ui.saver_left_s"), -1)
+            limit_s = (0, 300, 900, 1800)[code]
+            assert 0 < left <= limit_s if code else left == 0, f"ui.saver_left_s {left}, time code {code}"
         # Raw key: r.press would wake the radio first and end the rain before the key
         r.link.key("ok")
         r.link.wait_keys_idle()
