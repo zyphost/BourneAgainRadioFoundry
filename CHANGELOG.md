@@ -14,6 +14,23 @@ repeated here.
 
 ## Unreleased
 
+Nothing yet.
+
+## v26.12
+
+Released 2026-12-18, the fork's first release. It is based on upstream `main` at `21918e0e` (the
+last sync, #29) and holds every change below.
+
+### A README for this fork, and releases (#28)
+
+2026-12-17. No firmware change.
+
+- The README now presents Bourne Again RadioFoundry: what it adds to RadioFoundry, the two radios it releases images
+  for, and how to install those images step by step, with RadioFoundry's web installer or with `rfoundry`. It keeps
+  RadioFoundry's credit, its feature and radio status tables, its clean-room text and its acknowledgements.
+- The fork now publishes releases by hand ([FORK.md](FORK.md#releases)). Each holds the images the README lists for
+  the fork's two radios, without the codec, with their manifests and `SHA256SUMS`.
+
 ### Synced with upstream at `21918e0e` (#29)
 
 2026-12-17.

@@ -43,7 +43,7 @@ gh pr create -R zyphost/BourneAgainRadioFoundry --base main --fill
 
 Before merging:
 
-- Every radio listed in the [README's fork notice](README.md) builds with zero warnings.
+- Every radio in the README's [Radios this fork releases](README.md#radios-this-fork-releases) builds with zero warnings.
 - `make -C tests/host` passes.
 - The local CI tier for the change passes ([CI](#ci)), and so does `PR checks` on the pull request.
 - For a UI change, the gallery is regenerated (`make -C tests/host ui-gallery`), with only the intended PNGs committed.
@@ -64,6 +64,11 @@ gh pr create -R zyphost/BourneAgainRadioFoundry --base main --title "Sync upstre
 
 Sync through a branch instead of GitHub's "Sync fork" button. The merge then gets built and tested before it reaches
 `main`.
+
+`README.md` is the fork's own, so a sync conflicts there whenever upstream changed it. Keep the fork's version
+(`git checkout --ours README.md`), copy upstream's changes into the parts the fork keeps as upstream wrote them (What
+RadioFoundry gives you, Clean room and licensing, the acknowledgements, Layout), then regenerate the radio table with
+`tools/boards.py docs`. `README.zh.md` stays upstream's: take theirs.
 
 ## Upstream
 
@@ -89,7 +94,8 @@ Branding is kept small so upstream merges stay clean:
   `ui_draw_splash` only gains one call to it, and `ui_task` (`core/ui/ui.c`) one call that puts the saved theme in
   force before the splash, so a change to upstream's splash or boot path still merges.
 - The title of the radio's two web pages (`core/net/http_assets/index.html`, `core/net/webctl_assets/index.html`).
-- The banner at the top of `README.md`.
+- `README.md`, the fork's own since v26.12. It keeps upstream's radio status table (which `tools/boards.py docs`
+  writes), its feature and layout tables, and its clean-room text and acknowledgements as upstream wrote them.
 - This file and `CHANGELOG.md`.
 - `boards/d578uv/config.mk`: the screensaver, the watch slots, the GPS clock, voice leveling and voice EQ off by default
   and out of the maximal build. That radio's RAM is full; the screensaver overflowed it by 1.2 KB, the watch slots by
@@ -178,6 +184,37 @@ resolve a conflict in these against `docs/ux/dual-watch.md` section 8 and `docs/
 | Voice leveling and EQ (`CONFIG_RX_AGC`, `CONFIG_VOICE_EQ`, 2026-12-14) | `core/dmr/ambe/ambeVoice.{c,h}`, `core/imbe/imbeVoice.{c,h}` (the chain call in place of `miclimit_play_block`; the call's begin, identify and end), `core/radio/radio_{nxdn,p25,ysf}.c` (each call's caller for the leveler), `core/radio/radio_sm.c` (the stored choices to the chain, `rx_voice_configure`), `core/radio/voice_gain.h` (a comment: the gain is the chain's set gain), `core/settings/settings.{c,h}`, `core/ui/ui_menus.c`, `ui_svc_storage.c`, `ui_svc.h`, `core/debuglink/debuglink*`, `tools/rfoundry_debug.py`, `config/features.mk`, `core/config.h`, `Makefile` (`core/dsp` in `CORE_DIRS`), the catalogs | the shared receive chain in place of `miclimit_play_block`, byte 430, Settings > Sound, view section 47 |
 | Tests and docs | `tests/host/*`, `tests/hil/*`, `docs/spec/{radio-features,debuglink,settings-store}.md`, `docs/ux/dual-watch.md`, `docs/user/12-scan.md`, `docs/build-config.md`, `docs/feature-matrix.md`, the translation catalogs | flows, HIL, the gallery |
 
+## Releases
+
+The fork releases images for its two radios by hand, under upstream's release names (`vYY.M`, `vYY.M.N`, `vYY.MbN`:
+[docs/dev/release.md](docs/dev/release.md#release-names)). A release holds each image the README's
+[Radios this fork releases](README.md#radios-this-fork-releases) lists, its manifest and one `SHA256SUMS`, as
+`tools/release.py` writes them. `rfoundry flash --release <tag> --repo zyphost/BourneAgainRadioFoundry` and the web
+installer's own-build fields both read these files. **No file in a release carries the codec**: never attach a
+`*_codec.bin`.
+
+1. A pull request moves the `CHANGELOG.md` entries from **Unreleased** to a heading for the release, and the owner
+   merges it.
+2. Tag `main` and push the tag:
+   ```
+   git tag -a v26.12 -m "Bourne Again RadioFoundry v26.12"
+   git push origin v26.12
+   ```
+3. In a clean checkout of the tag (no tracked changes), build each image with `RELEASE=<tag>`:
+   `make BOARD=<id> RELEASE=v26.12`, plus `VARIANT=<name>` or the build option (`NAME=value`) its file name carries.
+   Then package it with the same choice:
+   ```
+   tools/release.py --board <id> [--variant <name>] [--build-option NAME=value] --version v26.12 --out dist
+   ```
+   Each run reports the codec as "not included". If one doesn't, stop.
+4. Create the release with the files and the release's changelog entries as its notes:
+   ```
+   gh release create v26.12 dist/* -R zyphost/BourneAgainRadioFoundry --verify-tag \
+       --title "Bourne Again RadioFoundry v26.12" --notes-file NOTES.md
+   ```
+5. Check the release with `rfoundry flash --release v26.12 --repo zyphost/BourneAgainRadioFoundry --board <id>
+   --dry-run --no-probe` for each radio, then remove `dist/`.
+
 ## CI
 
 ### GitHub Actions
@@ -204,7 +241,7 @@ Turned off (Actions > the workflow > Disable workflow), since they don't apply t
 
 | Workflow | Why |
 |---|---|
-| `release.yml`, `manual.yml` | They publish upstream-style GitHub releases on a `v*` tag. The fork doesn't publish releases |
+| `release.yml`, `manual.yml` | They publish upstream-style releases on a `v*` tag: every radio, and rfoundry executables that download upstream's images. The fork makes its releases by hand ([Releases](#releases)) |
 | `site.yml` | It deploys upstream's web site, with upstream's secret |
 | `hil.yml` | It needs a self-hosted runner with a radio attached |
 
@@ -214,7 +251,7 @@ GitHub's runners have no AMBE codec, so they build the images without it. The im
 
 A full `tools/ci.sh` takes about 4.5 hours on the developer's Raspberry Pi 5, nearly all of it every board's feature
 matrix. `nightly.yml` covers that now. Before pushing, run the tier that fits the change. `<ids>` is the board ids in
-the [README's fork notice](README.md), comma separated:
+the [README's Building section](README.md#building), comma separated:
 
 | Change | Command | Time on the Pi |
 |---|---|---|
