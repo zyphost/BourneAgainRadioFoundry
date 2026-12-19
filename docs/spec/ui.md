@@ -111,7 +111,9 @@ Text is shortened with a middle ellipsis only as a last resort (P5 allows it for
   named by the first word of their talker alias (usually the callsign) once that word is complete, the ID under it
   ([dmr-voice.md](dmr-voice.md) 3); the alias line is left out when it is only that name. Such a name is no saved
   contact (`radio_dmr_call_t.src_alias`, `ui_recent_t.name_alias`): the caller's actions still offer Save as contact.
-  Recent's entry takes such a name when a later call from the same caller to the same place brings one. A private call's title says "Private" where a group call's
+  Recent's entry takes such a name when a later call from the same caller to the same place brings one. With Show
+  talker alias off no text from an alias shows: `ui_app_view_in` clears such names from the UI's copy of the view on
+  every pass, and turning the setting off clears them from Recent. A private call's title says "Private" where a group call's
   says "TG": "Private 9991234" while transmitting (just "Private" where that doesn't fit), "Private to you" or
   "Private to Joe Smith" while receiving. The TX screen's target line follows the short form rule above, and its
   detail line ends in "Private" or "Group". The word is the cue, not a color: the privacy (encryption) marker is

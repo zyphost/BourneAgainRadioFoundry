@@ -49,7 +49,7 @@ key. The most common hints:
 During a DMR call, Home shows the caller:
 
 - the name, from your contacts, else from the DMR ID database in the codeplug, else the first word of the caller's
-  talker alias (usually a callsign) once that word has arrived in full;
+  talker alias (usually a callsign) once that word has arrived in full, unless **Show talker alias** is off;
 - the DMR ID and the timeslot;
 - the talker alias as it arrives, unless **Settings > Talk & listen > Show talker alias** is off or the alias is only
   the name shown above;

@@ -60,6 +60,7 @@
 //   timeout             the TX timeout cuts the transmission off while PTT is still held (shows the timeout deny)
 //   unlocked:on|off     the receiver's synthesizer can't lock on the frequency (view.rx_unlocked); PTT is refused
 //   pttlocked:on|off    turns Settings > Key lock > PTT when locked on or off
+//   alias:on|off        turns Settings > Talk & listen > Show talker alias on or off
 //   autolock:<s>        Settings > Keys > Auto lock: s seconds, 0 off
 //   battery:<pct>       the battery reads pct; offfailed: auto power off couldn't switch off
 //   poke                input activity with no key event (the debug link's wake): the backlight counts it
@@ -3023,6 +3024,7 @@ static void step(void)
 	}
 	view.hotspot = hotspot_on;
 	view.hs_power = view.power;	// as the radio core with the host's RF level at its default (FF)
+	ui_app_view_in(&view);	// as ui.c on each fetch (here the view is the radio's own, so a hidden name stays hidden)
 	bool redraw = ui_app_tick(&view, now_ms);
 	if (backlight_step())
 		redraw = true;
@@ -3724,6 +3726,17 @@ static bool run_token(char *t, char *err, size_t len)
 		}
 		ui_svc_setting_set(UI_SET_HINTS, on);
 		ui_apply_setting(UI_SET_HINTS, on);
+		advance(200);
+		return true;
+	}
+	if (strcmp(t, "alias") == 0 && arg != NULL) {	// Settings > Talk & listen > Show talker alias
+		bool on = strcmp(arg, "on") == 0;
+		if (!on && strcmp(arg, "off") != 0) {
+			snprintf(err, len, "alias: expected on or off, got %s", arg);
+			return false;
+		}
+		ui_svc_setting_set(UI_SET_ALIAS_SHOW, on);
+		ui_apply_setting(UI_SET_ALIAS_SHOW, on);
 		advance(200);
 		return true;
 	}

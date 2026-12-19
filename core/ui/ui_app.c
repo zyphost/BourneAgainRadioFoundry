@@ -2213,7 +2213,15 @@ void ui_apply_setting(uint8_t id, int32_t v)
 	case UI_SET_HINTS: ui_st.hints = v != 0; break;
 	case UI_SET_LARGE_TEXT: ui_st.large_text = v != 0; break;
 	case UI_SET_AUTO_LOCK_S: ui_st.auto_lock_s = clamp_u16(v); break;
-	case UI_SET_ALIAS_SHOW: ui_st.alias_show = v != 0; break;
+	case UI_SET_ALIAS_SHOW:
+		ui_st.alias_show = v != 0;
+		// Off: Recent's names taken from aliases go too (the view's go as it is fetched, ui_app_view_in)
+		for (uint8_t i = 0; i < recent_n && !ui_st.alias_show; i++)
+			if (recent[i].name_alias) {
+				recent[i].name[0] = '\0';
+				recent[i].name_alias = false;
+			}
+		break;
 	case UI_SET_HEAR_ALL_DEFAULT:
 		ui_st.hear_all_default = v != 0;
 #if CONFIG_DMR
@@ -2740,6 +2748,23 @@ __attribute__((noinline)) static uint8_t aprs_unread(void)
 {
 	aprs_view_t av;
 	return ui_svc_aprs_view(&av) ? av.unread : 0;
+}
+
+void ui_app_view_in(radio_view_t *v)
+{
+#if CONFIG_DMR_TALKER_ALIAS
+	if (ui_st.alias_show)
+		return;
+	// No text from an alias shows (Settings > Talk & listen), so not as the caller's name either
+	radio_dmr_call_t *const c[] = { &v->dmr.call, &v->dmr.last };
+	for (size_t i = 0; i < sizeof c / sizeof c[0]; i++)
+		if (c[i]->src_alias) {
+			c[i]->src_name[0] = '\0';
+			c[i]->src_alias = false;
+		}
+#else
+	(void)v;
+#endif
 }
 
 void ui_app_set_view(const radio_view_t *v)

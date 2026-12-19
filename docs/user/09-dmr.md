@@ -387,7 +387,7 @@ channel's talker alias setting in the codeplug asks for it.
 
 When neither your contacts nor the DMR ID database name the caller, the receive screen names them by the first word of
 their talker alias, usually their callsign, with their DMR ID under it. That name isn't saved, so the caller's actions
-still offer **Save as contact**.
+still offer **Save as contact**. With **Show talker alias** off, the radio shows the DMR ID instead.
 
 ## Roaming
 

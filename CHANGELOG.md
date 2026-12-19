@@ -21,7 +21,7 @@ repeated here.
 - DMR: a caller that no contact and no DMR ID database entry names is named by the first word of their talker alias,
   usually the callsign, once that word has arrived in full. The receive screen shows the DMR ID under that name and
   leaves out the alias line when the alias is only the name. The name isn't saved, so the caller's actions still offer
-  Save as contact.
+  Save as contact. With Settings > Talk & listen > Show talker alias off, the radio shows the DMR ID instead.
 - YSF: Home and the dual watch show the caller's callsign without "DN:" or "VW:". Room data keeps "DATA:", and a call
   whose callsign hasn't arrived yet still shows "VW: ?" or "DN: ?". The Recent list still shows the kind of call.
 - P25 and NXDN: when the call line doesn't fit, Home keeps the caller's ID and drops the destination.

@@ -191,6 +191,7 @@ static void ui_task(void *arg)
 		;	// keys pressed during the splash are dropped
 	radio_get_view(&view);
 	radio_view_for_screen(&view);
+	ui_app_view_in(&view);
 	ui_app_status(&status);
 
 	uint32_t serial = radio_view_serial() - 1u;
@@ -214,6 +215,7 @@ static void ui_task(void *arg)
 			serial = s;
 			radio_get_view(&view);
 			radio_view_for_screen(&view);
+			ui_app_view_in(&view);
 			if (got)
 				ui_app_set_view(&view);	// the key acts on the view as it is now
 		}
@@ -234,6 +236,7 @@ static void ui_task(void *arg)
 			radio_get_view(&view);
 			radio_view_for_screen(&view);
 		}
+		ui_app_view_in(&view);	// each pass: a setting changed by the last key applies without a new view
 		if (radio_view_wakes(&view))
 			radio_active_ms = now;
 		if (ui_app_tick(&view, now))
