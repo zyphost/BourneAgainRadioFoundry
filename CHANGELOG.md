@@ -18,7 +18,7 @@ Nothing yet.
 
 ## v26.12
 
-Released 2026-12-18, the fork's first release. It is based on upstream `main` at `21918e0e` (the
+Released 2026-12-19, the fork's first release. It is based on upstream `main` at `21918e0e` (the
 last sync, #29) and holds every change below.
 
 ### A README for this fork, and releases (#28)
