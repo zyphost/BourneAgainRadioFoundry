@@ -14,6 +14,13 @@ repeated here.
 
 ## Unreleased
 
+### A longer time limit for the checks job
+
+2026-12-19. No firmware change.
+
+- The checks job (Python and license checks) in `pr-tests.yml` and `ci.yml` may run 25 minutes, as the unit tests job
+  already may. Its runs had grown to 12 to 15 minutes, and one was cancelled at 15 with nothing failed (#33).
+
 ### A more prominent caller (#31)
 
 2026-12-19. Every radio.
