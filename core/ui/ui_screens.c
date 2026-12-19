@@ -2136,9 +2136,11 @@ void sb_ysf_caller(sbuf_t *b, uint8_t sub, const char *call)
 
 void sb_ysf_callsign(sbuf_t *b, uint8_t sub, const char *call)
 {
-	if (sub == RADIO_YSF_SUB_DATA)
-		sb_str(b, "DATA: ");	// no voice: says why nothing is heard
-	sb_str(b, call[0] ? call : "?");
+	if (sub == RADIO_YSF_SUB_DATA || call[0] == '\0') {
+		sb_ysf_caller(b, sub, call);	// what it is: no voice ("DATA: N0RPT"), or no callsign yet ("VW: ?")
+		return;
+	}
+	sb_str(b, call);
 }
 
 // How far and which way at the right end of row y, shorter when room says so, left out when it doesn't fit. Returns the

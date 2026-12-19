@@ -462,8 +462,9 @@ and room nodes hear it as they hear a commercial portable.
 - It hears DN and VW (full rate) voice calls with every DG-ID, whichever of the two it sends. A call in V/D mode 1, the
   other voice and data mode, which a radio may switch to within a call, plays and shows as DN.
 - **Voice**: quick settings tile **6** changes what PTT sends, DN or VW. Home's "TX DG 00" line ends in
-  what goes out: "DN", "DN+GPS" (with your position) or "VW". A call heard shows the caller's callsign, such as "N1ABC", or "DATA: N0RPT" for room data. The Recent list
-  also shows the kind of call ("DN: N1ABC", "VW: N1ABC"). Tuning in to a VW call after its start, the voice plays but the
+  what goes out: "DN", "DN+GPS" (with your position) or "VW". A call heard shows the caller's callsign, such as "N1ABC", or "DATA: N0RPT" for room data. Until the
+  callsign arrives, Home shows the kind of call instead, such as "VW: ?". The Recent list also shows the kind of call
+  ("DN: N1ABC", "VW: N1ABC"). Tuning in to a VW call after its start, the voice plays but the
   callsign is known only at the call's end: VW names its sender at its start and its end.
 - PTT sends with DG-ID 0, your callsign and your radio ID. The callsign is the one set for YSF, in **Settings > My radio > YSF
   callsign** or the Codeplug Editor. The radio name isn't used. Without one, Home says "No callsign", and PTT shows

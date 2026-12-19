@@ -180,7 +180,8 @@ starts a new alias; a new talker resets it.
 A caller that no codeplug contact and no ID database entry names is named by the alias's first word, as most senders
 start the alias with their callsign (`dmr_ta_callsign`: leading spaces and commas skipped, the word ended by a space, a
 comma or the end). The word counts once it is complete: a space or comma follows it, or the alias is complete, since
-the alias arrives over several superframes and a cut callsign must not show. The radio core sets it in
+the alias arrives over several superframes and a cut callsign must not show. A word with a `?` (a character shown
+as one, above) names no one: the ID says more. The radio core sets it in
 `radio_dmr_call_t.src_name` with `src_alias`, for that call and the last call heard; it never goes into the name
 lookups, which go by ID. The receive screen then shows the ID under the name ([ui.md](ui.md)).
 

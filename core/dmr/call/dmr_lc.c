@@ -465,6 +465,8 @@ bool dmr_ta_callsign(const char *alias, bool complete, char *out, size_t len)
 		end++;
 	if (end == alias || (*end == '\0' && !complete))
 		return false;	// nothing yet, or a word still arriving
+	if (memchr(alias, '?', (size_t)(end - alias)) != NULL)
+		return false;	// characters the alias showed as ? (no callsign has one): the ID says more
 	while (alias + n < end && n < len - 1) {
 		out[n] = alias[n];
 		n++;

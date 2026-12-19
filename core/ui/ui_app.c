@@ -451,6 +451,12 @@ static void recent_update(const radio_view_t *v)
 		} else {
 			recent[0].ms = d->last_ms;
 			recent_gps(&recent[0], &d->last);
+			// A name this call brought (the talker alias's, or a contact saved since) replaces none or an alias's;
+			// a later call without one keeps it
+			if (d->last.src_name[0] != '\0' && (recent[0].name[0] == '\0' || recent[0].name_alias)) {
+				strcpy(recent[0].name, d->last.src_name);
+				recent[0].name_alias = d->last.src_alias;
+			}
 		}
 	}
 #if CONFIG_YSF

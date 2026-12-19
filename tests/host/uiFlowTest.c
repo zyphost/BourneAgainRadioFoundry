@@ -197,6 +197,8 @@ static const flow_t flows[] = {
 	{ "YSF home: the setting on, no position", "dlmode:ysf", "ysftxgps:nofix", "screen=home hides=DN+GPS", 0, false },
 	{ "YSF VFO home: sends DN with the position", "ok 4 up ok dlmode:ysf", "ysftxgps:on", "screen=home shows=DN+GPS", 0, false },
 	{ "YSF home: a VW call", "dlmode:ysf", "ysfrx:N1ABC,12,w", "screen=home shows=N1ABC hides=VW:", 0, false },
+	// Joined late, a VW call names its caller at its end only: until then the kind says what is heard
+	{ "YSF home: a VW call, the caller not known yet", "dlmode:ysf", "ysfrx:-,12,w", "screen=home shows=VW:_?", 0, false },
 	{ "YSF home: another DG-ID", "dlmode:ysf", "ysfrx:N1ABC,12,o", "screen=home shows=Other_DG-ID:_not_played hides=N1ABC", 0, false },
 	{ "YSF home: not DN voice", "dlmode:ysf", "ysfrx:N1ABC,0,v", "screen=home shows=Not_DN_voice:_not_played", 0, false },
 	// The channel editor: Mode steps on from NXDN to YSF (DG-ID 00), then FM; a YSF channel has a DG-ID row and no
@@ -230,6 +232,9 @@ static const flow_t flows[] = {
 	{ "Q YSF: DG-ID typed", "dlmode:ysf", "quick 8 2 5 ok", "dgid=25 rxdgid=0 shows=25", 5, false },
 	{ "Q YSF: DG-ID stepped down from 00", "dlmode:ysf", "quick 8 down ok", "dgid=99", 4, false },
 	// Recent: a YSF call by its callsign and DG-ID; no DMR actions for it
+	// A caller first heard without an alias, then with one on the same talkgroup: Recent takes the name, as Home does
+	{ "R a talker alias name on a later call", "call:9993441,91,g call:9993441,91,g,Q2PJW_Joe", "ok 3",
+	  "screen=recent shows=Q2PJW", 2, false },
 	{ "R YSF call in Recent", "dlmode:ysf ysfrx:N1ABC,12", "ok 3", "screen=recent shows=N1ABC hides=DG-ID", 2, false },
 	{ "R YSF call in Recent: the distance", "dlmode:ysf ysfrx:N1ABC,12 ysfgps:12300,45 ysfend", "ok 3", "screen=recent shows=N1ABC shows=12km", 2, false },
 	{ "R YSF: a later call without a position keeps it", "dlmode:ysf ysfrx:N1ABC,12 ysfgps:12300,45 ysfend ysfrx:N1ABC,12 ysfend", "ok 3", "screen=recent shows=12km", 2, false },
@@ -2160,6 +2165,8 @@ static const flow_t flows_ss[] = {
 static const flow_t ysf_dual_flows[] = {
 	{ "YSF dual watch: the distance on the third row", "dlmode:ysf quick 7 tune:a", "ysfrx:SP0ABCD/P,0 ysfgps:1234000,315",
 	  "dual=1 shows=SP0ABCD/P hides=DN: shows=1234_km_NW", 0, false },
+	{ "YSF dual watch: a 10-character callsign's distance", "dlmode:ysf quick 7 tune:a",
+	  "ysfrx:N1ABCDEFGH,0 ysfgps:1234000,315", "dual=1 shows=N1ABCDEFGH shows=1234_km_NW", 0, false },
 	// A callsign short enough for the distance beside it: row 2 holds both, row 3 keeps the frequency
 	{ "YSF dual watch: the distance beside the callsign", "dlmode:ysf quick 7 tune:a", "ysfrx:SP0ABCD/P,0 ysfgps:87600,315",
 	  "dual=1 shows=SP0ABCD/P_88km hides=DN: hides=87.6_km_NW", 0, false },

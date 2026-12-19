@@ -142,8 +142,8 @@ bool dmr_ta_push(dmr_ta_t *ta, const uint8_t lc[DMR_LC_BYTES]);
 int dmr_ta_encode(const char *text, uint8_t format, uint8_t lcs[DMR_TA_LC_MAX][DMR_LC_BYTES]);
 // A name for a caller from their alias: its first word (leading spaces and commas skipped, ended by a space, a comma
 // or the end), as most senders start with the callsign. Only once the word is complete, a space or comma after it or
-// the alias complete, because the alias arrives over several superframes. At most len - 1 characters to out. False,
-// with "" in out, while there is none
+// the alias complete, because the alias arrives over several superframes. A word with a ? (a character the decoder
+// could not show) is none. At most len - 1 characters to out. False, with "" in out, while there is none
 bool dmr_ta_callsign(const char *alias, bool complete, char *out, size_t len);
 
 // --- GPS Info LC (TS 102 361-2 7.1.1: FLCO 8; the Position Error, Longitude and Latitude elements of 7.2) ---

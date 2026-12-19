@@ -587,6 +587,9 @@ static void test_ta_callsign(void)
 	CHECK(!dmr_ta_callsign("", true, out, sizeof out) && out[0] == '\0');
 	CHECK(!dmr_ta_callsign(" , ", true, out, sizeof out) && out[0] == '\0');
 	CHECK(dmr_ta_callsign("ABCDEFGHIJKLMNOPQRST", true, out, sizeof out) && strcmp(out, "ABCDEFGHIJKLMNOP") == 0);
+	// Characters the alias decoder shows as ? (outside printable ASCII: CJK, emoji) are no callsign: the ID is better
+	CHECK(!dmr_ta_callsign("??? Joe", true, out, sizeof out) && out[0] == '\0');
+	CHECK(!dmr_ta_callsign("K0?JW Joe", true, out, sizeof out) && out[0] == '\0');
 }
 
 static void test_tx_call(void)

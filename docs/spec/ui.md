@@ -110,7 +110,8 @@ Text is shortened with a middle ellipsis only as a last resort (P5 allows it for
   own; a talker alias takes two lines when it needs them. A caller no contact and no ID database entry names is
   named by the first word of their talker alias (usually the callsign) once that word is complete, the ID under it
   ([dmr-voice.md](dmr-voice.md) 3); the alias line is left out when it is only that name. Such a name is no saved
-  contact (`radio_dmr_call_t.src_alias`, `ui_recent_t.name_alias`): the caller's actions still offer Save as contact. A private call's title says "Private" where a group call's
+  contact (`radio_dmr_call_t.src_alias`, `ui_recent_t.name_alias`): the caller's actions still offer Save as contact.
+  Recent's entry takes such a name when a later call from the same caller to the same place brings one. A private call's title says "Private" where a group call's
   says "TG": "Private 9991234" while transmitting (just "Private" where that doesn't fit), "Private to you" or
   "Private to Joe Smith" while receiving. The TX screen's target line follows the short form rule above, and its
   detail line ends in "Private" or "Group". The word is the cue, not a color: the privacy (encryption) marker is
@@ -119,7 +120,7 @@ Text is shortened with a middle ellipsis only as a last resort (P5 allows it for
   display keeps the caller ("ID 3101234") and drops the destination.
 - NXDN Home shows an ENC marker with the caller and destination when a scrambled call plays. It shows "Encrypted: not played" when
   the radio receives an encrypted call and holds its audio.
-- YSF Home names the caller by callsign alone ("N1ABC": the channel already says DN or VW), "DATA: N0RPT" for room data, at the right the distance and
+- YSF Home names the caller by callsign alone ("N1ABC"), with the kind only for room data ("DATA: N0RPT") and while the callsign is not known yet ("VW: ?"), at the right the distance and
   direction when its position and ours are known ("12.3 km NE", "12km" where short); no DG-ID. Idle, the last
   caller the same way, its age below (a one-line display has no distance). A call of
   another DG-ID shows "Other DG-ID: not played", one whose voice the radio doesn't play (VW without the full-rate vocoder) "Not DN voice: not played". The talk line
