@@ -2107,11 +2107,13 @@ static void draw_last_heard(const radio_view_t *v, const ui_state_t *s, int y)
 	}
 	sb_chr(&b, ' ');
 	sb_age(&b, s->now_ms - d->last_ms);
-	if (ui_layout.activity_h >= 2 * sm->h) {
-		gfx_text_fit(sm, who, w, fit, sizeof fit);
-		gfx_text(sm, 0, y, fit, ui_col.fg);
+	// Two lines: the caller in the talk line's font, then where and when
+	if (ui_layout.activity_h >= ui_layout.medium->h + sm->h) {
+		const font_t *md = ui_layout.medium;
+		gfx_text_fit(md, who, w, fit, sizeof fit);
+		gfx_text(md, 0, y, fit, ui_col.fg);
 		gfx_text_fit(sm, where, w, fit, sizeof fit);
-		gfx_text(sm, 0, y + sm->h, fit, ui_col.dim);
+		gfx_text(sm, 0, y + md->h, fit, ui_col.dim);
 		return;
 	}
 	// One line: where and when on the right as the longest form that leaves the name 6 characters, the name before it
@@ -2179,13 +2181,15 @@ static void draw_last_heard_ysf(const ui_state_t *s, int y)
 	sb_ysf_callsign(&b, s->ysf_last_sub, s->ysf_last);
 	sb_init(&b, where, sizeof where);
 	sb_age(&b, s->now_ms - s->ysf_last_ms);
-	if (ui_layout.activity_h >= 2 * sm->h) {
-		gfx_text_fit(sm, who, w, fit, sizeof fit);
-		int cx = gfx_text(sm, 0, y, fit, ui_col.fg);
+	// Two lines: the callsign in the talk line's font with how far and which way, then when
+	if (ui_layout.activity_h >= ui_layout.medium->h + sm->h) {
+		const font_t *md = ui_layout.medium;
+		gfx_text_fit(md, who, w, fit, sizeof fit);
+		int cx = gfx_text(md, 0, y, fit, ui_col.fg);
 		if (s->ysf_last_range)
-			ysf_range(sm, y, w - cx - sm->w, s->ysf_last_m, s->ysf_last_bearing, ui_col.fg);
+			ysf_range(md, y, w - cx - md->w, s->ysf_last_m, s->ysf_last_bearing, ui_col.fg);
 		gfx_text_fit(sm, where, w, fit, sizeof fit);
-		gfx_text(sm, 0, y + sm->h, fit, ui_col.dim);
+		gfx_text(sm, 0, y + md->h, fit, ui_col.dim);
 		return;
 	}
 	// One line: what it was and the callsign, when in what is left
@@ -2428,20 +2432,22 @@ static void air_call_line(const air_call_t *c, const font_t *f, int y)
 	char buf[64], fit[48];
 	sbuf_t b;
 
+	// Why a call is not played stays in the small font, whole: it is no caller's name
+	const font_t *why = ui_layout.small;
 #if CONFIG_YSF
 	if (!c->played && !c->data) {
-		gfx_text_fit(f, c->enc ? TR(CALL_WHY_ENCRYPTED, "Encrypted: not played") :
+		gfx_text_fit(why, c->enc ? TR(CALL_WHY_ENCRYPTED, "Encrypted: not played") :
 			c->not_dn ? TR(CALL_WHY_NOT_DN, "Not DN voice: not played") :
 			c->dgid >= 0 ? TR(CALL_WHY_OTHER_DGID, "Other DG-ID: not played") :
 			TR(CALL_WHY_OTHER_TG, "Other TG: not played"), gfx_width(), fit, sizeof fit);
-		gfx_text(f, 0, y, fit, ui_col.warn);
+		gfx_text(why, 0, y, fit, ui_col.warn);
 		return;
 	}
 #else
 	if (!c->played) {
-		gfx_text_fit(f, c->enc ? TR(CALL_WHY_ENCRYPTED, "Encrypted: not played") :
+		gfx_text_fit(why, c->enc ? TR(CALL_WHY_ENCRYPTED, "Encrypted: not played") :
 			TR(CALL_WHY_OTHER_TG, "Other TG: not played"), gfx_width(), fit, sizeof fit);
-		gfx_text(f, 0, y, fit, ui_col.warn);
+		gfx_text(why, 0, y, fit, ui_col.warn);
 		return;
 	}
 #endif
@@ -2528,7 +2534,8 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 			break;
 #if CONFIG_AIR
 		if (air_rx) {
-			air_call_line(&ac, sm, y2);
+			// The caller in the talk line's font where it fits under the meter row, else the small one
+			air_call_line(&ac, L->activity_h >= 2 * L->medium->h ? L->medium : sm, y2);
 			break;
 		}
 #endif

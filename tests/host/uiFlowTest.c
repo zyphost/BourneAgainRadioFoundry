@@ -188,6 +188,8 @@ static const flow_t flows[] = {
 	{ "YSF channel shows its mode", "dlmode:ysf", "", "mode=ysf screen=home shows=YSF shows=TX_DG_00_DN shows=RX_DG_00 hides=K7Q2Z hides=No_tone hides=SQ5", 0, false },
 	{ "YSF home: a call", "dlmode:ysf", "ysfrx:N1ABC,12", "screen=home shows=N1ABC hides=DN: hides=DG-ID_12", 0, false },
 	{ "YSF home: a call with a position", "dlmode:ysf", "ysfrx:N1ABC,12 ysfgps:12300,45", "screen=home shows=N1ABC shows=12.3_km", 0, false },
+	{ "YSF home: a long callsign with its distance", "dlmode:ysf", "ysfrx:N1ABCDEFGH,0 ysfgps:12300,45",
+	  "screen=home shows=N1ABCDEFGH", 0, false },
 	{ "YSF home: after a call with a position", "dlmode:ysf", "ysfrx:N1ABC,12 ysfgps:12300,45 ysfend", "screen=home shows=N1ABC hides=DG-ID", 0, false },
 	{ "YSF home: another DG-ID's position isn't shown", "dlmode:ysf", "ysfrx:N1ABC,12,o ysfgps:12300,45", "screen=home hides=12.3_km", 0, false },
 	{ "YSF home: sends DN with the position", "dlmode:ysf", "ysftxgps:on", "screen=home shows=DN+GPS", 0, false },
@@ -3042,6 +3044,66 @@ static void meter_checks(void)
 }
 #endif
 
+// Home names the caller in the talk line's font (medium) where the activity area has room for it: during a call
+// when it holds two medium rows, after one when it holds a medium and a small row. Elsewhere the small font
+static void caller_font_checks(void)
+{
+	static const struct {
+		const char *script, *text;
+		bool idle;
+	} cases[] = {
+#if CONFIG_YSF
+		{ "dlmode:ysf ysfrx:QE0CGR,0", "QE0CGR", false },
+		{ "dlmode:ysf ysfrx:QE0CGR,0 ysfend", "QE0CGR", true },
+#endif
+		{ "call:9991234,91,g wait:11000", "Q1ABC Joe", true },
+#if CONFIG_P25
+		{ "dlmode:p25 p25rx:3101234,7", "ID 3101234 " GLYPH_ARROW " TG 7", false },
+#endif
+	};
+	char err[300], issues[SIM_LAYOUT_MAX][160];
+	int big_seen = 0;
+	for (int g = 0; g < sim_geom_count; g++) {
+		for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+			sim_reset(&sim_geoms[g], SIM_MAP_K);
+			if (!sim_run(cases[i].script, err, sizeof err)) {
+				printf("FAIL caller font '%s' [%s]: %s\n", cases[i].script, sim_geoms[g].name, err);
+				fails++;
+				continue;
+			}
+			const ui_layout_t *L = &ui_layout;
+			bool big = cases[i].idle ? L->activity_h >= L->medium->h + L->small->h : L->activity_h >= 2 * L->medium->h;
+			int x, y, w, h;
+			if (!sim_text_bounds(cases[i].text, &x, &y, &w, &h)) {
+				// Only a one-line activity area may draw the caller cut short or joined to other text
+				if (L->activity_h >= L->medium->h + L->small->h) {
+					printf("FAIL caller font '%s' [%s]: \"%s\" not drawn\n", cases[i].script, sim_geoms[g].name,
+					       cases[i].text);
+					fails++;
+				}
+				continue;
+			}
+			big_seen += big;
+			int want = big ? L->medium->h : L->small->h;
+			if (h != want) {
+				printf("FAIL caller font '%s' [%s]: \"%s\" %d px tall, want %d\n", cases[i].script,
+				       sim_geoms[g].name, cases[i].text, h, want);
+				fails++;
+			}
+			int n = sim_layout_issues(issues, SIM_LAYOUT_MAX);
+			for (int k = 0; k < n; k++) {
+				printf("FAIL caller font '%s' [%s]: %s\n", cases[i].script, sim_geoms[g].name, issues[k]);
+				fails++;
+			}
+		}
+	}
+	if (big_seen == 0) {
+		printf("FAIL caller font: no display drew the caller in the medium font\n");
+		fails++;
+	}
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+
 // The fork themes' numbers exist in every build, but only a build with CONFIG_UI_EXTRA_THEMES draws them
 static void theme_build_checks(void)
 {
@@ -3725,6 +3787,7 @@ int main(void)
 	night_checks();
 	meter_checks();
 #endif
+	caller_font_checks();
 #if CONFIG_BARF_SPLASH
 	splash_barf_checks();
 	splash_boot_theme_checks();
