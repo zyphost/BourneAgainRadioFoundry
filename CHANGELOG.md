@@ -14,7 +14,7 @@ repeated here.
 
 ## Unreleased
 
-### A longer time limit for the checks job
+### A longer time limit for the checks job (#34)
 
 2026-12-19. No firmware change.
 
