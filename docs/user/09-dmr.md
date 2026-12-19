@@ -385,6 +385,10 @@ The receive screen shows the talker alias other radios send, as it arrives. **Se
 alias** turns this off. The radio sends your callsign from the codeplug (8 characters) as your own alias when the
 channel's talker alias setting in the codeplug asks for it.
 
+When neither your contacts nor the DMR ID database name the caller, the receive screen names them by the first word of
+their talker alias, usually their callsign, with their DMR ID under it. That name isn't saved, so the caller's actions
+still offer **Save as contact**.
+
 ## Roaming
 
 On a system of DMR repeaters that carry the same talkgroups at different sites, the radio can move to a better

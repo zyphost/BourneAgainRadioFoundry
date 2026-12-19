@@ -2568,6 +2568,12 @@ static void copy_call(radio_sm_t *sm, const dmr_caller_t *c, radio_dmr_call_t *o
 	out->emergency = c->emergency;
 	out->pi_header = c->pi_header;
 	find_name(sm, c->src, false, out->src_name);
+	out->src_alias = false;
+#if CONFIG_DMR_TALKER_ALIAS
+	// Nothing names the caller: their alias's callsign, for this call only (not in the lookups, which go by ID)
+	if (out->src_name[0] == '\0')
+		out->src_alias = dmr_ta_callsign(c->alias, c->alias_complete, out->src_name, sizeof(out->src_name));
+#endif
 	find_name(sm, c->dst, c->group, out->dst_name);
 	out->gps_valid = false;
 	out->gps_range = false;

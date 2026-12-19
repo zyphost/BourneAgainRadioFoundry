@@ -573,6 +573,25 @@ static void check_tx_burst_sequence(unsigned first, uint8_t expect_lc[9], unsign
 	*voice_bursts = v;
 }
 
+// The alias's first word names a caller nothing else names (radio_sm copy_call), once the word is complete: the alias
+// arrives in pieces, and a callsign cut short ("Q2P") must not show
+static void test_ta_callsign(void)
+{
+	char out[17];	// CODEPLUG_NAME_LEN + 1, the size of radio_dmr_call_t.src_name
+
+	CHECK(dmr_ta_callsign("Q2PJW Joe", false, out, sizeof out) && strcmp(out, "Q2PJW") == 0);
+	CHECK(dmr_ta_callsign("Q2PJW,Joe", false, out, sizeof out) && strcmp(out, "Q2PJW") == 0);
+	CHECK(dmr_ta_callsign(" Q2PJW Joe", false, out, sizeof out) && strcmp(out, "Q2PJW") == 0);
+	CHECK(dmr_ta_callsign("Q2PJW", true, out, sizeof out) && strcmp(out, "Q2PJW") == 0);
+	CHECK(!dmr_ta_callsign("Q2P", false, out, sizeof out) && out[0] == '\0');	// still arriving
+	CHECK(!dmr_ta_callsign("", true, out, sizeof out) && out[0] == '\0');
+	CHECK(!dmr_ta_callsign(" , ", true, out, sizeof out) && out[0] == '\0');
+	CHECK(dmr_ta_callsign("ABCDEFGHIJKLMNOPQRST", true, out, sizeof out) && strcmp(out, "ABCDEFGHIJKLMNOP") == 0);
+	// Characters the alias decoder shows as ? (outside printable ASCII: CJK, emoji) are no callsign: the ID is better
+	CHECK(!dmr_ta_callsign("??? Joe", true, out, sizeof out) && out[0] == '\0');
+	CHECK(!dmr_ta_callsign("K0?JW Joe", true, out, sizeof out) && out[0] == '\0');
+}
+
 static void test_tx_call(void)
 {
 	dmr_call_config_t c = base_cfg();
@@ -4782,6 +4801,7 @@ int main(void)
 	test_embedded();
 	test_accept_bad_lc();
 	test_alias();
+	test_ta_callsign();
 	test_tx_call();
 	test_tx_ahead();
 	test_tx_release_keeps_said();
