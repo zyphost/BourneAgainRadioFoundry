@@ -1247,8 +1247,8 @@ static void caller_text(char *out, size_t len, const ui_dual_pane_t *p, bool dmr
 }
 
 #if CONFIG_YSF
-// "DN: N1ABC 12km", "DN: N1ABC", "N1ABC": the callsign gives way last (caller_buf holds all three of a
-// callsign up to 9 characters)
+// "N1ABC 12km", then "N1ABC": the distance gives way first ("DATA: N0RPT" gives way to "N0RPT"; caller_buf holds
+// every form of a callsign up to 9 characters)
 static void caller_ysf(char *out, size_t len, const ui_dual_rx_t *x)
 {
 	sbuf_t b;
@@ -1256,14 +1256,16 @@ static void caller_ysf(char *out, size_t len, const ui_dual_rx_t *x)
 	sb_init(&b, out, len);
 	sb_str(&b, TEXT_ALT_OPEN);
 	if (x->gps_range && strlen(x->src_name) <= 9) {
-		sb_ysf_caller(&b, x->ysf_sub, x->src_name);
+		sb_ysf_callsign(&b, x->ysf_sub, x->src_name);
 		sb_chr(&b, ' ');
 		sb_u32(&b, (x->gps_dist_m + 500u) / 1000u, 1);
 		sb_str(&b, "km" TEXT_ALT_NEXT);
 	}
-	sb_ysf_caller(&b, x->ysf_sub, x->src_name);
-	sb_str(&b, TEXT_ALT_NEXT);
-	sb_str(&b, x->src_name);
+	sb_ysf_callsign(&b, x->ysf_sub, x->src_name);
+	if (x->ysf_sub == RADIO_YSF_SUB_DATA) {	// "DATA: N0RPT", then the callsign alone
+		sb_str(&b, TEXT_ALT_NEXT);
+		sb_str(&b, x->src_name);
+	}
 	sb_str(&b, TEXT_ALT_CLOSE);
 }
 #endif

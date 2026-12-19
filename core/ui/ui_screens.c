@@ -2132,6 +2132,13 @@ void sb_ysf_caller(sbuf_t *b, uint8_t sub, const char *call)
 	sb_str(b, call[0] ? call : "?");
 }
 
+void sb_ysf_callsign(sbuf_t *b, uint8_t sub, const char *call)
+{
+	if (sub == RADIO_YSF_SUB_DATA)
+		sb_str(b, "DATA: ");	// no voice: says why nothing is heard
+	sb_str(b, call[0] ? call : "?");
+}
+
 // How far and which way at the right end of row y, shorter when room says so, left out when it doesn't fit. Returns the
 // pixels taken
 static int ysf_range(const font_t *f, int y, int room, uint32_t dist_m, uint16_t bearing, color_t c)
@@ -2169,7 +2176,7 @@ static void draw_last_heard_ysf(const ui_state_t *s, int y)
 		return;
 	}
 	sb_init(&b, who, sizeof who);
-	sb_ysf_caller(&b, s->ysf_last_sub, s->ysf_last);
+	sb_ysf_callsign(&b, s->ysf_last_sub, s->ysf_last);
 	sb_init(&b, where, sizeof where);
 	sb_age(&b, s->now_ms - s->ysf_last_ms);
 	if (ui_layout.activity_h >= 2 * sm->h) {
@@ -2444,7 +2451,7 @@ static void air_call_line(const air_call_t *c, const font_t *f, int y)
 		int room = gfx_width();
 
 		sb_init(&b, buf, sizeof buf);
-		sb_ysf_caller(&b, c->sub, c->call);
+		sb_ysf_callsign(&b, c->sub, c->call);
 		if (c->range)
 			room -= ysf_range(f, y, room - gfx_text_width(f, buf) - f->w, c->dist_m, c->bearing, ui_col.rx);
 		gfx_text_fit(f, buf, room, fit, sizeof fit);

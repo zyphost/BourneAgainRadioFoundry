@@ -186,7 +186,7 @@ static const flow_t flows[] = {
 	// YSF: the power, the DG-ID heard and our radio ID in the chips, the DG-ID PTT sends on the talk line; a call names
 	// its caller by callsign
 	{ "YSF channel shows its mode", "dlmode:ysf", "", "mode=ysf screen=home shows=YSF shows=TX_DG_00_DN shows=RX_DG_00 hides=K7Q2Z hides=No_tone hides=SQ5", 0, false },
-	{ "YSF home: a call", "dlmode:ysf", "ysfrx:N1ABC,12", "screen=home shows=DN:_N1ABC hides=DG-ID_12", 0, false },
+	{ "YSF home: a call", "dlmode:ysf", "ysfrx:N1ABC,12", "screen=home shows=N1ABC hides=DN: hides=DG-ID_12", 0, false },
 	{ "YSF home: a call with a position", "dlmode:ysf", "ysfrx:N1ABC,12 ysfgps:12300,45", "screen=home shows=N1ABC shows=12.3_km", 0, false },
 	{ "YSF home: after a call with a position", "dlmode:ysf", "ysfrx:N1ABC,12 ysfgps:12300,45 ysfend", "screen=home shows=N1ABC hides=DG-ID", 0, false },
 	{ "YSF home: another DG-ID's position isn't shown", "dlmode:ysf", "ysfrx:N1ABC,12,o ysfgps:12300,45", "screen=home hides=12.3_km", 0, false },
@@ -194,7 +194,7 @@ static const flow_t flows[] = {
 	{ "YSF home: DN+GPS stays during a call", "dlmode:ysf", "ysftxgps:on ysfrx:N1ABC,12 ysfgps:12300,45", "screen=home shows=DN+GPS shows=12.3_km", 0, false },
 	{ "YSF home: the setting on, no position", "dlmode:ysf", "ysftxgps:nofix", "screen=home hides=DN+GPS", 0, false },
 	{ "YSF VFO home: sends DN with the position", "ok 4 up ok dlmode:ysf", "ysftxgps:on", "screen=home shows=DN+GPS", 0, false },
-	{ "YSF home: a VW call", "dlmode:ysf", "ysfrx:N1ABC,12,w", "screen=home shows=VW:_N1ABC", 0, false },
+	{ "YSF home: a VW call", "dlmode:ysf", "ysfrx:N1ABC,12,w", "screen=home shows=N1ABC hides=VW:", 0, false },
 	{ "YSF home: another DG-ID", "dlmode:ysf", "ysfrx:N1ABC,12,o", "screen=home shows=Other_DG-ID:_not_played hides=N1ABC", 0, false },
 	{ "YSF home: not DN voice", "dlmode:ysf", "ysfrx:N1ABC,0,v", "screen=home shows=Not_DN_voice:_not_played", 0, false },
 	// The channel editor: Mode steps on from NXDN to YSF (DG-ID 00), then FM; a YSF channel has a DG-ID row and no
@@ -243,7 +243,9 @@ static const flow_t flows[] = {
 	{ "R YSF: our own call echoed stays out", "dlmode:ysf ysfrx:N0CALL,0,e", "ok 3", "screen=recent hides=N0CALL", 2, false },
 	{ "R YSF: our callsign, another radio", "dlmode:ysf ysfrx:N0CALL,0 ysfend", "ok 3", "screen=recent shows=DN:_N0CALL", 2, false },
 	{ "R YSF: a VW call", "dlmode:ysf ysfrx:N1ABC,0,w ysfend", "ok 3", "screen=recent shows=VW:_N1ABC", 2, false },
-	{ "H YSF idle: the last call was VW", "dlmode:ysf ysfrx:N1ABC,0,w ysfend", "", "screen=home shows=VW:_N1ABC", 0, false },
+	{ "H YSF idle: the last call was VW", "dlmode:ysf ysfrx:N1ABC,0,w ysfend", "", "screen=home shows=N1ABC hides=VW:", 0, false },
+	{ "H YSF idle: the last call heard, no mode", "dlmode:ysf ysfrx:N1ABC,12 ysfend", "", "screen=home shows=N1ABC hides=DN:", 0,
+	  false },
 	{ "R YSF: a second caller without a break", "dlmode:ysf ysfrx:N1ABC,12 ysfrx:N2ABC,12 ysfend", "ok 3", "screen=recent shows=N1ABC shows=N2ABC", 2, false },
 	{ "H YSF idle: the second caller", "dlmode:ysf ysfrx:N1ABC,12 ysfrx:N2ABC,12 ysfend", "", "screen=home shows=N2ABC", 0, false },
 	{ "R YSF: a caller right after our own echo", "dlmode:ysf ysfrx:N0CALL,0,e ysfrx:N2ABC,12 ysfend", "ok 3", "screen=recent shows=N2ABC hides=N0CALL", 2, false },
@@ -2151,10 +2153,13 @@ static const flow_t flows_ss[] = {
 #if CONFIG_YSF
 // A display whose dual watch panes have a third row: a YSF caller's distance, when the second has no room for it
 static const flow_t ysf_dual_flows[] = {
-	{ "YSF dual watch: the distance on the third row", "dlmode:ysf quick 7 tune:a", "ysfrx:SP0ABCD/P,0 ysfgps:87600,315",
-	  "dual=1 shows=DN:_SP0ABCD/P shows=87.6_km_NW", 0, false },
+	{ "YSF dual watch: the distance on the third row", "dlmode:ysf quick 7 tune:a", "ysfrx:SP0ABCD/P,0 ysfgps:1234000,315",
+	  "dual=1 shows=SP0ABCD/P hides=DN: shows=1234_km_NW", 0, false },
+	// A callsign short enough for the distance beside it: row 2 holds both, row 3 keeps the frequency
+	{ "YSF dual watch: the distance beside the callsign", "dlmode:ysf quick 7 tune:a", "ysfrx:SP0ABCD/P,0 ysfgps:87600,315",
+	  "dual=1 shows=SP0ABCD/P_88km hides=DN: hides=87.6_km_NW", 0, false },
 	{ "YSF dual watch: no distance in the next call", "dlmode:ysf quick 7 tune:a ysfrx:SP0ABCD/P,0 ysfgps:87600,315", "ysfrx:N1ABC,0,w",
-	  "dual=1 shows=VW:_N1ABC hides=87.6_km", 0, false },
+	  "dual=1 shows=N1ABC hides=VW: hides=87.6_km", 0, false },
 };
 #endif
 

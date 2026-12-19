@@ -385,6 +385,9 @@ bool ui_sb_gw_caller(sbuf_t *b, uint32_t src);
 // A YSF caller with what the call is: "DN: N1ABC", "VW: N1ABC", "DATA: N0RPT" (RADIO_YSF_SUB_*; a voice we don't play
 // has the callsign alone)
 void sb_ysf_caller(sbuf_t *b, uint8_t sub, const char *call);
+// The caller as Home and the dual watch show it, where the channel already says the mode: the callsign alone ("?"
+// while unknown), "DATA: N0RPT" for a data transmission
+void sb_ysf_callsign(sbuf_t *b, uint8_t sub, const char *call);
 #endif
 
 #endif
