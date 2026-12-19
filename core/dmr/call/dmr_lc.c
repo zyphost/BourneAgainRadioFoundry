@@ -451,6 +451,28 @@ bool dmr_ta_push(dmr_ta_t *ta, const uint8_t lc[DMR_LC_BYTES])
 	return was_complete != ta->complete || memcmp(before, ta->text, sizeof(before)) != 0;
 }
 
+bool dmr_ta_callsign(const char *alias, bool complete, char *out, size_t len)
+{
+	size_t n = 0;
+
+	if (len == 0)
+		return false;
+	out[0] = '\0';
+	while (*alias == ' ' || *alias == ',')
+		alias++;
+	const char *end = alias;
+	while (*end != '\0' && *end != ' ' && *end != ',')
+		end++;
+	if (end == alias || (*end == '\0' && !complete))
+		return false;	// nothing yet, or a word still arriving
+	while (alias + n < end && n < len - 1) {
+		out[n] = alias[n];
+		n++;
+	}
+	out[n] = '\0';
+	return true;
+}
+
 int dmr_ta_encode(const char *text, uint8_t format, uint8_t lcs[DMR_TA_LC_MAX][DMR_LC_BYTES])
 {
 	uint8_t stream[28];
