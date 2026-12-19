@@ -2459,24 +2459,27 @@ static void air_call_line(const air_call_t *c, const font_t *f, int y)
 		return;
 	}
 #endif
-	// Too wide: keep the marker and destination, then cut the destination if needed
-	for (int with_id = c->src != 0; with_id >= 0; with_id--) {
+	// Too wide: the caller stays and the destination goes, since who is talking matters most during a call
+	sb_init(&b, buf, sizeof buf);
+	if (c->enc)
+		sb_str(&b, "ENC ");
+	if (c->src != 0) {
+		sb_str(&b, "ID ");
+		sb_u32(&b, c->src, 1);
+		sb_str(&b, " " GLYPH_ARROW " ");
+	}
+	if (c->unit) {
+		sb_str(&b, TR(CALL_VALUE_PRIVATE_TO, "Private to "));
+	} else {
+		sb_str(&b, "TG ");
+	}
+	sb_u32(&b, c->dst, 1);
+	if (c->src != 0 && gfx_text_width(f, buf) > gfx_width()) {
 		sb_init(&b, buf, sizeof buf);
 		if (c->enc)
 			sb_str(&b, "ENC ");
-		if (with_id) {
-			sb_str(&b, "ID ");
-			sb_u32(&b, c->src, 1);
-			sb_str(&b, " " GLYPH_ARROW " ");
-		}
-		if (c->unit) {
-			sb_str(&b, TR(CALL_VALUE_PRIVATE_TO, "Private to "));
-		} else {
-			sb_str(&b, "TG ");
-		}
-		sb_u32(&b, c->dst, 1);
-		if (gfx_text_width(f, buf) <= gfx_width())
-			break;
+		sb_str(&b, "ID ");
+		sb_u32(&b, c->src, 1);
 	}
 	gfx_text_fit(f, buf, gfx_width(), fit, sizeof fit);
 	gfx_text(f, 0, y, fit, ui_col.rx);
