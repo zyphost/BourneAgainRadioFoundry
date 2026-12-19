@@ -235,6 +235,11 @@ static const flow_t flows[] = {
 	// A caller first heard without an alias, then with one on the same talkgroup: Recent takes the name, as Home does
 	{ "R a talker alias name on a later call", "call:9993441,91,g call:9993441,91,g,Q2PJW_Joe", "ok 3",
 	  "screen=recent shows=Q2PJW", 2, false },
+	// Show talker alias turned Off: the names taken from aliases go, from Home's last caller and from Recent
+	{ "R talker alias Off: Recent drops an alias name", "call:9993441,91,g,Q2PJW_Joe alias:off", "ok 3",
+	  "screen=recent shows=9993441 hides=Q2PJW", 2, false },
+	{ "H talker alias Off: the last caller by ID", "call:9993441,91,g,Q2PJW_Joe alias:off", "",
+	  "screen=home shows=9993441 hides=Q2PJW", 0, false },
 	{ "R YSF call in Recent", "dlmode:ysf ysfrx:N1ABC,12", "ok 3", "screen=recent shows=N1ABC hides=DG-ID", 2, false },
 	{ "R YSF call in Recent: the distance", "dlmode:ysf ysfrx:N1ABC,12 ysfgps:12300,45 ysfend", "ok 3", "screen=recent shows=N1ABC shows=12km", 2, false },
 	{ "R YSF: a later call without a position keeps it", "dlmode:ysf ysfrx:N1ABC,12 ysfgps:12300,45 ysfend ysfrx:N1ABC,12 ysfend", "ok 3", "screen=recent shows=12km", 2, false },
@@ -2471,6 +2476,8 @@ static void call_screen_checks(void)
 		  "shows=Q2PJW shows=9993441_TS1 shows=\"Q2PJW_Joe\"" },
 		{ "the alias is the callsign alone", "rx:9993441,91,g,Q2PJW", "shows=Q2PJW shows=9993441_TS1 hides=\"Q2PJW\"" },
 		{ "a long alias word", "rx:9993441,91,g,ABCDEFGHIJKLMNOPQRST", "shows=ABCDEF shows=9993441_TS1" },
+		// Show talker alias Off: no text from the alias, not even as the name
+		{ "the alias hidden", "alias:off rx:9993441,91,g,Q2PJW_Joe", "shows=9993441 hides=Q2PJW" },
 	};
 	char err[300], buf[200];
 	for (int g = 0; g < sim_geom_count; g++) {

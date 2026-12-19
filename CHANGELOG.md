@@ -14,6 +14,13 @@ repeated here.
 
 ## Unreleased
 
+### Show talker alias off also hides names taken from an alias (#33)
+
+2026-12-19. Every radio with DMR.
+
+- With Settings > Talk & listen > Show talker alias off, a caller named by the first word of their talker alias (#31)
+  is shown by DMR ID instead. Turning the setting off also removes those names from Recent.
+
 ### A longer time limit for the checks job (#34)
 
 2026-12-19. No firmware change.

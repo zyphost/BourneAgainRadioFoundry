@@ -183,7 +183,8 @@ comma or the end). The word counts once it is complete: a space or comma follows
 the alias arrives over several superframes and a cut callsign must not show. A word with a `?` (a character shown
 as one, above) names no one: the ID says more. The radio core sets it in
 `radio_dmr_call_t.src_name` with `src_alias`, for that call and the last call heard; it never goes into the name
-lookups, which go by ID. The receive screen then shows the ID under the name ([ui.md](ui.md)).
+lookups, which go by ID. The receive screen then shows the ID under the name; with Show talker alias off the UI hides
+such a name and shows the ID ([ui.md](ui.md)).
 
 Transmit (`CONFIG_DMR_TALKER_ALIAS`): the radio name (the codeplug callsign, 8 characters) in ISO 8-bit, when the
 channel's talker alias setting asks for text on its timeslot. From the second superframe, every other superframe
