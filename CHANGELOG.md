@@ -21,6 +21,13 @@ repeated here.
 - With Settings > Talk & listen > Show talker alias off, a caller named by the first word of their talker alias (#31)
   is shown by DMR ID instead. Turning the setting off also removes those names from Recent.
 
+### A longer time limit for the checks job (#34)
+
+2026-12-19. No firmware change.
+
+- The checks job (Python and license checks) in `pr-tests.yml` and `ci.yml` may run 25 minutes, as the unit tests job
+  already may. Its runs had grown to 12 to 15 minutes, and one was cancelled at 15 with nothing failed (#33).
+
 ### A more prominent caller (#31)
 
 2026-12-19. Every radio.
