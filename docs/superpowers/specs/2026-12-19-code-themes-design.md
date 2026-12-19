@@ -27,8 +27,8 @@ previews of all eight on both radios (`~/Dropbox/HAM/BARF-previews/code-themes/`
   orange or yellow. No decorative element uses a meaning color.
 - **Every existing theme draws exactly as today**, pixel for pixel. The gallery's PNGs for the existing themes don't
   change in this pull request, in any of its geometries (16-bit, 16-color and 1 bpp).
-- **Right colors on 16-color panels with smoothed fonts** (the DM-32UV's build): every element in its own color, with
-  the text edges as smooth as today.
+- **Right colors on 16-color panels with smoothed fonts** (`240x320i10x5` in the simulator): every element in its own
+  color, with the text edges as smooth as today.
 - Both of the owner's radios get them: under `CONFIG_UI_EXTRA_THEMES`, already on for both.
 
 ## Non-goals
@@ -55,7 +55,7 @@ previews of all eight on both radios (`~/Dropbox/HAM/BARF-previews/code-themes/`
 - Code that means "a one-color theme" (Night colors, Mono) keeps ending at Mono Cyan (29), not at `UI_THEME_LAST`.
 - `CONFIG_UI_EXTRA_THEMES` builds them; the build stays clean with it off. Zero warnings in every `tools/ci.sh`
   configuration.
-- Flash: the spike cost 1,164 B on the RT3S (main 726,372 B text; spike 727,536 B; about 8 KB free after). Store the
+- Flash: the spike cost 1,164 B on the owner's radio with the least free flash (about 8 KB free after). Store the
   colors as RGB565 (2 bytes each, half the spike's table).
 - Theme names are `TRX` (untranslated) and need no catalog entries.
 - Upstream's principle P5 ("colors carry meaning only", `ui_screens.h` above `ui_colors_t`) gets a fork exception:
