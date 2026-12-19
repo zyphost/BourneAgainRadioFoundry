@@ -1745,6 +1745,9 @@ static const flow_t flows[] = {
 	  false },
 	{ "C saved from the actions, back on them", "call:9991999,91,g wait:11000 ctx 7", "long:ok",
 	  "screen=actions shows=In_contacts writes=1", 1, true },
+	// A caller named only by their talker alias is no contact yet: Save as contact is still item 7
+	{ "C save a caller named by the talker alias", "call:9993441,91,g,Q2PJW_Joe wait:11000 ctx", "7",
+	  "screen=contactedit shows=9993441", 1, false },
 	// A talkgroup not saved: Save as contact is item 4
 	{ "C save a talkgroup as a contact", "9 9 9 9 8 7 6 ctx", "4", "screen=contactedit shows=TG_9999876 shows=Talkgroup",
 	  1, false },
@@ -2445,6 +2448,12 @@ static void call_screen_checks(void)
 		  "txpriv=1 shows=Christo shows=Wood shows=Private_999" },
 		{ "private, no contact", "9 9 9 5 5 5 5 down ok wait:5000 pttdown", "txpriv=1 shows=9995555 shows=Private_999" },
 		{ "group", "3 1 0 0 ok wait:5000 pttdown", "txpriv=0 shows=TG_3100 hides=Private" },
+		// Receiving: a caller nothing names is named by their talker alias's first word, the ID under it, and the
+		// alias line only when it says more than the name
+		{ "a caller named by the talker alias", "rx:9993441,91,g,Q2PJW_Joe",
+		  "shows=Q2PJW shows=9993441_TS1 shows=\"Q2PJW_Joe\"" },
+		{ "the alias is the callsign alone", "rx:9993441,91,g,Q2PJW", "shows=Q2PJW shows=9993441_TS1 hides=\"Q2PJW\"" },
+		{ "a long alias word", "rx:9993441,91,g,ABCDEFGHIJKLMNOPQRST", "shows=ABCDEF shows=9993441_TS1" },
 	};
 	char err[300], buf[200];
 	for (int g = 0; g < sim_geom_count; g++) {

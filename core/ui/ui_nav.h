@@ -240,6 +240,7 @@ typedef struct {
 	bool group, out, to_us;
 	uint32_t ms;
 	char name[CODEPLUG_NAME_LEN + 1];	// the other station's (or the talkgroup's, for calls we made) name
+	bool name_alias;	// name is the caller's talker alias (radio_dmr_call_t.src_alias): no saved contact
 	bool gps_range;		// the caller sent its position (ETSI GPS Info) and ours was known: how far, which way
 	uint16_t gps_bearing;
 	uint32_t gps_dist_m;

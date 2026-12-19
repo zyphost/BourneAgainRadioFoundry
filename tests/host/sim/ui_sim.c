@@ -118,6 +118,7 @@
 #include "ui/ui_saver.h"
 #include "ui/ui_watch.h"
 #include "radio/battery.h"
+#include "dmr/call/dmr_lc.h"
 #include "dmr/dmrDataService.h"
 #include "codeplug/codeplug_tag.h"
 #if CONFIG_P25
@@ -1904,6 +1905,8 @@ static void rx_start(uint32_t src, uint32_t dst, bool group, const char *alias)
 	view.dmr.call.group = group;
 	view.dmr.call.to_us = !group;
 	strcpy(view.dmr.call.src_name, contact_name(src, false));
+	if (view.dmr.call.src_name[0] == '\0' && alias != NULL)	// as radio_sm's copy_call; the script's alias is whole
+		view.dmr.call.src_alias = dmr_ta_callsign(alias, true, view.dmr.call.src_name, sizeof view.dmr.call.src_name);
 	if (group)
 		strcpy(view.dmr.call.dst_name, contact_name(dst, true));
 	strncpy(view.dmr.alias, alias != NULL ? alias : "", RADIO_ALIAS_MAX);
