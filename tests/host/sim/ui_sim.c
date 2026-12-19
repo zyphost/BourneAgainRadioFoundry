@@ -35,7 +35,7 @@
 //   p25rx:<src>,<dst>[,u|e|o]   a P25 call (CONFIG_P25 builds): u a unit call, e encrypted, o another talk group
 //                       (both not played); p25rxend ends it
 //   nxdnrx:<src>,<dst>[,e|p]    an NXDN call: e scrambled and muted, p scrambled and played
-//   ysfrx:<call>,<dgid>[,w|o|v|d|e] a YSF call: w VW, e our own echoed, o another DG-ID (not played), v not DN voice (not played), d a data
+//   ysfrx:<call>,<dgid>[,w|o|v|d|e] a YSF call (<call> - while not known): w VW, e our own echoed, o another DG-ID (not played), v not DN voice (not played), d a data
 //                               transmission (room data: shown, no voice)
 //   ysfgps:<m>,<bearing>        the YSF caller's position is known: how far, which way
 //   ysftxgps:on|nofix|off       our position in our DN calls: on with a position, on without one, off
@@ -118,6 +118,7 @@
 #include "ui/ui_saver.h"
 #include "ui/ui_watch.h"
 #include "radio/battery.h"
+#include "dmr/call/dmr_lc.h"
 #include "dmr/dmrDataService.h"
 #include "codeplug/codeplug_tag.h"
 #if CONFIG_P25
@@ -1904,6 +1905,8 @@ static void rx_start(uint32_t src, uint32_t dst, bool group, const char *alias)
 	view.dmr.call.group = group;
 	view.dmr.call.to_us = !group;
 	strcpy(view.dmr.call.src_name, contact_name(src, false));
+	if (view.dmr.call.src_name[0] == '\0' && alias != NULL)	// as radio_sm's copy_call; the script's alias is whole
+		view.dmr.call.src_alias = dmr_ta_callsign(alias, true, view.dmr.call.src_name, sizeof view.dmr.call.src_name);
 	if (group)
 		strcpy(view.dmr.call.dst_name, contact_name(dst, true));
 	strncpy(view.dmr.alias, alias != NULL ? alias : "", RADIO_ALIAS_MAX);
@@ -4186,7 +4189,7 @@ static bool run_token(char *t, char *err, size_t len)
 			(kind == 'd' ? RADIO_YSF_DATA : 0) | (kind == 'o' || kind == 'v' || kind == 'd' ? 0 : RADIO_YSF_PLAYED));
 		view.ysf.rx_vw = kind == 'w';
 		view.ysf.gps_range = false;
-		strcpy(view.ysf.src, call);
+		strcpy(view.ysf.src, strcmp(call, "-") == 0 ? "" : call);	// -: the callsign not known yet
 		strcpy(view.ysf.src_rid, kind == 'e' ? "K7Q2Z" : "AB123");
 		view.ysf.own = kind == 'e';
 		view.ysf.dgid = (uint8_t)dgid;

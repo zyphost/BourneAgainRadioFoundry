@@ -347,6 +347,7 @@ On a radio that runs P25 ([feature matrix](../feature-matrix.md)), P25 is one of
 - PTT sends a P25 voice call to talkgroup 1 from your P25 unit ID, or your DMR ID when the codeplug has none.
 - Home shows "P25", what PTT calls ("TG 1") and the network access code ("NAC 293"). During a call it shows who calls
   and where ("ID 3101234 > TG 7"), or why the call isn't played ("Encrypted: not played", "Other TG: not played").
+  When the whole line doesn't fit, Home shows the caller alone ("ID 3101234").
   FM's tone and width tiles say "FM only: this is a P25 channel".
 - The code, talkgroup and talkaround can be changed only from a computer for now (`rfoundry_debug.py radio p25`), and the
   change lasts until the radio is switched off.
@@ -461,7 +462,9 @@ and room nodes hear it as they hear a commercial portable.
 - It hears DN and VW (full rate) voice calls with every DG-ID, whichever of the two it sends. A call in V/D mode 1, the
   other voice and data mode, which a radio may switch to within a call, plays and shows as DN.
 - **Voice**: quick settings tile **6** changes what PTT sends, DN or VW. Home's "TX DG 00" line ends in
-  what goes out: "DN", "DN+GPS" (with your position) or "VW". A call heard shows what it is before its callsign: "DN: N1ABC", "VW: N1ABC", or "DATA: N0RPT" for room data. Tuning in to a VW call after its start, the voice plays but the
+  what goes out: "DN", "DN+GPS" (with your position) or "VW". A call heard shows the caller's callsign, such as "N1ABC", or "DATA: N0RPT" for room data. Until the
+  callsign arrives, Home shows the kind of call instead, such as "VW: ?". The Recent list also shows the kind of call
+  ("DN: N1ABC", "VW: N1ABC"). Tuning in to a VW call after its start, the voice plays but the
   callsign is known only at the call's end: VW names its sender at its start and its end.
 - PTT sends with DG-ID 0, your callsign and your radio ID. The callsign is the one set for YSF, in **Settings > My radio > YSF
   callsign** or the Codeplug Editor. The radio name isn't used. Without one, Home says "No callsign", and PTT shows

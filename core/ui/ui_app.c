@@ -416,7 +416,7 @@ void ui_recent_target(const ui_recent_t *r, ui_target_t *t)
 		t->heard_tg = r->group ? r->dst : 0;
 	}
 	strcpy(t->name, r->name);
-	t->saved = t->name[0] != 0;
+	t->saved = t->name[0] != 0 && !r->name_alias;
 }
 
 #if CONFIG_DMR
@@ -445,11 +445,18 @@ static void recent_update(const radio_view_t *v)
 			r.to_us = d->last.to_us;
 			r.ms = d->last_ms;
 			strcpy(r.name, d->last.src_name);
+			r.name_alias = d->last.src_alias;
 			recent_gps(&r, &d->last);
 			recent_add(&r);
 		} else {
 			recent[0].ms = d->last_ms;
 			recent_gps(&recent[0], &d->last);
+			// A name this call brought (the talker alias's, or a contact saved since) replaces none or an alias's;
+			// a later call without one keeps it
+			if (d->last.src_name[0] != '\0' && (recent[0].name[0] == '\0' || recent[0].name_alias)) {
+				strcpy(recent[0].name, d->last.src_name);
+				recent[0].name_alias = d->last.src_alias;
+			}
 		}
 	}
 #if CONFIG_YSF
@@ -604,7 +611,7 @@ static bool caller_target(ui_target_t *t)
 		t->id = d->call.src;
 		t->heard_tg = d->call.group ? d->call.dst : 0;
 		strcpy(t->name, d->call.src_name);
-		t->saved = t->name[0] != 0;
+		t->saved = t->name[0] != 0 && !d->call.src_alias;
 		return true;
 	}
 #endif
@@ -2308,9 +2315,10 @@ static void call_back_key(void)
 		memset(&t, 0, sizeof t);
 		t.group = r->group;
 		t.id = r->group ? r->dst : r->src;
-		if (!ui_contact_name(t.id, t.group, t.name) && !r->group)
+		bool contact = ui_contact_name(t.id, t.group, t.name);
+		if (!contact && !r->group)
 			strcpy(t.name, r->name);
-		t.saved = t.name[0] != 0;
+		t.saved = t.name[0] != 0 && (contact || !r->name_alias);
 		ui_talk(&t, false);
 		return;
 	}

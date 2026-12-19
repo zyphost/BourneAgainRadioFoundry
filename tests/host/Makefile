@@ -1005,6 +1005,8 @@ UIAPP   := $(UI) $(CORE)/ui/ui_app.c $(CORE)/ui/ui_menus.c $(CORE)/ui/ui_rooms.c
            $(CORE)/support/support_info.c sim/ui_sim.c sim/ui_png.c
 # The screensaver (CONFIG_SCREENSAVER): its rain, and the backlight level the simulator models as ui.c sets it
 UIAPP   += $(CORE)/ui/ui_saver.c $(CORE)/ui/ui_rain.c $(CORE)/radio/battery.c
+# The simulator names a DMR caller by their talker alias as the radio core does (dmr_ta_callsign)
+UIAPP   += $(CORE)/dmr/call/dmr_lc.c $(CORE)/dmr/fec/dmrFec.c $(CRC16)
 # The About page's data header, as the firmware build makes it (tools/gen_about.py; the STM32F4 list stands in)
 ABOUT_H := out/gen/rfoundry_about.h
 $(shell python3 $(ROOT)/tools/gen_about.py $(ROOT)/AUTHORS $(ROOT)/platform/stm32f4/THIRD_PARTY $(ABOUT_H) >/dev/null)

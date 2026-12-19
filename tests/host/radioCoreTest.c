@@ -2330,6 +2330,73 @@ static void dmr_start(bool codec)
 	run(50);
 }
 
+#if CONFIG_DMR_TALKER_ALIAS
+// A caller no contact and no ID database entry names is named by their talker alias's first word, once that word is
+// complete; it is no saved name (src_alias), and it never outlives the call it came with
+static void alias_superframes(const char *alias, int lcs_to_send, uint32_t src)
+{
+	uint8_t ta[DMR_TA_LC_MAX][DMR_LC_BYTES], lc[9];
+	int n = dmr_ta_encode(alias, DMR_TA_ISO8, ta);
+	mk_lc(lc, true, 201, src);
+	for (int k = 0; k < n && k < lcs_to_send; k++) {
+		for (int i = 0; i < 6; i++) {
+			burst_voice((uint8_t)i, 2, i == 5 ? ta[k] : NULL);
+			run(60);
+		}
+		for (int i = 0; i < 6; i++) {	// the alias in alternate superframes, the voice LC between
+			burst_voice((uint8_t)i, 2, i == 5 ? lc : NULL);
+			run(60);
+		}
+	}
+}
+
+static void call_end(uint32_t src)
+{
+	uint8_t lc[9];
+	mk_lc(lc, true, 201, src);
+	burst_lc(lc, 2, true);
+	run(1500);
+}
+
+static void test_alias_caller_name(void)
+{
+	dmr_start(false);
+	const radio_dmr_view_t *d = &sm.view.dmr;
+
+	hear_call(true, 201, 9993441, 2, 1, false);
+	CHECK(d->state == RDMR_RX && d->call.src == 9993441);
+	CHECK(d->call.src_name[0] == '\0' && !d->call.src_alias);	// no contact, no database entry, no alias yet
+	alias_superframes("Q2PJW Joe", DMR_TA_LC_MAX, 9993441);
+	CHECK(strcmp(d->call.src_name, "Q2PJW") == 0 && d->call.src_alias);
+	call_end(9993441);
+	CHECK(d->state == RDMR_IDLE && d->last.src == 9993441);
+	CHECK(strcmp(d->last.src_name, "Q2PJW") == 0 && d->last.src_alias);
+
+	// A word cut by a block not yet heard waits for the rest
+	hear_call(true, 201, 9993442, 2, 1, false);
+	alias_superframes("LONGCALLSIGN1 Joe", 1, 9993442);
+	CHECK(d->call.src == 9993442 && d->call.src_name[0] == '\0' && !d->call.src_alias);
+	alias_superframes("LONGCALLSIGN1 Joe", DMR_TA_LC_MAX, 9993442);
+	CHECK(strcmp(d->call.src_name, "LONGCALLSIGN1") == 0 && d->call.src_alias);
+	call_end(9993442);
+
+	// The next caller without an alias: their ID, not the last caller's name
+	hear_call(true, 201, 9993443, 2, 2, false);
+	CHECK(d->call.src == 9993443 && d->call.src_name[0] == '\0' && !d->call.src_alias);
+	call_end(9993443);
+
+	// A contact's name and a database name win over the alias
+	hear_call(true, 201, 9991234, 2, 1, false);
+	alias_superframes("Q2PJW Joe", DMR_TA_LC_MAX, 9991234);
+	CHECK(strcmp(d->call.src_name, "Joe") == 0 && !d->call.src_alias);
+	call_end(9991234);
+	hear_call(true, 201, 9995555, 2, 1, false);
+	alias_superframes("Q2PJW Joe", DMR_TA_LC_MAX, 9995555);
+	CHECK(strcmp(d->call.src_name, "QD9XYZ Robert Lo") == 0 && !d->call.src_alias);
+	call_end(9995555);
+}
+#endif
+
 static void test_dmr_rx(void)
 {
 	dmr_start(false);
@@ -15622,6 +15689,9 @@ int main(void)
 	test_split();
 	test_tone_lists();
 	test_dmr_rx();
+#if CONFIG_DMR_TALKER_ALIAS
+	test_alias_caller_name();
+#endif
 	test_dmr_rssi_hold();
 	test_fm_rssi_raw();
 	test_dmr_tx();

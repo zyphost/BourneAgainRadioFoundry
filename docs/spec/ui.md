@@ -45,7 +45,10 @@ also needs 200 rows (`UI_TALL_PX`): a wide but short panel (220x176) has large p
 fonts and row pitch. A board whose panel is found at start-up sets `hal_display_t.width` / `height` in its display's
 `init`, which runs before the UI lays out, so one image serves both sizes. Home's Activity region shows the last caller on two lines
 (name, then "TG 91 11s ago") where it has the rows for them, else one line where the name gives way first; a single
-line ("No calls heard yet") is centered in the region. While a hardware option is pending (`board_hwopt_pending`: one
+line ("No calls heard yet") is centered in the region. The name is in the talk target line's font (medium) where the
+region holds a medium row and a small one. During a YSF, P25 or NXDN call the caller is under the meter row, in the
+medium font where the region holds two medium rows, else the small one; why a call isn't played ("Other TG: not
+played") stays in the small font. While a hardware option is pending (`board_hwopt_pending`: one
 the board asks for, or one waiting for a restart) the idle region says so first, in the warning color ("Set: Board
 revision", or "Restart to apply"), with "Transmit waits for it" under it where there is a second line, and the hint
 row gives the place to set it ("Settings>Advanced>Hardware") or "Turn the radio off and on". PTT then shows the same
@@ -104,14 +107,20 @@ Text is shortened with a middle ellipsis only as a last resort (P5 allows it for
 - Dual watch derives P25 and NXDN pane modes from their channel kinds. DMR AES and Tier III retain the record's DMR
   mode. An AES pane keeps its talk target, timeslot and color code; a call without caller details says "DMR call".
 - The RX and TX screens put the number in the title ("TG 91") and the talkgroup's or contact's name on a line of its
-  own; a talker alias takes two lines when it needs them. A private call's title says "Private" where a group call's
+  own; a talker alias takes two lines when it needs them. A caller no contact and no ID database entry names is
+  named by the first word of their talker alias (usually the callsign) once that word is complete, the ID under it
+  ([dmr-voice.md](dmr-voice.md) 3); the alias line is left out when it is only that name. Such a name is no saved
+  contact (`radio_dmr_call_t.src_alias`, `ui_recent_t.name_alias`): the caller's actions still offer Save as contact.
+  Recent's entry takes such a name when a later call from the same caller to the same place brings one. A private call's title says "Private" where a group call's
   says "TG": "Private 9991234" while transmitting (just "Private" where that doesn't fit), "Private to you" or
   "Private to Joe Smith" while receiving. The TX screen's target line follows the short form rule above, and its
   detail line ends in "Private" or "Group". The word is the cue, not a color: the privacy (encryption) marker is
   "Priv" in blue, and a private call is not encrypted.
+- P25 and NXDN Home show the caller and destination during a call ("ID 3101234 > TG 7"); a line too wide for the
+  display keeps the caller ("ID 3101234") and drops the destination.
 - NXDN Home shows an ENC marker with the caller and destination when a scrambled call plays. It shows "Encrypted: not played" when
   the radio receives an encrypted call and holds its audio.
-- YSF Home names the call and its caller: "DN: N1ABC", "VW: N1ABC", "DATA: N0RPT" (room data), at the right the distance and
+- YSF Home names the caller by callsign alone ("N1ABC"), with the kind only for room data ("DATA: N0RPT") and while the callsign is not known yet ("VW: ?"), at the right the distance and
   direction when its position and ours are known ("12.3 km NE", "12km" where short); no DG-ID. Idle, the last
   caller the same way, its age below (a one-line display has no distance). A call of
   another DG-ID shows "Other DG-ID: not played", one whose voice the radio doesn't play (VW without the full-rate vocoder) "Not DN voice: not played". The talk line
@@ -283,7 +292,7 @@ instead of OK pressed once per step. The rows shown follow the copy's mode, so a
   (OK changes what PTT sends, DN or VW), 8 TX DG-ID (no width). A
   DG-ID tile: Up/Down step 0-99, digits type two, OK sets it, the other one stays (`ui_svc_ysf_set`). In the VFO they stay; on a
   stored channel they last until another channel is taken (`radio_ysf_settings_t.temp_chan`). # on Home opens Rooms (a YSF call has no
-  caller's actions). Recent lists a YSF call the same way ("VW: N1ABC") with, when known, the last distance (`ui_recent_t.ysf`); a dual watch pane names the caller the same way, the distance on its third row where the second has no room; Hub > last caller, call back
+  caller's actions). Recent lists a YSF call with its kind ("VW: N1ABC"), as calls of every mode are listed together, with, when known, the last distance (`ui_recent_t.ysf`); a dual watch pane names the caller as Home does, the distance beside the callsign or, where the second row has no room for both, on its third row; Hub > last caller, call back
   and # skip it, its actions toast "No actions here".
 - Settings > My radio adds, with `CONFIG_YSF`, two rows. YSF callsign: OK opens text entry (up to 10 characters); OK
   there writes the YSF record ([ysf-codeplug.md](ysf-codeplug.md) 1), refusing anything but letters, digits, `-` and

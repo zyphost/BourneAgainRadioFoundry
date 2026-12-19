@@ -48,9 +48,11 @@ key. The most common hints:
 
 During a DMR call, Home shows the caller:
 
-- the name, from your contacts or else from the DMR ID database in the codeplug;
+- the name, from your contacts, else from the DMR ID database in the codeplug, else the first word of the caller's
+  talker alias (usually a callsign) once that word has arrived in full;
 - the DMR ID and the timeslot;
-- the talker alias as it arrives, unless **Settings > Talk & listen > Show talker alias** is off;
+- the talker alias as it arrives, unless **Settings > Talk & listen > Show talker alias** is off or the alias is only
+  the name shown above;
 - the talkgroup, or "Private to you";
 - the signal strength (in DMR, the peak of the last 120 ms, so the empty timeslot doesn't show as a drop).
 
@@ -59,6 +61,9 @@ During a DMR call, Home shows the caller:
 
 A call that the radio hears but doesn't play shows why. The reasons are "Other TG: not played" (a talkgroup you don't
 listen to), "Encrypted: not played" and "No codec: voice off". Hold **Monitor** to hear a call on another talkgroup.
+
+On YSF, P25 and NXDN channels, Home shows the caller under the signal meter. Where the display has room, the caller is
+in the same size as the talk target line, and so is the last station heard after the call.
 
 On FM, the activity region shows "Receiving" while the squelch is open, or "Squelch open" (monitor).
 

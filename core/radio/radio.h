@@ -187,7 +187,10 @@ typedef struct {
 	bool encrypted;		// privacy service option or a PI header
 	bool emergency;		// the emergency service option
 	bool pi_header;		// a PI header was heard (an MI-based scheme: we can't decrypt it)
-	char src_name[CODEPLUG_NAME_LEN + 1];	// codeplug contact, else the DMR ID database's text cut short, "" if unknown
+	// codeplug contact, else the DMR ID database's text cut short, else the talker alias's first word (src_alias), "" if
+	// unknown
+	char src_name[CODEPLUG_NAME_LEN + 1];
+	bool src_alias;		// src_name is the talker alias's: no saved name, so the caller can still be saved as a contact
 	char dst_name[CODEPLUG_NAME_LEN + 1];	// talkgroup name, "" if unknown
 	// The caller's position from an ETSI GPS Info LC (CONFIG_DMR_GPS, docs/spec/dmr-voice.md)
 	bool gps_valid;

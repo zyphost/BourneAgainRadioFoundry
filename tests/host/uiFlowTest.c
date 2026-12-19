@@ -186,15 +186,19 @@ static const flow_t flows[] = {
 	// YSF: the power, the DG-ID heard and our radio ID in the chips, the DG-ID PTT sends on the talk line; a call names
 	// its caller by callsign
 	{ "YSF channel shows its mode", "dlmode:ysf", "", "mode=ysf screen=home shows=YSF shows=TX_DG_00_DN shows=RX_DG_00 hides=K7Q2Z hides=No_tone hides=SQ5", 0, false },
-	{ "YSF home: a call", "dlmode:ysf", "ysfrx:N1ABC,12", "screen=home shows=DN:_N1ABC hides=DG-ID_12", 0, false },
+	{ "YSF home: a call", "dlmode:ysf", "ysfrx:N1ABC,12", "screen=home shows=N1ABC hides=DN: hides=DG-ID_12", 0, false },
 	{ "YSF home: a call with a position", "dlmode:ysf", "ysfrx:N1ABC,12 ysfgps:12300,45", "screen=home shows=N1ABC shows=12.3_km", 0, false },
+	{ "YSF home: a long callsign with its distance", "dlmode:ysf", "ysfrx:N1ABCDEFGH,0 ysfgps:12300,45",
+	  "screen=home shows=N1ABCDEFGH", 0, false },
 	{ "YSF home: after a call with a position", "dlmode:ysf", "ysfrx:N1ABC,12 ysfgps:12300,45 ysfend", "screen=home shows=N1ABC hides=DG-ID", 0, false },
 	{ "YSF home: another DG-ID's position isn't shown", "dlmode:ysf", "ysfrx:N1ABC,12,o ysfgps:12300,45", "screen=home hides=12.3_km", 0, false },
 	{ "YSF home: sends DN with the position", "dlmode:ysf", "ysftxgps:on", "screen=home shows=DN+GPS", 0, false },
 	{ "YSF home: DN+GPS stays during a call", "dlmode:ysf", "ysftxgps:on ysfrx:N1ABC,12 ysfgps:12300,45", "screen=home shows=DN+GPS shows=12.3_km", 0, false },
 	{ "YSF home: the setting on, no position", "dlmode:ysf", "ysftxgps:nofix", "screen=home hides=DN+GPS", 0, false },
 	{ "YSF VFO home: sends DN with the position", "ok 4 up ok dlmode:ysf", "ysftxgps:on", "screen=home shows=DN+GPS", 0, false },
-	{ "YSF home: a VW call", "dlmode:ysf", "ysfrx:N1ABC,12,w", "screen=home shows=VW:_N1ABC", 0, false },
+	{ "YSF home: a VW call", "dlmode:ysf", "ysfrx:N1ABC,12,w", "screen=home shows=N1ABC hides=VW:", 0, false },
+	// Joined late, a VW call names its caller at its end only: until then the kind says what is heard
+	{ "YSF home: a VW call, the caller not known yet", "dlmode:ysf", "ysfrx:-,12,w", "screen=home shows=VW:_?", 0, false },
 	{ "YSF home: another DG-ID", "dlmode:ysf", "ysfrx:N1ABC,12,o", "screen=home shows=Other_DG-ID:_not_played hides=N1ABC", 0, false },
 	{ "YSF home: not DN voice", "dlmode:ysf", "ysfrx:N1ABC,0,v", "screen=home shows=Not_DN_voice:_not_played", 0, false },
 	// The channel editor: Mode steps on from NXDN to YSF (DG-ID 00), then FM; a YSF channel has a DG-ID row and no
@@ -228,6 +232,9 @@ static const flow_t flows[] = {
 	{ "Q YSF: DG-ID typed", "dlmode:ysf", "quick 8 2 5 ok", "dgid=25 rxdgid=0 shows=25", 5, false },
 	{ "Q YSF: DG-ID stepped down from 00", "dlmode:ysf", "quick 8 down ok", "dgid=99", 4, false },
 	// Recent: a YSF call by its callsign and DG-ID; no DMR actions for it
+	// A caller first heard without an alias, then with one on the same talkgroup: Recent takes the name, as Home does
+	{ "R a talker alias name on a later call", "call:9993441,91,g call:9993441,91,g,Q2PJW_Joe", "ok 3",
+	  "screen=recent shows=Q2PJW", 2, false },
 	{ "R YSF call in Recent", "dlmode:ysf ysfrx:N1ABC,12", "ok 3", "screen=recent shows=N1ABC hides=DG-ID", 2, false },
 	{ "R YSF call in Recent: the distance", "dlmode:ysf ysfrx:N1ABC,12 ysfgps:12300,45 ysfend", "ok 3", "screen=recent shows=N1ABC shows=12km", 2, false },
 	{ "R YSF: a later call without a position keeps it", "dlmode:ysf ysfrx:N1ABC,12 ysfgps:12300,45 ysfend ysfrx:N1ABC,12 ysfend", "ok 3", "screen=recent shows=12km", 2, false },
@@ -243,7 +250,9 @@ static const flow_t flows[] = {
 	{ "R YSF: our own call echoed stays out", "dlmode:ysf ysfrx:N0CALL,0,e", "ok 3", "screen=recent hides=N0CALL", 2, false },
 	{ "R YSF: our callsign, another radio", "dlmode:ysf ysfrx:N0CALL,0 ysfend", "ok 3", "screen=recent shows=DN:_N0CALL", 2, false },
 	{ "R YSF: a VW call", "dlmode:ysf ysfrx:N1ABC,0,w ysfend", "ok 3", "screen=recent shows=VW:_N1ABC", 2, false },
-	{ "H YSF idle: the last call was VW", "dlmode:ysf ysfrx:N1ABC,0,w ysfend", "", "screen=home shows=VW:_N1ABC", 0, false },
+	{ "H YSF idle: the last call was VW", "dlmode:ysf ysfrx:N1ABC,0,w ysfend", "", "screen=home shows=N1ABC hides=VW:", 0, false },
+	{ "H YSF idle: the last call heard, no mode", "dlmode:ysf ysfrx:N1ABC,12 ysfend", "", "screen=home shows=N1ABC hides=DN:", 0,
+	  false },
 	{ "R YSF: a second caller without a break", "dlmode:ysf ysfrx:N1ABC,12 ysfrx:N2ABC,12 ysfend", "ok 3", "screen=recent shows=N1ABC shows=N2ABC", 2, false },
 	{ "H YSF idle: the second caller", "dlmode:ysf ysfrx:N1ABC,12 ysfrx:N2ABC,12 ysfend", "", "screen=home shows=N2ABC", 0, false },
 	{ "R YSF: a caller right after our own echo", "dlmode:ysf ysfrx:N0CALL,0,e ysfrx:N2ABC,12 ysfend", "ok 3", "screen=recent shows=N2ABC hides=N0CALL", 2, false },
@@ -271,7 +280,10 @@ static const flow_t flows[] = {
 	// P25 on Home: what PTT calls on the talk line, the NAC in the chips, the caller while a call comes in
 	{ "P25 home: talk group and NAC", "dlmode:p25", "", "screen=home shows=TG_1 shows=NAC_293", 0, false },
 	{ "P25 home: the caller", "dlmode:p25", "p25rx:3101234,7", "screen=home shows=ID_3101234 shows=TG_7", 0, false },
-	{ "P25 home: a unit call", "dlmode:p25", "p25rx:3101234,3105555,u", "shows=Private_to_3105555", 0, false },
+	{ "P25 home: a unit call", "dlmode:p25", "p25rx:3101234,3105555,u", "shows=ID_3101234", 0, false },
+	// A line too wide for the display keeps who is talking, not where to
+	{ "P25 home: a long call keeps the caller", "dlmode:p25", "p25rx:3101234,31655555", "screen=home shows=ID_3101234", 0,
+	  false },
 	{ "P25 home: encrypted", "dlmode:p25", "p25rx:3101234,7,e", "shows=Encrypted:_not_played hides=ID_3101234", 0,
 	  false },
 	{ "P25 home: another talk group", "dlmode:p25", "p25rx:3101234,7,o", "shows=Other_TG:_not_played", 0, false },
@@ -1745,6 +1757,9 @@ static const flow_t flows[] = {
 	  false },
 	{ "C saved from the actions, back on them", "call:9991999,91,g wait:11000 ctx 7", "long:ok",
 	  "screen=actions shows=In_contacts writes=1", 1, true },
+	// A caller named only by their talker alias is no contact yet: Save as contact is still item 7
+	{ "C save a caller named by the talker alias", "call:9993441,91,g,Q2PJW_Joe wait:11000 ctx", "7",
+	  "screen=contactedit shows=9993441", 1, false },
 	// A talkgroup not saved: Save as contact is item 4
 	{ "C save a talkgroup as a contact", "9 9 9 9 8 7 6 ctx", "4", "screen=contactedit shows=TG_9999876 shows=Talkgroup",
 	  1, false },
@@ -2148,10 +2163,15 @@ static const flow_t flows_ss[] = {
 #if CONFIG_YSF
 // A display whose dual watch panes have a third row: a YSF caller's distance, when the second has no room for it
 static const flow_t ysf_dual_flows[] = {
-	{ "YSF dual watch: the distance on the third row", "dlmode:ysf quick 7 tune:a", "ysfrx:SP0ABCD/P,0 ysfgps:87600,315",
-	  "dual=1 shows=DN:_SP0ABCD/P shows=87.6_km_NW", 0, false },
+	{ "YSF dual watch: the distance on the third row", "dlmode:ysf quick 7 tune:a", "ysfrx:SP0ABCD/P,0 ysfgps:1234000,315",
+	  "dual=1 shows=SP0ABCD/P hides=DN: shows=1234_km_NW", 0, false },
+	{ "YSF dual watch: a 10-character callsign's distance", "dlmode:ysf quick 7 tune:a",
+	  "ysfrx:N1ABCDEFGH,0 ysfgps:1234000,315", "dual=1 shows=N1ABCDEFGH shows=1234_km_NW", 0, false },
+	// A callsign short enough for the distance beside it: row 2 holds both, row 3 keeps the frequency
+	{ "YSF dual watch: the distance beside the callsign", "dlmode:ysf quick 7 tune:a", "ysfrx:SP0ABCD/P,0 ysfgps:87600,315",
+	  "dual=1 shows=SP0ABCD/P_88km hides=DN: hides=87.6_km_NW", 0, false },
 	{ "YSF dual watch: no distance in the next call", "dlmode:ysf quick 7 tune:a ysfrx:SP0ABCD/P,0 ysfgps:87600,315", "ysfrx:N1ABC,0,w",
-	  "dual=1 shows=VW:_N1ABC hides=87.6_km", 0, false },
+	  "dual=1 shows=N1ABC hides=VW: hides=87.6_km", 0, false },
 };
 #endif
 
@@ -2445,6 +2465,12 @@ static void call_screen_checks(void)
 		  "txpriv=1 shows=Christo shows=Wood shows=Private_999" },
 		{ "private, no contact", "9 9 9 5 5 5 5 down ok wait:5000 pttdown", "txpriv=1 shows=9995555 shows=Private_999" },
 		{ "group", "3 1 0 0 ok wait:5000 pttdown", "txpriv=0 shows=TG_3100 hides=Private" },
+		// Receiving: a caller nothing names is named by their talker alias's first word, the ID under it, and the
+		// alias line only when it says more than the name
+		{ "a caller named by the talker alias", "rx:9993441,91,g,Q2PJW_Joe",
+		  "shows=Q2PJW shows=9993441_TS1 shows=\"Q2PJW_Joe\"" },
+		{ "the alias is the callsign alone", "rx:9993441,91,g,Q2PJW", "shows=Q2PJW shows=9993441_TS1 hides=\"Q2PJW\"" },
+		{ "a long alias word", "rx:9993441,91,g,ABCDEFGHIJKLMNOPQRST", "shows=ABCDEF shows=9993441_TS1" },
 	};
 	char err[300], buf[200];
 	for (int g = 0; g < sim_geom_count; g++) {
@@ -3024,6 +3050,66 @@ static void meter_checks(void)
 	sim_reset(&sim_geoms[0], SIM_MAP_K);
 }
 #endif
+
+// Home names the caller in the talk line's font (medium) where the activity area has room for it: during a call
+// when it holds two medium rows, after one when it holds a medium and a small row. Elsewhere the small font
+static void caller_font_checks(void)
+{
+	static const struct {
+		const char *script, *text;
+		bool idle;
+	} cases[] = {
+#if CONFIG_YSF
+		{ "dlmode:ysf ysfrx:QE0CGR,0", "QE0CGR", false },
+		{ "dlmode:ysf ysfrx:QE0CGR,0 ysfend", "QE0CGR", true },
+#endif
+		{ "call:9991234,91,g wait:11000", "Q1ABC Joe", true },
+#if CONFIG_P25
+		{ "dlmode:p25 p25rx:3101234,7", "ID 3101234 " GLYPH_ARROW " TG 7", false },
+#endif
+	};
+	char err[300], issues[SIM_LAYOUT_MAX][160];
+	int big_seen = 0;
+	for (int g = 0; g < sim_geom_count; g++) {
+		for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+			sim_reset(&sim_geoms[g], SIM_MAP_K);
+			if (!sim_run(cases[i].script, err, sizeof err)) {
+				printf("FAIL caller font '%s' [%s]: %s\n", cases[i].script, sim_geoms[g].name, err);
+				fails++;
+				continue;
+			}
+			const ui_layout_t *L = &ui_layout;
+			bool big = cases[i].idle ? L->activity_h >= L->medium->h + L->small->h : L->activity_h >= 2 * L->medium->h;
+			int x, y, w, h;
+			if (!sim_text_bounds(cases[i].text, &x, &y, &w, &h)) {
+				// Only a one-line activity area may draw the caller cut short or joined to other text
+				if (L->activity_h >= L->medium->h + L->small->h) {
+					printf("FAIL caller font '%s' [%s]: \"%s\" not drawn\n", cases[i].script, sim_geoms[g].name,
+					       cases[i].text);
+					fails++;
+				}
+				continue;
+			}
+			big_seen += big;
+			int want = big ? L->medium->h : L->small->h;
+			if (h != want) {
+				printf("FAIL caller font '%s' [%s]: \"%s\" %d px tall, want %d\n", cases[i].script,
+				       sim_geoms[g].name, cases[i].text, h, want);
+				fails++;
+			}
+			int n = sim_layout_issues(issues, SIM_LAYOUT_MAX);
+			for (int k = 0; k < n; k++) {
+				printf("FAIL caller font '%s' [%s]: %s\n", cases[i].script, sim_geoms[g].name, issues[k]);
+				fails++;
+			}
+		}
+	}
+	if (big_seen == 0) {
+		printf("FAIL caller font: no display drew the caller in the medium font\n");
+		fails++;
+	}
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
 
 // The fork themes' numbers exist in every build, but only a build with CONFIG_UI_EXTRA_THEMES draws them
 static void theme_build_checks(void)
@@ -3708,6 +3794,7 @@ int main(void)
 	night_checks();
 	meter_checks();
 #endif
+	caller_font_checks();
 #if CONFIG_BARF_SPLASH
 	splash_barf_checks();
 	splash_boot_theme_checks();
