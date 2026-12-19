@@ -146,7 +146,7 @@ static void test_ta_callsign(void)
     alias (near 419, 607 and 2313; at 2313 a contact found by `ui_contact_name` still counts).
   - `draw_dmr_call`: leave the quoted alias line out when `strcmp(d->alias, d->call.src_name) == 0`.
 - [ ] **Step 5: Run them.** Same command. Expected: both exit 0, no `FAIL`.
-- [ ] **Step 6: Build the switch off.** `make BOARD=mduv380 CONFIG_DMR_TALKER_ALIAS=n -j4 BUILD=build/t-ta`.
+- [ ] **Step 6: Build the switch off.** `make BOARD=<a board with DMR> CONFIG_DMR_TALKER_ALIAS=n -j4 BUILD=build/t-ta`.
   Expected: builds, zero warnings. Then `rm -rf build/t-ta`.
 - [ ] **Step 7: Commit:** "DMR: name a caller by their talker alias when nothing else does".
 
@@ -174,7 +174,7 @@ static void test_ta_callsign(void)
 - [ ] **Step 3: Implement `sb_ysf_callsign`** next to `sb_ysf_caller`, and use it in `air_call_line`,
   `draw_last_heard_ysf` and `caller_ysf` (its alternatives become "N1ABC 12km" | "N1ABC"; update its comment).
 - [ ] **Step 4: Run.** Same command. Expected: exit 0, no `FAIL`.
-- [ ] **Step 5: Build the switch off.** `make BOARD=mduv380 CONFIG_YSF=n -j4 BUILD=build/t-ysf`. Expected: clean.
+- [ ] **Step 5: Build the switch off.** `make BOARD=<a board with YSF> CONFIG_YSF=n -j4 BUILD=build/t-ysf`. Expected: clean.
   `rm -rf build/t-ysf`.
 - [ ] **Step 6: Commit:** "YSF: Home and the dual watch show the caller without DN or VW".
 
@@ -268,9 +268,9 @@ CHECK(sim_layout_issues(issues, SIM_LAYOUT_MAX) == 0);
   PNGs of Home with a P25/NXDN/YSF caller or a last heard caller, the dual watch with a YSF caller, and the DMR call
   screen. Commit those; investigate anything else before committing.
 - [ ] **Step 4: Checks.** `python3 tools/check_doc_links.py && python3 tools/check_generic.py`. Expected: both pass.
-- [ ] **Step 5: Sizes.** `make BOARD=mduv380 -j4 BUILD=build/t-caller-rt3s` and
-  `make BOARD=dm32 VARIANT=amateur -j4 BUILD=build/t-caller-dm32`; compare the FLASH lines with `main`'s (RT3S main:
+- [ ] **Step 5: Sizes.** build the fork's two radios (the 160 px one into `build/t-caller-a`, the 240x320 one into
+  `build/t-caller-b`); compare the FLASH lines with `main`'s (the 160 px radio on main:
   726,372 B text). Expected: growth under 1 KB each; write both numbers into the PR description. `rm -rf build/t-caller-*`.
 - [ ] **Step 6: Commit** docs, CHANGELOG and PNGs: "Docs and gallery: the bigger caller".
-- [ ] **Step 7: CI.** `PATH=~/.venvs/rfoundry/bin:$PATH JOBS=4 tools/ci.sh --quick --board dm32,mduv380`. Expected: ends
+- [ ] **Step 7: CI.** `PATH=~/.venvs/rfoundry/bin:$PATH JOBS=4 tools/ci.sh --quick --board <the fork's two radios>`. Expected: ends
   with "all checks passed". Then `rm -rf build/ci`.

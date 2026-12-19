@@ -25,7 +25,7 @@ down.
   prefixes go from Home (live and last heard) and from the dual watch panes. "DATA: " stays, because a data
   transmission isn't a voice call. The Heard list keeps every prefix.
 - **P25 and NXDN:** the caller's ID never gives way before the destination. Today, when "ID 1234567 → TG 31665" is
-  too wide, the ID goes first; in the bigger font that happens on the RT3S. New order: the full line, then the caller
+  too wide, the ID goes first; in the bigger font that happens on a 160 px display. New order: the full line, then the caller
   alone ("ID 1234567", with the ENC marker), then the caller cut to fit.
 - **DMR, a caller with no name:** when neither the codeplug's contacts nor the DMR ID database name the caller's ID,
   the first word of their talker alias (up to a space or a comma) becomes the name shown. It counts once the word is
@@ -58,7 +58,7 @@ down.
 | Approach | Trade-off | Outcome |
 |---|---|---|
 | A call screen for P25, NXDN and YSF that takes over Home, as DMR's does | Largest text; hides the channel and the meter | The owner doesn't want it |
-| The caller line in the talk line's font, under the kept meter | Fits the caller and its distance on the RT3S (about 20 characters) | **Chosen** by the owner |
+| The caller line in the talk line's font, under the kept meter | Fits the caller and its distance on a 160 px display (about 20 characters) | **Chosen** by the owner |
 | Scrolling or alternating the caller with other lines | Room for long text; motion on Home | Not needed |
 
 Where the DMR alias name is resolved (my call): in the radio state machine, beside the contact and ID database

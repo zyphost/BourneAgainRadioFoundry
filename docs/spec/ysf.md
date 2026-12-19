@@ -262,7 +262,9 @@ level matters only where the radio has to judge a channel by its noise reading b
 watch stop on a carrier by that reading (or by signal strength), as on P25 and NXDN. The CTCSS a repeater sends under
 C4FM isn't a squelch here either, nor a DCS code: the receiver finds them and takes them out (5.4), and the channel's tone settings
 aren't used on YSF. What decides whether a call plays is the DG-ID above. A data transmission (room data) shows as a call
-from its callsign ("DATA: N0RPT") and goes into Recent, with nothing to play.
+from its callsign ("DATA: N0RPT") and goes into Recent, with nothing to play. Home and the dual watch name a voice call's
+caller by callsign alone, since the channel already says the mode; Recent adds the kind ("DN: N1ABC", "VW: N1ABC"),
+as it lists calls of every mode together ([ui.md](ui.md)).
 
 ### 5.2 Callsign
 
