@@ -219,6 +219,10 @@ typedef struct {
 	color_t chnum;			// Home's channel number
 	color_t strip_bg;		// the filled status strip's background (its text is pill_dark_fg)
 	color_t strip_warn;		// warnings on it
+	// Home's elements (and the same ones on the DMR call screen and in dual watch): the text color, the live caller
+	// RX's, except in a code theme, which gives each one of its scheme's colors
+	color_t zone, name, talk, chip, caller, dbm;
+	color_t caller_live;		// the caller under the signal meter during a call (YSF, P25, NXDN)
 } ui_colors_t;
 extern ui_colors_t ui_col;
 // Color theme on color displays (Settings > Display), the values of settings_t.theme. Night is shades of pure red

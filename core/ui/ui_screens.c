@@ -40,6 +40,8 @@ static void accent_apply(void)
 {
 	ui_col.focus_fg = ui_col.fg;
 	ui_col.chnum = ui_col.dim;
+	ui_col.zone = ui_col.name = ui_col.talk = ui_col.chip = ui_col.caller = ui_col.dbm = ui_col.fg;
+	ui_col.caller_live = ui_col.rx;
 	if (!CONFIG_UI_COLOR)
 		return;
 	if (ui_theme_one_color(ui_theme)) {
@@ -244,6 +246,7 @@ void ui_layout_init(void)
 		ui_col.bg = 0; ui_col.fg = ui_col.dim = ui_col.line = ui_col.tx = ui_col.rx = ui_col.warn = ui_col.idle = ui_col.focus = ui_col.priv = 1;
 		ui_col.pill_fg = ui_col.pill_dark_fg = ui_col.idle_fg = 0;
 		ui_col.hint_bg = 0;
+		ui_col.zone = ui_col.name = ui_col.talk = ui_col.chip = ui_col.caller = ui_col.caller_live = ui_col.dbm = 1;
 	}
 
 	ui_theme_set(ui_theme);
@@ -1150,7 +1153,7 @@ static void draw_place(const radio_view_t *v, const ui_state_t *s)
 		if (rw)
 			gfx_text(L->small, w - rw, L->zone_y, right, ui_col.dim);
 		gfx_text_fit(L->small, left, w - rw - L->small->w, fit, sizeof fit);
-		gfx_text(L->small, 0, L->zone_y, fit, v->vfo ? ui_col.warn : ui_col.fg);
+		gfx_text(L->small, 0, L->zone_y, fit, v->vfo ? ui_col.warn : ui_col.zone);
 	}
 
 	int y = L->channel_y;
@@ -1164,7 +1167,7 @@ static void draw_place(const radio_view_t *v, const ui_state_t *s)
 			home_entry_text(s, buf, sizeof buf);
 		else
 			sb_freq(&b, tx ? v->ch.tx_hz : v->ch.rx_hz);
-		int x = gfx_text(L->large, 0, y, buf, s->entry ? ui_col.warn : tx ? ui_col.tx : ui_col.fg);
+		int x = gfx_text(L->large, 0, y, buf, s->entry ? ui_col.warn : tx ? ui_col.tx : ui_col.name);
 		if (x + L->small->w / 2 + gfx_text_width(L->small, "MHz") <= w)	// 5 decimals leave no room on 120 px
 			gfx_text(L->small, x + L->small->w / 2, base - L->small->ascent, "MHz", ui_col.dim);
 		if (L->zone_y < 0 && !s->entry)
@@ -1187,7 +1190,7 @@ static void draw_place(const radio_view_t *v, const ui_state_t *s)
 	if (gfx_text_width(nf, v->ch.name) > avail)
 		nf = L->small;
 	gfx_text_fit(nf, v->ch.name, avail, fit, sizeof fit);
-	x = gfx_text(nf, x, nf == L->large ? y : base - nf->ascent, fit, ui_col.fg);
+	x = gfx_text(nf, x, nf == L->large ? y : base - nf->ascent, fit, ui_col.name);
 	if (v->temporary)
 		gfx_text(L->medium, x, base - L->medium->ascent, GLYPH_DOT, ui_col.warn);
 }
@@ -1207,7 +1210,7 @@ static void draw_talk(const radio_view_t *v, bool label_first)
 	char buf[60];	// a channel's three forms: up to 57 bytes ("1296.94375 MHz +300.125M" ...)
 	sbuf_t b;
 	sb_init(&b, buf, sizeof buf);
-	color_t c = ui_col.fg;
+	color_t c = ui_col.talk;
 	bool arrow = true;
 	if (v->ch.mode == RADIO_MODE_DMR) {
 		sb_str(&b, TR(WHY_DMR_NOT_IN_BUILD, "DMR: not in this build"));
@@ -1362,13 +1365,13 @@ static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 	if (v->am || v->bcast) {
 		// No tone, width or power here: the receiver is fixed. The air band squelch is real, the broadcast one isn't used
 		x = gfx_text(f, x, y, v->am ? TR(HOME_CHIP_AIR_BAND_AM, "Air Band AM") :
-			TR(HOME_CHIP_BROADCAST_FM, "Broadcast FM"), ui_col.fg) + f->w;
+			TR(HOME_CHIP_BROADCAST_FM, "Broadcast FM"), ui_col.chip) + f->w;
 		if (v->am) {
 			sb_init(&b, buf, sizeof buf);
 			sb_str(&b, "SQ");
 			sb_u32(&b, v->squelch, 1);
 			if (x + gfx_text_width(f, buf) <= w)
-				gfx_text(f, x, y, buf, ui_col.fg);
+				gfx_text(f, x, y, buf, ui_col.chip);
 		}
 		return;
 	}
@@ -1377,13 +1380,13 @@ static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 		// No sub-audio tone, always 12.5 kHz, no FM squelch: the power, then the NAC heard (F7E: any)
 		if (pw_temp)
 			x = gfx_text(f, x, y, GLYPH_DOT, ui_col.warn);
-		x = gfx_text(f, x, y, ui_power_name(v->power, v->ch.tx_hz), pw_temp ? ui_col.warn : ui_col.fg) + f->w;
+		x = gfx_text(f, x, y, ui_power_name(v->power, v->ch.tx_hz), pw_temp ? ui_col.warn : ui_col.chip) + f->w;
 #if CONFIG_P25
 		sb_init(&b, buf, sizeof buf);
 		sb_str(&b, "NAC ");
 		sb_hex(&b, v->p25.rx_nac, 3);
 		if (x + gfx_text_width(f, buf) <= w)
-			gfx_text(f, x, y, buf, ui_col.fg);
+			gfx_text(f, x, y, buf, ui_col.chip);
 #endif
 		return;
 	}
@@ -1391,13 +1394,13 @@ static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 		// The same for YSF: the power and the DG-ID heard (00: every one)
 		if (pw_temp)
 			x = gfx_text(f, x, y, GLYPH_DOT, ui_col.warn);
-		x = gfx_text(f, x, y, ui_power_name(v->power, v->ch.tx_hz), pw_temp ? ui_col.warn : ui_col.fg) + f->w;
+		x = gfx_text(f, x, y, ui_power_name(v->power, v->ch.tx_hz), pw_temp ? ui_col.warn : ui_col.chip) + f->w;
 #if CONFIG_YSF
 		sb_init(&b, buf, sizeof buf);
 		sb_str(&b, "RX DG ");
 		sb_u32(&b, v->ysf.rx_dgid, 2);
 		if (x + gfx_text_width(f, buf) <= w)
-			gfx_text(f, x, y, buf, ui_col.fg);
+			gfx_text(f, x, y, buf, ui_col.chip);
 #endif
 		return;
 	}
@@ -1405,14 +1408,14 @@ static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 		// The same for NXDN: the power, the RAN sent and the rate
 		if (pw_temp)
 			x = gfx_text(f, x, y, GLYPH_DOT, ui_col.warn);
-		x = gfx_text(f, x, y, ui_power_name(v->power, v->ch.tx_hz), pw_temp ? ui_col.warn : ui_col.fg) + f->w;
+		x = gfx_text(f, x, y, ui_power_name(v->power, v->ch.tx_hz), pw_temp ? ui_col.warn : ui_col.chip) + f->w;
 #if CONFIG_NXDN
 		sb_init(&b, buf, sizeof buf);
 		sb_str(&b, "RAN ");
 		sb_u32(&b, v->nxdn.tx_ran, 1);
 		sb_str(&b, (v->nxdn.flags & RADIO_NXDN_9600) != 0 ? " 9600" : " 4800");
 		if (x + gfx_text_width(f, buf) <= w)
-			gfx_text(f, x, y, buf, ui_col.fg);
+			gfx_text(f, x, y, buf, ui_col.chip);
 #endif
 		return;
 	}
@@ -1436,19 +1439,19 @@ static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 			sb_tone(&b, &v->ch.rx_tone);
 		}
 	}
-	x = gfx_text(f, x, y, buf, tone_temp ? ui_col.warn : ui_col.fg) + f->w;
+	x = gfx_text(f, x, y, buf, tone_temp ? ui_col.warn : ui_col.chip) + f->w;
 	bool bw_temp = (v->temp & RADIO_TEMP_BW) != 0;
 	if (bw_temp)
 		x = gfx_text(f, x, y, GLYPH_DOT, ui_col.warn);
-	x = gfx_text(f, x, y, v->ch.bw == RADIO_BW_25K ? "25k" : "12.5k", bw_temp ? ui_col.warn : ui_col.fg) + f->w;
+	x = gfx_text(f, x, y, v->ch.bw == RADIO_BW_25K ? "25k" : "12.5k", bw_temp ? ui_col.warn : ui_col.chip) + f->w;
 	if (pw_temp)
 		x = gfx_text(f, x, y, GLYPH_DOT, ui_col.warn);
-	x = gfx_text(f, x, y, ui_power_name(v->power, v->ch.tx_hz), pw_temp ? ui_col.warn : ui_col.fg) + f->w;
+	x = gfx_text(f, x, y, ui_power_name(v->power, v->ch.tx_hz), pw_temp ? ui_col.warn : ui_col.chip) + f->w;
 	sb_init(&b, buf, sizeof buf);
 	sb_str(&b, "SQ");
 	sb_u32(&b, v->squelch, 1);
 	if (x + gfx_text_width(f, buf) <= w)
-		gfx_text(f, x, y, buf, ui_col.fg);
+		gfx_text(f, x, y, buf, ui_col.chip);
 }
 
 // RX signal meter: segments for -120 .. -60 dBm
@@ -1839,7 +1842,7 @@ static void draw_talk_dmr(const radio_view_t *v, bool label_first)
 	const radio_dmr_view_t *d = &v->dmr;
 	char buf[88], fit[48];
 	sbuf_t b;
-	color_t c = ui_col.fg;
+	color_t c = ui_col.talk;
 
 	int w = gfx_width();
 	// the reply window's icon inverted, so it stands out on a monochrome display as well. No space after either icon,
@@ -2111,7 +2114,7 @@ static void draw_last_heard(const radio_view_t *v, const ui_state_t *s, int y)
 	if (ui_layout.activity_h >= ui_layout.medium->h + sm->h) {
 		const font_t *md = ui_layout.medium;
 		gfx_text_fit(md, who, w, fit, sizeof fit);
-		gfx_text(md, 0, y, fit, ui_col.fg);
+		gfx_text(md, 0, y, fit, ui_col.caller);
 		gfx_text_fit(sm, where, w, fit, sizeof fit);
 		gfx_text(sm, 0, y + md->h, fit, ui_col.dim);
 		return;
@@ -2122,7 +2125,7 @@ static void draw_last_heard(const radio_view_t *v, const ui_state_t *s, int y)
 	int ww = gfx_text_width(sm, fit);
 	gfx_text(sm, w - ww, y, fit, ui_col.dim);
 	gfx_text_fit(sm, who, w - ww - sm->w, fit, sizeof fit);
-	gfx_text(sm, 0, y, fit, ui_col.fg);
+	gfx_text(sm, 0, y, fit, ui_col.caller);
 }
 
 #if CONFIG_YSF
@@ -2187,9 +2190,9 @@ static void draw_last_heard_ysf(const ui_state_t *s, int y)
 	if (ui_layout.activity_h >= ui_layout.medium->h + sm->h) {
 		const font_t *md = ui_layout.medium;
 		gfx_text_fit(md, who, w, fit, sizeof fit);
-		int cx = gfx_text(md, 0, y, fit, ui_col.fg);
+		int cx = gfx_text(md, 0, y, fit, ui_col.caller);
 		if (s->ysf_last_range)
-			ysf_range(md, y, w - cx - md->w, s->ysf_last_m, s->ysf_last_bearing, ui_col.fg);
+			ysf_range(md, y, w - cx - md->w, s->ysf_last_m, s->ysf_last_bearing, ui_col.caller);
 		gfx_text_fit(sm, where, w, fit, sizeof fit);
 		gfx_text(sm, 0, y + md->h, fit, ui_col.dim);
 		return;
@@ -2198,7 +2201,7 @@ static void draw_last_heard_ysf(const ui_state_t *s, int y)
 	y += (ui_layout.activity_h - sm->h) / 2;
 	gfx_text_fit(sm, who, w, fit, sizeof fit);
 	int cw = gfx_text_width(sm, fit);
-	gfx_text(sm, 0, y, fit, ui_col.fg);
+	gfx_text(sm, 0, y, fit, ui_col.caller);
 	gfx_text_fit(sm, where, w - cw - sm->w, fit, sizeof fit);
 	gfx_text(sm, w - gfx_text_width(sm, fit), y, fit, ui_col.dim);
 }
@@ -2295,7 +2298,7 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s)
 	const font_t *big = gfx_text_width(L->large, buf) <= w ? L->large : L->medium;
 	char fit[40];
 	gfx_text_fit(big, buf, w, fit, sizeof fit);
-	gfx_text(big, 0, y, fit, d->call.emergency ? ui_col.warn : (d->state == RDMR_RX ? ui_col.fg : ui_col.dim));
+	gfx_text(big, 0, y, fit, d->call.emergency ? ui_col.warn : (d->state == RDMR_RX ? ui_col.caller : ui_col.dim));
 	y += big->h;
 	sb_init(&b, buf, sizeof buf);
 	if (d->call.src_name[0] != '\0') {
@@ -2326,7 +2329,7 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s)
 		int room = (L->hint_y - y) / L->small->h - 2;	// the talkgroup and signal lines stay
 		int n = wrap_lines(L->small, buf, w, room >= 2 ? 2 : 1, lines, false);
 		for (int i = 0; i < n; i++)
-			y = call_line(L->small, y, lines[i], ui_col.fg);
+			y = call_line(L->small, y, lines[i], ui_col.name);
 	}
 	if (d->call.gps_valid) {	// the caller's ETSI GPS Info: how far and which way, else where
 		sb_init(&b, buf, sizeof buf);
@@ -2337,7 +2340,7 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s)
 			sb_chr(&b, ' ');
 			sb_degrees(&b, d->call.gps_lon);
 		}
-		y = call_line(L->small, y, buf, ui_col.fg);
+		y = call_line(L->small, y, buf, ui_col.chip);
 	}
 	// Then why it isn't heard, or where the call goes ("TG 91 World")
 	const char *why = d->state == RDMR_RX_OTHER ? (d->call.encrypted ?
@@ -2349,7 +2352,7 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s)
 	} else {
 		sb_init(&b, buf, sizeof buf);
 		sb_call_dst(&b, &d->call);
-		y = call_line(L->small, y, buf, ui_col.fg);
+		y = call_line(L->small, y, buf, ui_col.talk);
 	}
 	if (y + L->small->h <= L->hint_y) {
 		int16_t dbm = d->rssi_dbm != 0 ? d->rssi_dbm : v->rssi_dbm;
@@ -2357,7 +2360,7 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s)
 		sb_i32(&b, dbm);
 		sb_str(&b, " dBm");
 		int tw = gfx_text_width(L->small, buf);
-		gfx_text(L->small, w - tw, y, buf, ui_col.fg);
+		gfx_text(L->small, w - tw, y, buf, ui_col.dbm);
 		draw_meter(0, y + L->small->h / 4, w - tw - L->small->w, L->small->h / 2, dbm);
 	}
 	ui_draw_hint(d->state == RDMR_RX_OTHER ? TR(CALL_HINT_MON_DMON, "MON: digital monitor") :
@@ -2461,9 +2464,9 @@ static void air_call_line(const air_call_t *c, const font_t *f, int y)
 		sb_init(&b, buf, sizeof buf);
 		sb_ysf_callsign(&b, c->sub, c->call);
 		if (c->range)
-			room -= ysf_range(f, y, room - gfx_text_width(f, buf) - f->w, c->dist_m, c->bearing, ui_col.rx);
+			room -= ysf_range(f, y, room - gfx_text_width(f, buf) - f->w, c->dist_m, c->bearing, ui_col.caller_live);
 		gfx_text_fit(f, buf, room, fit, sizeof fit);
-		gfx_text(f, 0, y, fit, ui_col.rx);
+		gfx_text(f, 0, y, fit, ui_col.caller_live);
 		return;
 	}
 #endif
@@ -2490,7 +2493,7 @@ static void air_call_line(const air_call_t *c, const font_t *f, int y)
 		sb_u32(&b, c->src, 1);
 	}
 	gfx_text_fit(f, buf, gfx_width(), fit, sizeof fit);
-	gfx_text(f, 0, y, fit, ui_col.rx);
+	gfx_text(f, 0, y, fit, ui_col.caller_live);
 }
 #endif
 
@@ -2530,7 +2533,7 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 		sb_i32(&b, v->rssi_dbm);
 		sb_str(&b, " dBm");
 		int tw = gfx_text_width(big, buf);
-		gfx_text(big, w - tw, y, buf, ui_col.fg);
+		gfx_text(big, w - tw, y, buf, ui_col.dbm);
 		draw_meter(0, y + big->h / 4, w - tw - big->w, big->h / 2, v->rssi_dbm);
 		if (!two)
 			break;
@@ -3035,7 +3038,7 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 		sb_freq(&b, v->ch.tx_hz);
 	}
 	gfx_text_fit(f, buf, rx_end - x, fit, sizeof fit);
-	x = gfx_text(f, x, base - f->ascent, fit, entry ? ui_col.warn : tx && p->vfo ? ui_col.tx : rx ? ui_col.rx : fg);
+	x = gfx_text(f, x, base - f->ascent, fit, entry ? ui_col.warn : tx && p->vfo ? ui_col.tx : rx ? ui_col.rx : quiet ? ui_col.dim : ui_col.name);
 	if (p->vfo && x + sm->w / 2 + gfx_text_width(sm, "MHz") <= rx_end) {
 		gfx_text(sm, x + sm->w / 2, base - sm->ascent, "MHz", ui_col.dim);
 		x += sm->w / 2 + gfx_text_width(sm, "MHz");
@@ -3067,7 +3070,7 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 	color_t c2 = fg;
 	if (rx) {
 		sb_str(&b, p->caller[0] ? p->caller : TR(STATE_RECEIVING, "Receiving"));
-		c2 = ui_col.rx;
+		c2 = ui_col.caller_live;
 	} else if (p->mode == RADIO_MODE_DMR) {
 		sb_str(&b, p->target[0] ? p->target : "DMR");
 		if (ft->detail == NULL && !p->vfo)
@@ -3283,7 +3286,7 @@ static void dual_activity(const radio_view_t *v, const ui_state_t *s, int y, int
 		gfx_text(sm, 0, y, TR(EMPTY_NO_CALLS_HEARD, "No calls heard yet"), ui_col.dim);
 	for (int k = 0; k < d->calls && k < lines; k++, y += sm->h)
 		ui_dual_call(y, ui_dual_tag(d, d->hist[k].pane), d->hist[k].caller, s->now_ms - d->hist[k].ms,
-			  k ? ui_col.dim : ui_col.fg);
+			  k ? ui_col.dim : ui_col.caller);
 }
 
 static const char *dual_hint(const radio_view_t *v, const ui_state_t *s)

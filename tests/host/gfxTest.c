@@ -552,6 +552,44 @@ static void test_night_palette(void)
 	gfx_init(&disp);
 }
 
+// Home's elements take the color roles. Outside a code theme each is the color it was before the roles: the text
+// color, the live caller RX's; on a 1 bpp panel all are ink
+static void test_color_roles(void)
+{
+	hal_display_t d = disp;
+	d.width = 160; d.height = 120; d.bpp = 16;
+	d.inset_top = d.inset_bottom = d.inset_left = d.inset_right = 0;
+	CHECK(gfx_init(&d));
+	ui_layout_init();
+	static const uint8_t themes[] = {
+		UI_THEME_DARK, UI_THEME_LIGHT, UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT,
+#if CONFIG_UI_EXTRA_THEMES
+		16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
+#endif
+	};
+	for (size_t t = 0; t < sizeof themes; t++)
+		for (uint8_t a = 0; a < UI_ACCENT_COUNT; a++)
+			for (int strip = 0; strip < 2; strip++) {
+				ui_accent_set(a);
+				ui_strip_set(strip != 0);
+				ui_theme_set(themes[t]);
+				CHECK(ui_theme_get() == themes[t]);
+				CHECK(ui_col.zone == ui_col.fg && ui_col.name == ui_col.fg && ui_col.talk == ui_col.fg);
+				CHECK(ui_col.chip == ui_col.fg && ui_col.caller == ui_col.fg && ui_col.dbm == ui_col.fg);
+				CHECK(ui_col.caller_live == ui_col.rx);
+			}
+	ui_accent_set(UI_ACCENT_DEFAULT);
+	ui_strip_set(true);
+	ui_theme_set(UI_THEME_DARK);
+	d.width = 128; d.height = 64; d.bpp = 1;
+	CHECK(gfx_init(&d));
+	ui_layout_init();
+	CHECK(ui_col.zone == 1 && ui_col.name == 1 && ui_col.talk == 1 && ui_col.chip == 1);
+	CHECK(ui_col.caller == 1 && ui_col.caller_live == 1 && ui_col.dbm == 1);
+	gfx_init(&disp);
+	ui_layout_init();
+}
+
 #if CONFIG_UI_EXTRA_THEMES
 // The six Night colors: the Night (red) roles in one color, from its brightest; Monochrome: blue and white only
 static void test_extra_themes(void)
@@ -1088,6 +1126,7 @@ int main(void)
 	test_big_text();
 	test_hc_strip_white();
 	test_night_palette();
+	test_color_roles();
 #if CONFIG_UI_EXTRA_THEMES
 	test_extra_themes();
 #endif
