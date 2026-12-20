@@ -772,7 +772,8 @@ panel alone), radio core, the usability-test codeplug (3 zones,
 40 channels, 30 contacts) and the services of section 4.
 
 ```
-make -C tests/host run-ui                                      # gfxTest, uiFlowTest, the layout check
+make -C tests/host run-ui                                      # gfxTest, uiFlowTest
+make -C tests/host run-ui-layout                               # the layout check
 make -C tests/host ui-gallery                                  # docs/ux/screens/<class>/<screen>.png, sheets/<class>.png
 make -C tests/host ui-sheets GEOM=128x64                       # contact sheet only, tests/host/out/sheets/
 tests/host/uiSim --geom 160x120i5 --script "ok 4 down ok expect:zone=1" --out zone.png --scale 3
@@ -832,7 +833,7 @@ every display class and fails if any text was shortened.
 pages (lists scrolled through): `gfx_text_fit` reports each one through `gfx_fit_trace` in host builds
 (`GFX_FIT_TRACE`). Use it after changing wording or layout.
 
-`uiSim --layout [GEOM]` (run by `run-ui`, so CI) is the layout check: the gallery screens, the settings pages and the
+`uiSim --layout [GEOM]` (run by `run-ui-layout`, so CI) is the layout check: the gallery screens, the settings pages and the
 worst-case screens at every geometry, with ordinary and worst-case content. `gfx_draw_trace` (host builds) reports
 every text, fill and clear with its rectangle; the check fails on a text outside the safe area or cut by its clip box,
 overlapping texts, words with no space between them, a box over part of a text, an overlay cutting a line in half, an

@@ -26,6 +26,9 @@ repeated here.
   purple, Nord's frost blue). Another highlight color still colors the status line, the selected row and the channel
   number.
 - The power-on screen and the rain (Rain color Theme) also take the signature color.
+- Host tests: the layout check is its own make target (`run-ui-layout`), so `make -j` runs it beside the flow tests.
+  With eight more themes to check, the unit tests job no longer fits its 25 minutes when the two run one after the
+  other.
 
 ### Show talker alias off also hides names taken from an alias (#33)
 

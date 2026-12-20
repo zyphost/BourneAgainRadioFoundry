@@ -1096,6 +1096,13 @@ ui-gallery: uiSim
 ui-sheets: uiSim
 	UI_GALLERY_COLORS="$(UI_GALLERY_COLORS)" ./uiSim --sheets out/sheets $(GEOM)
 
+# The layout check is the longest UI step (every screen, display and theme): a target of its own, so make -j runs it
+# beside the flow tests instead of after them
+run: run-ui-layout
+run-ui-layout: uiSim
+	./uiSim --layout
+.PHONY: run-ui-layout
+
 run: run-ui
 run-ui: gfxTest gfxTestZh gfxFbEdgeTest uiRainTest uiWatchTest uiClockTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiFlowTestNoScreensaver uiFlowTestNoWatchSlots uiSim beepReel
 	./gfxTest
@@ -1112,7 +1119,6 @@ run-ui: gfxTest gfxTestZh gfxFbEdgeTest uiRainTest uiWatchTest uiClockTest i18nT
 	./uiFlowTestSatellite
 	./uiFlowTestNoScreensaver
 	./uiFlowTestNoWatchSlots
-	./uiSim --layout
 	./beepReel --out out/beep-reel --no-frames > /dev/null	# checks every beep has a scene and the scenes still run
 .PHONY: run-ui ui-gallery ui-sheets
 
