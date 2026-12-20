@@ -6759,7 +6759,13 @@ static void test_ui_settings(void)
 		CHECK(ui_svc_setting_set(UI_SET_THEME, 29) && ui_svc_setting_get(UI_SET_THEME) == 29);
 		settings_read(&fork);
 		CHECK(fork.theme_x == 29 && (fork.theme & 3) == 0);
-		CHECK(ui_svc_setting_set(UI_SET_THEME, 30) && ui_svc_setting_get(UI_SET_THEME) == 3);	// clamped: Night (red)
+		// The code themes (30..37) fall back to Dark
+		for (int t = 30; t <= 37; t++) {
+			CHECK(ui_svc_setting_set(UI_SET_THEME, t) && ui_svc_setting_get(UI_SET_THEME) == t);
+			settings_read(&fork);
+			CHECK(fork.theme_x == t && (fork.theme & 3) == 0 && (fork.theme >> 2) == 0x15);
+		}
+		CHECK(ui_svc_setting_set(UI_SET_THEME, 38) && ui_svc_setting_get(UI_SET_THEME) == 3);	// clamped: Night (red)
 		CHECK(ui_svc_setting_set(UI_SET_THEME, 1) && ui_svc_setting_get(UI_SET_THEME) == 1);
 		settings_read(&fork);
 		CHECK(fork.theme_x == 0 && (fork.theme & 3) == 1 && (fork.theme >> 2) == 0x15);
@@ -6811,6 +6817,17 @@ static void test_ui_settings(void)
 		CHECK(off.theme_x == 0 && (off.theme & 3) == 3);
 		CHECK(ui_svc_setting_set(UI_SET_THEME, 0));
 		CHECK(ui_theme_fallback(20) == 3 && ui_theme_fallback(22) == 0);
+		// A code theme reads as Dark
+		raw = settings_begin();
+		raw->theme = 0;
+		raw->theme_x = 30;
+		settings_end(0);
+		CHECK(ui_svc_setting_get(UI_SET_THEME) == 0);
+		CHECK(ui_svc_setting_set(UI_SET_THEME, 37) && ui_svc_setting_get(UI_SET_THEME) == 3);
+		settings_read(&off);
+		CHECK(off.theme_x == 0);
+		CHECK(ui_svc_setting_set(UI_SET_THEME, 0));
+		CHECK(ui_theme_fallback(30) == 0 && ui_theme_fallback(37) == 0);
 	}
 #endif
 	// Stored values the setters never write (an older or a damaged record) read back as each getter's fallback or

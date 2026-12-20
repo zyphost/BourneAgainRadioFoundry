@@ -682,8 +682,8 @@ static void test_extra_themes(void)
 	// The groups
 	for (unsigned t = 0; t < 40; t++)
 		CHECK(ui_theme_one_color(t) == (t == 3 || (t >= 16 && t <= 29)));
-	CHECK(UI_THEME_LAST == 29 && UI_THEME_MONO_CYAN == UI_THEME_LAST);
-	ui_theme_set(30);
+	CHECK(UI_THEME_LAST == 37 && UI_THEME_ONE_DARK == UI_THEME_LAST);
+	ui_theme_set(38);
 	CHECK(ui_theme_get() == UI_THEME_DARK);
 	CHECK(ui_theme_fallback(0) == 0 && ui_theme_fallback(3) == 3);
 	CHECK(ui_theme_fallback(UI_THEME_NIGHT_GREEN) == UI_THEME_NIGHT && ui_theme_fallback(UI_THEME_NIGHT_ORANGE) == UI_THEME_NIGHT);
@@ -698,6 +698,82 @@ static void test_extra_themes(void)
 	ui_strip_set(true);
 	ui_theme_set(UI_THEME_DARK);
 	gfx_init(&disp);
+}
+
+// The code themes: each editor scheme's colors in the roles (docs/superpowers/specs/2026-12-19-code-themes-design.md);
+// another highlight color takes the focus row, the channel number and the filled strip, as under Dark
+#define HEX(c)	RGB565(((c) >> 16) & 0xFF, ((c) >> 8) & 0xFF, (c) & 0xFF)
+static void test_code_themes(void)
+{
+	hal_display_t d = disp;
+	d.width = 160; d.height = 120; d.bpp = 16;
+	d.inset_top = d.inset_bottom = d.inset_left = d.inset_right = 0;
+	CHECK(gfx_init(&d));
+	ui_layout_init();
+	static const struct {
+		uint8_t theme;
+		uint32_t bg, fg, dim, line, hint, tx, rx, warn, num, name, talk, chip, caller, sig, focus;
+	} pal[] = {
+		{ UI_THEME_MONOKAI, 0x272822, 0xF8F8F2, 0x75715E, 0x49483E, 0x3E3D32, 0xF92672, 0xA6E22E, 0xFD971F,
+		  0xAE81FF, 0x66D9EF, 0xE6DB74, 0xAE81FF, 0xF8F8F2, 0xE6DB74, 0x49483E },
+		{ UI_THEME_SUNBURST, 0x000000, 0xF8F8F8, 0xAEAEAE, 0x333333, 0x1A1A1A, 0xEF4F4F, 0x65B042, 0xE9C062,
+		  0x3387CC, 0x89BDFF, 0xE28964, 0x9B859D, 0xF8F8F8, 0x89BDFF, 0x2C3033 },
+		{ UI_THEME_MIDNIGHT, 0x000000, 0xFFFFFF, 0x8E8E93, 0x2F2F2F, 0x1C1C1C, 0xFF2C38, 0x41CC45, 0xE67D2A,
+		  0x786DFF, 0x00A0FF, 0xD31895, 0x786DFF, 0xFFFFFF, 0x00A0FF, 0x262626 },
+		{ UI_THEME_DRACULA, 0x282A36, 0xF8F8F2, 0x6272A4, 0x44475A, 0x343746, 0xFF5555, 0x50FA7B, 0xFFB86C,
+		  0xBD93F9, 0x8BE9FD, 0xF1FA8C, 0xFF79C6, 0xF8F8F2, 0xBD93F9, 0x44475A },
+		{ UI_THEME_SOLARIZED, 0x002B36, 0x93A1A1, 0x586E75, 0x073642, 0x073642, 0xDC322F, 0x859900, 0xB58900,
+		  0xD33682, 0x268BD2, 0x2AA198, 0x6C71C4, 0xEEE8D5, 0x268BD2, 0x073642 },
+		{ UI_THEME_NORD, 0x2E3440, 0xD8DEE9, 0x616E88, 0x434C5E, 0x3B4252, 0xBF616A, 0xA3BE8C, 0xEBCB8B,
+		  0xB48EAD, 0x88C0D0, 0x8FBCBB, 0x81A1C1, 0xECEFF4, 0x88C0D0, 0x434C5E },
+		{ UI_THEME_GRUVBOX, 0x282828, 0xEBDBB2, 0x928374, 0x504945, 0x3C3836, 0xFB4934, 0xB8BB26, 0xFE8019,
+		  0xD3869B, 0x8EC07C, 0xFABD2F, 0x83A598, 0xFBF1C7, 0xFABD2F, 0x504945 },
+		{ UI_THEME_ONE_DARK, 0x282C34, 0xABB2BF, 0x5C6370, 0x3E4451, 0x2C313A, 0xE06C75, 0x98C379, 0xD19A66,
+		  0xC678DD, 0x61AFEF, 0x56B6C2, 0xC678DD, 0xDCDFE4, 0x61AFEF, 0x3E4451 },
+	};
+	CHECK(sizeof pal / sizeof pal[0] == UI_THEME_LAST - UI_THEME_MONOKAI + 1);
+	for (size_t i = 0; i < sizeof pal / sizeof pal[0]; i++) {
+		uint8_t t = pal[i].theme;
+		ui_accent_set(UI_ACCENT_DEFAULT);
+		ui_strip_set(true);
+		ui_theme_set(t);
+		CHECK(ui_theme_get() == t);
+		CHECK(ui_col.bg == HEX(pal[i].bg) && ui_col.fg == HEX(pal[i].fg) && ui_col.dim == HEX(pal[i].dim));
+		CHECK(ui_col.line == HEX(pal[i].line) && ui_col.hint_bg == HEX(pal[i].hint));
+		CHECK(ui_col.tx == HEX(pal[i].tx) && ui_col.rx == HEX(pal[i].rx) && ui_col.warn == HEX(pal[i].warn));
+		CHECK(ui_col.focus == HEX(pal[i].focus) && ui_col.focus_fg == ui_col.fg);
+		CHECK(ui_col.idle == ui_col.dim && ui_col.zone == ui_col.dim && ui_col.priv == HEX(pal[i].name));
+		CHECK(ui_col.name == HEX(pal[i].name) && ui_col.talk == HEX(pal[i].talk) && ui_col.chip == HEX(pal[i].chip));
+		CHECK(ui_col.caller == HEX(pal[i].caller) && ui_col.caller_live == ui_col.caller);
+		CHECK(ui_col.chnum == HEX(pal[i].num) && ui_col.dbm == HEX(pal[i].num));
+		CHECK(ui_col.pill_fg == ui_col.bg && ui_col.pill_dark_fg == ui_col.bg && ui_col.idle_fg == ui_col.fg);
+		CHECK(ui_col.strip_bg == HEX(pal[i].sig) && ui_col.strip_warn == ui_col.bg);
+		// Meanings stay: no decorative role in the TX, RX or warning color
+		const color_t roles[] = { ui_col.zone, ui_col.name, ui_col.talk, ui_col.chip, ui_col.caller,
+			ui_col.caller_live, ui_col.dbm };
+		bool apart = true;
+		for (size_t r = 0; r < sizeof roles / sizeof roles[0]; r++)
+			apart = apart && roles[r] != ui_col.tx && roles[r] != ui_col.rx && roles[r] != ui_col.warn;
+		CHECK(apart);
+		CHECK(!ui_theme_one_color(t) && ui_theme_fallback(t) == UI_THEME_DARK);
+		color_t sig = 0;
+		CHECK(ui_theme_signature(&sig) && sig == HEX(pal[i].sig));
+		// Another highlight color: Dark's for the focus row, the channel number and the filled strip
+		ui_accent_set(UI_ACCENT_RED);
+		CHECK(ui_col.focus == RGB565(240, 112, 112) && ui_col.strip_bg == ui_col.focus && ui_col.chnum == ui_col.focus);
+		CHECK(ui_col.focus_fg == 0 && ui_col.strip_warn == RGB565(0, 32, 120));
+		CHECK(ui_col.dbm == HEX(pal[i].num) && ui_col.hint_bg == HEX(pal[i].hint) && ui_col.bg == HEX(pal[i].bg));
+	}
+	// A code theme keeps 9 palette entries for solid colors, every other theme 4
+	ui_accent_set(UI_ACCENT_DEFAULT);
+	ui_theme_set(UI_THEME_MONOKAI);
+	CHECK(gfx_solid_reserve(9) == 9);
+	ui_theme_set(UI_THEME_DARK);
+	CHECK(gfx_solid_reserve(4) == 4);
+	color_t sig = 0;
+	CHECK(!ui_theme_signature(&sig));
+	gfx_init(&disp);
+	ui_layout_init();
 }
 #endif
 
@@ -1154,6 +1230,7 @@ int main(void)
 	test_color_roles();
 #if CONFIG_UI_EXTRA_THEMES
 	test_extra_themes();
+	test_code_themes();
 #endif
 
 	printf(fails ? "# FAILED gfxTest: %d\n" : "# PASSED gfxTest\n", fails);

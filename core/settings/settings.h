@@ -263,7 +263,7 @@ typedef struct {
 	// record reads 0, no position yet). A restart starts here, past every position sent
 	uint32_t aes_mi_res;
 	// This fork's (FORK.md, fork-owned numbers; appended: an older record reads 0). The fork's theme
-	// (UI_THEME_NIGHT_GREEN..UI_THEME_LAST, 16..29), 0 for an upstream theme. theme bits 0-1 then hold the nearest
+	// (UI_THEME_NIGHT_GREEN..UI_THEME_LAST, 16..37), 0 for an upstream theme. theme bits 0-1 then hold the nearest
 	// upstream theme, so upstream firmware shows one close to the choice. It was byte 399 until upstream gave that
 	// byte to aprs_cp_freq (#1185)
 	uint8_t theme_x;

@@ -228,22 +228,30 @@ extern ui_colors_t ui_col;
 // Color theme on color displays (Settings > Display), the values of settings_t.theme. Night is shades of pure red
 // on black, for eyes adapted to the dark: it has no highlight color of its own choosing
 enum { UI_THEME_DARK, UI_THEME_LIGHT, UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT, UI_THEME_COUNT };
-// The fork's themes (CONFIG_UI_EXTRA_THEMES): Night in another color, and the Mono themes (one background, one text
-// color; UI_THEME_MONO is Mono Blue, once Monochrome). They are numbered apart from upstream's so the enum above stays
-// upstream's; the numbers exist whatever the switch, and never change (they are stored)
+// The fork's themes (CONFIG_UI_EXTRA_THEMES): Night in another color, the Mono themes (one background, one text
+// color; UI_THEME_MONO is Mono Blue, once Monochrome), both one-color up to Mono Cyan, then the code themes (code
+// editors' color schemes, each of Home's elements in one of the scheme's colors). They are numbered apart from
+// upstream's so the enum above stays upstream's; the numbers exist whatever the switch, and never change (they are
+// stored)
 enum {
 	UI_THEME_NIGHT_GREEN = 16, UI_THEME_NIGHT_BLUE, UI_THEME_NIGHT_YELLOW, UI_THEME_NIGHT_CYAN, UI_THEME_NIGHT_PINK,
 	UI_THEME_NIGHT_ORANGE, UI_THEME_MONO, UI_THEME_MONO_GREEN, UI_THEME_MONO_GRAY, UI_THEME_MONO_BLACK,
 	UI_THEME_MONO_PINK, UI_THEME_MONO_ORANGE, UI_THEME_MONO_YELLOW, UI_THEME_MONO_CYAN,
-	UI_THEME_LAST = UI_THEME_MONO_CYAN,
+	UI_THEME_MONOKAI, UI_THEME_SUNBURST, UI_THEME_MIDNIGHT, UI_THEME_DRACULA, UI_THEME_SOLARIZED, UI_THEME_NORD,
+	UI_THEME_GRUVBOX, UI_THEME_ONE_DARK,
+	UI_THEME_LAST = UI_THEME_ONE_DARK,
 };
 // After ui_layout_init; a value out of range is the dark theme
 void ui_theme_set(uint8_t theme);
 uint8_t ui_theme_get(void);
-// A theme that draws in one color and ignores the highlight color: Night, and the extra themes when built
+// A theme that draws in one color and ignores the highlight color: Night, and the Night colors and Mono themes when built
 bool ui_theme_one_color(uint8_t theme);
+// The code theme in force: its signature color (its filled strip's under Highlight color Default, the boot splash's ink,
+// the rain's Theme color). False under any other theme
+bool ui_theme_signature(color_t *c);
 // The upstream theme a fork theme stands in for where it isn't built (what an older reader sees): Night for the Night
-// colors, Light for Mono Gray (black on light gray), Dark for the other Mono themes; an upstream theme is its own.
+// colors, Light for Mono Gray (black on light gray), Dark for the other Mono themes and the code themes; an upstream
+// theme is its own.
 // Inline: the settings store's tests use it without the screens
 static inline uint8_t ui_theme_fallback(uint8_t theme)
 {

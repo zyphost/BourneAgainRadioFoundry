@@ -29,6 +29,50 @@ static uint8_t ui_theme;
 static uint8_t ui_accent;	// UI_ACCENT_*
 static bool ui_strip_fill;
 
+// A code theme: a code editor's color scheme (Settings > Display, CONFIG_UI_EXTRA_THEMES)
+static bool code_theme(uint8_t theme)
+{
+	return CONFIG_UI_EXTRA_THEMES && theme >= UI_THEME_MONOKAI && theme <= UI_THEME_LAST;
+}
+
+#if CONFIG_UI_EXTRA_THEMES
+// Each scheme's own colors (docs/superpowers/specs/2026-12-19-code-themes-design.md). TX, RX and warnings keep their
+// meaning in the scheme's red, green and orange or yellow; Home's other elements take its colors that mean nothing.
+// sig: the signature color (the filled strip, the splash's ink, the rain); num: the channel number and the dBm
+typedef struct {
+	color_t bg, fg, dim, line, hint, tx, rx, warn, num, name, talk, chip, caller, sig, focus;
+} code_pal_t;
+#define HEX565(c)	RGB565(((c) >> 16) & 0xFFu, ((c) >> 8) & 0xFFu, (c) & 0xFFu)
+#define CODE_PAL(bg, fg, dim, line, hint, tx, rx, warn, num, name, talk, chip, caller, sig, focus) { HEX565(bg), \
+	HEX565(fg), HEX565(dim), HEX565(line), HEX565(hint), HEX565(tx), HEX565(rx), HEX565(warn), HEX565(num), \
+	HEX565(name), HEX565(talk), HEX565(chip), HEX565(caller), HEX565(sig), HEX565(focus) }
+static const code_pal_t code_pals[] = {
+	//        bg        fg        dim       line      hint      tx        rx        warn      num       name      talk      chip      caller    sig       focus
+	CODE_PAL(0x272822, 0xF8F8F2, 0x75715E, 0x49483E, 0x3E3D32, 0xF92672, 0xA6E22E, 0xFD971F, 0xAE81FF, 0x66D9EF, 0xE6DB74, 0xAE81FF, 0xF8F8F2, 0xE6DB74, 0x49483E),	// Monokai
+	// Sunburst has no red of its own: a plain red for TX, its gold for warnings, apart from the orange talk line
+	CODE_PAL(0x000000, 0xF8F8F8, 0xAEAEAE, 0x333333, 0x1A1A1A, 0xEF4F4F, 0x65B042, 0xE9C062, 0x3387CC, 0x89BDFF, 0xE28964, 0x9B859D, 0xF8F8F8, 0x89BDFF, 0x2C3033),	// Sunburst
+	CODE_PAL(0x000000, 0xFFFFFF, 0x8E8E93, 0x2F2F2F, 0x1C1C1C, 0xFF2C38, 0x41CC45, 0xE67D2A, 0x786DFF, 0x00A0FF, 0xD31895, 0x786DFF, 0xFFFFFF, 0x00A0FF, 0x262626),	// Xcode Midnight
+	CODE_PAL(0x282A36, 0xF8F8F2, 0x6272A4, 0x44475A, 0x343746, 0xFF5555, 0x50FA7B, 0xFFB86C, 0xBD93F9, 0x8BE9FD, 0xF1FA8C, 0xFF79C6, 0xF8F8F2, 0xBD93F9, 0x44475A),	// Dracula
+	CODE_PAL(0x002B36, 0x93A1A1, 0x586E75, 0x073642, 0x073642, 0xDC322F, 0x859900, 0xB58900, 0xD33682, 0x268BD2, 0x2AA198, 0x6C71C4, 0xEEE8D5, 0x268BD2, 0x073642),	// Solarized Dark
+	CODE_PAL(0x2E3440, 0xD8DEE9, 0x616E88, 0x434C5E, 0x3B4252, 0xBF616A, 0xA3BE8C, 0xEBCB8B, 0xB48EAD, 0x88C0D0, 0x8FBCBB, 0x81A1C1, 0xECEFF4, 0x88C0D0, 0x434C5E),	// Nord
+	CODE_PAL(0x282828, 0xEBDBB2, 0x928374, 0x504945, 0x3C3836, 0xFB4934, 0xB8BB26, 0xFE8019, 0xD3869B, 0x8EC07C, 0xFABD2F, 0x83A598, 0xFBF1C7, 0xFABD2F, 0x504945),	// Gruvbox
+	CODE_PAL(0x282C34, 0xABB2BF, 0x5C6370, 0x3E4451, 0x2C313A, 0xE06C75, 0x98C379, 0xD19A66, 0xC678DD, 0x61AFEF, 0x56B6C2, 0xC678DD, 0xDCDFE4, 0x61AFEF, 0x3E4451),	// One Dark
+};
+_Static_assert(sizeof code_pals / sizeof code_pals[0] == UI_THEME_LAST - UI_THEME_MONOKAI + 1, "a palette per code theme");
+#endif
+
+bool ui_theme_signature(color_t *c)
+{
+#if CONFIG_UI_EXTRA_THEMES
+	if (code_theme(ui_theme)) {
+		*c = code_pals[ui_theme - UI_THEME_MONOKAI].sig;
+		return true;
+	}
+#endif
+	(void)c;
+	return false;
+}
+
 // The highlight color over the theme's own (Settings > Display), one shade per color for both the filled status strip
 // (reverse video: the color as background, text and icons black) and the focus highlight (black text), so the two
 // match; also Home's channel number. All are light shades: black on each is at least 7.5:1 after RGB565 rounding.
@@ -49,6 +93,24 @@ static void accent_apply(void)
 		ui_col.strip_warn = ui_col.focus_fg = ui_col.bg;
 		return;
 	}
+#if CONFIG_UI_EXTRA_THEMES
+	// A code theme: Home's elements in the scheme's colors whatever the highlight color, which takes only the focus
+	// row, the channel number and the filled strip (below, as under Dark). Default keeps the scheme's own
+	const code_pal_t *p = code_theme(ui_theme) ? &code_pals[ui_theme - UI_THEME_MONOKAI] : NULL;
+	if (p != NULL) {
+		ui_col.zone = p->dim;
+		ui_col.name = p->name;
+		ui_col.talk = p->talk;
+		ui_col.chip = p->chip;
+		ui_col.caller = ui_col.caller_live = p->caller;
+		ui_col.dbm = ui_col.chnum = p->num;
+		if (ui_accent == UI_ACCENT_DEFAULT || ui_accent >= UI_ACCENT_COUNT) {
+			ui_col.strip_bg = p->sig;
+			ui_col.strip_warn = ui_col.bg;
+			return;
+		}
+	}
+#endif
 	static const color_t acc[UI_ACCENT_COUNT] = {
 		[UI_ACCENT_DEFAULT] = RGB565(216, 216, 216),
 		[UI_ACCENT_RED] = RGB565(240, 112, 112),
@@ -96,7 +158,7 @@ bool ui_theme_one_color(uint8_t theme)
 {
 	if (theme == UI_THEME_NIGHT)
 		return true;
-	return CONFIG_UI_EXTRA_THEMES && theme >= UI_THEME_NIGHT_GREEN && theme <= UI_THEME_LAST;
+	return CONFIG_UI_EXTRA_THEMES && theme >= UI_THEME_NIGHT_GREEN && theme <= UI_THEME_MONO_CYAN;
 }
 
 #if CONFIG_UI_EXTRA_THEMES
@@ -126,18 +188,42 @@ static void mono_colors(color_t back, color_t text)
 	ui_col.idle = ui_col.priv = text;
 	ui_col.hint_bg = back;		// text on it; a hint row in the text color would hide it
 }
+
+// A code theme's own colors, its roles and highlight in accent_apply
+static void code_colors(const code_pal_t *p)
+{
+	ui_col.bg = p->bg;
+	ui_col.fg = ui_col.idle_fg = p->fg;
+	ui_col.dim = ui_col.idle = p->dim;
+	ui_col.line = p->line;
+	ui_col.hint_bg = p->hint;
+	ui_col.tx = p->tx;
+	ui_col.rx = p->rx;
+	ui_col.warn = p->warn;
+	ui_col.focus = p->focus;
+	ui_col.priv = p->name;
+	ui_col.pill_fg = ui_col.pill_dark_fg = p->bg;	// dark words on the bright pills and strip
+}
 #endif
 
 void ui_theme_set(uint8_t theme)
 {
-	if (!CONFIG_UI_COLOR || (theme >= UI_THEME_COUNT && !ui_theme_one_color(theme)))
+	if (!CONFIG_UI_COLOR || (theme >= UI_THEME_COUNT && !ui_theme_one_color(theme) && !code_theme(theme)))
 		theme = UI_THEME_DARK;	// without color settings: the dark theme only
 	ui_theme = theme;
+	// A code theme draws about 12 solid colors on Home: on a 16-color panel with smoothed fonts it keeps 9 palette
+	// entries from the text edges, or the last color drawn (the caller) takes the nearest one. The others keep gfx's 4
+	gfx_solid_reserve(code_theme(theme) ? 9 : 4);
 	if (gfx_bpp() == 1)
 		return;		// ink on paper whatever the theme
 	ui_col.pill_fg = RGB565(255, 255, 255);
 	ui_col.pill_dark_fg = RGB565(0, 0, 0);
 #if CONFIG_UI_EXTRA_THEMES
+	if (code_theme(theme)) {
+		code_colors(&code_pals[theme - UI_THEME_MONOKAI]);
+		accent_apply();
+		return;
+	}
 	if (theme >= UI_THEME_NIGHT_GREEN && theme < UI_THEME_MONO) {
 		static const uint8_t rgb[][3] = {
 			{ 0, 255, 0 }, { 80, 140, 255 }, { 255, 230, 0 }, { 0, 230, 255 }, { 255, 96, 192 }, { 255, 150, 0 },
@@ -147,7 +233,7 @@ void ui_theme_set(uint8_t theme)
 		accent_apply();
 		return;
 	}
-	if (theme >= UI_THEME_MONO && theme <= UI_THEME_LAST) {
+	if (theme >= UI_THEME_MONO && theme <= UI_THEME_MONO_CYAN) {
 		static const uint8_t rgb[][6] = {	// background, then text
 			{ 0, 0, 170, 255, 255, 255 },		// Mono Blue
 			{ 0, 100, 0, 255, 255, 255 },		// Mono Green
@@ -1999,23 +2085,23 @@ static void draw_chips_dmr(const radio_view_t *v, const ui_state_t *s)
 			sb_str(&b, GLYPH_DOT);
 		sb_str(&b, k ? "CC" : "TS");
 		sb_u32(&b, k ? (v->dmr.active ? v->dmr.cc : v->ch.color_code) : (v->dmr.ts ? v->dmr.ts : v->ch.timeslot), 1);
-		x = gfx_text(f, x, L->chips_y, buf, temp ? ui_col.warn : ui_col.fg) + f->w;
+		x = gfx_text(f, x, L->chips_y, buf, temp ? ui_col.warn : ui_col.chip) + f->w;
 	}
 	if (v->dmr.rmo)
-		x = gfx_text(f, x, L->chips_y, "Rpt", ui_col.fg) + f->w;	// a repeater channel; the signal bars show it heard
+		x = gfx_text(f, x, L->chips_y, "Rpt", ui_col.chip) + f->w;	// a repeater channel; the signal bars show it heard
 #if CONFIG_DMR_ROAMING
 	// Roaming here: Roam, Lock when locked to the site, amber Roam? when the site is weak (dmr-roaming.md 6.2)
 	if (v->roam.state != RROAM_STATE_OFF) {
 		bool lock = v->roam.state == RROAM_STATE_LOCKED;
 		x = gfx_text(f, x, L->chips_y, lock ? TR(HOME_CHIP_ROAM_LOCK, "Lock") : v->roam.weak ?
 			TR(HOME_CHIP_ROAM_WEAK, "Roam?") : TR(HOME_CHIP_ROAM, "Roam"),
-			     v->roam.weak ? ui_col.warn : ui_col.fg) + f->w;
+			     v->roam.weak ? ui_col.warn : ui_col.chip) + f->w;
 	}
 #endif
 	bool pw_temp = (v->temp & RADIO_TEMP_POWER) != 0;
 	if (pw_temp)
 		x = gfx_text(f, x, L->chips_y, GLYPH_DOT, ui_col.warn);
-	x = gfx_text(f, x, L->chips_y, ui_power_name(v->power, v->ch.tx_hz), pw_temp ? ui_col.warn : ui_col.fg) + f->w;
+	x = gfx_text(f, x, L->chips_y, ui_power_name(v->power, v->ch.tx_hz), pw_temp ? ui_col.warn : ui_col.chip) + f->w;
 	if (L->zone_y < 0 && v->vfo && !v->ch.rx_only && v->ch.tx_hz != v->ch.rx_hz) {
 		// A split VFO with no top row for its TX frequency: the offset here ("+600k")
 		sb_init(&b, buf, sizeof buf);
@@ -2729,7 +2815,7 @@ static void draw_home_large(const radio_view_t *v, const ui_state_t *s)
 		sb_str(&b, v->ch.name);
 	const font_t *f = large_font(buf, room, form, sizeof form);
 	gfx_text_fit(f, form, w, fit, sizeof fit);
-	gfx_text(f, 0, y, fit, tx ? ui_col.tx : ui_col.fg);
+	gfx_text(f, 0, y, fit, tx ? ui_col.tx : ui_col.name);
 	y += room;
 	sb_init(&b, buf, sizeof buf);
 #if CONFIG_DMR
@@ -2754,7 +2840,7 @@ static void draw_home_large(const radio_view_t *v, const ui_state_t *s)
 	}
 	f = large_font(buf, room, form, sizeof form);
 	gfx_text_fit(f, form, w, fit, sizeof fit);
-	gfx_text(f, 0, y, fit, v->state == RS_TX ? ui_col.tx : v->state == RS_RX ? ui_col.rx : ui_col.fg);
+	gfx_text(f, 0, y, fit, v->state == RS_TX ? ui_col.tx : v->state == RS_RX ? ui_col.rx : ui_col.talk);
 }
 
 void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
@@ -3193,7 +3279,7 @@ static void dual_large(const radio_view_t *v, const ui_state_t *s)
 		}
 		bool tx = v->state == RS_TX && d->sel == i, rx = !tx && p->rx;
 		color_t c = s->entry && d->sel == i && p->vfo ? ui_col.warn :
-			    tx ? ui_col.tx : rx ? ui_col.rx : d->sel == i ? ui_col.fg : ui_col.dim;
+			    tx ? ui_col.tx : rx ? ui_col.rx : d->sel == i ? ui_col.name : ui_col.dim;
 		// The arrow in the room a selection bar would take: f->w / 3 wide, half the letter high, a 2 px gap; the
 		// other line starts at 0
 		int aw = d->sel == i ? f->w / 3 + 2 : 0, ah = (f->h / 2) | 1;

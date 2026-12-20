@@ -8,7 +8,7 @@
 //                            in DIR/sheets. A color page is drawn again in each highlight color UI_GALLERY_COLORS
 //                            names (space separated, sim_color_find: "red yellow light_blue"), as
 //                            <screen>__<color>.png right after it, on color displays only (none when it is unset).
-//                            The theme pages are drawn again in the other ten themes too (sim_themes: light,
+//                            The theme pages are drawn again in the other themes too (sim_themes: light,
 //                            high_contrast, night, night_green ... mono), as <screen>__<theme>.png
 //   uiSim --sheets DIR [GEOM] contact sheets only: DIR/<geom>.png, every gallery screen at 2x under its name in one
 //                            palette PNG, at one display class or all of them (a quick layout audit)
@@ -442,6 +442,17 @@ static int run_layout(const char *only)
 				for (int j = 0; j < k; j++)
 					printf("%-10s %s%-20s %s\n", sim_geoms[g].name, pass == 1 ? "worst " : "", name, found[j]);
 				problems += k;
+				// A code theme on a 16-color panel with smoothed fonts: every solid color its own (the palette keeps
+				// enough entries from the text edges, ui_theme_set). Not the boot splash: its smooth edges are shades
+				// of its two colors, as many as the panel has entries, then the nearest, in every theme
+				const char *own = pass < 2 ? gallery[i].script : pass == 2 ? audit_extra[i].script :
+					worst_screens[i].script;
+				int near = sim_pal_nearest();
+				if (sim_geoms[g].bpp == 4 && sim_geoms[g].aa && th >= SIM_THEME_CODE_FIRST && near > 0 &&
+				    strncmp(own, "splash", 6) != 0) {
+					printf("%s %s: %d colors drawn as the nearest (palette full)\n", sim_geoms[g].name, name, near);
+					problems++;
+				}
 			}
 		}
 	}
@@ -543,7 +554,7 @@ static int run_audit(const char *only)
 
 // Gallery screens drawn differently on color displays. G_COLOR: color displays only (on a monochrome one it would
 // repeat another screen); G_COLORS: also once in each UI_GALLERY_COLORS highlight color, on color displays;
-// G_THEMES: also in the other ten themes (Settings > Display), on color displays
+// G_THEMES: also in the other themes (Settings > Display), on color displays
 #define G_COLOR		1u
 #define G_COLORS	2u
 #define G_THEMES	4u
