@@ -756,7 +756,7 @@ static void test_code_themes(void)
 		CHECK(ui_col.bg == HEX(pal[i].bg) && ui_col.fg == HEX(pal[i].fg) && ui_col.dim == HEX(pal[i].dim));
 		CHECK(ui_col.line == HEX(pal[i].line) && ui_col.hint_bg == HEX(pal[i].hint));
 		CHECK(ui_col.tx == HEX(pal[i].tx) && ui_col.rx == HEX(pal[i].rx) && ui_col.warn == HEX(pal[i].warn));
-		CHECK(ui_col.focus == HEX(pal[i].focus) && ui_col.focus_fg == ui_col.fg);
+		CHECK(ui_col.focus == HEX(pal[i].focus) && ui_col.focus_fg == HEX(pal[i].sig));	// the selected row's text
 		CHECK(ui_col.idle == ui_col.dim && ui_col.zone == ui_col.dim && ui_col.priv == HEX(pal[i].name));
 		CHECK(ui_col.name == HEX(pal[i].name) && ui_col.talk == HEX(pal[i].talk) && ui_col.chip == HEX(pal[i].chip));
 		CHECK(ui_col.caller == HEX(pal[i].caller) && ui_col.caller_live == ui_col.caller);

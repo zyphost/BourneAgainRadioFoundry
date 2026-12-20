@@ -3128,7 +3128,7 @@ static void caller_font_checks(void)
 // smoothed fonts too, where the palette ran out for the caller in the spike. TX and entry keep their meaning colors
 static void code_theme_home_checks(void)
 {
-	enum { R_ZONE, R_NAME, R_TALK, R_CHIP, R_DBM, R_CALLER, R_CALLER_LIVE, R_CHNUM, R_TX, R_WARN };
+	enum { R_ZONE, R_NAME, R_TALK, R_CHIP, R_DBM, R_CALLER, R_CALLER_LIVE, R_CHNUM, R_TX, R_WARN, R_SIG };
 	static const struct {
 		const char *script;
 		struct { const char *text; int role; } t[7];
@@ -3145,6 +3145,9 @@ static void code_theme_home_checks(void)
 		{ "ok 7 2 down down down down down ok long:back", { { "COUNTY DMR", R_NAME }, { "TG 3100 USA", R_TALK } } },
 		{ "pttdown", { { "TG 3100", R_TALK } } },	// the DMR TX call screen's target, as the RX one's
 		{ "ok 4 up ok 4 4 6", { { "446", R_WARN } } },	// typing a frequency: the warning color, as in every theme
+		// A list's selected row in the signature color: the menu, and Settings > Display at the Theme row
+		{ "ok", { { "Contacts", R_SIG } } },
+		{ "ok 7 2 down down", { { "Theme", R_SIG } } },
 		// Dual watch: the panes' names and talk targets, the receiving pane's caller
 		{ "quick 7 ctx 3 5 ok wait:3000", { { "COUNTY DMR", R_NAME }, { "TG 3100", R_TALK } } },
 		{ "quick 7 ctx 3 5 ok wait:3000 tune:b call:9991234,91,g tune:a call:9997777,3100,g wait:4000 tune:b "
@@ -3176,8 +3179,10 @@ static void code_theme_home_checks(void)
 					fails++;
 					continue;
 				}
+				color_t sig = 0;
+				ui_theme_signature(&sig);
 				const color_t want[] = { ui_col.zone, ui_col.name, ui_col.talk, ui_col.chip, ui_col.dbm,
-					ui_col.caller, ui_col.caller_live, ui_col.chnum, ui_col.tx, ui_col.warn };
+					ui_col.caller, ui_col.caller_live, ui_col.chnum, ui_col.tx, ui_col.warn, sig };
 				for (int k = 0; k < 7 && cases[c].t[k].text != NULL; k++) {
 					const char *text = cases[c].t[k].text;
 					color_t col = want[cases[c].t[k].role];

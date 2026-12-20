@@ -25,7 +25,8 @@ repeated here.
 - With Highlight color Default, the filled status line is the theme's signature color (Monokai's yellow, Dracula's
   purple, Nord's frost blue). Another highlight color still colors the status line, the selected row and the channel
   number.
-- The power-on screen and the rain (Rain color Theme) also take the signature color.
+- The power-on screen and the rain (Rain color Theme) also take the signature color. With Highlight color Default, so
+  does the text of the selected row or tile in a list, where some schemes' own selection color is hard to see.
 - Host tests: the layout check is its own make target (`run-ui-layout`), so `make -j` runs it beside the flow tests.
   With eight more themes to check, the unit tests job no longer fits its 25 minutes when the two run one after the
   other.

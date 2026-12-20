@@ -931,9 +931,10 @@ HIL: `tests/hil/test_ui.py` (`tests/hil/README.md`) replays the main sequences o
   other theme each role is the text color (`caller_live` the RX color), so those themes are unchanged.
 
   With Highlight color Default the filled strip is the signature color with warnings on it in the background color,
-  the focus row is the scheme's selection color with the text color on it, and the channel number is the number
-  color. Another highlight color takes the focus row, the channel number and the filled strip as under Dark; Home's
-  roles keep the scheme's colors. The boot splash draws in the background and the signature color
+  the focus row is the scheme's selection color with its text in the signature color (`focus_fg`: the selection color
+  is close to the background, 1.15:1 in Solarized Dark, so the row stands out by its text), and the channel number is
+  the number color. Another highlight color takes the focus row, the channel number and the filled strip as under
+  Dark; Home's roles keep the scheme's colors. The boot splash draws in the background and the signature color
   (`ui_theme_signature()`), and Rain color Theme falls in the signature color.
 
   A 16-color panel with smoothed fonts keeps 4 palette entries for solid colors and gives the rest to text edges. A

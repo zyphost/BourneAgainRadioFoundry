@@ -105,7 +105,9 @@ static void accent_apply(void)
 		ui_col.caller = ui_col.caller_live = p->caller;
 		ui_col.dbm = ui_col.chnum = p->num;
 		if (ui_accent == UI_ACCENT_DEFAULT || ui_accent >= UI_ACCENT_COUNT) {
-			ui_col.strip_bg = p->sig;
+			// The scheme's selection color is close to its background (Solarized's 1.15:1), so the selected row's
+			// text takes the signature color: the row stands out by its text
+			ui_col.strip_bg = ui_col.focus_fg = p->sig;
 			ui_col.strip_warn = ui_col.bg;
 			return;
 		}
