@@ -14,7 +14,7 @@ repeated here.
 
 ## Unreleased
 
-### Code themes
+### Code themes (#35)
 
 2026-12-20. Every radio with a color display.
 
