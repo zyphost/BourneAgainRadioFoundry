@@ -3401,7 +3401,11 @@ static bool barf_blend_ok(color_t c, color_t paper, color_t ink)
 // (docs/superpowers/specs/2026-12-02-splash-theme-design.md)
 static void barf_expected(color_t *paper, color_t *ink)
 {
-	if (ui_theme_one_color(ui_theme_get())) {
+	color_t sig;
+	if (ui_theme_signature(&sig)) {	// a code theme: its background, its signature color
+		*paper = ui_col.bg;
+		*ink = sig;
+	} else if (ui_theme_one_color(ui_theme_get())) {
 		*paper = ui_col.bg;
 		*ink = ui_col.fg;
 	} else {
@@ -3750,7 +3754,8 @@ static void saver_checks(void)
 			fails++;
 		}
 	}
-	// Rain color Theme: a Night theme's own color, else green; a color picked is that color whatever the theme
+	// Rain color Theme: a Night theme's own color, a code theme's signature color (its RGB565 widened), else green; a
+	// color picked is that color whatever the theme
 	static const struct { const char *script; uint8_t rgb[3]; } colors[] = {
 #if CONFIG_UI_COLOR
 		{ "theme:night", { 255, 0, 0 } },
@@ -3758,6 +3763,9 @@ static void saver_checks(void)
 		{ "theme:night_blue", { 80, 140, 255 } },
 		{ "theme:night_orange", { 255, 150, 0 } },
 		{ "theme:mono", { 0, 255, 0 } },
+		{ "theme:monokai", { 231, 219, 115 } },
+		{ "theme:nord", { 140, 195, 214 } },
+		{ "theme:monokai saver:1,6", { 80, 140, 255 } },
 #endif
 #endif
 		{ "theme:dark saver:1,6", { 80, 140, 255 } },

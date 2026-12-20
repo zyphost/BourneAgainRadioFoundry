@@ -215,7 +215,17 @@ __attribute__((noinline)) bool ui_saver_tick(uint32_t now)
 static const uint8_t *saver_rgb(void)
 {
 	uint8_t c = color;
+	color_t sig;
 
+	if (c == RAIN_THEME && ui_theme_signature(&sig)) {
+		// A code theme: its signature color, each RGB565 channel widened to 8 bits by repeating its top bits
+		static uint8_t rgb[3];
+		uint8_t r5 = (uint8_t)(sig >> 11), g6 = (uint8_t)((sig >> 5) & 0x3F), b5 = (uint8_t)(sig & 0x1F);
+		rgb[0] = (uint8_t)(r5 << 3 | r5 >> 2);
+		rgb[1] = (uint8_t)(g6 << 2 | g6 >> 4);
+		rgb[2] = (uint8_t)(b5 << 3 | b5 >> 2);
+		return rgb;
+	}
 	if (c == RAIN_THEME) {
 		uint8_t t = ui_theme_get();
 		c = t == UI_THEME_NIGHT ? RAIN_RED :
