@@ -3118,6 +3118,26 @@ static void caller_font_checks(void)
 	sim_reset(&sim_geoms[0], SIM_MAP_K);
 }
 
+// On a 16-color panel a solid color drawn as the nearest one already there (the palette full) is counted, from the
+// last clear on: what the layout check fails a code theme's screen on
+static void pal_trace_checks(void)
+{
+	sim_reset(sim_geom_find("240x320i10x5"), SIM_MAP_K);
+	gfx_clear(0);
+	for (int i = 0; i < 17; i++)	// black, the clear's color, then 16 more: the last of them has no entry left
+		gfx_pixel(20 + i, 20, i == 0 ? 0 : RGB565(i * 15, 255 - i * 15, i * 7));
+	if (sim_pal_nearest() != 1) {
+		printf("FAIL palette trace: %d colors drawn as the nearest, want 1\n", sim_pal_nearest());
+		fails++;
+	}
+	gfx_clear(0);
+	if (sim_pal_nearest() != 0) {
+		printf("FAIL palette trace: %d after a clear, want 0\n", sim_pal_nearest());
+		fails++;
+	}
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+
 // The fork themes' numbers exist in every build, but only a build with CONFIG_UI_EXTRA_THEMES draws them
 static void theme_build_checks(void)
 {
@@ -3797,6 +3817,7 @@ int main(void)
 	volume_bar_checks();
 	title_row_checks();
 	theme_build_checks();
+	pal_trace_checks();
 #if CONFIG_UI_COLOR
 	night_checks();
 	meter_checks();

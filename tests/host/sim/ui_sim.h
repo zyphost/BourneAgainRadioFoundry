@@ -80,6 +80,8 @@ void sim_star_space(bool on);
 #define SIM_LAYOUT_MAX	16
 int sim_layout_issues(char out[][160], int max);
 bool sim_text_has_color(const char *text, uint16_t color);
+// Solid colors drawn as the nearest one on the screen since the last clear (a 16-color panel's palette full)
+int sim_pal_nearest(void);
 bool sim_text_bounds(const char *text, int *x, int *y, int *w, int *h);
 
 // State for checks

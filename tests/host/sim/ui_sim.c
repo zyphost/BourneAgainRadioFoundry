@@ -231,11 +231,26 @@ bool sim_text_bounds(const char *text, int *x, int *y, int *w, int *h)
 	return false;
 }
 
+static int pal_nearest;	// gfx_pal_trace's count since the last clear
+
+void gfx_pal_trace(color_t want, color_t got)
+{
+	(void)want;
+	(void)got;
+	pal_nearest++;
+}
+
+int sim_pal_nearest(void)
+{
+	return pal_nearest;
+}
+
 void gfx_draw_trace(gfx_trace_kind_t kind, int x, int y, int w, int h, const int clip[4], const char *s)
 {
 	int vw = gfx_width(), vh = gfx_height();
 	if (kind == GFX_TRACE_CLEAR) {
 		layout_reset();
+		pal_nearest = 0;
 		return;
 	}
 	// The part drawn: inside the clip rectangle
@@ -3067,6 +3082,7 @@ void ui_svc_next_aes_key(channel_t *c)
 void sim_reset(const sim_geom_t *g, sim_map_t map)
 {
 	emergency_on = false;
+	pal_nearest = 0;
 	sim_foreign = sim_held = false;
 	disp.width = g->w;
 	disp.height = g->h;

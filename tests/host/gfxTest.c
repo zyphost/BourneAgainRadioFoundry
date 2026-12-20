@@ -320,6 +320,31 @@ static void test_indexed(void)
 	CHECK(own);
 	gfx_pixel(140, 110, red);
 	CHECK(gfx_get_pixel(140, 110) == red);
+
+	// 9 entries kept (a code theme's): with 7 colors on the screen and white text the edges reuse them, and 8 more
+	// solid colors are each exact
+	CHECK(gfx_solid_reserve(9) == 4);
+	gfx_clear(C(0));
+	for (int i = 1; i < 7; i++)
+		gfx_pixel(150 + i, 100, C(i));
+	gfx_text(f, 0, 0, "Wg@", RGB565(255, 255, 255));
+	own = true;
+	for (int y = 0; y < f->h; y++)
+		for (int x = 0; x < 3 * f->w; x++) {
+			color_t c = gfx_get_pixel(x, y);
+			bool known = c == RGB565(255, 255, 255);
+			for (int i = 0; i < 7; i++)
+				known = known || c == C(i);
+			own = own && known;
+		}
+	CHECK(own);
+	bool exact = true;
+	for (int i = 7; i < 15; i++) {
+		gfx_pixel(100 + i, 110, C(i));
+		exact = exact && gfx_get_pixel(100 + i, 110) == C(i);
+	}
+	CHECK(exact);
+	CHECK(gfx_solid_reserve(4) == 9);
 	gfx_init(&disp);
 }
 
