@@ -210,8 +210,9 @@ enum { UI_USB_NET_OFF, UI_USB_NET_WAIT, UI_USB_NET_UP };
 // fix, silent included; with a fix, solid with its feed arm and two waves
 enum { UI_GPS_NONE, UI_GPS_OFF, UI_GPS_SEARCH, UI_GPS_FIX };
 
-// Colors carry meaning only (P5); every color cue also has a word. On 1 bpp panels everything is ink on paper and
-// pills are inverse video
+// Colors carry meaning only (P5); every color cue also has a word. The fork's one exception: a code theme gives Home's
+// elements the scheme's colors that carry no meaning (the roles below; TX, RX and warnings keep theirs). On 1 bpp
+// panels everything is ink on paper and pills are inverse video
 typedef struct {
 	color_t bg, fg, dim, line, tx, rx, warn, idle, pill_fg, pill_dark_fg, focus, hint_bg, priv;
 	color_t idle_fg;		// the idle pill's word (pill_fg is the word on the TX color)

@@ -294,7 +294,8 @@ class Site:
 		cap = self.t(lang, "screen." + page)
 		if color in ("light", "high_contrast", "night", "night_green", "night_blue", "night_yellow", "night_cyan",
 			     "night_pink", "night_orange", "mono", "mono_green", "mono_gray", "mono_black", "mono_pink",
-			     "mono_orange", "mono_yellow", "mono_cyan"):	# a theme page in another theme (uiSim G_THEMES)
+			     "mono_orange", "mono_yellow", "mono_cyan", "monokai", "sunburst", "midnight", "dracula", "solarized",
+			     "nord", "gruvbox", "one_dark"):	# a theme page in another theme (uiSim G_THEMES)
 			return self.t(lang, "screen.in_theme", screen=cap, theme=self.t(lang, "theme." + color))
 		return self.t(lang, "screen.in_color", screen=cap, color=self.t(lang, "color." + color)) if color else cap
 

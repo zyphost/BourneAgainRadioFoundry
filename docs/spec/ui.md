@@ -25,7 +25,7 @@ the code is laid out, who owns the data behind each screen, and how the UI is te
 | `ui_svc.h`, `ui_svc_stub.c` | the thin interface to data other packages own, with weak "not in this build" stubs (section 4) |
 | `ui_svc_radio.c`, `ui_svc_data.c`, `ui_svc_storage.c` | the strong implementations on the radio core, the DMR data service and the settings store / codeplug editing |
 | `ui.c` | the UI task: splash (the mark, beside the name on a panel too short to stack them (128x64), the name, the two CPS boot text lines from the codeplug, board and version; `ui_draw_splash` in ui_screens.c; held while `board_t.boot_busy` says a chip is still starting), 50 ms frame pacing, backlight, status copy for the debug link |
-| `ui_splash_barf.c` | this fork's splash with `CONFIG_BARF_SPLASH` (`ui_draw_splash` calls it first): a box holding a radio, "BARF" and a cursor in the theme's two colors, background and text, for a one-color theme (`ui_theme_one_color()`), else Night (green)'s black and green (an ink box on 1 bpp panels), the name, a rule, the boot text, board and version. `ui_task` puts the saved theme in force before it (`ui_splash_barf_theme`). The tallest prompt cell, any height, whose stack fits above the footer; the name and rule go first, the boot text never. BARF is drawn smooth at that size from the smallest layout font at least as tall (bilinear coverage, steepened), and the radio from its shapes sampled 4 x 4 a pixel: blends of the two colors on a color panel, half coverage as ink on a 1 bpp one |
+| `ui_splash_barf.c` | this fork's splash with `CONFIG_BARF_SPLASH` (`ui_draw_splash` calls it first): a box holding a radio, "BARF" and a cursor in the theme's two colors, background and text, for a one-color theme (`ui_theme_one_color()`), a code theme's background and signature color (`ui_theme_signature()`), else Night (green)'s black and green (an ink box on 1 bpp panels), the name, a rule, the boot text, board and version. `ui_task` puts the saved theme in force before it (`ui_splash_barf_theme`). The tallest prompt cell, any height, whose stack fits above the footer; the name and rule go first, the boot text never. BARF is drawn smooth at that size from the smallest layout font at least as tall (bilinear coverage, steepened), and the radio from its shapes sampled 4 x 4 a pixel: blends of the two colors on a color panel, half coverage as ink on a 1 bpp one |
 
 `ui_app.c` and `ui_menus.c` never call the RTOS. The firmware drives them from `ui.c`; the host simulator
 (section 7) drives the same files.
@@ -516,7 +516,7 @@ and ends the rain and returns the level to set. The host simulator runs the same
 | Characters | Digits, capital letters and `$+-*/=<>:.`, about half drawn mirrored. A new one as the head enters a cell, and a few change in place each step |
 | Speed | Slow 5, Medium 10, Fast 20 rows a second |
 | Density | Each 50 ms step an idle column starts a drop with chance 1.5 %, 4 % or 10 % (Sparse, Medium, Dense); trails 4-9, 6-14 or 10-22 rows |
-| Color | Rain color: Theme (a Night theme's own color, the color of its text; green under any other theme), Green, Red, Orange, Yellow, Cyan, Blue, Pink, White |
+| Color | Rain color: Theme (a Night theme's own color, the color of its text; a code theme's signature color; green under any other theme), Green, Red, Orange, Yellow, Cyan, Blue, Pink, White |
 | Background | Black. A one-bit panel draws the rain in ink, without the fade |
 | First frame | Seeded from the time it starts and run 10 s ahead, so the screen is already full |
 
@@ -783,9 +783,10 @@ The gallery draws a color page (Home with its filled status bar, the Channels li
 differ in color (`home_plain`) are left out at 128x64. The list is set in
 `.github/workflows/ui-gallery.yml` (`docs/dev/ci.md`), and `make ui-gallery` reads it from there. Home (filled and plain
 status bar), RX, TX, the Channels list and Settings > Display are also drawn in the light, high-contrast and night
-themes, as `<screen>__light.png`, `<screen>__high_contrast.png` and `<screen>__night.png`, and in the seven themes of
-`CONFIG_UI_EXTRA_THEMES` as `<screen>__night_green.png`, `__night_blue`, `__night_yellow`, `__night_cyan`,
-`__night_pink`, `__night_orange` and `__mono` (color displays).
+themes, as `<screen>__light.png`, `<screen>__high_contrast.png` and `<screen>__night.png`, and in each theme of
+`CONFIG_UI_EXTRA_THEMES` as `<screen>__<theme>.png` with the simulator's theme name (`sim_themes`: `night_green` ...
+`mono_cyan`, then `monokai`, `sunburst`, `midnight`, `dracula`, `solarized`, `nord`, `gruvbox`, `one_dark`) (color
+displays).
 
 
 Geometries: `160x120i5` (160x120 visible, 5 px inset left and right), `160x128` (both 160 px classes render through the 4 bpp frame buffer, as the boards do),
@@ -864,7 +865,7 @@ HIL: `tests/hil/test_ui.py` (`tests/hil/README.md`) replays the main sequences o
   (`UI_FEAT_REF_TRIM`). The row shows the trim in ppm and opens the Freq Trim page (`freq-trim`, section 2).
 - Voice prompts are dimmed ("Voice prompts aren't built yet: no recorded speech").
 - Theme switches the color palette (dark, light, high contrast, night, and with `CONFIG_UI_EXTRA_THEMES` six more
-  Night colors and eight Mono themes, below). Night (red) is four shades of pure red on black
+  Night colors, eight Mono themes and eight code themes, below). Night (red) is four shades of pure red on black
   (red 255, 176, 112, 56; green and blue 0), for eyes adapted to the dark: the meanings other themes give hues take
   brightness and their word instead (P5). Text, TX, warnings, the focus and the filled strip are the brightest red,
   with black text on them; RX, privacy and secondary text the next; separators and dimmed rows the third; the darkest
@@ -872,7 +873,8 @@ HIL: `tests/hil/test_ui.py` (`tests/hil/README.md`) replays the main sequences o
   color, whose row is dimmed ("Night theme: red only"), and draws the GPS systems in the text color, as a monochrome
   panel does. Upstream's boot splash is drawn before the settings are read and keeps its colors in every theme; this
   fork's (`CONFIG_BARF_SPLASH`) takes the saved theme first (`ui_splash_barf_theme`) and is drawn in its two colors.
-  The extra themes (`CONFIG_UI_EXTRA_THEMES`, theme numbers 16 to 29, all one-color: `ui_theme_one_color()`):
+  The extra themes (`CONFIG_UI_EXTRA_THEMES`): theme numbers 16 to 29 are one-color (`ui_theme_one_color()`), 30 to
+  37 the code themes (after this table):
 
   | Number | Theme | Colors |
   |---|---|---|
@@ -899,9 +901,43 @@ HIL: `tests/hil/test_ui.py` (`tests/hil/README.md`) replays the main sequences o
   leaves unlit signal bars out, and a dimmed row is white like the rest. Every one-color theme locks Highlight color
   (the row is dimmed; OK says "This theme uses one color", Night (red) keeps "Night theme: red only") and draws the
   GPS systems in the text color. The numbers are stored in `settings_t.theme_x` (0 is an upstream theme);
-  `theme` keeps a fallback an upstream build reads: Night (red) for a Night color, Light for Mono Gray, Dark for the other Mono themes. A build without
+  `theme` keeps a fallback an upstream build reads: Night (red) for a Night color, Light for Mono Gray, Dark for the other Mono themes
+  and the code themes. A build without
   the switch reads that fallback and keeps `theme_x`, so the choice survives a reflash; `theme_x` counts only while
   `theme` still holds its fallback, so a theme picked in such a build wins ([settings-store.md](settings-store.md)).
+
+  The code themes take a code editor's color scheme:
+
+  | Number | Theme | Signature color |
+  |---|---|---|
+  | 30 | Monokai | yellow #E6DB74 |
+  | 31 | Sunburst | blue #89BDFF |
+  | 32 | Xcode Midnight | blue #00A0FF |
+  | 33 | Dracula | purple #BD93F9 |
+  | 34 | Solarized Dark | blue #268BD2 |
+  | 35 | Nord | frost #88C0D0 |
+  | 36 | Gruvbox | yellow #FABD2F |
+  | 37 | One Dark | blue #61AFEF |
+
+  Each has the scheme's background, text and comment color (dimmed text), and its red, green and orange or yellow for
+  TX, RX and warnings, so those keep their meaning. P5 has one exception, the fork's: in a code theme, decoration may
+  use the scheme's colors that carry no meaning. Home's elements each take one through a role in `ui_colors_t`: the
+  zone line `zone` (the comment color), the channel name `name`, the talk line `talk`, the chip line `chip`, the
+  callers in the activity area and on the call screen `caller`, the caller under the signal meter during a YSF, P25
+  or NXDN call `caller_live`, and the dBm reading `dbm` (the scheme's number color, as the channel number). The DMR
+  call screen, dual watch and large-text Home use the same roles. No role is the TX, RX or warning color. Under every
+  other theme each role is the text color (`caller_live` the RX color), so those themes are unchanged.
+
+  With Highlight color Default the filled strip is the signature color with warnings on it in the background color,
+  the focus row is the scheme's selection color with the text color on it, and the channel number is the number
+  color. Another highlight color takes the focus row, the channel number and the filled strip as under Dark; Home's
+  roles keep the scheme's colors. The boot splash draws in the background and the signature color
+  (`ui_theme_signature()`), and Rain color Theme falls in the signature color.
+
+  A 16-color panel with smoothed fonts keeps 4 palette entries for solid colors and gives the rest to text edges. A
+  code theme draws about 12 solid colors on Home, so it keeps 9 (`gfx_solid_reserve`), and its text edges have fewer
+  shades; every other theme keeps 4. `uiSim --layout` fails a screen in a code theme on such a panel that draws a
+  color as the nearest palette entry. The boot splash is not checked: its blends take nearest shades in every theme.
 
   Highlight color (Default, Red, Orange, Yellow, Teal, Light blue, Purple, Pink) and Filled status bar
   (Settings > Display, `settings_t.accent`) are for color displays
