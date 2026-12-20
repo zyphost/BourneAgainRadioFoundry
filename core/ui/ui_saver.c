@@ -211,7 +211,7 @@ __attribute__((noinline)) bool ui_saver_tick(uint32_t now)
 	return true;
 }
 
-// Rain color Theme: a Night theme's own color, else green
+// Rain color Theme: a code theme's signature color, a Night theme's own color, else green
 static const uint8_t *saver_rgb(void)
 {
 	uint8_t c = color;

@@ -36,7 +36,8 @@ void sim_reset(const sim_geom_t *g, sim_map_t map);
 // Run a script (tokens separated by spaces; see ui_sim.c). Returns false and fills err on the first failure
 bool sim_run(const char *script, char *err, size_t err_len);
 // Color themes (Settings > Display), as ui_theme_set numbers them: "dark", "light", "high_contrast", "night", then
-// "night_green" ... "night_orange" (16..21), "mono" (22, Mono Blue) and "mono_green" ... "mono_cyan" (23..29); theme: in a script. sim_theme_find: the number, or -1
+// "night_green" ... "night_orange" (16..21), "mono" (22, Mono Blue), "mono_green" ... "mono_cyan" (23..29) and the code
+// themes "monokai" ... "one_dark" (30..37); theme: in a script. sim_theme_find: the number, or -1
 #define SIM_THEME_COUNT	26
 #define SIM_THEME_CODE_FIRST	18	// sim_themes from here on: the code themes
 extern const char *const sim_themes[SIM_THEME_COUNT];

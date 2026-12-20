@@ -925,7 +925,8 @@ HIL: `tests/hil/test_ui.py` (`tests/hil/README.md`) replays the main sequences o
   zone line `zone` (the comment color), the channel name `name`, the talk line `talk`, the chip line `chip`, the
   callers in the activity area and on the call screen `caller`, the caller under the signal meter during a YSF, P25
   or NXDN call `caller_live`, and the dBm reading `dbm` (the scheme's number color, as the channel number). The DMR
-  call screen, dual watch and large-text Home use the same roles. No role is the TX, RX or warning color. Under every
+  call screens (the target line `talk` while transmitting too), dual watch (two panes or the list of slots), a
+  trunked channel's detail line and large-text Home use the same roles. No role is the TX, RX or warning color. Under every
   other theme each role is the text color (`caller_live` the RX color), so those themes are unchanged.
 
   With Highlight color Default the filled strip is the signature color with warnings on it in the background color,

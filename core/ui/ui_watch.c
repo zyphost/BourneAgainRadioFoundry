@@ -120,11 +120,11 @@ static color_t row_name(const ui_state_t *s, int i, bool tx, bool rx)
 	}
 	str_copy(wb, sizeof wb, p->vfo ? "VFO" : p->name);
 	if (tx)
-		return ui_col.fg;
+		return ui_col.name;
 	if (rx)
 		return ui_col.rx;
 	// Another slot has a call: this one steps back
-	return d->rx != UI_DUAL_NONE && d->rx != i && d->pane[d->rx].rx ? ui_col.dim : ui_col.fg;
+	return d->rx != UI_DUAL_NONE && d->rx != i && d->pane[d->rx].rx ? ui_col.dim : ui_col.name;
 }
 
 // The slot's tag: its number in a box. Filled for the selected slot (red while it transmits), green while a call
@@ -230,7 +230,7 @@ static void row_two(const radio_view_t *v, const ui_state_t *s, int i, int y, in
 	else
 		sb_mhz(&b, tx && p->vfo ? v->ch.tx_hz : p->rx_hz);
 	gfx_text_fit(sm, wb, fm->bx - sm->w / 2 - 1 - x0, wf, sizeof wf);
-	gfx_text(sm, x0, y2, wf, rx ? ui_col.rx : ui_col.dim);
+	gfx_text(sm, x0, y2, wf, rx ? ui_col.caller_live : ui_col.dim);
 }
 
 // One line a slot: the arrow on the selected slot, the tag, the name, the bars and the state
@@ -332,8 +332,8 @@ static void under(const radio_view_t *v, const ui_state_t *s, int y, int lines, 
 			sb_str(&b, TEXT_ALT_CLOSE);
 		}
 	} else if (d->rx != UI_DUAL_NONE && d->pane[d->rx].rx) {
-		// "Receiving on 1"; on one line with the caller: "RX 1: Joe Smith TG 91"
-		c = ui_col.rx;
+		// "Receiving on 1"; on one line with the caller, in the live caller's color: "RX 1: Joe Smith TG 91"
+		c = two ? ui_col.rx : ui_col.caller_live;
 		sb_str(&b, two ? TR(DUAL_STATE_RECEIVING_ON, "Receiving on ") : "RX ");
 		sb_str(&b, ui_dual_tag(d, d->rx));
 		if (!two) {
@@ -363,7 +363,7 @@ static void under(const radio_view_t *v, const ui_state_t *s, int y, int lines, 
 		gfx_text(sm, 0, y, TR(EMPTY_NO_CALLS_HEARD, "No calls heard yet"), ui_col.dim);
 	for (int k = 0; k < d->calls && k < lines; k++, y += sm->h)
 		ui_dual_call(y, ui_dual_tag(d, d->hist[k].pane), d->hist[k].caller, s->now_ms - d->hist[k].ms,
-			     k ? ui_col.dim : ui_col.fg);
+			     k ? ui_col.dim : ui_col.caller);
 }
 
 // noinline: its frame stays off the single-channel Home's drawing path (ui_home_draw), one of the UI task's deepest

@@ -611,6 +611,21 @@ static void test_color_roles(void)
 	ui_layout_init();
 	CHECK(ui_col.zone == 1 && ui_col.name == 1 && ui_col.talk == 1 && ui_col.chip == 1);
 	CHECK(ui_col.caller == 1 && ui_col.caller_live == 1 && ui_col.dbm == 1);
+#if CONFIG_UI_EXTRA_THEMES
+	// A code theme stored on a 1 bpp radio: ink still, whichever is set first and whatever the highlight color
+	ui_theme_set(UI_THEME_MONOKAI);
+	ui_layout_init();
+	CHECK(ui_col.zone == 1 && ui_col.name == 1 && ui_col.talk == 1 && ui_col.chip == 1);
+	CHECK(ui_col.caller == 1 && ui_col.caller_live == 1 && ui_col.dbm == 1);
+	ui_theme_set(UI_THEME_MONOKAI);
+	ui_accent_set(UI_ACCENT_RED);
+	ui_strip_set(false);
+	CHECK(ui_col.zone == 1 && ui_col.name == 1 && ui_col.talk == 1 && ui_col.chip == 1);
+	CHECK(ui_col.caller == 1 && ui_col.caller_live == 1 && ui_col.dbm == 1);
+	ui_accent_set(UI_ACCENT_DEFAULT);
+	ui_strip_set(true);
+	ui_theme_set(UI_THEME_DARK);
+#endif
 	gfx_init(&disp);
 	ui_layout_init();
 }

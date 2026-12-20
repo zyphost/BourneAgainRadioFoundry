@@ -9,7 +9,8 @@
 //                            names (space separated, sim_color_find: "red yellow light_blue"), as
 //                            <screen>__<color>.png right after it, on color displays only (none when it is unset).
 //                            The theme pages are drawn again in the other themes too (sim_themes: light,
-//                            high_contrast, night, night_green ... mono), as <screen>__<theme>.png
+//                            high_contrast, night, night_green ... mono_cyan, monokai ... one_dark), as
+//                            <screen>__<theme>.png
 //   uiSim --sheets DIR [GEOM] contact sheets only: DIR/<geom>.png, every gallery screen at 2x under its name in one
 //                            palette PNG, at one display class or all of them (a quick layout audit)
 //   uiSim --ellipsis [GEOM]  every text shortened with an ellipsis on the gallery screens and the settings pages

@@ -3128,7 +3128,7 @@ static void caller_font_checks(void)
 // smoothed fonts too, where the palette ran out for the caller in the spike. TX and entry keep their meaning colors
 static void code_theme_home_checks(void)
 {
-	enum { R_ZONE, R_NAME, R_TALK, R_CHIP, R_DBM, R_CALLER, R_CALLER_LIVE, R_CHNUM, R_TX };
+	enum { R_ZONE, R_NAME, R_TALK, R_CHIP, R_DBM, R_CALLER, R_CALLER_LIVE, R_CHNUM, R_TX, R_WARN };
 	static const struct {
 		const char *script;
 		struct { const char *text; int role; } t[7];
@@ -3143,6 +3143,24 @@ static void code_theme_home_checks(void)
 			{ "CC1", R_CHIP } } },
 		{ "ok 4 up ok quick 5 up ok back pttdown", { { "147.120", R_TX } } },	// the VFO: its TX frequency in red
 		{ "ok 7 2 down down down down down ok long:back", { { "COUNTY DMR", R_NAME }, { "TG 3100 USA", R_TALK } } },
+		{ "pttdown", { { "TG 3100", R_TALK } } },	// the DMR TX call screen's target, as the RX one's
+		{ "ok 4 up ok 4 4 6", { { "446", R_WARN } } },	// typing a frequency: the warning color, as in every theme
+		// Dual watch: the panes' names and talk targets, the receiving pane's caller
+		{ "quick 7 ctx 3 5 ok wait:3000", { { "COUNTY DMR", R_NAME }, { "TG 3100", R_TALK } } },
+		{ "quick 7 ctx 3 5 ok wait:3000 tune:b call:9991234,91,g tune:a call:9997777,3100,g wait:4000 tune:b "
+		  "rx:9991234,91,g wait:2500", { { "Q1ABC", R_CALLER_LIVE } } },
+#if CONFIG_YSF
+		{ "dlmode:ysf quick 7 tune:a ysfrx:SP0ABCD/P,0 ysfgps:1234000,315", { { "1234 km NW", R_CALLER_LIVE } } },
+#endif
+#if CONFIG_DMR_TRUNK
+		{ "t3 dlpos:3", { { "County", R_CHIP }, { "Ready", R_CHIP } } },	// a trunked channel's detail line
+#endif
+#if CONFIG_WATCH_SLOTS
+		// Three slots: the list Home's names and newest call, then a slot receiving
+		{ "quick 7 ctx 6 abkey wait:3000 tune:c call:9997777,91,g tune:b call:9995678,3100,g tune:a "
+		  "call:9991234,91,g wait:4000", { { "COUNTY DMR", R_NAME }, { "Q1ABC", R_CALLER } } },
+		{ "quick 7 ctx 6 abkey wait:3000 rxa:9991234,91,g", { { "Q1ABC", R_CALLER_LIVE } } },
+#endif
 	};
 	char err[300], buf[200];
 	for (int th = SIM_THEME_CODE_FIRST; th < SIM_THEME_COUNT; th++) {
@@ -3159,7 +3177,7 @@ static void code_theme_home_checks(void)
 					continue;
 				}
 				const color_t want[] = { ui_col.zone, ui_col.name, ui_col.talk, ui_col.chip, ui_col.dbm,
-					ui_col.caller, ui_col.caller_live, ui_col.chnum, ui_col.tx };
+					ui_col.caller, ui_col.caller_live, ui_col.chnum, ui_col.tx, ui_col.warn };
 				for (int k = 0; k < 7 && cases[c].t[k].text != NULL; k++) {
 					const char *text = cases[c].t[k].text;
 					color_t col = want[cases[c].t[k].role];

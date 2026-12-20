@@ -21,7 +21,7 @@ repeated here.
 - Settings > Display > Theme has eight themes taken from code editors' color schemes: Monokai, Sunburst, Xcode
   Midnight, Dracula, Solarized Dark, Nord, Gruvbox and One Dark. On Home, the zone, the channel name, the talk target,
   the chips and the caller each have a color of their own, and so do the call screen and dual watch. TX, RX and
-  warnings keep the scheme's red, green and orange.
+  warnings keep the scheme's red, green, and orange or yellow.
 - With Highlight color Default, the filled status line is the theme's signature color (Monokai's yellow, Dracula's
   purple, Nord's frost blue). Another highlight color still colors the status line, the selected row and the channel
   number.

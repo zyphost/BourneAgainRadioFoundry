@@ -2061,11 +2061,11 @@ static void draw_chips_t3(const radio_view_t *v)
 	int x = 0;
 	if (room > 0) {
 		gfx_text_fit(f, name, room, fit, sizeof fit);
-		x = gfx_text(f, x, L->chips_y, fit, ui_col.fg) + f->w;
+		x = gfx_text(f, x, L->chips_y, fit, ui_col.chip) + f->w;
 	}
-	x = gfx_text(f, x, L->chips_y, st, warn ? ui_col.warn : ui_col.fg) + f->w;
+	x = gfx_text(f, x, L->chips_y, st, warn ? ui_col.warn : ui_col.chip) + f->w;
 	if (x + gfx_text_width(f, pw) <= gfx_width())
-		gfx_text(f, x, L->chips_y, pw, ui_col.fg);
+		gfx_text(f, x, L->chips_y, pw, ui_col.chip);
 }
 #endif
 
@@ -2347,7 +2347,7 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s)
 		// The target with its name, else its short form: a talkgroup's number, a private contact's name
 		sb_init(&b, buf, sizeof buf);
 		sb_target_alts(&b, d->target_id, d->target_private, d->target_name, "");
-		y = call_line(L->medium, y, buf, ui_col.fg);
+		y = call_line(L->medium, y, buf, ui_col.talk);
 		if (v->vfo) {	// a channel has its name in the codeplug; the VFO has only its TX frequency
 			sb_init(&b, buf, sizeof buf);
 			sb_str(&b, "TX ");
@@ -3032,7 +3032,6 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 	bool tx = v->state == RS_TX && d->sel == i, rx = !tx && p->rx, sel = d->sel == i;
 	bool entry = s->entry && sel && p->vfo;
 	bool quiet = !rx && d->pane[!i].rx;	// the other pane has a call: this one steps back
-	color_t fg = quiet ? ui_col.dim : ui_col.fg;
 	char buf[48], fit[48];
 	sbuf_t b;
 
@@ -3153,7 +3152,7 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 	sbuf_t rb;
 	sb_init(&rb, right, sizeof right);
 	sb_init(&b, buf, sizeof buf);
-	color_t c2 = fg;
+	color_t c2 = quiet ? ui_col.dim : ui_col.talk;	// what PTT talks to, as Home's talk line
 	if (rx) {
 		sb_str(&b, p->caller[0] ? p->caller : TR(STATE_RECEIVING, "Receiving"));
 		c2 = ui_col.caller_live;
@@ -3227,7 +3226,7 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 			if (strcmp(buf, fit) != 0) {
 				sb_init(&b, dual_r3, sizeof dual_r3);
 				sb_range(&b, p->dist_m, p->bearing);
-				c3 = ui_col.rx;
+				c3 = ui_col.caller_live;
 			}
 		}
 #endif
