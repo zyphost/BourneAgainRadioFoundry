@@ -26,6 +26,12 @@ static volatile uint32_t frames_begun, frames_done;
 #if CONFIG_NET_WEBCTL
 static uint8_t row_new[(GFX_MAX_ROWS + 7u) / 8u];	// bit y: row y changed since the reader took it
 #endif
+// Entries a blend may not take on a 16-color panel: anti-aliased edges must not use up the slots solid colors need.
+// Past this, an edge gets the nearest color already there (on a dark theme the grays, which suit it). 4 unless a
+// theme keeps more (gfx_solid_reserve)
+#define PAL_SOLID_RESERVE	4
+static uint8_t solid_reserve = PAL_SOLID_RESERVE;
+
 #if GFX_INDEXED
 // bpp 4: the colors the indexes stand for. An entry is only given a new color once nothing drawn since the last clear
 // uses it, so no pixel on the screen changes color under it
@@ -57,10 +63,6 @@ static uint32_t color_dist(color_t a, color_t b)
 	return (uint32_t)(3 * dr * dr + 4 * dg * dg + 2 * db * db);
 }
 
-// Entries a blend may not take: anti-aliased edges must not use up the slots solid colors need. Past this, an edge
-// gets the nearest color already there (on a dark theme the grays, which suit it)
-#define PAL_SOLID_RESERVE	4
-
 static uint8_t pal_index(color_t c)
 {
 	if (last_index != 0xFFu && c == last_color)
@@ -85,6 +87,9 @@ static uint8_t pal_index(color_t c)
 						i = k;
 					}
 				}
+#ifdef GFX_FIT_TRACE
+				gfx_pal_trace(c, pal[i]);
+#endif
 			}
 		}
 	}
@@ -106,7 +111,7 @@ static uint8_t pal_index_blend(color_t c)
 		if ((pal_used >> i) & 1u)
 			free_n--;
 	}
-	if (free_n > PAL_SOLID_RESERVE)
+	if (free_n > solid_reserve)
 		return pal_index(c);
 	uint8_t best_i = 0;
 	uint32_t best = UINT32_MAX;
@@ -370,6 +375,13 @@ void gfx_fb_rect(gfx_fb_rect_t *r)
 	r->h = (uint16_t)height;
 	r->stride = (uint32_t)stride;
 	r->safe_area = fb_safe;
+}
+
+uint8_t gfx_solid_reserve(uint8_t n)
+{
+	uint8_t was = solid_reserve;
+	solid_reserve = n < 15 ? n : 15;
+	return was;
 }
 
 color_t gfx_palette(uint8_t i)

@@ -65,6 +65,10 @@ void gfx_fb_rect(gfx_fb_rect_t *r);
 // bpp 4 the palette (0 for an entry not set), bpp 1 the paper (0) and ink (1) of the UI gallery's screenshots, bpp 16
 // 0
 color_t gfx_palette(uint8_t i);
+// On a 16-color panel with smoothed fonts: the palette entries smoothed text edges leave free for solid colors (at
+// most 15; 4 unless set). A theme that draws many solid colors keeps more. Returns the number before; on other
+// panels nothing changes
+uint8_t gfx_solid_reserve(uint8_t n);
 #define GFX_PAPER	RGB565(0xC8, 0xD0, 0xB8)
 #define GFX_INK		RGB565(0x14, 0x18, 0x10)
 
@@ -110,6 +114,9 @@ void gfx_text_fit_end(const font_t *f, const char *s, int max_w, char *out, size
 #ifdef GFX_FIT_TRACE
 // Host builds only: called whenever gfx_text_fit had to shorten a text (the simulator lists them per screen)
 void gfx_fit_trace(const char *src, const char *out);
+// Host builds only: on a 16-color panel, a solid color drawn as the nearest one on the screen (`got`), every entry
+// being taken
+void gfx_pal_trace(color_t want, color_t got);
 // Host builds only: every text, fill and clear with its rectangle in safe-area coordinates (text: the whole string,
 // before clipping) and the clip rectangle in force (x0, y0 inclusive, x1, y1 exclusive), for the layout check
 typedef enum { GFX_TRACE_TEXT, GFX_TRACE_FILL, GFX_TRACE_CLEAR } gfx_trace_kind_t;

@@ -36,8 +36,10 @@ void sim_reset(const sim_geom_t *g, sim_map_t map);
 // Run a script (tokens separated by spaces; see ui_sim.c). Returns false and fills err on the first failure
 bool sim_run(const char *script, char *err, size_t err_len);
 // Color themes (Settings > Display), as ui_theme_set numbers them: "dark", "light", "high_contrast", "night", then
-// "night_green" ... "night_orange" (16..21), "mono" (22, Mono Blue) and "mono_green" ... "mono_cyan" (23..29); theme: in a script. sim_theme_find: the number, or -1
-#define SIM_THEME_COUNT	18
+// "night_green" ... "night_orange" (16..21), "mono" (22, Mono Blue), "mono_green" ... "mono_cyan" (23..29) and the code
+// themes "monokai" ... "one_dark" (30..37); theme: in a script. sim_theme_find: the number, or -1
+#define SIM_THEME_COUNT	26
+#define SIM_THEME_CODE_FIRST	18	// sim_themes from here on: the code themes
 extern const char *const sim_themes[SIM_THEME_COUNT];
 int sim_theme_find(const char *name);
 // A highlight color by its gallery name (red, light_blue, ...; color: in a script): UI_ACCENT_*, or -1
@@ -80,6 +82,9 @@ void sim_star_space(bool on);
 #define SIM_LAYOUT_MAX	16
 int sim_layout_issues(char out[][160], int max);
 bool sim_text_has_color(const char *text, uint16_t color);
+bool sim_text_drawn(const char *text);	// a text on the screen containing this one
+// Solid colors drawn as the nearest one on the screen since the last clear (a 16-color panel's palette full)
+int sim_pal_nearest(void);
 bool sim_text_bounds(const char *text, int *x, int *y, int *w, int *h);
 
 // State for checks

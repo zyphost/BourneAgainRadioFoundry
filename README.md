@@ -44,7 +44,7 @@ follows RadioFoundry's `main` branch, merges it regularly and carries a small se
 | **Dual watch with five slots** | Watch up to five channels instead of two. With three or more, Home is a list with signal bars, the last caller and when they were heard | **#** then **6** (Add slot) on Home |
 | **GPS clock** | The date and time from the GPS at the top of the OK menu, with your own offset from UTC | Settings > Location > Time offset |
 | **BARF boot screen** | The fork's boot screen, drawn in the colors of your theme | At power-on |
-| **More themes** | Seven Night colors and eight two-color Mono themes | Settings > Display > Theme |
+| **More themes** | Seven Night colors, eight two-color Mono themes, and eight code editor color schemes (Monokai, Sunburst, Xcode Midnight, Dracula, Solarized Dark, Nord, Gruvbox, One Dark) | Settings > Display > Theme |
 | **Screensaver** | Digital rain when the backlight would turn off, in a color you choose. Screensaver time stops it after 5, 15 or 30 minutes and turns the screen off | Settings > Display > Screensaver, Screensaver time |
 | **Standby blink** | The green LED blinks every 2, 5 or 10 seconds while the radio is on and idle, so you can see it is on | Settings > Display > Standby blink |
 | **Dim during receive** | Keeps the screen at its Brightness setting during a call, instead of going to full brightness (RT3S), as asked in RadioFoundry issue #1122 | Settings > Display > Dim during receive |

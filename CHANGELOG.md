@@ -14,6 +14,23 @@ repeated here.
 
 ## Unreleased
 
+### Code themes (#35)
+
+2026-12-20. Every radio with a color display.
+
+- Settings > Display > Theme has eight themes taken from code editors' color schemes: Monokai, Sunburst, Xcode
+  Midnight, Dracula, Solarized Dark, Nord, Gruvbox and One Dark. On Home, the zone, the channel name, the talk target,
+  the chips and the caller each have a color of their own, and so do the call screen and dual watch. TX, RX and
+  warnings keep the scheme's red, green, and orange or yellow.
+- With Highlight color Default, the filled status line is the theme's signature color (Monokai's yellow, Dracula's
+  purple, Nord's frost blue). Another highlight color still colors the status line, the selected row and the channel
+  number.
+- The power-on screen and the rain (Rain color Theme) also take the signature color. With Highlight color Default, so
+  does the text of the selected row or tile in a list, where some schemes' own selection color is hard to see.
+- Host tests: the layout check is its own make target (`run-ui-layout`), so `make -j` runs it beside the flow tests.
+  With eight more themes to check, the unit tests job no longer fits its 25 minutes when the two run one after the
+  other.
+
 ### Show talker alias off also hides names taken from an alias (#33)
 
 2026-12-19. Every radio with DMR.

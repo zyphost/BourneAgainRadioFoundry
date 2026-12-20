@@ -14,8 +14,9 @@ build between releases the commit it was built from. The boot text lines are 16 
 
 In this fork's builds (`CONFIG_BARF_SPLASH`, on by default) the logo is BARF instead: a box holding a radio, "BARF"
 and a cursor, with "Bourne Again RadioFoundry" under it. On a color screen it takes the two colors of your theme
-(Settings > Display > Theme): Night (green) is a green box on black, Mono Blue a white box on blue. Dark, Light and
-High contrast have more than two colors, so they show it as Night (green) does. On a black and white screen the box
+(Settings > Display > Theme): Night (green) is a green box on black, Mono Blue a white box on blue. A code theme
+shows it in its background and signature color, such as a yellow box on Monokai's dark olive. Dark, Light and High
+contrast have more than two colors, so they show it as Night (green) does. On a black and white screen the box
 is solid black. The name and the line under it are left out when the screen is too short to show them
 with the boot text, and when the language's letters are too wide for the name.
 

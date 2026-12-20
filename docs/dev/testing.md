@@ -39,10 +39,10 @@ what each level is for and where a new test goes.
 | `fuzz.h` | The seeded mutation fuzzer the parser tests use |
 | `stubs/` | Stand-ins for services a test doesn't exercise |
 
-The Makefile groups the tests into `run-*` targets (`run-core`, `run-ui`, `run-call`, `run-mmdvm`, `run-settings`,
-`run-cps`, ...); `make -C tests/host` runs them all. Each test compiles the firmware's own sources with the host
-compiler, so a test exercises the code that ships. Test vectors come from the standards or are recorded from real
-radios and the stock codec, never from other firmware.
+The Makefile groups the tests into `run-*` targets (`run-core`, `run-ui`, `run-ui-layout`, `run-call`, `run-mmdvm`,
+`run-settings`, `run-cps`, ...); `make -C tests/host` runs them all. Each test compiles the firmware's own sources with
+the host compiler, so a test exercises the code that ships. Test vectors come from the standards or are recorded from
+real radios and the stock codec, never from other firmware.
 
 To add a test: write `tests/host/<area>Test.c`, add its rule and a `run-<area>` target to `tests/host/Makefile`, and
 hook it into `run` (`run: run-<area>`). Groups are named by the area or directory they test, never by a radio or

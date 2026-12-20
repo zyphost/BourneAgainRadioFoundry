@@ -134,12 +134,15 @@ void ui_splash_barf_box(int r[4])
 		r[i] = barf_box[i];
 }
 
-// The only two colors, paper and ink (the box, the text and the rule in ink, the prompt in paper): a one-color theme's
-// own (Night in any color, the Mono themes; Mono Blue is the first splash's DOS blue and white), else Night (green)'s,
-// the owner's choice. A 1 bpp panel draws ink on paper whatever the theme
+// The only two colors, paper and ink (the box, the text and the rule in ink, the prompt in paper): a code theme's
+// background and signature color, a one-color theme's own (Night in any color, the Mono themes; Mono Blue is the first
+// splash's DOS blue and white), else Night (green)'s, the owner's choice. A 1 bpp panel draws ink on paper whatever
+// the theme
 static void splash_colors(bool mono, color_t *paper, color_t *ink)
 {
-	if (mono || ui_theme_one_color(ui_theme_get())) {
+	if (!mono && ui_theme_signature(ink)) {
+		*paper = ui_col.bg;
+	} else if (mono || ui_theme_one_color(ui_theme_get())) {
 		*paper = ui_col.bg;
 		*ink = ui_col.fg;
 	} else {

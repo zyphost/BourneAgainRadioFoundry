@@ -1875,8 +1875,13 @@ static const flow_t flows_k[] = {
 	  false },
 	{ "S theme mono gray, black on light gray", "", "ok 7 2 down down ok ok ok ok ok ok ok ok ok ok ok ok",
 	  "set7=24 shows=Mono_Gray", 17, false },
-	{ "S theme mono cyan, the last", "", "ok 7 2 down down ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok",
+	{ "S theme mono cyan", "", "ok 7 2 down down ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok",
 	  "set7=29 shows=Mono_Cyan", 22, false },
+	{ "S theme Monokai, the first code theme", "",
+	  "ok 7 2 down down ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "set7=30 shows=Monokai", 23, false },
+	{ "S theme One Dark, the last", "",
+	  "ok 7 2 down down ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok",
+	  "set7=37 shows=One_Dark", 30, false },
 	{ "S one-color theme: the highlight color row says why", "theme:night_pink ok 7 2 down down down", "ok",
 	  "toast=This_theme set61=0", 1, false },
 #else
@@ -3010,7 +3015,7 @@ static void meter_checks(void)
 	static const char *const themes[] = {
 		"dark", "night",
 #if CONFIG_UI_EXTRA_THEMES
-		"night_green", "mono",
+		"night_green", "mono", "monokai",
 #endif
 	};
 	char err[300], buf[200];
@@ -3118,10 +3123,125 @@ static void caller_font_checks(void)
 	sim_reset(&sim_geoms[0], SIM_MAP_K);
 }
 
+#if CONFIG_UI_EXTRA_THEMES
+// A code theme draws Home's elements each in its role's exact color, at every color display: on a 16-color panel with
+// smoothed fonts too, where the palette ran out for the caller in the spike. TX and entry keep their meaning colors
+static void code_theme_home_checks(void)
+{
+	enum { R_ZONE, R_NAME, R_TALK, R_CHIP, R_DBM, R_CALLER, R_CALLER_LIVE, R_CHNUM, R_TX, R_WARN, R_SIG };
+	static const struct {
+		const char *script;
+		struct { const char *text; int role; } t[7];
+	} cases[] = {
+#if CONFIG_YSF
+		{ "dlmode:ysf ysfrx:QE0CGR,0", { { "Local repeaters", R_ZONE }, { "COUNTY DMR", R_NAME },
+			{ "TX DG 00 DN", R_TALK }, { "1W", R_CHIP }, { "-84 dBm", R_DBM },
+			{ "QE0CGR", R_CALLER_LIVE }, { "3", R_CHNUM } } },
+#endif
+		{ "rx:9991234,91,g,Q1ABC_Joe", { { "Q1ABC Joe", R_CALLER }, { "-71 dBm", R_DBM } } },
+		{ "call:9991234,91,g wait:11000", { { "Q1ABC Joe", R_CALLER }, { "TG 3100 USA", R_TALK },
+			{ "CC1", R_CHIP } } },
+		{ "ok 4 up ok quick 5 up ok back pttdown", { { "147.120", R_TX } } },	// the VFO: its TX frequency in red
+		{ "ok 7 2 down down down down down ok long:back", { { "COUNTY DMR", R_NAME }, { "TG 3100 USA", R_TALK } } },
+		{ "pttdown", { { "TG 3100", R_TALK } } },	// the DMR TX call screen's target, as the RX one's
+		{ "ok 4 up ok 4 4 6", { { "446", R_WARN } } },	// typing a frequency: the warning color, as in every theme
+		// A list's selected row in the signature color: the menu, and Settings > Display at the Theme row
+		{ "ok", { { "Contacts", R_SIG } } },
+		{ "ok 7 2 down down", { { "Theme", R_SIG } } },
+		// Dual watch: the panes' names and talk targets, the receiving pane's caller
+		{ "quick 7 ctx 3 5 ok wait:3000", { { "COUNTY DMR", R_NAME }, { "TG 3100", R_TALK } } },
+		{ "quick 7 ctx 3 5 ok wait:3000 tune:b call:9991234,91,g tune:a call:9997777,3100,g wait:4000 tune:b "
+		  "rx:9991234,91,g wait:2500", { { "Q1ABC", R_CALLER_LIVE } } },
+#if CONFIG_YSF
+		{ "dlmode:ysf quick 7 tune:a ysfrx:SP0ABCD/P,0 ysfgps:1234000,315", { { "1234 km NW", R_CALLER_LIVE } } },
+#endif
+#if CONFIG_DMR_TRUNK
+		{ "t3 dlpos:3", { { "County", R_CHIP }, { "Ready", R_CHIP } } },	// a trunked channel's detail line
+#endif
+#if CONFIG_WATCH_SLOTS
+		// Three slots: the list Home's names and newest call, then a slot receiving
+		{ "quick 7 ctx 6 abkey wait:3000 tune:c call:9997777,91,g tune:b call:9995678,3100,g tune:a "
+		  "call:9991234,91,g wait:4000", { { "COUNTY DMR", R_NAME }, { "Q1ABC", R_CALLER } } },
+		{ "quick 7 ctx 6 abkey wait:3000 rxa:9991234,91,g", { { "Q1ABC", R_CALLER_LIVE } } },
+#endif
+	};
+	char err[300], buf[200];
+	for (int th = SIM_THEME_CODE_FIRST; th < SIM_THEME_COUNT; th++) {
+		for (size_t c = 0; c < sizeof cases / sizeof cases[0]; c++) {
+			int seen[7] = { 0 };
+			snprintf(buf, sizeof buf, "theme:%s %s", sim_themes[th], cases[c].script);
+			for (int g = 0; g < sim_geom_count; g++) {
+				if (sim_geoms[g].bpp == 1)
+					continue;
+				sim_reset(&sim_geoms[g], SIM_MAP_K);
+				if (!sim_run(buf, err, sizeof err)) {
+					printf("FAIL code theme '%s' [%s]: %s\n", buf, sim_geoms[g].name, err);
+					fails++;
+					continue;
+				}
+				color_t sig = 0;
+				ui_theme_signature(&sig);
+				const color_t want[] = { ui_col.zone, ui_col.name, ui_col.talk, ui_col.chip, ui_col.dbm,
+					ui_col.caller, ui_col.caller_live, ui_col.chnum, ui_col.tx, ui_col.warn, sig };
+				for (int k = 0; k < 7 && cases[c].t[k].text != NULL; k++) {
+					const char *text = cases[c].t[k].text;
+					color_t col = want[cases[c].t[k].role];
+					bool ok = false;
+					if (cases[c].t[k].role == R_CHNUM) {	// a one-character text: found by its exact string
+						int x, y, w, h;
+						if (!sim_text_bounds(text, &x, &y, &w, &h))
+							continue;
+						for (int yy = y; yy < y + h; yy++)
+							for (int xx = x; xx < x + w; xx++)
+								ok = ok || gfx_get_pixel(xx, yy) == col;
+					} else {
+						if (!sim_text_drawn(text))
+							continue;
+						ok = sim_text_has_color(text, col);
+					}
+					seen[k]++;
+					if (!ok) {
+						printf("FAIL code theme '%s' [%s]: \"%s\" not in its color %04x\n", buf,
+						       sim_geoms[g].name, text, col);
+						fails++;
+					}
+				}
+			}
+			for (int k = 0; k < 7 && cases[c].t[k].text != NULL; k++)
+				if (seen[k] == 0) {
+					printf("FAIL code theme '%s': \"%s\" drawn on no display\n", buf, cases[c].t[k].text);
+					fails++;
+				}
+		}
+	}
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+#endif
+
+// On a 16-color panel a solid color drawn as the nearest one already there (the palette full) is counted, from the
+// last clear on: what the layout check fails a code theme's screen on
+static void pal_trace_checks(void)
+{
+	sim_reset(sim_geom_find("240x320i10x5"), SIM_MAP_K);
+	gfx_clear(0);
+	for (int i = 0; i < 17; i++)	// black, the clear's color, then 16 more: the last of them has no entry left
+		gfx_pixel(20 + i, 20, i == 0 ? 0 : RGB565(i * 15, 255 - i * 15, i * 7));
+	if (sim_pal_nearest() != 1) {
+		printf("FAIL palette trace: %d colors drawn as the nearest, want 1\n", sim_pal_nearest());
+		fails++;
+	}
+	gfx_clear(0);
+	if (sim_pal_nearest() != 0) {
+		printf("FAIL palette trace: %d after a clear, want 0\n", sim_pal_nearest());
+		fails++;
+	}
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+
 // The fork themes' numbers exist in every build, but only a build with CONFIG_UI_EXTRA_THEMES draws them
 static void theme_build_checks(void)
 {
-	for (int t = UI_THEME_NIGHT_GREEN; t <= UI_THEME_LAST; t++)
+	for (int t = UI_THEME_NIGHT_GREEN; t <= UI_THEME_MONO_CYAN; t++)
 		if (ui_theme_one_color((uint8_t)t) != (CONFIG_UI_EXTRA_THEMES != 0)) {
 			printf("FAIL ui_theme_one_color(%d) is %d with CONFIG_UI_EXTRA_THEMES=%d\n", t, !CONFIG_UI_EXTRA_THEMES,
 			       CONFIG_UI_EXTRA_THEMES);
@@ -3130,6 +3250,21 @@ static void theme_build_checks(void)
 	if (!ui_theme_one_color(UI_THEME_NIGHT)) {
 		printf("FAIL ui_theme_one_color(night)\n");
 		fails++;
+	}
+	// The code themes draw in many colors in every build; a build without the switch shows Dark
+	for (int t = UI_THEME_MONOKAI; t <= UI_THEME_LAST; t++)
+		if (ui_theme_one_color((uint8_t)t)) {
+			printf("FAIL ui_theme_one_color(%d), a code theme\n", t);
+			fails++;
+		}
+	if (!CONFIG_UI_EXTRA_THEMES) {
+		uint8_t was = ui_theme_get();
+		ui_theme_set(UI_THEME_MONOKAI);
+		if (ui_theme_get() != UI_THEME_DARK) {
+			printf("FAIL Monokai without CONFIG_UI_EXTRA_THEMES: theme %u, want Dark\n", ui_theme_get());
+			fails++;
+		}
+		ui_theme_set(was);
 	}
 }
 
@@ -3289,7 +3424,11 @@ static bool barf_blend_ok(color_t c, color_t paper, color_t ink)
 // (docs/superpowers/specs/2026-12-02-splash-theme-design.md)
 static void barf_expected(color_t *paper, color_t *ink)
 {
-	if (ui_theme_one_color(ui_theme_get())) {
+	color_t sig;
+	if (ui_theme_signature(&sig)) {	// a code theme: its background, its signature color
+		*paper = ui_col.bg;
+		*ink = sig;
+	} else if (ui_theme_one_color(ui_theme_get())) {
 		*paper = ui_col.bg;
 		*ink = ui_col.fg;
 	} else {
@@ -3638,7 +3777,8 @@ static void saver_checks(void)
 			fails++;
 		}
 	}
-	// Rain color Theme: a Night theme's own color, else green; a color picked is that color whatever the theme
+	// Rain color Theme: a Night theme's own color, a code theme's signature color (its RGB565 widened), else green; a
+	// color picked is that color whatever the theme
 	static const struct { const char *script; uint8_t rgb[3]; } colors[] = {
 #if CONFIG_UI_COLOR
 		{ "theme:night", { 255, 0, 0 } },
@@ -3646,6 +3786,9 @@ static void saver_checks(void)
 		{ "theme:night_blue", { 80, 140, 255 } },
 		{ "theme:night_orange", { 255, 150, 0 } },
 		{ "theme:mono", { 0, 255, 0 } },
+		{ "theme:monokai", { 231, 219, 115 } },
+		{ "theme:nord", { 140, 195, 214 } },
+		{ "theme:monokai saver:1,6", { 80, 140, 255 } },
 #endif
 #endif
 		{ "theme:dark saver:1,6", { 80, 140, 255 } },
@@ -3797,6 +3940,10 @@ int main(void)
 	volume_bar_checks();
 	title_row_checks();
 	theme_build_checks();
+	pal_trace_checks();
+#if CONFIG_UI_EXTRA_THEMES
+	code_theme_home_checks();
+#endif
 #if CONFIG_UI_COLOR
 	night_checks();
 	meter_checks();
