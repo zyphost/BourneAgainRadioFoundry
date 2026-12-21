@@ -35,7 +35,7 @@
 //   p25rx:<src>,<dst>[,u|e|o]   a P25 call (CONFIG_P25 builds): u a unit call, e encrypted, o another talk group
 //                       (both not played); p25rxend ends it
 //   nxdnrx:<src>,<dst>[,e|p]    an NXDN call: e scrambled and muted, p scrambled and played
-//   ysfrx:<call>,<dgid>[,w|o|v|d|e] a YSF call (<call> - while not known): w VW, e our own echoed, o another DG-ID (not played), v not DN voice (not played), d a data
+//   ysfrx:<call>,<dgid>[,w|o|v|d|e|l] a YSF call (<call> - while not known): w VW, e our own echoed, o another DG-ID (not played), v not DN voice (not played), l joined without its header, d a data
 //                               transmission (room data: shown, no voice)
 //   ysfgps:<m>,<bearing>        the YSF caller's position is known: how far, which way
 //   ysftxgps:on|nofix|off       our position in our DN calls: on with a position, on without one, off
@@ -4203,6 +4203,7 @@ static bool run_token(char *t, char *err, size_t len)
 			snprintf(err, len, "bad %s", t);
 			return false;
 		}
+		view.ysf.gps_valid = true;	// as the engine sets them: a range only with the caller's position
 		view.ysf.gps_range = true;
 		view.ysf.gps_dist_m = m;
 		view.ysf.gps_bearing = (uint16_t)deg;
@@ -4234,8 +4235,10 @@ static bool run_token(char *t, char *err, size_t len)
 			return false;
 		}
 		view.ysf.flags = (uint8_t)(RADIO_YSF_ON | RADIO_YSF_RX | (kind == 'v' || kind == 'd' ? RADIO_YSF_NOT_DN : 0) |
-			(kind == 'd' ? RADIO_YSF_DATA : 0) | (kind == 'o' || kind == 'v' || kind == 'd' ? 0 : RADIO_YSF_PLAYED));
+			(kind == 'd' ? RADIO_YSF_DATA : 0) | (kind == 'l' ? RADIO_YSF_LATE : 0) |
+			(kind == 'o' || kind == 'v' || kind == 'd' ? 0 : RADIO_YSF_PLAYED));
 		view.ysf.rx_vw = kind == 'w';
+		view.ysf.gps_valid = false;
 		view.ysf.gps_range = false;
 		strcpy(view.ysf.src, strcmp(call, "-") == 0 ? "" : call);	// -: the callsign not known yet
 		strcpy(view.ysf.src_rid, kind == 'e' ? "K7Q2Z" : "AB123");

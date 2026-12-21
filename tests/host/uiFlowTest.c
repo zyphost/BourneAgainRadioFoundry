@@ -3891,6 +3891,77 @@ static void big_caller_single_checks(void)
 }
 #endif
 
+#if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN && CONFIG_BIG_CALLER
+// YSF call screen (ysf-call-screen design): with the option on, a played YSF voice call takes over Home as a DMR call
+// does: the callsign in the large font (as large as fits with Large caller ID on), "DN DG-ID 12", the position, the
+// signal and "PTT replies". Data, a call on another DG-ID and the option off keep Home; when the call ends, Home is back
+// with the call heard. big_run's layout check runs on each
+#define YSF_CALL	"ysfcall:on dlmode:ysf ysfrx:Q1ABC,12"
+static bool ysf_on_call_screen(void)
+{
+	return sim_text_drawn("PTT replies") && sim_text_drawn("DG-ID 12");
+}
+
+static void ysf_call_screen_checks(void)
+{
+	int h, x, y, w;
+	const char *geoms[] = { "240x320i10x5", "160x128", "320x240" };
+	for (size_t g = 0; g < sizeof geoms / sizeof geoms[0]; g++) {
+		const char *gm = geoms[g];
+		if (big_run(gm, false, YSF_CALL " wait:500", &h))
+			big_expect(ysf_on_call_screen() && h >= ui_layout.large->h && sim_text_drawn("DN") &&
+				   sim_text_drawn("dBm") && sim_text_has_color("Q1ABC", ui_col.caller) &&
+				   sim_text_drawn("COUNTY"), gm,
+				   "YSF call screen: the channel's name, the callsign in the large font, the lines under it", h);
+		if (big_run(gm, true, YSF_CALL " wait:500", &h))
+			big_expect(ysf_on_call_screen() && 2 * h >= 3 * ui_layout.large->h && sim_text_drawn("dBm") &&
+				   sim_text_has_color("Q1ABC", ui_col.caller_live), gm,
+				   "YSF call screen, Large caller ID: the callsign as large as fits", h);
+		if (big_run(gm, true, YSF_CALL " ysfgps:12300,45 wait:500", &h))
+			big_expect(ysf_on_call_screen() && 2 * h >= 3 * ui_layout.large->h && sim_text_drawn("km"), gm,
+				   "YSF call screen: the caller's distance", h);
+		if (big_run(gm, true, "ysfcall:on dlmode:ysf ysfrx:Q1ABC,12,w wait:500", &h))
+			big_expect(ysf_on_call_screen() && h > 0 && sim_text_drawn("VW"), gm, "YSF call screen: VW", h);
+		if (big_run(gm, true, "ysfcall:on dlmode:ysf ysfrx:Q1ABC,12,l wait:500", &h))
+			big_expect(ysf_on_call_screen() && h > 0 && sim_text_drawn("late"), gm, "YSF call screen: joined late", h);
+		if (big_run(gm, true, "ysfcall:on dlmode:ysf ysfrx:Q1ABC,12,e wait:500", &h))
+			big_expect(ysf_on_call_screen() && h > 0, gm, "YSF call screen: our own call echoed", h);
+		// The callsign not heard yet: "DN: ?" in the large font, then the callsign once it arrives
+		if (big_run(gm, true, "ysfcall:on dlmode:ysf ysfrx:-,12 wait:500", &h)) {
+			bool q = sim_text_bounds("DN: ?", &x, &y, &w, &h) && h == ui_layout.large->h;
+			big_expect(ysf_on_call_screen() && q, gm, "YSF call screen: DN: ? before the callsign", h);
+		}
+		if (big_run(gm, true, "ysfcall:on dlmode:ysf ysfrx:-,12 wait:500 ysfrx:Q1ABC,12 wait:500", &h))
+			big_expect(ysf_on_call_screen() && 2 * h >= 3 * ui_layout.large->h && !sim_text_drawn("DN: ?"), gm,
+				   "YSF call screen: the callsign large once it arrives", h);
+		// Home stays: another DG-ID, data, the option off
+		if (big_run(gm, true, "ysfcall:on dlmode:ysf ysfrx:Q1ABC,12,o wait:500", &h))
+			big_expect(!ysf_on_call_screen() && sim_text_drawn("not played"), gm, "YSF, other DG-ID: Home", h);
+		if (big_run(gm, true, "ysfcall:on dlmode:ysf ysfrx:Q1ABC,12,d wait:500", &h))
+			big_expect(!ysf_on_call_screen() && sim_text_drawn("DATA"), gm, "YSF data: Home", h);
+		if (big_run(gm, false, "dlmode:ysf ysfrx:Q1ABC,12 wait:500", &h))
+			big_expect(!ysf_on_call_screen() && sim_text_drawn("Q1ABC"), gm, "YSF call screen off: Home", h);
+		// The call ends: Home with the call heard
+		if (big_run(gm, true, YSF_CALL " wait:500 ysfend wait:500", &h))
+			big_expect(!ysf_on_call_screen() && sim_text_drawn("Q1ABC") && sim_text_drawn("ago"), gm,
+				   "YSF call ended: Home with the call heard", h);
+		// The call screen is no Large text view
+		if (big_run(gm, false, LARGE_TEXT_ON YSF_CALL " wait:500", &h))
+			big_expect(ysf_on_call_screen(), gm, "YSF call screen with Large text", h);
+	}
+	// Every display class draws it within the screen (the layout check in big_run), with and without the large callsign
+	for (int g = 0; g < sim_geom_count; g++) {
+		if (big_run(sim_geoms[g].name, true, YSF_CALL " ysfgps:12300,45 wait:500", &h))
+			big_expect(sim_text_drawn("Q1ABC") && sim_text_drawn("DG-ID 12"), sim_geoms[g].name,
+				   "YSF call screen: drawn", h);
+		if (big_run(sim_geoms[g].name, false, YSF_CALL " ysfgps:12300,45 wait:500", &h))
+			big_expect(sim_text_drawn("Q1ABC") && sim_text_drawn("DG-ID 12"), sim_geoms[g].name,
+				   "YSF call screen, Large caller ID off: drawn", h);
+	}
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+#endif
+
 #if CONFIG_SCREENSAVER
 // The screensaver's frames (ui.md 2.6): at 16 colors black, the head and the six trail shades take palette entries 0..7
 // in that order on every frame (an entry that changes makes gfx resend the whole panel); at most 8 colors on every
@@ -4219,6 +4290,9 @@ int main(void)
 #endif
 #if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
 	ysf_call_setting_checks();
+#endif
+#if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN && CONFIG_BIG_CALLER
+	ysf_call_screen_checks();
 #endif
 #if CONFIG_SCREENSAVER
 	saver_checks();
