@@ -18,8 +18,9 @@ repeated here.
 
 2026-12-20. Every radio.
 
-- Settings > Display > Large caller ID, off by default. While a call is heard, the caller's callsign fills the room the
-  screen can spare, as large as fits, so you can read it from across a room. On the DMR call screen it goes above the
+- Settings > Display > Large caller ID: Off (the default), Small, Medium or Max. While a call is heard, the caller's
+  callsign fills the room the screen can spare, so you can read it from across a room. Max draws it as large as fits;
+  Medium draws it at three quarters of that size and Small at half, but always clearly larger than the usual text. On the DMR call screen it goes above the
   details, with the rest of the name under it; on Home it goes under the signal meter for YSF, P25 and NXDN calls; in
   dual watch it goes under the channels or the list of slots, after the channel's letter or the slot's number. There,
   the last call heard keeps one line when the callsign is still large with it. A long callsign is drawn smaller,
@@ -35,7 +36,7 @@ repeated here.
 - Settings > Display > YSF call screen, off by default, on radios with YSF. While a YSF voice call plays, the screen
   shows the call the way a DMR call screen does: the callsign large, then DN or VW with the DG-ID, the caller's
   distance when sent, and the signal. When the call ends, Home comes back with the call in its last-heard lines. With
-  Large caller ID on, the callsign is as large as the screen allows. Data calls and calls on another DG-ID stay on
+  Large caller ID set to a size, the callsign is drawn at that size. Data calls and calls on another DG-ID stay on
   Home. Build switch `CONFIG_YSF_CALL_SCREEN`, on wherever YSF is.
 
 ### Dual watch in color, Mono signal boxes (#36)

@@ -532,9 +532,10 @@ as ink, so its edges add no colors.
 
 ### 2.7 Large caller ID
 
-With `CONFIG_BIG_CALLER` and Settings > Display > Large caller ID on (`UI_SET_BIG_CALLER`, `disp_flags` bit 1), the
-caller of a call being played takes the room the screen can spare, so it can be read from across a room. Off (the
-default), every screen draws as without the switch. The usual layout comes back when the call ends.
+With `CONFIG_BIG_CALLER` and Settings > Display > Large caller ID set to Small, Medium or Max (`UI_SET_BIG_CALLER`
+1..3; `disp_flags` bit 1 and the size in bits 3-4), the caller of a call being played takes the room the screen can
+spare, so it can be read from across a room. Off (the default), every screen draws as without the switch. The usual
+layout comes back when the call ends.
 
 | Screen | When | The large text and the room it takes |
 |---|---|---|
@@ -555,6 +556,10 @@ least 3 times the small font's height with that line taken; otherwise the callsi
   whose height fits the room. It is drawn whole, never cut: `VE3/Q1ABC` comes out smaller than `Q1ABC`. Where that
   is under 1.5 times the font the screen draws the caller in today, the screen keeps its usual layout (a 160x128
   panel's pair has one line under the panes).
+- **The sizes** (`ui_big_caller_level`): that height is Max. Small draws half of it and Medium three quarters, never
+  under 1.5 times the caller's usual font, so a size never turns the large callsign off where Max shows it. The screen
+  decides its layout on Max (whether the large callsign shows, dual watch's history line, the DMR call screen's rest
+  of the name) and centers the smaller callsign in the same room.
 - **Drawing** (`ui_big_caller_draw`): the layout's largest font scaled by `gfx_text_scaled` (`gfx_scale.c`, shared
   with the splash) in `ui_col.caller_live`. Where the layout's fonts are smoothed and the theme isn't one-color, the
   edges are drawn in thirds as the fonts' own (`gfx_pixel_edge`, the palette's edge shades on a 16-color panel);
