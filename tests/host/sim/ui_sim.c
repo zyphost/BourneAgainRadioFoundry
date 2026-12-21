@@ -46,7 +46,8 @@
 //                       talk group tg; reg the registration state (p25_reg_t, 8 blocked); tx 1 turns the transmit side
 //                       on; why a PTT the radio just refused, for that reason (RADIO_TRUNK_WHY_*, 11 blocked); p2 the
 //                       Phase 2 state (RADIO_P25_P2_*): 1 a wanted call just skipped, 3 skipped for want of a codec
-//   rx:<src>,<dst>,g|p[,name]   a DMR call starts (g = group, p = private to us); rxend ends it
+//   rx:<src>,<dst>,g|p|e|o[,name]   a DMR call starts (g = group, p = private to us, e = an emergency group call,
+//                       o = a group call on another talkgroup, not played); rxend ends it
 //   call:<src>,<dst>,g|p        a 2 s call, then 1 s of quiet
 //   msg:<src>,<text>    a text message arrives (_ = space); alert:<src>; emergency:<src>; privcall:<src>
 //                       (each also <src>,<name>: the station's name, _ = space, for one not in the contacts)
@@ -3812,6 +3813,12 @@ static bool run_token(char *t, char *err, size_t len)
 			if (*p == '_')
 				*p = ' ';
 		rx_start(src, dst, kind != 'p', alias);
+		if (kind == 'e' || kind == 'o') {	// an emergency group call; a call on a talkgroup not played
+			view.dmr.call.emergency = kind == 'e';
+			if (kind == 'o')
+				view.dmr.state = RDMR_RX_OTHER;
+			changed();
+		}
 		if (t[0] == 'c') {
 			advance(2000);
 			rx_end();

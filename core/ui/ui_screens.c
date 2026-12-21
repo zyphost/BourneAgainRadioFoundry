@@ -2425,6 +2425,58 @@ static int call_line(const font_t *f, int y, const char *text, color_t c)
 	return y + f->h;
 }
 
+#if CONFIG_BIG_CALLER
+// The call screen's caller drawn large (Large caller ID): the callsign as large as fits between *y and the lines that
+// stay under it (the ID and slot, the alias, the position, the talkgroup, the signal), then the rest of the name in the
+// large font while there is room for it. False: the usual caller line. today_h: that line's font height
+static bool dmr_big_caller(const radio_view_t *v, const ui_state_t *s, const char *caller, int today_h, int *y)
+{
+	const ui_layout_t *L = &ui_layout;
+	const radio_dmr_view_t *d = &v->dmr;
+	const font_t *sm = L->small;
+	int w = gfx_width();
+	char t[32], rest[48], fit[48], lines[2][64], buf[72];
+	bool more;
+	sbuf_t b;
+	if (!ui_big_caller_on() || !ui_big_caller_text(caller, t, sizeof t))
+		return false;
+	gfx_text_alt(caller, 99, rest, sizeof rest, &more);
+	const char *r = rest;
+	while (*r == ' ')
+		r++;
+	r += strlen(t);
+	while (*r == ' ')
+		r++;
+	// The lines that stay, as many as the usual layout draws: ID and slot, the alias (two lines at most), the position,
+	// the talkgroup or why not played, the signal
+	int below = 3 + (d->call.gps_valid ? 1 : 0);
+	if (d->alias[0] != '\0' && s->alias_show && strcmp(d->alias, d->call.src_name) != 0) {
+		sb_init(&b, buf, sizeof buf);
+		sb_chr(&b, '"');
+		sb_str(&b, d->alias);
+		sb_chr(&b, '"');
+		below += wrap_lines(sm, buf, w, 2, lines, false);
+	}
+	int room = L->hint_y - *y - below * sm->h, rest_h = *r != '\0' ? L->large->h : 0;
+	int ch = ui_big_caller_size(NULL, t, w, room - rest_h, today_h);
+	if (ch == 0 && rest_h != 0) {	// no room for the rest of the name: the callsign alone
+		rest_h = 0;
+		ch = ui_big_caller_size(NULL, t, w, room, today_h);
+	}
+	if (ch == 0)
+		return false;
+	// The callsign and the rest of the name together in the middle of their room, the lines that stay at the bottom
+	int top = *y + (room - rest_h - ch) / 2;
+	ui_big_caller_draw(0, top, NULL, t, ch, d->call.emergency ? ui_col.warn : ui_col.caller_live);
+	if (rest_h != 0) {
+		gfx_text_fit(L->large, r, w, fit, sizeof fit);
+		gfx_text(L->large, 0, top + ch, fit, d->call.emergency ? ui_col.warn : ui_col.caller);
+	}
+	*y += room;
+	return true;
+}
+#endif
+
 // Receiving and Transmitting: the call takes the screen below the status strip
 static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s)
 {
@@ -2503,10 +2555,18 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s)
 	sb_init(&b, buf, sizeof buf);
 	sb_caller(&b, &d->call);
 	const font_t *big = gfx_text_width(L->large, buf) <= w ? L->large : L->medium;
-	char fit[40];
-	gfx_text_fit(big, buf, w, fit, sizeof fit);
-	gfx_text(big, 0, y, fit, d->call.emergency ? ui_col.warn : (d->state == RDMR_RX ? ui_col.caller : ui_col.dim));
-	y += big->h;
+	bool drawn = false;
+#if CONFIG_BIG_CALLER
+	// A call played: the callsign as large as fits (not with Large text, whose screens stay as they are)
+	drawn = d->state == RDMR_RX && !s->large_text && dmr_big_caller(v, s, buf, big->h, &y);
+#endif
+	if (!drawn) {
+		char fit[40];
+		gfx_text_fit(big, buf, w, fit, sizeof fit);
+		gfx_text(big, 0, y, fit, d->call.emergency ? ui_col.warn :
+			 (d->state == RDMR_RX ? ui_col.caller : ui_col.dim));
+		y += big->h;
+	}
 	sb_init(&b, buf, sizeof buf);
 	if (d->call.src_name[0] != '\0') {
 		sb_u32(&b, d->call.src, 1);
@@ -2704,6 +2764,49 @@ static void air_call_line(const air_call_t *c, const font_t *f, int y)
 }
 #endif
 
+#if CONFIG_AIR && CONFIG_BIG_CALLER
+// Home's caller drawn large (Large caller ID) in the h px from y: a YSF voice call's callsign, a P25 or NXDN caller's
+// ID, with a YSF caller's distance kept on a line under it. False: the usual caller line. today_h: that line's font
+// height
+static bool air_big_caller(const air_call_t *c, int y, int h, int today_h)
+{
+	const font_t *sm = ui_layout.small;
+	char t[32], id[12];
+	const char *name = NULL;
+	bool range = false;
+	sbuf_t b;
+	if (!ui_big_caller_on() || !c->played)
+		return false;
+#if CONFIG_YSF
+	if (c->call != NULL) {
+		if (c->data)
+			return false;
+		name = c->call;
+		range = c->range;
+	}
+#endif
+	if (name == NULL) {
+		if (c->src == 0)
+			return false;	// the ID not read yet
+		sb_init(&b, id, sizeof id);
+		sb_u32(&b, c->src, 1);
+		name = id;
+	}
+	if (!ui_big_caller_text(name, t, sizeof t))
+		return false;
+	int room = range ? h - sm->h : h;
+	int ch = ui_big_caller_size(NULL, t, gfx_width(), room, today_h);
+	if (ch == 0)
+		return false;
+	ui_big_caller_draw(0, y + (room - ch) / 2, NULL, t, ch, ui_col.caller_live);
+#if CONFIG_YSF
+	if (range)
+		ysf_range(sm, y + room, gfx_width(), c->dist_m, c->bearing, ui_col.caller_live);
+#endif
+	return true;
+}
+#endif
+
 static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 {
 	const ui_layout_t *L = &ui_layout;
@@ -2747,7 +2850,12 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 #if CONFIG_AIR
 		if (air_rx) {
 			// The caller in the talk line's font where it fits under the meter row, else the small one
-			air_call_line(&ac, L->activity_h >= 2 * L->medium->h ? L->medium : sm, y2);
+			const font_t *cf = L->activity_h >= 2 * L->medium->h ? L->medium : sm;
+#if CONFIG_BIG_CALLER
+			if (air_big_caller(&ac, y2, L->activity_y + L->activity_h - y2, cf->h))
+				break;
+#endif
+			air_call_line(&ac, cf, y2);
 			break;
 		}
 #endif

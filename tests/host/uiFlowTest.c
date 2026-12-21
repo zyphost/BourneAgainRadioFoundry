@@ -3677,7 +3677,7 @@ static void big_caller_setting_checks(void)
 }
 #endif
 
-#if CONFIG_BIG_CALLER && CONFIG_DUAL_WATCH
+#if CONFIG_BIG_CALLER
 // Large caller ID in dual watch (big-caller design): while a slot or pane receives and its caller is known, the
 // callsign takes the room under the rows or panes, with the newest call heard on one line under it when the callsign
 // keeps 3 small lines' height; the "Receiving on" lines give way. Back to the usual lines when the call ends, and
@@ -3702,6 +3702,13 @@ static bool big_run(const char *geom, bool on, const char *script, int *h)
 	}
 	if (!sim_text_bounds("Q1ABC", &x, &y, &w, h))
 		*h = 0;
+	// And the layout check on it (uiSim --layout covers the gallery's, built without YSF and P25)
+	char found[SIM_LAYOUT_MAX][160];
+	int k = sim_layout_issues(found, SIM_LAYOUT_MAX);
+	if (k > 0) {
+		printf("FAIL big caller [%s] \"%s\": %d layout problems, first: %s\n", geom, script, k, found[0]);
+		fails++;
+	}
 	return true;
 }
 
@@ -3714,6 +3721,7 @@ static void big_expect(bool ok, const char *geom, const char *what, int h)
 	}
 }
 
+#if CONFIG_DUAL_WATCH
 static void big_caller_dual_checks(void)
 {
 	int h, x, y, w, sm;
@@ -3770,6 +3778,57 @@ static void big_caller_dual_checks(void)
 	if (big_run(tall, false, BIG_SLOTS4, &h))
 		big_expect(h == 0, tall, "four slots, off: unchanged", h);
 #endif
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+#endif
+
+// Large caller ID on one channel: the DMR call screen's caller as large as fits above the lines that stay, the rest
+// of the name under it in the large font; Home's YSF, P25 and NXDN caller in the room under the meter. A call that
+// isn't played, the option off and the large-text setting keep today's screens
+static void big_caller_single_checks(void)
+{
+	int h, x, y, w, nh, ny;
+	const char *geoms[] = { "240x320i10x5", "160x128", "320x240" };
+	for (size_t g = 0; g < sizeof geoms / sizeof geoms[0]; g++) {
+		const char *gm = geoms[g];
+		if (big_run(gm, true, "rx:9991234,91,g wait:500", &h)) {
+			int lg = ui_layout.large->h;
+			bool rest = sim_text_bounds("Joe", &x, &ny, &w, &nh);
+			sim_text_bounds("Q1ABC", &x, &y, &w, &h);
+			big_expect(2 * h >= 3 * lg && (!rest || ny >= y + h) && sim_text_drawn("TG 91") && sim_text_drawn("TS1") &&
+				   sim_text_has_color("Q1ABC", ui_col.caller_live), gm, "DMR: the callsign large, the lines under it", h);
+		}
+		if (big_run(gm, true, "rx:9991234,91,e wait:500", &h))
+			big_expect(h > 0 && sim_text_has_color("Q1ABC", ui_col.warn), gm, "DMR emergency: the warning color", h);
+		if (big_run(gm, true, "rx:9991234,91,o wait:500", &h))
+			big_expect(h == 0 && sim_text_drawn("not played"), gm, "DMR, not played: unchanged", h);
+		if (big_run(gm, false, "rx:9991234,91,g wait:500", &h))
+			big_expect(h == 0 && sim_text_drawn("Q1ABC Joe"), gm, "DMR, off: unchanged", h);
+		if (big_run(gm, true, LARGE_TEXT_ON "rx:9991234,91,g wait:500", &h))
+			big_expect(h == 0, gm, "DMR, large text: unchanged", h);
+#if CONFIG_YSF
+		// Home's room under the meter: on a 160x128 panel too little for 1.5 times the caller line's font
+		bool roomy = strcmp(gm, "160x128") != 0;
+		if (big_run(gm, true, "dlmode:ysf ysfrx:Q1ABC,12 wait:500", &h))
+			big_expect((2 * h >= 3 * ui_layout.medium->h) == roomy && sim_text_drawn("dBm"), gm,
+				   "YSF: the callsign under the meter", h);
+		if (big_run(gm, true, "dlmode:ysf ysfrx:Q1ABC,12 ysfgps:12300,45 wait:500", &h))
+			big_expect((2 * h >= 3 * ui_layout.medium->h) == roomy && sim_text_drawn("km"), gm,
+				   "YSF with a position: the distance kept", h);
+		if (big_run(gm, true, "dlmode:ysf ysfrx:Q1ABC,12,o wait:500", &h))
+			big_expect(h == 0, gm, "YSF, not played: unchanged", h);
+		if (big_run(gm, true, "dlmode:ysf ysfrx:-,12 wait:500", &h))
+			big_expect(h == 0, gm, "YSF, callsign not known yet: unchanged", h);
+#endif
+#if CONFIG_P25
+		if (big_run(gm, true, "dlmode:p25 p25rx:3101234,7 wait:500", &h)) {
+			if (!sim_text_bounds("3101234", &x, &y, &w, &h))
+				h = 0;
+			big_expect(roomy ? 2 * h >= 3 * ui_layout.medium->h : h == 0 && sim_text_drawn("ID 3101234"), gm,
+				   "P25: the ID under the meter", h);
+		}
+#endif
+	}
 	sim_reset(&sim_geoms[0], SIM_MAP_K);
 }
 #endif
@@ -4098,6 +4157,7 @@ int main(void)
 #if CONFIG_DUAL_WATCH
 	big_caller_dual_checks();
 #endif
+	big_caller_single_checks();
 #endif
 #if CONFIG_SCREENSAVER
 	saver_checks();

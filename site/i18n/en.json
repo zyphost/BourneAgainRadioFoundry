@@ -399,6 +399,7 @@
  "screen.recent": "Recent calls",
  "screen.roaming": "Repeater roaming",
  "screen.rx_group": "Receiving a group call",
+ "screen.rx_group_big": "Receiving a group call, large caller ID",
  "screen.rx_private": "Receiving a private call",
  "screen.incoming-call": "Incoming call",
  "screen.scan_actions": "Scan",

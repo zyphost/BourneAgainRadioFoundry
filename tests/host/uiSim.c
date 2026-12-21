@@ -58,6 +58,10 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "saver", "backlight:5 saver:1 wait:21000" },	// the backlight's off step, as rain (ui.md 2.6)
 #endif
 	{ "rx_group", "rx:9991234,91,g,Q1ABC_Joe_-_Boston,_MA" },
+#if CONFIG_BIG_CALLER
+	// Large caller ID (Settings > Display): the callsign as large as fits above the lines that stay
+	{ "rx_group_big", "bigcaller:on rx:9991234,91,g,Q1ABC_Joe_-_Boston,_MA" },
+#endif
 	{ "rx_private", "rx:9995678,0,p" },
 	{ "tx", "pttdown" },
 	{ "tx_aprs", "aprstx" },

@@ -399,6 +399,7 @@
  "screen.recent": "最近通话",
  "screen.roaming": "中继台漫游",
  "screen.rx_group": "正在接收组呼",
+ "screen.rx_group_big": "正在接收组呼，来电方大字显示",
  "screen.rx_private": "正在接收个呼",
  "screen.incoming-call": "来电",
  "screen.scan_actions": "扫描",

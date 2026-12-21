@@ -399,6 +399,7 @@
  "screen.recent": "Llamadas recientes",
  "screen.roaming": "Itinerancia entre repetidores",
  "screen.rx_group": "Recibir una llamada de grupo",
+ "screen.rx_group_big": "Recibir una llamada de grupo, indicativo grande",
  "screen.rx_private": "Recibir una llamada privada",
  "screen.incoming-call": "Llamada entrante",
  "screen.scan_actions": "Escaneo",

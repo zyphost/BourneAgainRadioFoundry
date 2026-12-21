@@ -237,6 +237,13 @@
     "DMR"
    ]
   },
+  "rx_group_big": {
+   "group": "calls",
+   "needs": [
+    "DMR",
+    "BIG_CALLER"
+   ]
+  },
   "rx_private": {
    "group": "calls",
    "needs": [
