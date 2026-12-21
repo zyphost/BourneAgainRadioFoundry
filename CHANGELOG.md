@@ -14,7 +14,7 @@ repeated here.
 
 ## Unreleased
 
-### Dual watch in color, Mono signal boxes
+### Dual watch in color, Mono signal boxes (#36)
 
 2026-12-20. Every radio with a color display.
 
