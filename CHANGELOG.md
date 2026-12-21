@@ -24,14 +24,19 @@ repeated here.
   dual watch it goes under the channels or the list of slots, after the channel's letter or the slot's number. There,
   the last call heard keeps one line when the callsign is still large with it. A long callsign is drawn smaller,
   never cut, and a screen with no room for a larger callsign keeps its usual layout. The screen goes back to normal
-  when the call ends. The option does nothing while transmitting, and with Large text on only the DMR call screen
-  shows the larger callsign.
+  when the call ends. The option does nothing while transmitting, and with Large text on only the DMR and YSF call
+  screens show the larger callsign.
 - The callsign is drawn smoothly from the largest font, in the caller's color, and in a Mono or Night theme in its two
   colors only. An emergency call keeps the warning color.
 - The debug link's `link` section reports how long the last frame took to draw (`ui.draw_us`) and the longest of the
   last few seconds (`ui.draw_max_us`).
 - Build switch `CONFIG_BIG_CALLER`, on by default. The splash's scaler is now shared code, so the two switches don't
   pay for it twice.
+- Settings > Display > YSF call screen, off by default, on radios with YSF. While a YSF voice call plays, the screen
+  shows the call the way a DMR call screen does: the callsign large, then DN or VW with the DG-ID, the caller's
+  distance when sent, and the signal. When the call ends, Home comes back with the call in its last-heard lines. With
+  Large caller ID on, the callsign is as large as the screen allows. Data calls and calls on another DG-ID stay on
+  Home. Build switch `CONFIG_YSF_CALL_SCREEN`, on wherever YSF is.
 
 ### Dual watch in color, Mono signal boxes (#36)
 

@@ -88,5 +88,5 @@ size rules)
 
 - [ ] **Step 1:** docs; `python3 tools/check_doc_links.py`, `python3 tools/check_generic.py`.
 - [ ] **Step 2:** sizes on vs off for both radios; `make -C tests/host ui-gallery`, commit only the pages it changes.
-- [ ] **Step 3:** `tools/ci.sh --quick --board dm32,mduv380`: all checks passed; `rm -rf build/ci`.
+- [ ] **Step 3:** `tools/ci.sh --quick` for the two radios in use: all checks passed; `rm -rf build/ci`.
 - [ ] **Step 4: Commit** `Docs: the YSF call screen`.

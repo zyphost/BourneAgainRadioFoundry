@@ -539,6 +539,7 @@ default), every screen draws as without the switch. The usual layout comes back 
 | Screen | When | The large text and the room it takes |
 |---|---|---|
 | DMR call screen | `RDMR_RX` (not `RDMR_RX_OTHER`) | between the title and the lines that stay: the ID and slot, the alias (two lines at most), the position, the talkgroup, the signal. The rest of the name goes under it in the large font while there is room. Emergency calls keep the warning color |
+| YSF call screen (2.8) | its callsign known | the same, over the lines that stay there: what the call is, the position, the signal |
 | Home, YSF | a voice call played, its callsign known | under the meter row to the end of the activity area; a known distance stays on a line under it |
 | Home, P25 and NXDN | a call played, its source ID read | the same room: the ID, with a line under it for the rest of the usual caller line ("ENC", "TG 7", "Private to 5678") |
 | Dual watch, two panes | the heard pane receives and its caller is known (`ui_dual_pane_t.named`: a DMR ID or name, a YSF voice call's callsign) | the lines under the panes, after the pane's letter in a small box. The "Receiving on" lines and their meter give way |
@@ -559,10 +560,27 @@ least 3 times the small font's height with that line taken; otherwise the callsi
   edges are drawn in thirds as the fonts' own (`gfx_pixel_edge`, the palette's edge shades on a 16-color panel);
   otherwise ink from half coverage, two colors only. The scaler runs every frame of the call, so it finds the glyph's
   two rows once a row, skips the rows that miss the glyph and steps the column's sample point without dividing.
-- Never while transmitting. With Large text on, its views (Home, dual watch) stay as they are; the DMR call screen is
-  none of them and draws the large callsign as without it.
+- Never while transmitting. With Large text on, its views (Home, dual watch) stay as they are; the DMR and YSF call
+  screens are none of them and draw the large callsign as without it.
 - The debug link's `ui.draw_us` and `ui.draw_max_us` (section 6) give the frame time; drawing the large text must
   stay under 10 ms a frame on the slowest radio.
+
+### 2.8 YSF call screen
+
+With `CONFIG_YSF_CALL_SCREEN` and Settings > Display > YSF call screen on (`UI_SET_YSF_CALL_SCREEN`, `disp_flags`
+bit 2), a YSF voice call that plays takes over the single-channel view as a DMR call does. Off (the default), Home stays
+as it is during the call.
+
+- **When** (`ysf_call_screen`): the channel is YSF, the radio receives, and the call plays (`RADIO_YSF_RX` and
+  `RADIO_YSF_PLAYED`, not `RADIO_YSF_DATA`). A data call, a call on another DG-ID and a voice the radio doesn't play
+  stay on Home, which says why. Never while transmitting, as a hotspot or in dual watch (its own views come first).
+  Home comes back when the call ends, its activity lines showing the call heard.
+- **Layout** (`draw_ysf_call`): the title is the channel's name ("VFO" in the VFO), since YSF has no talkgroup. Under
+  it the callsign in the large font ("DN: ?" until the callsign is heard), then a small line with what the call is
+  and its DG-ID ("DN DG-ID 12", "VW DG-ID 12", " late" for a call entered without its header), the caller's position
+  when sent (how far and which way, else where), the signal row when it fits, and the hint "PTT replies".
+- With Large caller ID on (2.7), the callsign is drawn as large as fits over those lines, as on the DMR call screen.
+- Large text doesn't change the call screen: it is none of Large text's views.
 
 ## 3. Key meanings
 
@@ -774,6 +792,7 @@ A zone share offer's banner has no timer (`ui_banner_t.hold`): it stays over eve
 | `CONFIG_UI_COLOR` | y (n on a board with a monochrome panel) | Settings > Display has no Theme, Highlight color or Filled status bar row and the screen keeps the dark theme's colors (about 600 B). For radios whose only screen is monochrome |
 | `CONFIG_SCREENSAVER` | y | this fork's screensaver (2.6) is left out: no Display rows, no `saver` screen, and the backlight goes off at its off time. The settings stay stored, so a choice survives a reflash |
 | `CONFIG_BIG_CALLER` | y | this fork's large caller ID (2.7) is left out: no Display row, the callers as without the option. The setting stays stored |
+| `CONFIG_YSF_CALL_SCREEN` | = YSF | this fork's YSF call screen (2.8) is left out: no Display row, Home during YSF calls. The setting stays stored |
 
 Screens for features that are off (`CONFIG_DMR`, `CONFIG_HOTSPOT`, `CONFIG_VFO`, `CONFIG_SCAN`, data features) are
 left out or dimmed with the feature. Some radios' default images have only a few KB free (`docs/feature-matrix.md`); the UI was about 50 KB when last measured (`gfx` + fonts about 11 KB, screens and behavior the rest). The frame buffer (40 KB by default) bounds the display: 240x320 at
