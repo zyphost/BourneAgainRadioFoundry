@@ -123,8 +123,8 @@ static color_t row_name(const ui_state_t *s, int i, bool tx, bool rx)
 		return ui_col.name;
 	if (rx)
 		return ui_col.rx;
-	// Another slot has a call: this one steps back
-	return d->rx != UI_DUAL_NONE && d->rx != i && d->pane[d->rx].rx ? ui_col.dim : ui_col.name;
+	// Another slot has a call: this one steps back (not in a theme that keeps every pane in color)
+	return d->rx != UI_DUAL_NONE && d->rx != i && d->pane[d->rx].rx && !ui_dual_full ? ui_col.dim : ui_col.name;
 }
 
 // The slot's tag: its number in a box. Filled for the selected slot (red while it transmits), green while a call
@@ -223,14 +223,21 @@ static void row_two(const radio_view_t *v, const ui_state_t *s, int i, int y, in
 	bars(fm->bx, y2 + sm->h / 4, fm->seg, fm->pitch, fm->bh, lit);
 	row_state(s, i, rx, y2, sm->h, fm->sx, true);
 	sb_init(&b, wb, sizeof wb);
-	if (rx)
+	color_t c2 = ui_col.dim;
+	if (rx) {
 		sb_str(&b, p->caller[0] ? p->caller : TR(STATE_RECEIVING, "Receiving"));
-	else if (p->mode == RADIO_MODE_DMR && !p->vfo)
+		c2 = ui_col.caller_live;
+	} else if (p->mode == RADIO_MODE_DMR && !p->vfo) {
 		sb_target(&b, p->target[0] ? p->target : "DMR");
-	else
+		if (ui_dual_full)
+			c2 = ui_col.talk;
+	} else {
 		sb_mhz(&b, tx && p->vfo ? v->ch.tx_hz : p->rx_hz);
+		if (ui_dual_full)
+			c2 = ui_col.chip;
+	}
 	gfx_text_fit(sm, wb, fm->bx - sm->w / 2 - 1 - x0, wf, sizeof wf);
-	gfx_text(sm, x0, y2, wf, rx ? ui_col.caller_live : ui_col.dim);
+	gfx_text(sm, x0, y2, wf, c2);
 }
 
 // One line a slot: the arrow on the selected slot, the tag, the name, the bars and the state

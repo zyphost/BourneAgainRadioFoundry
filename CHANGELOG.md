@@ -14,6 +14,15 @@ repeated here.
 
 ## Unreleased
 
+### Dual watch in color, Mono signal boxes
+
+2026-12-20. Every radio with a color display.
+
+- In a code theme, dual watch uses the theme's colors as the single-channel view does: the frequency rows take the
+  chip color, and a slot's talk group the talk color in the list of watch slots. While a call comes in on one
+  channel, the other channels keep their colors instead of turning gray; the receiving one is still marked by its
+  green box, the RX pill and the signal meter.
+
 ### Code themes (#35)
 
 2026-12-20. Every radio with a color display.

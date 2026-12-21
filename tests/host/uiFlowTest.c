@@ -3152,6 +3152,15 @@ static void code_theme_home_checks(void)
 		{ "quick 7 ctx 3 5 ok wait:3000", { { "COUNTY DMR", R_NAME }, { "TG 3100", R_TALK } } },
 		{ "quick 7 ctx 3 5 ok wait:3000 tune:b call:9991234,91,g tune:a call:9997777,3100,g wait:4000 tune:b "
 		  "rx:9991234,91,g wait:2500", { { "Q1ABC", R_CALLER_LIVE } } },
+		// Dual watch keeps every pane in color: the frequency row in the chip color, and while B receives A keeps
+		// its name, talk target and frequency colors instead of stepping back to dim
+		{ "quick 7 ctx 3 5 ok wait:3000", { { "453.625", R_CHIP } } },
+		{ "quick 7 ctx 3 5 ok wait:3000 tune:b rx:9991234,91,g wait:2500",
+			{ { "COUNTY DMR", R_NAME }, { "TG 3100 USA", R_TALK }, { "453.625", R_CHIP } } },
+		// Typing a frequency on A while B receives: the warning color still
+		{ "quick 7 ctx 3 5 ok wait:3000 tune:b rx:9991234,91,g wait:2500 tune:a 4 4 6", { { "446", R_WARN } } },
+		// Large text: the channel without the arrow in the name color too
+		{ "ok 7 2 down down down down down ok long:back quick 7 ctx 3 5 ok wait:3000", { { "Metro DMR", R_NAME } } },
 #if CONFIG_YSF
 		{ "dlmode:ysf quick 7 tune:a ysfrx:SP0ABCD/P,0 ysfgps:1234000,315", { { "1234 km NW", R_CALLER_LIVE } } },
 #endif
@@ -3162,7 +3171,8 @@ static void code_theme_home_checks(void)
 		// Three slots: the list Home's names and newest call, then a slot receiving
 		{ "quick 7 ctx 6 abkey wait:3000 tune:c call:9997777,91,g tune:b call:9995678,3100,g tune:a "
 		  "call:9991234,91,g wait:4000", { { "COUNTY DMR", R_NAME }, { "Q1ABC", R_CALLER } } },
-		{ "quick 7 ctx 6 abkey wait:3000 rxa:9991234,91,g", { { "Q1ABC", R_CALLER_LIVE } } },
+		{ "quick 7 ctx 6 abkey wait:3000 rxa:9991234,91,g", { { "Q1ABC", R_CALLER_LIVE }, { "TG 3100", R_TALK },
+			{ "154.250", R_CHIP }, { "County fire", R_NAME } } },
 #endif
 	};
 	char err[300], buf[200];
