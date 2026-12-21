@@ -5,6 +5,8 @@
 // neither switch pays for it twice
 #include "gfx.h"
 
+#include <string.h>
+
 #if CONFIG_BARF_SPLASH || CONFIG_BIG_CALLER
 
 // A glyph row's coverage 0..255 at pixel cx, 0 outside it (row NULL: a row outside the glyph)
@@ -61,5 +63,90 @@ int gfx_text_scaled(const font_t *f, int x, int y, const char *t, int ch, gfx_co
 	}
 	return x;
 }
+
+#if CONFIG_BIG_CALLER
+// The ink of coverage c: 0..3, thirds of it when smoothed (gfx_pixel_edge's levels), else 3 from half coverage
+static unsigned ink_level(int c, bool smooth)
+{
+	if (smooth)
+		return (unsigned)(c * 3 + 128) / 256;
+	return c >= 128 ? 3u : 0u;
+}
+
+static void ink_pixel(int x, int y, unsigned a, color_t c)
+{
+#if CONFIG_FONT_AA
+	if (a < 3) {
+		gfx_pixel_edge(x, y, c, a);
+		return;
+	}
+#endif
+	gfx_pixel(x, y, c);
+}
+
+struct ink_ctx { gfx_scaled_t *k; int stride; bool smooth; color_t c; };
+
+static void plot_direct(int x, int y, int c, void *ctx)
+{
+	const struct ink_ctx *p = ctx;
+	unsigned a = ink_level(c, p->smooth);
+	if (a > 0)
+		ink_pixel(x, y, a, p->c);
+}
+
+// Into the copy, the text at 0, 0: 2 bits a pixel when smoothed, high bits first, else 1
+static void plot_store(int x, int y, int c, void *ctx)
+{
+	const struct ink_ctx *p = ctx;
+	unsigned a = ink_level(c, p->smooth);
+	if (a == 0)
+		return;
+	uint8_t *row = p->k->buf + y * p->stride;
+	if (p->smooth)
+		row[x >> 2] |= (uint8_t)(a << (6 - 2 * (x & 3)));
+	else
+		row[x >> 3] |= (uint8_t)(0x80u >> (x & 7));
+}
+
+int gfx_text_scaled_draw(gfx_scaled_t *k, const font_t *f, int x, int y, const char *t, int ch, bool smooth, color_t c)
+{
+#if !CONFIG_FONT_AA
+	smooth = false;	// no edge shades to draw them with
+#endif
+	struct ink_ctx p = { k, 0, smooth, c };
+	size_t n = strlen(t);
+	int cw = ch > 0 ? f->w * ch / f->h : 0, w = cw * (int)n;
+	int bits = smooth ? 2 : 1, stride = (w * bits + 7) / 8;
+	bool same = k->valid && k->f == f && k->ch == ch && k->smooth == smooth && strcmp(k->t, t) == 0;
+	if (!same) {
+		k->valid = 0;
+		k->scaled++;
+		if (ch <= 0 || cw <= 0 || n >= sizeof k->t || w > INT16_MAX || ch > INT16_MAX ||
+		    (uint32_t)stride * (uint32_t)ch > k->cap)
+			return gfx_text_scaled(f, x, y, t, ch, plot_direct, &p);
+		memset(k->buf, 0, (size_t)stride * (size_t)ch);
+		p.stride = stride;
+		gfx_text_scaled(f, 0, 0, t, ch, plot_store, &p);
+		k->f = f;
+		memcpy(k->t, t, n + 1);
+		k->ch = (int16_t)ch;
+		k->w = (int16_t)w;
+		k->smooth = smooth;
+		k->valid = 1;
+	}
+	// Cell by cell, row by row, as the scaler plots: a 16-color panel then takes its edge shades in the same order
+	for (int cx = 0; cx < w; cx += cw)
+		for (int py = 0; py < ch; py++) {
+			const uint8_t *row = k->buf + py * stride;
+			for (int px = cx; px < cx + cw; px++) {
+				unsigned a = smooth ? (row[px >> 2] >> (6 - 2 * (px & 3))) & 3u
+						    : ((row[px >> 3] >> (7 - (px & 7))) & 1u) * 3u;
+				if (a > 0)
+					ink_pixel(x + px, y + py, a, c);
+			}
+		}
+	return x + w;
+}
+#endif
 
 #endif

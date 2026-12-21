@@ -995,6 +995,120 @@ static void test_text_scaled_exact(void)
 }
 #endif
 
+#if CONFIG_BIG_CALLER
+// gfx_text_scaled_draw (the large caller ID's stored copy): exactly the pixels the plain scaler draws with the large
+// caller's ink (thirds of coverage when smoothed, else ink from half coverage), on the first draw and from the copy
+// after it, over a background with something under part of the text. The font is scaled again only when the text,
+// font, height or smoothing change; a copy too small draws straight from the font each time
+static bool store_smooth;
+
+static void store_ref_plot(int x, int y, int c, void *ctx)
+{
+	color_t fg = *(const color_t *)ctx;
+#if CONFIG_FONT_AA
+	if (store_smooth) {
+		unsigned a = (unsigned)(c * 3 + 128) / 256;
+		if (a >= 3)
+			gfx_pixel(x, y, fg);
+		else if (a > 0)
+			gfx_pixel_edge(x, y, fg, a);
+		return;
+	}
+#endif
+	if (c >= 128)
+		gfx_pixel(x, y, fg);
+}
+
+static color_t store_a[160 * 120], store_b[160 * 120];
+
+static void store_scene(void)
+{
+	gfx_clear(RGB565(0, 0, 40));
+	gfx_fill(30, 40, 50, 20, RGB565(200, 120, 0));
+}
+
+static void store_grab(color_t *out)
+{
+	for (int y = 0; y < gfx_height(); y++)
+		for (int x = 0; x < gfx_width(); x++)
+			out[y * gfx_width() + x] = gfx_get_pixel(x, y);
+}
+
+static bool store_same(void)
+{
+	return memcmp(store_a, store_b, sizeof(color_t) * (size_t)(gfx_width() * gfx_height())) == 0;
+}
+
+// The text drawn plainly into store_a, then from k into store_b; true when both frames match
+static bool store_draw(gfx_scaled_t *k, const font_t *f, int x, int y, const char *t, int ch, color_t fg)
+{
+	store_scene();
+	CHECK(gfx_text_scaled(f, x, y, t, ch, store_ref_plot, &fg) == x + f->w * ch / f->h * (int)strlen(t));
+	store_grab(store_a);
+	store_scene();
+	CHECK(gfx_text_scaled_draw(k, f, x, y, t, ch, store_smooth, fg) == x + f->w * ch / f->h * (int)strlen(t));
+	store_grab(store_b);
+	return store_same();
+}
+
+static void test_scaled_store(void)
+{
+	static uint8_t buf[4096];
+	const font_t *fonts[] = { &font_12x24, FONT_AA_LARGEST };
+	const char *texts[] = { "Q1ABC", "VE3/Q1ABC", "W" };
+	const int sizes[] = { 20, 37, 64 };
+	const color_t fg = RGB565(40, 220, 90), fg2 = RGB565(250, 250, 250);
+	int stored = 0, direct = 0;
+	for (int bpp = 4; bpp <= 16; bpp += 12) {
+		hal_display_t d = disp;
+		d.width = 160; d.height = 120; d.bpp = (uint8_t)bpp;
+		d.inset_top = d.inset_bottom = d.inset_left = d.inset_right = 0;
+		d.flush_indexed = d_flush_indexed;
+		CHECK(gfx_init(&d));
+		for (int smooth = 0; smooth <= CONFIG_FONT_AA; smooth++) {
+			store_smooth = smooth != 0;
+			for (size_t i = 0; i < sizeof fonts / sizeof fonts[0]; i++)
+				for (size_t j = 0; j < sizeof texts / sizeof texts[0]; j++)
+					for (size_t s = 0; s < sizeof sizes / sizeof sizes[0]; s++) {
+						gfx_scaled_t k = { .buf = buf, .cap = sizeof buf };
+						const font_t *f = fonts[i];
+						const char *t = texts[j];
+						int ch = sizes[s];
+						CHECK(store_draw(&k, f, 3, 30, t, ch, fg) && k.scaled == 1);
+						bool fits = k.valid != 0;
+						stored += fits;
+						direct += !fits;
+						// Again, then in another place and color: from the copy when it fits
+						CHECK(store_draw(&k, f, 3, 30, t, ch, fg) && k.scaled == (fits ? 1u : 2u));
+						CHECK(store_draw(&k, f, -7, 51, t, ch, fg2) && k.scaled == (fits ? 1u : 3u));
+						// Another text, height, font or smoothing: scaled again
+						uint32_t n = k.scaled;
+						CHECK(store_draw(&k, f, 3, 30, "K0EHT", ch, fg) && k.scaled == n + 1);
+						CHECK(store_draw(&k, f, 3, 30, t, ch, fg) && k.scaled == n + 2);
+						CHECK(store_draw(&k, f, 3, 30, t, ch + 1, fg) && k.scaled == n + 3);
+						CHECK(store_draw(&k, fonts[1 - i], 3, 30, t, ch + 1, fg) && k.scaled == n + 4);
+#if CONFIG_FONT_AA
+						store_smooth = !store_smooth;
+						CHECK(store_draw(&k, fonts[1 - i], 3, 30, t, ch + 1, fg) && k.scaled == n + 5);
+						store_smooth = smooth != 0;
+#endif
+					}
+			// A copy too small: straight from the font every time, the same pixels
+			gfx_scaled_t tiny = { .buf = buf, .cap = 8 };
+			CHECK(store_draw(&tiny, &font_12x24, 3, 30, "Q1ABC", 24, fg) && tiny.valid == 0 && tiny.scaled == 1);
+			CHECK(store_draw(&tiny, &font_12x24, 3, 30, "Q1ABC", 24, fg) && tiny.scaled == 2);
+			// Longer than the key holds: drawn, never matched
+			gfx_scaled_t k = { .buf = buf, .cap = sizeof buf };
+			const char *lng = "Q1ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+			CHECK(store_draw(&k, &font_6x12, 0, 0, lng, 6, fg) && k.valid == 0 && k.scaled == 1);
+			CHECK(store_draw(&k, &font_6x12, 0, 0, lng, 6, fg) && k.scaled == 2);
+		}
+	}
+	CHECK(stored > 20 && direct > 2);
+	gfx_init(&disp);
+}
+#endif
+
 static void test_aa_text(void)
 {
 	// RGB565: edges are blends between the text and what is under it
@@ -1393,6 +1507,9 @@ int main(void)
 #if CONFIG_BARF_SPLASH || CONFIG_BIG_CALLER
 	test_text_scaled();
 	test_text_scaled_exact();
+#if CONFIG_BIG_CALLER
+	test_scaled_store();
+#endif
 #endif
 	test_splash_footer();
 	test_pass_wait();
