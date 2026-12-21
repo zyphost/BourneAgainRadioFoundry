@@ -425,6 +425,15 @@ int ui_big_caller_size(const char *tag, const char *text, int w, int h, int toda
 	return 2 * ch >= 3 * today_h ? ch : 0;
 }
 
+int ui_big_caller_level(int ch, int today_h)
+{
+	static const uint8_t quarters[] = { 4, 2, 3, 4 };	// by level: Small half, Medium three quarters, Max all of it
+	int h = ch * quarters[ui_big_caller_level_get() & 3u] / 4, floor = (3 * today_h + 1) / 2;
+	if (h < floor)
+		h = floor < ch ? floor : ch;
+	return h;
+}
+
 struct big_ink {
 	color_t c;
 	bool smooth;
@@ -2495,6 +2504,7 @@ static bool call_big_caller(const char *caller, int below, int today_h, color_t 
 	}
 	if (ch == 0)
 		return false;
+	ch = ui_big_caller_level(ch, today_h);
 	// The callsign and the rest of the name together in the middle of their room, the lines that stay at the bottom
 	int top = *y + (room - rest_h - ch) / 2;
 	ui_big_caller_draw(0, top, NULL, t, ch, c);
@@ -2906,6 +2916,7 @@ static bool air_big_caller(const air_call_t *c, int y, int h, int today_h)
 	int ch = ui_big_caller_size(NULL, t, gfx_width(), room, today_h);
 	if (ch == 0)
 		return false;
+	ch = ui_big_caller_level(ch, today_h);
 	ui_big_caller_draw(0, y + (room - ch) / 2, NULL, t, ch, ui_col.caller_live);
 #if CONFIG_YSF
 	if (range)
@@ -3684,6 +3695,7 @@ bool ui_dual_big_caller(const radio_view_t *v, const ui_state_t *s, int y, int h
 		ch = ui_big_caller_size(tag, t, w, h, sm->h);
 	if (ch == 0)
 		return false;
+	ch = ui_big_caller_level(ch, sm->h);	// the history line decided on Max: a smaller size keeps it as it is
 	int room = hist ? h - sm->h : h;
 	ui_big_caller_draw(0, y + (room - ch) / 2, tag, t, ch, ui_col.caller_live);
 	if (hist)

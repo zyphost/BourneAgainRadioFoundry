@@ -288,6 +288,10 @@ bool ui_big_caller_text(const char *name, char *out, size_t len);
 // The cell height text gets in a w x h room, after the box for tag (NULL for none): the largest whose width fits,
 // at most h. 0 when that is under 1.5 times today_h, the height of the font the screen draws the caller in today
 int ui_big_caller_size(const char *tag, const char *text, int w, int h, int today_h);
+// The height to draw for the size the screen found (ui_big_caller_size, its Max): half of it at Small, three quarters at
+// Medium, all of it at Max, never under 1.5 times today_h (the large callsign's floor). The screen decides its layout
+// on Max and centers the smaller callsign in the same room
+int ui_big_caller_level(int ch, int today_h);
 // text at cell height ch in color c from x, y, after tag in a small box centered on it. Two colors on a one-color
 // theme and where the layout's fonts aren't smoothed; smoothed edges elsewhere
 void ui_big_caller_draw(int x, int y, const char *tag, const char *text, int ch, color_t c);

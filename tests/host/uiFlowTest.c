@@ -3894,6 +3894,73 @@ static void big_caller_single_checks(void)
 }
 #endif
 
+#if CONFIG_BIG_CALLER
+// Large caller ID's sizes (caller-size-levels design): Small and Medium draw the callsign at half and three quarters of
+// Max, never under 1.5 times the font the screen uses for the caller, and keep Max's layout (dual watch's history line,
+// the call screens' lines). big_run's layout check runs on each. The usual caller font, by screen: l the large font (the
+// call screens), h Home's caller line, s the small font (dual watch)
+static int level_floor_seen;
+
+static int level_today_h(char font)
+{
+	const ui_layout_t *L = &ui_layout;
+	return font == 'l' ? L->large->h : font == 's' ? L->small->h :
+	       (L->activity_h >= 2 * L->medium->h ? L->medium : L->small)->h;
+}
+
+static void level_expect(const char *gm, const char *script, char font, const char *what, const char *keep)
+{
+	static const struct { const char *name; int quarters; } lv[] = { { "small", 2 }, { "medium", 3 } };
+	char buf[400], label[200];
+	int hmax, h;
+	snprintf(buf, sizeof buf, "bigcaller:max %s", script);
+	if (!big_run(gm, true, buf, &hmax))
+		return;
+	if (hmax == 0) {
+		snprintf(label, sizeof label, "%s at Max: no large callsign", what);
+		big_expect(false, gm, label, 0);
+		return;
+	}
+	bool kept = keep != NULL && sim_text_drawn(keep);
+	for (size_t i = 0; i < sizeof lv / sizeof lv[0]; i++) {
+		snprintf(buf, sizeof buf, "bigcaller:%s %s", lv[i].name, script);
+		if (!big_run(gm, true, buf, &h))
+			continue;
+		int floor = (3 * level_today_h(font) + 1) / 2, want = hmax * lv[i].quarters / 4;
+		if (want < floor) {
+			want = floor;
+			level_floor_seen++;
+		}
+		snprintf(label, sizeof label, "%s at %s: want %d px (Max %d), layout as Max's", what, lv[i].name, want, hmax);
+		big_expect(h >= want - 1 && h <= want + 1 && (keep == NULL || sim_text_drawn(keep) == kept), gm, label, h);
+	}
+}
+
+static void big_caller_level_checks(void)
+{
+	const char *geoms[] = { "240x320i10x5", "160x128", "320x240" };
+	level_floor_seen = 0;
+	for (size_t g = 0; g < sizeof geoms / sizeof geoms[0]; g++) {
+		level_expect(geoms[g], "rx:9991234,91,g wait:500", 'l', "DMR call screen", "TG 91");
+#if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
+		level_expect(geoms[g], "ysfcall:on dlmode:ysf ysfrx:Q1ABC,12 wait:500", 'l', "YSF call screen", "DG-ID 12");
+#endif
+	}
+#if CONFIG_YSF
+	level_expect("240x320i10x5", "dlmode:ysf ysfrx:Q1ABC,12 wait:500", 'h', "YSF Home", "dBm");
+#endif
+#if CONFIG_DUAL_WATCH
+	level_expect("240x320i10x5", BIG_PAIR, 's', "dual pair", "Q4WAB");
+#if CONFIG_WATCH_SLOTS
+	level_expect("240x320i10x5", BIG_SLOTS4, 's', "four slots", "Q4WAB");
+#endif
+#endif
+	// Half of Max under 1.5 times the usual font somewhere above: the floor, not the usual layout
+	big_expect(level_floor_seen > 0, "all", "a size held at its floor", 0);
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+#endif
+
 #if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN && CONFIG_BIG_CALLER
 // YSF call screen (ysf-call-screen design): with the option on, a played YSF voice call takes over Home as a DMR call
 // does: the callsign in the large font (as large as fits with Large caller ID on), "DN DG-ID 12", the position, the
@@ -4290,6 +4357,7 @@ int main(void)
 	big_caller_dual_checks();
 #endif
 	big_caller_single_checks();
+	big_caller_level_checks();
 #endif
 #if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
 	ysf_call_setting_checks();
