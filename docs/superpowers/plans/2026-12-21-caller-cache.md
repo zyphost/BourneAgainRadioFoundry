@@ -62,6 +62,6 @@
 ### Task 3: docs, sizes, CI
 
 - [ ] ui.md 2.7 (drawing), the debug link's view key doc, CHANGELOG under #37, feature-matrix cost row (RAM), FORK.md if it lists the view key.
-- [ ] Builds: both radios with `CONFIG_BIG_CALLER=n`, 0 warnings; `make BOARD=d578uv` links (its RAM is tight).
-- [ ] `JOBS=4 tools/ci.sh --quick --board dm32,mduv380`: all checks passed; then `rm -rf build/ci`.
+- [ ] Builds: the two boards the owner runs with `CONFIG_BIG_CALLER=n`, 0 warnings; every board with the switch links (one had 512 B of RAM left).
+- [ ] `JOBS=4 tools/ci.sh --quick` on the owner's two boards: all checks passed; then `rm -rf build/ci`.
 - [ ] Commit "Docs: Large caller ID's stored copy".
