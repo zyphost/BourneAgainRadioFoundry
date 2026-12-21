@@ -3284,7 +3284,7 @@ static void dual_large(const radio_view_t *v, const ui_state_t *s)
 		}
 		bool tx = v->state == RS_TX && d->sel == i, rx = !tx && p->rx;
 		color_t c = s->entry && d->sel == i && p->vfo ? ui_col.warn :
-			    tx ? ui_col.tx : rx ? ui_col.rx : d->sel == i || ui_dual_full ? ui_col.name : ui_col.dim;
+			    tx ? ui_col.tx : rx ? ui_col.rx : d->sel == i ? ui_col.name : ui_col.dim;
 		// The arrow in the room a selection bar would take: f->w / 3 wide, half the letter high, a 2 px gap; the
 		// other line starts at 0
 		int aw = d->sel == i ? f->w / 3 + 2 : 0, ah = (f->h / 2) | 1;

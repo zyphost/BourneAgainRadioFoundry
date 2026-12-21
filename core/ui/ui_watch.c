@@ -226,21 +226,15 @@ static void row_two(const radio_view_t *v, const ui_state_t *s, int i, int y, in
 	ui_watch_draw_bars(fm->bx, y2 + sm->h / 4, fm->seg, fm->pitch, fm->bh, lit);
 	row_state(s, i, rx, y2, sm->h, fm->sx, true);
 	sb_init(&b, wb, sizeof wb);
-	color_t c2 = ui_col.dim;
-	if (rx) {
+	if (rx)
 		sb_str(&b, p->caller[0] ? p->caller : TR(STATE_RECEIVING, "Receiving"));
-		c2 = ui_col.caller_live;
-	} else if (p->mode == RADIO_MODE_DMR && !p->vfo) {
+	else if (p->mode == RADIO_MODE_DMR && !p->vfo)
 		sb_target(&b, p->target[0] ? p->target : "DMR");
-		if (ui_dual_full)
-			c2 = ui_col.talk;
-	} else {
+	else
 		sb_mhz(&b, tx && p->vfo ? v->ch.tx_hz : p->rx_hz);
-		if (ui_dual_full)
-			c2 = ui_col.chip;
-	}
 	gfx_text_fit(sm, wb, fm->bx - sm->w / 2 - 1 - x0, wf, sizeof wf);
-	gfx_text(sm, x0, y2, wf, c2);
+	// What PTT talks to in a code theme's talk color, as a pane's second row
+	gfx_text(sm, x0, y2, wf, rx ? ui_col.caller_live : ui_dual_full ? ui_col.talk : ui_col.dim);
 }
 
 // One line a slot: the arrow on the selected slot, the tag, the name, the bars and the state
@@ -291,6 +285,8 @@ static void under(const radio_view_t *v, const ui_state_t *s, int y, int lines, 
 	int w = gfx_width();
 	sbuf_t b;
 	color_t c = ui_col.dim;
+	char more[sizeof d->pane[0].detail];	// a code theme's second color: the frequency or the chips
+	more[0] = '\0';
 	if (lines <= 0)
 		return;
 	sb_init(&b, wb, sizeof wb);
@@ -351,20 +347,31 @@ static void under(const radio_view_t *v, const ui_state_t *s, int y, int lines, 
 			sb_str(&b, d->pane[d->rx].caller);
 		}
 	} else if (!two && (lines > 1 || d->calls == 0)) {
+		// The selected slot. In a code theme what PTT talks to takes the talk color and the rest the chip color, as a
+		// pane's second and third rows
 		const ui_dual_pane_t *p = &d->pane[d->sel];
+		sbuf_t mb;
+		sb_init(&mb, more, sizeof more);
+		sbuf_t *rest = ui_dual_full ? &mb : &b;
 		if (p->mode == RADIO_MODE_DMR && !p->vfo) {
 			sb_str(&b, p->target[0] ? p->target : "DMR");
 			sb_str(&b, "  ");
-			sb_mhz(&b, p->rx_hz);
+			sb_mhz(rest, p->rx_hz);
 		} else {
 			sb_mhz(&b, p->rx_hz);
 			sb_str(&b, "  ");
-			sb_str(&b, p->detail);
+			sb_str(rest, p->detail);
 		}
+		if (ui_dual_full)
+			c = ui_col.talk;
 	}
 	if (wb[0]) {
 		gfx_text_fit(sm, wb, w, wf, sizeof wf);
-		gfx_text(sm, 0, y, wf, c);
+		int x = gfx_text(sm, 0, y, wf, c);
+		if (more[0] && x < w) {
+			gfx_text_fit(sm, more, w - x, wf, sizeof wf);
+			gfx_text(sm, x, y, wf, ui_col.chip);
+		}
 		y += sm->h;
 		lines--;
 	}

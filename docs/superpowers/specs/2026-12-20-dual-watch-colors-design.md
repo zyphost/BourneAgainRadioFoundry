@@ -32,8 +32,8 @@ lit one as a filled box. The owner finds the flat line odd and wants empty boxes
 3. **Mono signal bars.** In the slot list, where an unlit bar would look lit (a 1 bpp panel, or a theme whose line
    color is its RX color: the Mono themes), an unlit bar is the outline of the box a lit bar fills, in the line color,
    as the receive meter (`draw_meter`) already draws it. Lit bars stay filled boxes.
-   - A hollow box needs a bar at least 3 px wide. The two-line form (the DM-32UV and other 240 px panels: bars as
-     wide as a small letter, 6 px) gets the outlines. The one-line form on 160 px panels such as the RT3S has 1-2 px
+   - A hollow box needs a bar at least 3 px wide. The two-line form (240 px wide panels: bars as wide as a small
+     letter, 6 px) gets the outlines. The one-line form on the other color panels has 1-2 px
      bars, so its unlit bars keep the base line (my call: widening them moves the slot names in every theme).
 
 ## Non-goals and anti-goals

@@ -179,5 +179,5 @@ git add core/ui/ui_watch.h core/ui/ui_watch.c tests/host/uiWatchTest.c docs/spec
 git commit -m "UI: a watch slot's unlit bars as empty boxes in one-color themes"
 ```
 
-Then `PATH=~/.venvs/rfoundry/bin:$PATH JOBS=4 tools/ci.sh --quick --board dm32,mduv380` (with the build environment
+Then `PATH=~/.venvs/rfoundry/bin:$PATH JOBS=4 tools/ci.sh --quick --board <the two boards the owner runs>` (with the build environment
 above). Expected: `ci: all checks passed`. Remove `build/ci` afterwards.

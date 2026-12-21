@@ -932,9 +932,11 @@ HIL: `tests/hil/test_ui.py` (`tests/hil/README.md`) replays the main sequences o
   other theme each role is the text color (`caller_live` the RX color), so those themes are unchanged.
 
   Dual watch keeps every pane in color in a code theme (`ui_dual_full`): no pane or slot steps back to the dim color
-  while another receives, and the large-text view's other channel keeps the name color. A pane's frequency row (or
-  the frequency or chips at the right of its second row) takes `chip`; in the list of slots, a slot's talk target
-  takes `talk` and its frequency `chip`. Every other theme steps a pane back as before.
+  while another receives. A pane's frequency row (or the frequency or chips at the right of its second row) takes
+  `chip`. In the list of slots, what PTT talks to (the talk target, or an FM channel's frequency) takes `talk`, as a
+  pane's second row; where a slot has one line, the line under the rows gives the selected slot's talk target or
+  frequency in `talk` and the rest in `chip`. The large-text view's other channel stays dim, which marks the
+  selection. Every other theme steps a pane back as before.
 
   With Highlight color Default the filled strip is the signature color with warnings on it in the background color,
   the focus row is the scheme's selection color with its text in the signature color (`focus_fg`: the selection color

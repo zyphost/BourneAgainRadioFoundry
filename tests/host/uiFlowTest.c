@@ -3128,7 +3128,7 @@ static void caller_font_checks(void)
 // smoothed fonts too, where the palette ran out for the caller in the spike. TX and entry keep their meaning colors
 static void code_theme_home_checks(void)
 {
-	enum { R_ZONE, R_NAME, R_TALK, R_CHIP, R_DBM, R_CALLER, R_CALLER_LIVE, R_CHNUM, R_TX, R_WARN, R_SIG };
+	enum { R_ZONE, R_NAME, R_TALK, R_CHIP, R_DBM, R_CALLER, R_CALLER_LIVE, R_CHNUM, R_TX, R_WARN, R_SIG, R_DIM };
 	static const struct {
 		const char *script;
 		struct { const char *text; int role; } t[7];
@@ -3157,10 +3157,10 @@ static void code_theme_home_checks(void)
 		{ "quick 7 ctx 3 5 ok wait:3000", { { "453.625", R_CHIP } } },
 		{ "quick 7 ctx 3 5 ok wait:3000 tune:b rx:9991234,91,g wait:2500",
 			{ { "COUNTY DMR", R_NAME }, { "TG 3100 USA", R_TALK }, { "453.625", R_CHIP } } },
-		// Typing a frequency on A while B receives: the warning color still
-		{ "quick 7 ctx 3 5 ok wait:3000 tune:b rx:9991234,91,g wait:2500 tune:a 4 4 6", { { "446", R_WARN } } },
-		// Large text: the channel without the arrow in the name color too
-		{ "ok 7 2 down down down down down ok long:back quick 7 ctx 3 5 ok wait:3000", { { "Metro DMR", R_NAME } } },
+		// Typing a frequency on the VFO pane while the other receives: the warning color still
+		{ "quick 7 ctx 1 vfokey wait:3000 tune:a rx:9991234,91,g wait:2500 1 4 6 5", { { "146.5", R_WARN } } },
+		// Large text: the channel without the arrow stays dim, which marks the selection (no call involved)
+		{ "ok 7 2 down down down down down ok long:back quick 7 ctx 3 5 ok wait:3000", { { "Metro DMR", R_DIM } } },
 #if CONFIG_YSF
 		{ "dlmode:ysf quick 7 tune:a ysfrx:SP0ABCD/P,0 ysfgps:1234000,315", { { "1234 km NW", R_CALLER_LIVE } } },
 #endif
@@ -3171,8 +3171,11 @@ static void code_theme_home_checks(void)
 		// Three slots: the list Home's names and newest call, then a slot receiving
 		{ "quick 7 ctx 6 abkey wait:3000 tune:c call:9997777,91,g tune:b call:9995678,3100,g tune:a "
 		  "call:9991234,91,g wait:4000", { { "COUNTY DMR", R_NAME }, { "Q1ABC", R_CALLER } } },
+		// A slot's talk target or FM frequency in the talk color, as a pane's second row
 		{ "quick 7 ctx 6 abkey wait:3000 rxa:9991234,91,g", { { "Q1ABC", R_CALLER_LIVE }, { "TG 3100", R_TALK },
-			{ "154.250", R_CHIP }, { "County fire", R_NAME } } },
+			{ "154.250", R_TALK }, { "County fire", R_NAME } } },
+		// One line a slot: the line under the rows has the selected slot's talk target and its frequency
+		{ "quick 7 ctx 6 abkey wait:3000", { { "TG 3100 USA", R_TALK }, { "453.625", R_CHIP } } },
 #endif
 	};
 	char err[300], buf[200];
@@ -3192,7 +3195,7 @@ static void code_theme_home_checks(void)
 				color_t sig = 0;
 				ui_theme_signature(&sig);
 				const color_t want[] = { ui_col.zone, ui_col.name, ui_col.talk, ui_col.chip, ui_col.dbm,
-					ui_col.caller, ui_col.caller_live, ui_col.chnum, ui_col.tx, ui_col.warn, sig };
+					ui_col.caller, ui_col.caller_live, ui_col.chnum, ui_col.tx, ui_col.warn, sig, ui_col.dim };
 				for (int k = 0; k < 7 && cases[c].t[k].text != NULL; k++) {
 					const char *text = cases[c].t[k].text;
 					color_t col = want[cases[c].t[k].role];
