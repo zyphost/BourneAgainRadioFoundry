@@ -25,6 +25,7 @@ the code is laid out, who owns the data behind each screen, and how the UI is te
 | `ui_svc.h`, `ui_svc_stub.c` | the thin interface to data other packages own, with weak "not in this build" stubs (section 4) |
 | `ui_svc_radio.c`, `ui_svc_data.c`, `ui_svc_storage.c` | the strong implementations on the radio core, the DMR data service and the settings store / codeplug editing |
 | `ui.c` | the UI task: splash (the mark, beside the name on a panel too short to stack them (128x64), the name, the two CPS boot text lines from the codeplug, board and version; `ui_draw_splash` in ui_screens.c; held while `board_t.boot_busy` says a chip is still starting), 50 ms frame pacing, backlight, status copy for the debug link |
+| `gfx_scale.c` | text at any cell height (`gfx_text_scaled`): each pixel's coverage sampled bilinearly from a font's glyph and steepened, handed to a callback. This fork's, shared by the splash and the large caller ID (2.7); built with `CONFIG_BARF_SPLASH` or `CONFIG_BIG_CALLER` |
 | `ui_splash_barf.c` | this fork's splash with `CONFIG_BARF_SPLASH` (`ui_draw_splash` calls it first): a box holding a radio, "BARF" and a cursor in the theme's two colors, background and text, for a one-color theme (`ui_theme_one_color()`), a code theme's background and signature color (`ui_theme_signature()`), else Night (green)'s black and green (an ink box on 1 bpp panels), the name, a rule, the boot text, board and version. `ui_task` puts the saved theme in force before it (`ui_splash_barf_theme`). The tallest prompt cell, any height, whose stack fits above the footer; the name and rule go first, the boot text never. BARF is drawn smooth at that size from the smallest layout font at least as tall (bilinear coverage, steepened), and the radio from its shapes sampled 4 x 4 a pixel: blends of the two colors on a color panel, half coverage as ink on a 1 bpp one |
 
 `ui_app.c` and `ui_menus.c` never call the RTOS. The firmware drives them from `ui.c`; the host simulator
@@ -529,6 +530,38 @@ a frame happens to draw first would otherwise take the entries in a different or
 pixel by pixel from the font's bitmap, which is how they are mirrored, and any coverage of an anti-aliased glyph counts
 as ink, so its edges add no colors.
 
+### 2.7 Large caller ID
+
+With `CONFIG_BIG_CALLER` and Settings > Display > Large caller ID on (`UI_SET_BIG_CALLER`, `disp_flags` bit 1), the
+caller of a call being played takes the room the screen can spare, so it can be read from across a room. Off (the
+default), every screen draws as without the switch. The usual layout comes back when the call ends.
+
+| Screen | When | The large text and the room it takes |
+|---|---|---|
+| DMR call screen | `RDMR_RX` (not `RDMR_RX_OTHER`) | between the title and the lines that stay: the ID and slot, the alias (two lines at most), the position, the talkgroup, the signal. The rest of the name goes under it in the large font while there is room. Emergency calls keep the warning color |
+| Home, YSF | a voice call played, its callsign known | under the meter row to the end of the activity area; a known distance stays on a line under it |
+| Home, P25 and NXDN | a call played, its source ID read | the same room: the ID |
+| Dual watch, two panes | the heard pane receives and its caller is known (`ui_dual_pane_t.named`: a DMR ID or name, a YSF voice call's callsign) | the lines under the panes, after the pane's letter in a small box. The "Receiving on" lines and their meter give way |
+| Dual watch, slot list | the same | the lines under the rows, after the slot's number |
+
+Under a dual watch view the newest call heard (`hist[0]`) keeps one line at the bottom while the callsign stays at
+least 3 times the small font's height with that line taken; otherwise the callsign takes the whole room.
+
+- **The text** (`ui_big_caller_text`): the caller as shown, its last text alternate (without where the call goes); its
+  first word when that has a digit (a callsign, or an ID with no name), else all of it (a contact named "Club net").
+  Text outside printable ASCII keeps the usual layout, since the scaler draws byte glyphs.
+- **The size** (`ui_big_caller_size`): the largest cell height whose width fits the screen (after the tag's box) and
+  whose height fits the room. It is drawn whole, never cut: `VE3/Q1ABC` comes out smaller than `Q1ABC`. Where that
+  is under 1.5 times the font the screen draws the caller in today, the screen keeps its usual layout (a 160x128
+  panel's pair has one line under the panes).
+- **Drawing** (`ui_big_caller_draw`): the layout's largest font scaled by `gfx_text_scaled` (`gfx_scale.c`, shared
+  with the splash) in `ui_col.caller_live`. Where the layout's fonts are smoothed and the theme isn't one-color, the
+  edges are drawn in thirds as the fonts' own (`gfx_pixel_edge`, the palette's edge shades on a 16-color panel);
+  otherwise ink from half coverage, two colors only.
+- Never while transmitting, nor with Large text on (its views and the DMR call screen stay as they are).
+- The debug link's `ui.draw_us` and `ui.draw_max_us` (section 6) give the frame time; drawing the large text must
+  stay under 10 ms a frame on the slowest radio.
+
 ## 3. Key meanings
 
 The same on every screen (information-architecture.md, key maps 7.1 to 7.5):
@@ -738,6 +771,7 @@ A zone share offer's banner has no timer (`ui_banner_t.hold`): it stays over eve
 | `CONFIG_LANG_ES` | y | Spanish is listed dimmed in Settings > Display > Language (2.5); without any language the lookup and the fonts' Latin-1 glyphs are left out |
 | `CONFIG_UI_COLOR` | y (n on a board with a monochrome panel) | Settings > Display has no Theme, Highlight color or Filled status bar row and the screen keeps the dark theme's colors (about 600 B). For radios whose only screen is monochrome |
 | `CONFIG_SCREENSAVER` | y | this fork's screensaver (2.6) is left out: no Display rows, no `saver` screen, and the backlight goes off at its off time. The settings stay stored, so a choice survives a reflash |
+| `CONFIG_BIG_CALLER` | y | this fork's large caller ID (2.7) is left out: no Display row, the callers as without the option. The setting stays stored |
 
 Screens for features that are off (`CONFIG_DMR`, `CONFIG_HOTSPOT`, `CONFIG_VFO`, `CONFIG_SCAN`, data features) are
 left out or dimmed with the feature. Some radios' default images have only a few KB free (`docs/feature-matrix.md`); the UI was about 50 KB when last measured (`gfx` + fonts about 11 KB, screens and behavior the rest). The frame buffer (40 KB by default) bounds the display: 240x320 at
@@ -762,7 +796,8 @@ slightly harder to read. The 160 px boards leave `FONT_AA` off for that reason.
 
 The link section (`docs/spec/debuglink.md`) carries the UI's state for HIL tests: `ui.screen`, `ui.depth`,
 `ui.focus`, `ui.count`, `ui.locked`, `ui.banner`, `ui.toast`, `ui.query`, `ui.draws`. Tests check these rather than
-pixels, so they hold on any display.
+pixels, so they hold on any display. This fork's `ui.draw_us` and `ui.draw_max_us` give how long drawing the last
+frame took and the longest frame of the last 5 to 10 s, in microseconds (`ui.c`, around `ui_app_draw`).
 
 ## 7. Host simulator and tests
 

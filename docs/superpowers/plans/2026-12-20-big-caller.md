@@ -100,7 +100,7 @@ bit 1 of `disp_flags`, behind `CONFIG_BIG_CALLER`.
 - [ ] **Step 3: Implement** the plumbing listed above; translations: es "ID de llamada grande", fr "ID d'appelant en grand",
   it "ID chiamante grande", zh "大号来电"; search words "callsign caller call big distance".
 - [ ] **Step 4: Run** `make -C tests/host -j4 run-ui` (all PASSED), `python3 tools/i18n.py --check` (or the check
-  CI runs), and `make BOARD=mduv380 CONFIG_BIG_CALLER=n BUILD=build/t-bc` (0 warnings; remove the tree).
+  CI runs), and `make BOARD=<the tightest board> CONFIG_BIG_CALLER=n BUILD=build/t-bc` (0 warnings; remove the tree).
 - [ ] **Step 5: Commit** `Settings: Large caller ID (Display), off by default`.
 
 ### Task 3: The large callsign helpers

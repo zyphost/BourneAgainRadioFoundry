@@ -14,6 +14,24 @@ repeated here.
 
 ## Unreleased
 
+### Large caller ID (#37)
+
+2026-12-20. Every radio.
+
+- Settings > Display > Large caller ID, off by default. While a call is heard, the caller's callsign fills the room the
+  screen can spare, as large as fits, so you can read it from across a room. On the DMR call screen it goes above the
+  details, with the rest of the name under it; on Home it goes under the signal meter for YSF, P25 and NXDN calls; in
+  dual watch it goes under the channels or the list of slots, after the channel's letter or the slot's number. There,
+  the last call heard keeps one line when the callsign is still large with it. A long callsign is drawn smaller,
+  never cut, and where the screen has no room for a larger callsign it stays as it is. The screen goes back to normal
+  when the call ends. It stays off while transmitting and with Large text on.
+- The callsign is drawn smoothly from the largest font, in the caller's color, and in a Mono or Night theme in its two
+  colors only. An emergency call keeps the warning color.
+- The debug link's `link` section reports how long the last frame took to draw (`ui.draw_us`) and the longest of the
+  last few seconds (`ui.draw_max_us`).
+- Build switch `CONFIG_BIG_CALLER`, on by default. The splash's scaler is now shared code, so the two switches don't
+  pay for it twice.
+
 ### Dual watch in color, Mono signal boxes (#36)
 
 2026-12-20. Every radio with a color display.
