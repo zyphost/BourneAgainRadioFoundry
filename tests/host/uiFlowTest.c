@@ -3686,7 +3686,13 @@ static void big_caller_setting_checks(void)
 			"rx:9991234,91,g wait:2500"
 #define BIG_SLOTS4	"quick 7 ctx 6 ctx 6 abkey wait:3000 tune:b call:9995678,3100,g wait:3000 tune:a " \
 			"call:9997777,91,g wait:3000 rxa:9991234,91,g wait:500"
+// Large text on through Settings > Display: its row moves up three without the color rows. big_run checks the
+// setting took, so a moved row fails instead of toggling another one
+#if CONFIG_UI_COLOR
 #define LARGE_TEXT_ON	"ok 7 2 down down down down down ok long:back "
+#else
+#define LARGE_TEXT_ON	"ok 7 2 down down ok long:back "
+#endif
 
 // Runs script on geometry geom with the option on (or off); the large "Q1ABC"'s height, 0 when it isn't drawn
 static bool big_run(const char *geom, bool on, const char *script, int *h)
@@ -3699,6 +3705,15 @@ static bool big_run(const char *geom, bool on, const char *script, int *h)
 		printf("FAIL big caller [%s] \"%s\": %s\n", geom, script, err);
 		fails++;
 		return false;
+	}
+	if (strncmp(script, LARGE_TEXT_ON, strlen(LARGE_TEXT_ON)) == 0) {
+		char want[32];
+		snprintf(want, sizeof want, "expect:set%d=1", UI_SET_LARGE_TEXT);
+		if (!sim_run(want, err, sizeof err)) {
+			printf("FAIL big caller [%s] \"%s\": Large text not on: %s\n", geom, script, err);
+			fails++;
+			return false;
+		}
 	}
 	if (!sim_text_bounds("Q1ABC", &x, &y, &w, h))
 		*h = 0;
@@ -3804,11 +3819,13 @@ static void big_caller_single_checks(void)
 			big_expect(h == 0 && sim_text_drawn("not played"), gm, "DMR, not played: unchanged", h);
 		if (big_run(gm, false, "rx:9991234,91,g wait:500", &h))
 			big_expect(h == 0 && sim_text_drawn("Q1ABC Joe"), gm, "DMR, off: unchanged", h);
+		// The call screen is no Large text view: the callsign large there too
 		if (big_run(gm, true, LARGE_TEXT_ON "rx:9991234,91,g wait:500", &h))
-			big_expect(h == 0, gm, "DMR, large text: unchanged", h);
-#if CONFIG_YSF
+			big_expect(h > 0 && sim_text_drawn("TG 91"), gm, "DMR, large text: the callsign large", h);
 		// Home's room under the meter: on a 160x128 panel too little for 1.5 times the caller line's font
 		bool roomy = strcmp(gm, "160x128") != 0;
+		(void)roomy;
+#if CONFIG_YSF
 		if (big_run(gm, true, "dlmode:ysf ysfrx:Q1ABC,12 wait:500", &h))
 			big_expect((2 * h >= 3 * ui_layout.medium->h) == roomy && sim_text_drawn("dBm"), gm,
 				   "YSF: the callsign under the meter", h);
@@ -3824,8 +3841,15 @@ static void big_caller_single_checks(void)
 		if (big_run(gm, true, "dlmode:p25 p25rx:3101234,7 wait:500", &h)) {
 			if (!sim_text_bounds("3101234", &x, &y, &w, &h))
 				h = 0;
-			big_expect(roomy ? 2 * h >= 3 * ui_layout.medium->h : h == 0 && sim_text_drawn("ID 3101234"), gm,
-				   "P25: the ID under the meter", h);
+			big_expect(roomy ? 2 * h >= 3 * ui_layout.medium->h && sim_text_drawn("TG 7") :
+				   h == 0 && sim_text_drawn("ID 3101234"), gm, "P25: the ID under the meter, the talk group kept", h);
+		}
+		// A unit call keeps saying so under the large ID
+		if (big_run(gm, true, "dlmode:p25 p25rx:3101234,5678,u wait:500", &h)) {
+			if (!sim_text_bounds("3101234", &x, &y, &w, &h))
+				h = 0;
+			big_expect(roomy ? 2 * h >= 3 * ui_layout.medium->h && sim_text_drawn("Private to 5678") : h == 0, gm,
+				   "P25 unit call: the ID large, Private to kept", h);
 		}
 #endif
 	}

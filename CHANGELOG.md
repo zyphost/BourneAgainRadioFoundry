@@ -23,8 +23,9 @@ repeated here.
   details, with the rest of the name under it; on Home it goes under the signal meter for YSF, P25 and NXDN calls; in
   dual watch it goes under the channels or the list of slots, after the channel's letter or the slot's number. There,
   the last call heard keeps one line when the callsign is still large with it. A long callsign is drawn smaller,
-  never cut, and where the screen has no room for a larger callsign it stays as it is. The screen goes back to normal
-  when the call ends. It stays off while transmitting and with Large text on.
+  never cut, and a screen with no room for a larger callsign keeps its usual layout. The screen goes back to normal
+  when the call ends. The option does nothing while transmitting, and with Large text on only the DMR call screen
+  shows the larger callsign.
 - The callsign is drawn smoothly from the largest font, in the caller's color, and in a Mono or Night theme in its two
   colors only. An emergency call keeps the warning color.
 - The debug link's `link` section reports how long the last frame took to draw (`ui.draw_us`) and the longest of the

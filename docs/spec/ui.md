@@ -540,7 +540,7 @@ default), every screen draws as without the switch. The usual layout comes back 
 |---|---|---|
 | DMR call screen | `RDMR_RX` (not `RDMR_RX_OTHER`) | between the title and the lines that stay: the ID and slot, the alias (two lines at most), the position, the talkgroup, the signal. The rest of the name goes under it in the large font while there is room. Emergency calls keep the warning color |
 | Home, YSF | a voice call played, its callsign known | under the meter row to the end of the activity area; a known distance stays on a line under it |
-| Home, P25 and NXDN | a call played, its source ID read | the same room: the ID |
+| Home, P25 and NXDN | a call played, its source ID read | the same room: the ID, with a line under it for the rest of the usual caller line ("ENC", "TG 7", "Private to 5678") |
 | Dual watch, two panes | the heard pane receives and its caller is known (`ui_dual_pane_t.named`: a DMR ID or name, a YSF voice call's callsign) | the lines under the panes, after the pane's letter in a small box. The "Receiving on" lines and their meter give way |
 | Dual watch, slot list | the same | the lines under the rows, after the slot's number |
 
@@ -557,8 +557,10 @@ least 3 times the small font's height with that line taken; otherwise the callsi
 - **Drawing** (`ui_big_caller_draw`): the layout's largest font scaled by `gfx_text_scaled` (`gfx_scale.c`, shared
   with the splash) in `ui_col.caller_live`. Where the layout's fonts are smoothed and the theme isn't one-color, the
   edges are drawn in thirds as the fonts' own (`gfx_pixel_edge`, the palette's edge shades on a 16-color panel);
-  otherwise ink from half coverage, two colors only.
-- Never while transmitting, nor with Large text on (its views and the DMR call screen stay as they are).
+  otherwise ink from half coverage, two colors only. The scaler runs every frame of the call, so it finds the glyph's
+  two rows once a row, skips the rows that miss the glyph and steps the column's sample point without dividing.
+- Never while transmitting. With Large text on, its views (Home, dual watch) stay as they are; the DMR call screen is
+  none of them and draws the large callsign as without it.
 - The debug link's `ui.draw_us` and `ui.draw_max_us` (section 6) give the frame time; drawing the large text must
   stay under 10 ms a frame on the slowest radio.
 

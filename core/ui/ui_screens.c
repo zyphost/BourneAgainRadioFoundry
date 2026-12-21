@@ -2557,8 +2557,8 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s)
 	const font_t *big = gfx_text_width(L->large, buf) <= w ? L->large : L->medium;
 	bool drawn = false;
 #if CONFIG_BIG_CALLER
-	// A call played: the callsign as large as fits (not with Large text, whose screens stay as they are)
-	drawn = d->state == RDMR_RX && !s->large_text && dmr_big_caller(v, s, buf, big->h, &y);
+	// A call played: the callsign as large as fits (with Large text too: this screen is none of its views)
+	drawn = d->state == RDMR_RX && dmr_big_caller(v, s, buf, big->h, &y);
 #endif
 	if (!drawn) {
 		char fit[40];
@@ -2766,17 +2766,18 @@ static void air_call_line(const air_call_t *c, const font_t *f, int y)
 
 #if CONFIG_AIR && CONFIG_BIG_CALLER
 // Home's caller drawn large (Large caller ID) in the h px from y: a YSF voice call's callsign, a P25 or NXDN caller's
-// ID, with a YSF caller's distance kept on a line under it. False: the usual caller line. today_h: that line's font
-// height
+// ID, with a line under it for what the large text leaves out: a YSF caller's distance, a P25 or NXDN call's
+// encryption and where the call goes. False: the usual caller line. today_h: that line's font height
 static bool air_big_caller(const air_call_t *c, int y, int h, int today_h)
 {
 	const font_t *sm = ui_layout.small;
-	char t[32], id[12];
+	char t[32], id[12], dst[40];
 	const char *name = NULL;
 	bool range = false;
 	sbuf_t b;
 	if (!ui_big_caller_on() || !c->played)
 		return false;
+	dst[0] = '\0';
 #if CONFIG_YSF
 	if (c->call != NULL) {
 		if (c->data)
@@ -2791,10 +2792,16 @@ static bool air_big_caller(const air_call_t *c, int y, int h, int today_h)
 		sb_init(&b, id, sizeof id);
 		sb_u32(&b, c->src, 1);
 		name = id;
+		// The rest of the usual line, as air_call_line words it: "ENC TG 7", "Private to 5678"
+		sb_init(&b, dst, sizeof dst);
+		if (c->enc)
+			sb_str(&b, "ENC ");
+		sb_str(&b, c->unit ? TR(CALL_VALUE_PRIVATE_TO, "Private to ") : "TG ");
+		sb_u32(&b, c->dst, 1);
 	}
 	if (!ui_big_caller_text(name, t, sizeof t))
 		return false;
-	int room = range ? h - sm->h : h;
+	int room = range || dst[0] != '\0' ? h - sm->h : h;
 	int ch = ui_big_caller_size(NULL, t, gfx_width(), room, today_h);
 	if (ch == 0)
 		return false;
@@ -2803,6 +2810,11 @@ static bool air_big_caller(const air_call_t *c, int y, int h, int today_h)
 	if (range)
 		ysf_range(sm, y + room, gfx_width(), c->dist_m, c->bearing, ui_col.caller_live);
 #endif
+	if (dst[0] != '\0') {
+		char fit[40];
+		gfx_text_fit(sm, dst, gfx_width(), fit, sizeof fit);
+		gfx_text(sm, 0, y + room, fit, ui_col.caller_live);
+	}
 	return true;
 }
 #endif
