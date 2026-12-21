@@ -434,28 +434,18 @@ int ui_big_caller_level(int ch, int today_h)
 	return h;
 }
 
-struct big_ink {
-	color_t c;
-	bool smooth;
-};
-
-// A scaled pixel: on a smoothed layout in thirds as the fonts draw their edges (the palette's edge shades on a
-// 16-color panel), else ink from half coverage
-static void big_plot(int x, int y, int c, void *ctx)
-{
-	const struct big_ink *k = ctx;
-#if CONFIG_FONT_AA
-	if (k->smooth) {
-		unsigned a = (unsigned)(c * 3 + 128) / 256;
-		if (a >= 3)
-			gfx_pixel(x, y, k->c);
-		else if (a > 0)
-			gfx_pixel_edge(x, y, k->c, a);
-		return;
-	}
+// The large callsign as last scaled, copied on a call's later frames (gfx_text_scaled_draw): scaling it on every frame
+// made a call's frames several times slower on the radio. A 2-bit copy of half a 16-color screen by default; a text
+// that doesn't fit is scaled every frame as before
+#ifndef BIG_CALLER_STORE_BYTES
+#define BIG_CALLER_STORE_BYTES	(GFX_FB_BYTES / 4u)
 #endif
-	if (c >= 128)
-		gfx_pixel(x, y, k->c);
+static uint8_t big_store_buf[BIG_CALLER_STORE_BYTES];
+static gfx_scaled_t big_store = { .buf = big_store_buf, .cap = sizeof big_store_buf };
+
+uint32_t ui_big_caller_scaled(void)
+{
+	return big_store.scaled;
 }
 
 void ui_big_caller_draw(int x, int y, const char *tag, const char *text, int ch, color_t c)
@@ -467,13 +457,18 @@ void ui_big_caller_draw(int x, int y, const char *tag, const char *text, int ch,
 		gfx_text(sm, x + 2, ty, tag, c);
 		x += big_tag_w(tag);
 	}
-	struct big_ink k = { c, big_aa && !ui_theme_one_color(ui_theme) };
-	int x1 = gfx_text_scaled(font_largest, x, y, text, ch, big_plot, &k);
+	bool smooth = big_aa && !ui_theme_one_color(ui_theme);
+	int x1 = gfx_text_scaled_draw(&big_store, font_largest, x, y, text, ch, smooth, c);
 #ifdef GFX_FIT_TRACE
 	gfx_trace_text(x, y, x1 - x, ch, text);
 #else
 	(void)x1;
 #endif
+}
+#else
+uint32_t ui_big_caller_scaled(void)
+{
+	return 0;
 }
 #endif
 

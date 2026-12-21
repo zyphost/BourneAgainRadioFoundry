@@ -293,8 +293,12 @@ int ui_big_caller_size(const char *tag, const char *text, int w, int h, int toda
 // on Max and centers the smaller callsign in the same room
 int ui_big_caller_level(int ch, int today_h);
 // text at cell height ch in color c from x, y, after tag in a small box centered on it. Two colors on a one-color
-// theme and where the layout's fonts aren't smoothed; smoothed edges elsewhere
+// theme and where the layout's fonts aren't smoothed; smoothed edges elsewhere. Scaled once and copied after that
+// while text, ch and the theme's smoothing stay the same (gfx_text_scaled_draw)
 void ui_big_caller_draw(int x, int y, const char *tag, const char *text, int ch, color_t c);
+// The times the large callsign was scaled from the font (the debug link's ui.big_scaled): it grows once a caller or
+// size, not once a frame. 0 without CONFIG_BIG_CALLER
+uint32_t ui_big_caller_scaled(void);
 
 // Pick fonts and place the regions; call after gfx_init
 void ui_layout_init(void);

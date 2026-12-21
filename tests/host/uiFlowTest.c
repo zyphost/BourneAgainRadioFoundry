@@ -3968,6 +3968,42 @@ static void level_expect(const char *gm, const char *script, char font, const ch
 	}
 }
 
+// Large caller ID's stored copy (caller-cache design): the callsign is scaled once while it, its size and the theme
+// stay the same, so a call's later frames copy it; a new caller or another size scales it again
+static void store_expect(const char *gm, const char *call, const char *next, const char *what)
+{
+	char buf[300], err[300];
+	int h;
+	snprintf(buf, sizeof buf, "bigcaller:max %s wait:500", call);
+	if (!big_run(gm, true, buf, &h))
+		return;
+	uint32_t n = ui_big_caller_scaled();
+	for (int i = 0; i < 20; i++)
+		ui_app_draw();
+	uint32_t kept = ui_big_caller_scaled() - n;
+	snprintf(buf, sizeof buf, "%s wait:500", next);
+	bool caller = sim_run(buf, err, sizeof err);
+	uint32_t m = ui_big_caller_scaled();
+	bool size = sim_run("bigcaller:small wait:300", err, sizeof err);
+	uint32_t resized = ui_big_caller_scaled() - m;
+	char label[200];
+	snprintf(label, sizeof label, "%s: scaled %u times at the first frame, %u in 20 frames after, %u for a new caller, "
+		 "%u for Small", what, (unsigned)n, (unsigned)kept, (unsigned)(m - n - kept), (unsigned)resized);
+	big_expect(h > 0 && n >= 1 && kept == 0 && caller && m > n && size && resized >= 1, gm, label, h);
+}
+
+static void big_caller_store_checks(void)
+{
+	const char *geoms[] = { "160x128", "240x320i10x5" };
+	for (size_t g = 0; g < sizeof geoms / sizeof geoms[0]; g++) {
+		store_expect(geoms[g], "rx:9991234,91,g", "rx:9995678,91,g", "DMR call screen");
+#if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
+		store_expect(geoms[g], "ysfcall:on dlmode:ysf ysfrx:Q1ABC,12", "ysfrx:K0EHT,12", "YSF call screen");
+#endif
+	}
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+
 static void big_caller_level_checks(void)
 {
 	const char *geoms[] = { "240x320i10x5", "160x128", "320x240" };
@@ -4391,6 +4427,7 @@ int main(void)
 #endif
 	big_caller_single_checks();
 	big_caller_level_checks();
+	big_caller_store_checks();
 #endif
 #if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
 	ysf_call_setting_checks();
