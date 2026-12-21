@@ -4220,6 +4220,21 @@ msgid "Idle steps"
 msgstr "空闲步骤"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_CALLER_SMALL"
+msgid "Small"
+msgstr "小"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_CALLER_MEDIUM"
+msgid "Medium"
+msgstr "中"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_CALLER_MAX"
+msgid "Max"
+msgstr "最大"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_SAVER_RAIN"
 msgid "Rain"
 msgstr "数码"
@@ -4248,21 +4263,6 @@ msgstr "蓝"
 msgctxt "SET_VALUE_COLOR_WHITE"
 msgid "White"
 msgstr "白"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_VALUE_CALLER_SMALL"
-msgid "Small"
-msgstr "小"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_VALUE_CALLER_MEDIUM"
-msgid "Medium"
-msgstr "中"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_VALUE_CALLER_MAX"
-msgid "Max"
-msgstr "最大"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_RAIN_SLOW"
