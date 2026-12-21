@@ -72,6 +72,9 @@ typedef struct {
 	uint32_t age_ms;
 #endif
 	char caller[48];	// the call coming in: "Joe Smith TG 91" (with a shorter alternate, font.h)
+#if CONFIG_BIG_CALLER
+	bool named;		// caller says who calls (a DMR ID or name, a YSF callsign), not only the kind of signal
+#endif
 #if CONFIG_YSF
 	bool range;		// a YSF caller's distance and direction are known (its short form is in caller)
 	uint16_t bearing;
@@ -359,6 +362,12 @@ const char *ui_dual_tag(const ui_dual_t *d, int i);
 void ui_dual_name(const ui_state_t *s, int i, char *buf, size_t len);
 void ui_dual_arrow(int x, int y, int ah, int aw, color_t c);
 void ui_dual_call(int y, const char *tag, const char *caller, uint32_t age_ms, color_t c);
+#if CONFIG_BIG_CALLER
+// Large caller ID under the panes or the slot list, in the h px from y: the heard slot's callsign in its tag's box, and
+// the newest call heard on one line under it while the callsign keeps 3 small lines' height. False when it isn't
+// drawn (the option off, no call, its caller not known yet, transmitting, too little room): the usual lines then
+bool ui_dual_big_caller(const radio_view_t *v, const ui_state_t *s, int y, int h);
+#endif
 int ui_dual_right(const font_t *rf, int x_end, int y, int row_h, int min_x, const char *text, color_t c);
 #endif
 // On the air without PTT: the DMR stack sends data (ARS, SMS, a position, the IP gateway, a roaming probe)

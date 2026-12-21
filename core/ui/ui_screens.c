@@ -3435,6 +3435,34 @@ void ui_dual_call(int y, const char *tag, const char *caller, uint32_t age_ms, c
 	gfx_text(sm, tw + sm->w / 2, y, fit, c);
 }
 
+#if CONFIG_BIG_CALLER
+bool ui_dual_big_caller(const radio_view_t *v, const ui_state_t *s, int y, int h)
+{
+	const ui_dual_t *d = &s->dual;
+	const font_t *sm = ui_layout.small;
+	char t[32];
+	if (!ui_big_caller_on() || v->state == RS_TX || v->state == RS_TX_DENIED || d->rx == UI_DUAL_NONE)
+		return false;
+	const ui_dual_pane_t *p = &d->pane[d->rx];
+	if (!p->rx || !p->named || !ui_big_caller_text(p->caller, t, sizeof t))
+		return false;
+	const char *tag = ui_dual_tag(d, d->rx);
+	int w = gfx_width();
+	int ch = d->calls > 0 ? ui_big_caller_size(tag, t, w, h - sm->h, sm->h) : 0;
+	bool hist = ch >= 3 * sm->h;
+	if (!hist)
+		ch = ui_big_caller_size(tag, t, w, h, sm->h);
+	if (ch == 0)
+		return false;
+	int room = hist ? h - sm->h : h;
+	ui_big_caller_draw(0, y + (room - ch) / 2, tag, t, ch, ui_col.caller_live);
+	if (hist)
+		ui_dual_call(y + room, ui_dual_tag(d, d->hist[0].pane), d->hist[0].caller, s->now_ms - d->hist[0].ms,
+			     ui_col.caller);
+	return true;
+}
+#endif
+
 // The lines under the panes: what is happening, then the last calls, each with its pane
 static void dual_activity(const radio_view_t *v, const ui_state_t *s, int y, int lines)
 {
@@ -3585,7 +3613,12 @@ void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
 		// The two volume bars on the bottom reach above the hint row: a line less, not a line cut
 		if (RFOUNDRY_VOLUME_B && s->volbar_b >= 0 && ui_volume_bars_y() < bottom)
 			bottom = ui_volume_bars_y();
-		dual_activity(v, s, ay, ft->act ? (bottom - ay) / sm->h : 0);
+		int lines = ft->act ? (bottom - ay) / sm->h : 0;
+#if CONFIG_BIG_CALLER
+		if (lines > 0 && ui_dual_big_caller(v, s, ay, bottom - ay))
+			lines = 0;	// the large caller ID in their room
+#endif
+		dual_activity(v, s, ay, lines);
 	}
 	ui_draw_banner(s);
 	ui_draw_bottom(s, dual_hint(v, s));

@@ -3677,6 +3677,103 @@ static void big_caller_setting_checks(void)
 }
 #endif
 
+#if CONFIG_BIG_CALLER && CONFIG_DUAL_WATCH
+// Large caller ID in dual watch (big-caller design): while a slot or pane receives and its caller is known, the
+// callsign takes the room under the rows or panes, with the newest call heard on one line under it when the callsign
+// keeps 3 small lines' height; the "Receiving on" lines give way. Back to the usual lines when the call ends, and
+// nothing changes with the option off, while transmitting or in the large-text view
+#define BIG_PAIR	"quick 7 ctx 3 5 ok wait:3000 tune:b call:9995678,3100,g tune:a call:9997777,91,g wait:3000 tune:b " \
+			"rx:9991234,91,g wait:2500"
+#define BIG_SLOTS4	"quick 7 ctx 6 ctx 6 abkey wait:3000 tune:b call:9995678,3100,g wait:3000 tune:a " \
+			"call:9997777,91,g wait:3000 rxa:9991234,91,g wait:500"
+#define LARGE_TEXT_ON	"ok 7 2 down down down down down ok long:back "
+
+// Runs script on geometry geom with the option on (or off); the large "Q1ABC"'s height, 0 when it isn't drawn
+static bool big_run(const char *geom, bool on, const char *script, int *h)
+{
+	char err[300], buf[600];
+	int x, y, w;
+	sim_reset(sim_geom_find(geom), SIM_MAP_K);
+	snprintf(buf, sizeof buf, "bigcaller:%s %s", on ? "on" : "off", script);
+	if (!sim_run(buf, err, sizeof err)) {
+		printf("FAIL big caller [%s] \"%s\": %s\n", geom, script, err);
+		fails++;
+		return false;
+	}
+	if (!sim_text_bounds("Q1ABC", &x, &y, &w, h))
+		*h = 0;
+	return true;
+}
+
+static void big_expect(bool ok, const char *geom, const char *what, int h)
+{
+	if (!ok) {
+		printf("FAIL big caller [%s] %s (large Q1ABC %d px high, small font %d)\n", geom, what, h,
+		       ui_layout.small->h);
+		fails++;
+	}
+}
+
+static void big_caller_dual_checks(void)
+{
+	int h, x, y, w, sm;
+	const char *tall = "240x320i10x5", *small = "160x128";
+	// Two panes: under them on a tall screen; a 160x128 panel's single line under the panes stays as it is
+	if (big_run(tall, true, BIG_PAIR, &h)) {
+		sm = ui_layout.small->h;
+		// A line of history would leave the callsign under 3 lines' height there: the callsign alone
+		big_expect(h >= 2 * sm && h < 4 * sm && !sim_text_drawn("Receiving on") && !sim_text_drawn("Q4WAB"), tall,
+			   "pair: the callsign alone under the panes", h);
+	}
+	if (big_run(small, true, BIG_PAIR, &h))
+		big_expect(h == 0 && sim_text_drawn("Q1ABC"), small, "pair: unchanged where a line is all there is", h);
+	// The call ends: the usual lines are back
+	if (big_run(tall, true, BIG_PAIR " rxend wait:4000", &h))
+		big_expect(h == 0 && sim_text_drawn("Q1ABC"), tall, "pair: the history back after the call", h);
+	// Off: as today
+	if (big_run(tall, false, BIG_PAIR, &h))
+		big_expect(h == 0 && sim_text_drawn("Receiving on"), tall, "pair, off: unchanged", h);
+	// Two receivers, a call on each: the heard pane's callsign; the other pane's caller in its row as today
+	if (big_run(tall, true, "receivers:2 quick 7 ctx 3 5 ok wait:3000 rxa:9991234,91,g rxb:9997777,3100,g wait:1000",
+		    &h))
+		big_expect(h >= 2 * ui_layout.small->h && !sim_text_drawn("Receiving on") && sim_text_drawn("Q4WAB"), tall,
+			   "two receivers: the heard pane's callsign", h);
+	// The ID first, the name later: the large text follows the caller as it changes
+	if (big_run(tall, true, "quick 7 ctx 3 5 ok wait:3000 tune:b rx:9990001,91,g wait:1500", &h) &&
+	    sim_text_bounds("9990001", &x, &y, &w, &h))
+		big_expect(h >= 2 * ui_layout.small->h, tall, "an ID before the name: the ID large", h);
+	else
+		big_expect(false, tall, "an ID before the name: no large ID", 0);
+	if (big_run(tall, true, "quick 7 ctx 3 5 ok wait:3000 tune:b rx:9990001,91,g wait:1500 rx:9990001,91,g,Q1ABC_Al "
+		    "wait:1500", &h))
+		big_expect(h >= 2 * ui_layout.small->h, tall, "the name arriving: the callsign large", h);
+	// Large text: its own view, unchanged
+	if (big_run(tall, true, LARGE_TEXT_ON BIG_PAIR, &h))
+		big_expect(h == 0, tall, "large text: unchanged", h);
+	// Transmitting: unchanged
+	if (big_run(tall, true, BIG_PAIR " pttdown wait:500", &h))
+		big_expect(h == 0, tall, "transmitting: unchanged", h);
+#if CONFIG_WATCH_SLOTS
+	// Four slots: under the rows, with the newest call heard on one line where the callsign keeps 3 lines' height
+	if (big_run(tall, true, BIG_SLOTS4, &h)) {
+		sm = ui_layout.small->h;
+		big_expect(h >= 3 * sm && sim_text_drawn("Q4WAB") && !sim_text_drawn("Receiving on") && !sim_text_drawn("RX 1"),
+			   tall, "four slots: the callsign and the newest call", h);
+	}
+	if (big_run(small, true, BIG_SLOTS4, &h)) {
+		sm = ui_layout.small->h;
+		big_expect(h == 0 || (2 * h >= 3 * sm && (h >= 3 * sm || !sim_text_drawn("Q4WAB"))), small,
+			   "four slots: the 1.5x and 3x rules", h);
+	}
+	if (big_run(tall, true, BIG_SLOTS4 " rxaend wait:4000", &h))
+		big_expect(h == 0 && sim_text_drawn("Q1ABC"), tall, "four slots: the history back after the call", h);
+	if (big_run(tall, false, BIG_SLOTS4, &h))
+		big_expect(h == 0, tall, "four slots, off: unchanged", h);
+#endif
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+#endif
+
 #if CONFIG_SCREENSAVER
 // The screensaver's frames (ui.md 2.6): at 16 colors black, the head and the six trail shades take palette entries 0..7
 // in that order on every frame (an entry that changes makes gfx resend the whole panel); at most 8 colors on every
@@ -3998,6 +4095,9 @@ int main(void)
 	rx_dim_checks();
 #if CONFIG_BIG_CALLER
 	big_caller_setting_checks();
+#if CONFIG_DUAL_WATCH
+	big_caller_dual_checks();
+#endif
 #endif
 #if CONFIG_SCREENSAVER
 	saver_checks();

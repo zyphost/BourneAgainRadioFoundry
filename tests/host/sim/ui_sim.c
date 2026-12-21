@@ -70,6 +70,7 @@
 //                       after -s, never off; 0: neither). The backlight is modeled as ui.c sets it (expect:backlight)
 //   saver:<mode>[,<color>[,<speed>[,<density>]]]   Settings > Display > Screensaver (1 Rain) and its rows, as stored
 //                       (ui_svc.h UI_SET_SAVER..UI_SET_SAVER_DENSITY)
+//   bigcaller:on|off    Settings > Display > Large caller ID, as stored
 //   savertime:<code>    Settings > Display > Screensaver time, as stored: 0 no limit, 1 5 min, 2 15 min, 3 30 min
 //   clock:DDMMYY,HHMMSS|none   the UTC date and time the GPS gives (CONFIG_GPS_CLOCK), none by default
 //   timeoffset:<min>    Settings > Location > Time offset, in minutes (expect:tzoff=<min>)

@@ -680,6 +680,13 @@
     "DUAL_WATCH"
    ]
   },
+  "home_dual_big": {
+   "group": "home",
+   "needs": [
+    "DUAL_WATCH",
+    "BIG_CALLER"
+   ]
+  },
   "home_dual_tx_b": {
    "group": "home",
    "needs": [
@@ -738,6 +745,13 @@
    "group": "home",
    "needs": [
     "WATCH_SLOTS"
+   ]
+  },
+  "home_watch4_big": {
+   "group": "home",
+   "needs": [
+    "WATCH_SLOTS",
+    "BIG_CALLER"
    ]
   },
   "dual_pick": {
