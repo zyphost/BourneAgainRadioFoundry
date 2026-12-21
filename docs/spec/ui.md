@@ -584,7 +584,8 @@ as it is during the call.
   it the callsign in the large font ("DN: ?" until the callsign is heard), then a small line with what the call is
   and its DG-ID ("DN DG-ID 12", "VW DG-ID 12", " late" for a call entered without its header), the caller's position
   when sent (how far and which way, else where), the signal row when it fits, and the hint "PTT replies".
-- With Large caller ID on (2.7), the callsign is drawn as large as fits over those lines, as on the DMR call screen.
+- With Large caller ID set to a size (2.7), the callsign is drawn at that size over those lines, as on the DMR call
+  screen.
 - Large text doesn't change the call screen: it is none of Large text's views.
 
 ## 3. Key meanings

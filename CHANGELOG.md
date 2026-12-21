@@ -19,14 +19,14 @@ repeated here.
 2026-12-20. Every radio.
 
 - Settings > Display > Large caller ID: Off (the default), Small, Medium or Max. While a call is heard, the caller's
-  callsign fills the room the screen can spare, so you can read it from across a room. Max draws it as large as fits;
-  Medium draws it at three quarters of that size and Small at half, but always clearly larger than the usual text. On the DMR call screen it goes above the
-  details, with the rest of the name under it; on Home it goes under the signal meter for YSF, P25 and NXDN calls; in
-  dual watch it goes under the channels or the list of slots, after the channel's letter or the slot's number. There,
-  the last call heard keeps one line when the callsign is still large with it. A long callsign is drawn smaller,
-  never cut, and a screen with no room for a larger callsign keeps its usual layout. The screen goes back to normal
-  when the call ends. The option does nothing while transmitting, and with Large text on only the DMR and YSF call
-  screens show the larger callsign.
+  callsign fills the room the screen can spare, readable from across a room. Max draws the callsign as large as fits,
+  Medium at three quarters of that size and Small at half, always clearly larger than the usual text. On the DMR call
+  screen the callsign goes above the details, with the rest of the name under the callsign; on Home, under the signal
+  meter for YSF, P25 and NXDN calls; in dual watch, under the channels or the list of slots, after the channel's
+  letter or the slot's number. There, the last call heard keeps one line when the callsign is still large with that
+  line. A long callsign is drawn smaller, never cut, and a screen with no room for a larger callsign keeps its usual
+  layout. The screen goes back to normal when the call ends. The option does nothing while transmitting, and with
+  Large text on only the DMR and YSF call screens show the larger callsign.
 - The callsign is drawn smoothly from the largest font, in the caller's color, and in a Mono or Night theme in its two
   colors only. An emergency call keeps the warning color.
 - The debug link's `link` section reports how long the last frame took to draw (`ui.draw_us`) and the longest of the
