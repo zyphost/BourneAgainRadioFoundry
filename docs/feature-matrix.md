@@ -187,7 +187,7 @@ is `tools/bringup.py list --radio <id>`.
 | `audio_probe` | off | off | off | off | off | off | off | off | off | off | off |
 | `rx_audio` | not recorded | off | not recorded | not recorded | not recorded | not recorded | off | not recorded | off | not recorded | not recorded |
 | `voice_eq` | not recorded | off | not recorded | not recorded | not recorded | not recorded | off | not recorded | off | not recorded | not recorded |
-| `ysf_call_screen` | not recorded | not recorded | not recorded | not recorded | off | not recorded | not recorded | off | not recorded | not recorded | not recorded |
+| `ysf_call_screen` | not recorded | not recorded | not recorded | not recorded | not written | not recorded | not recorded | off | not recorded | not recorded | not recorded |
 <!-- end generated -->
 
 What the records don't hold yet: limits and known problems from the bring-up pages.
@@ -257,7 +257,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `TASK_STACKS` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | `BARF_SPLASH` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | `BIG_CALLER` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
-| `YSF_CALL_SCREEN` | ● | ● | ● | ● | ○ | ● | ● | ○ | ● | ● | ● |
+| `YSF_CALL_SCREEN` | ● | ● | ● | ● | … | ● | ● | ○ | ● | ● | ● |
 | `USB` | ✕ | ● | ✕ | ✕ | ● | ● | ● | ✕ | ● | ✕ | ✕ |
 | `HOSTLINK` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | `USB_NETWORK` | ✕ | ● | ✕ | ✕ | ● | ● | ● | ✕ | ○ | ✕ | ✕ |
