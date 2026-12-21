@@ -3898,7 +3898,10 @@ static void big_caller_single_checks(void)
 // Large caller ID's sizes (caller-size-levels design): Small and Medium draw the callsign at half and three quarters of
 // Max, never under 1.5 times the font the screen uses for the caller, and keep Max's layout (dual watch's history line,
 // the call screens' lines). big_run's layout check runs on each. The usual caller font, by screen: l the large font (the
-// call screens), h Home's caller line, s the small font (dual watch)
+// call screens), h Home's caller line, s the small font (dual watch). keep: a line that stays where it is at Max (drawn
+// at Small exactly when at Max, at the same height; dual watch's history line is drawn in one run and not in the
+// other). rest: the DMR call screen's rest of the name, right under the
+// callsign as at Max, the two centered where they are at Max
 static int level_floor_seen;
 
 static int level_today_h(char font)
@@ -3908,10 +3911,32 @@ static int level_today_h(char font)
 	       (L->activity_h >= 2 * L->medium->h ? L->medium : L->small)->h;
 }
 
-static void level_expect(const char *gm, const char *script, char font, const char *what, const char *keep)
+// Where the large callsign and the anchors are on the screen as drawn: keep's top, rest's top and bottom (-1 when not
+// drawn)
+typedef struct { int top, bottom, keep_y, rest_y, rest_bottom; } level_place_t;
+
+static level_place_t level_place(const char *keep, const char *rest)
+{
+	level_place_t p = { -1, -1, -1, -1, -1 };
+	int x, y, w, h;
+	if (sim_text_bounds("Q1ABC", &x, &y, &w, &h)) {
+		p.top = y;
+		p.bottom = y + h;
+	}
+	if (keep != NULL && sim_text_bounds_in(keep, &x, &y, &w, &h))
+		p.keep_y = y;
+	if (rest != NULL && sim_text_bounds(rest, &x, &y, &w, &h)) {
+		p.rest_y = y;
+		p.rest_bottom = y + h;
+	}
+	return p;
+}
+
+static void level_expect(const char *gm, const char *script, char font, const char *what, const char *keep,
+			 const char *rest)
 {
 	static const struct { const char *name; int quarters; } lv[] = { { "small", 2 }, { "medium", 3 } };
-	char buf[400], label[200];
+	char buf[400], label[240];
 	int hmax, h;
 	snprintf(buf, sizeof buf, "bigcaller:max %s", script);
 	if (!big_run(gm, true, buf, &hmax))
@@ -3921,7 +3946,7 @@ static void level_expect(const char *gm, const char *script, char font, const ch
 		big_expect(false, gm, label, 0);
 		return;
 	}
-	bool kept = keep != NULL && sim_text_drawn(keep);
+	level_place_t m = level_place(keep, rest);
 	for (size_t i = 0; i < sizeof lv / sizeof lv[0]; i++) {
 		snprintf(buf, sizeof buf, "bigcaller:%s %s", lv[i].name, script);
 		if (!big_run(gm, true, buf, &h))
@@ -3931,8 +3956,15 @@ static void level_expect(const char *gm, const char *script, char font, const ch
 			want = floor;
 			level_floor_seen++;
 		}
-		snprintf(label, sizeof label, "%s at %s: want %d px (Max %d), layout as Max's", what, lv[i].name, want, hmax);
-		big_expect(h >= want - 1 && h <= want + 1 && (keep == NULL || sim_text_drawn(keep) == kept), gm, label, h);
+		level_place_t p = level_place(keep, rest);
+		bool ok = h >= want - 1 && h <= want + 1 && p.keep_y == m.keep_y && (p.rest_y < 0) == (m.rest_y < 0);
+		if (ok && m.rest_y >= 0)	// the pair: the rest as far under the callsign as at Max, the pair's middle kept
+			ok = p.rest_y - p.bottom == m.rest_y - m.bottom &&
+			     abs((p.top + p.rest_bottom) - (m.top + m.rest_bottom)) <= 2;
+		snprintf(label, sizeof label, "%s at %s: want %d px (Max %d), lines as at Max (keep y %d/%d, rest %d..%d/%d..%d, "
+			 "callsign %d..%d/%d..%d)", what, lv[i].name, want, hmax, p.keep_y, m.keep_y, p.rest_y, p.rest_bottom,
+			 m.rest_y, m.rest_bottom, p.top, p.bottom, m.top, m.bottom);
+		big_expect(ok, gm, label, h);
 	}
 }
 
@@ -3941,18 +3973,19 @@ static void big_caller_level_checks(void)
 	const char *geoms[] = { "240x320i10x5", "160x128", "320x240" };
 	level_floor_seen = 0;
 	for (size_t g = 0; g < sizeof geoms / sizeof geoms[0]; g++) {
-		level_expect(geoms[g], "rx:9991234,91,g wait:500", 'l', "DMR call screen", "TG 91");
+		level_expect(geoms[g], "rx:9991234,91,g,Q1ABC_Joe wait:500", 'l', "DMR call screen", "9991234", "Joe");
 #if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
-		level_expect(geoms[g], "ysfcall:on dlmode:ysf ysfrx:Q1ABC,12 wait:500", 'l', "YSF call screen", "DG-ID 12");
+		level_expect(geoms[g], "ysfcall:on dlmode:ysf ysfrx:Q1ABC,12 ysfgps:12300,45 wait:500", 'l',
+			     "YSF call screen", "DG-ID 12", NULL);
 #endif
 	}
 #if CONFIG_YSF
-	level_expect("240x320i10x5", "dlmode:ysf ysfrx:Q1ABC,12 wait:500", 'h', "YSF Home", "dBm");
+	level_expect("240x320i10x5", "dlmode:ysf ysfrx:Q1ABC,12 ysfgps:12300,45 wait:500", 'h', "YSF Home", "km", NULL);
 #endif
 #if CONFIG_DUAL_WATCH
-	level_expect("240x320i10x5", BIG_PAIR, 's', "dual pair", "Q4WAB");
+	level_expect("240x320i10x5", BIG_PAIR, 's', "dual pair", "Q4WAB", NULL);
 #if CONFIG_WATCH_SLOTS
-	level_expect("240x320i10x5", BIG_SLOTS4, 's', "four slots", "Q4WAB");
+	level_expect("240x320i10x5", BIG_SLOTS4, 's', "four slots", "Q4WAB", NULL);
 #endif
 #endif
 	// Half of Max under 1.5 times the usual font somewhere above: the floor, not the usual layout

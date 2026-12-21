@@ -242,6 +242,20 @@ bool sim_text_bounds(const char *text, int *x, int *y, int *w, int *h)
 	return false;
 }
 
+bool sim_text_bounds_in(const char *text, int *x, int *y, int *w, int *h)
+{
+	for (int i = 0; i < live_n; i++) {
+		if (strstr(live[i].s, text) == NULL)
+			continue;
+		*x = live[i].x0;
+		*y = live[i].y0;
+		*w = live[i].x1 - live[i].x0;
+		*h = live[i].y1 - live[i].y0;
+		return true;
+	}
+	return false;
+}
+
 static int pal_nearest;	// gfx_pal_trace's count since the last clear
 
 void gfx_pal_trace(color_t want, color_t got)
