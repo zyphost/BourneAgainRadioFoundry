@@ -7173,6 +7173,12 @@ static const set_item_t s_sigtones[] = {
 static const int16_t v_blink[] = { 0, 2, 5, 10 };
 static const tr_id_t n_blink[] = { TRN(VALUE_OFF, "Off"), TRX(VALUE_2_S, "2 s"), TRX(VALUE_5_S, "5 s"), TRX(VALUE_10_S, "10 s") };
 #endif
+#if CONFIG_BIG_CALLER
+// Large caller ID's sizes: half, three quarters and all of the size that fits (this fork's)
+static const int16_t v_big_caller[] = { 0, 1, 2, 3 };
+static const tr_id_t n_big_caller[] = { TRN(VALUE_OFF, "Off"), TRN(SET_VALUE_CALLER_SMALL, "Small"),
+	TRN(SET_VALUE_CALLER_MEDIUM, "Medium"), TRN(SET_VALUE_CALLER_MAX, "Max") };
+#endif
 // The screensaver (the backlight's off step as falling characters): its mode, color, speed and density. A value past
 // these, set over the debug link, shows as its number
 #if CONFIG_SCREENSAVER
@@ -7184,12 +7190,6 @@ static const tr_id_t n_saver_color[] = { TRN(SET_LABEL_THEME, "Theme"), TRN(SET_
 	TRN(SET_VALUE_ACCENT_RED, "Red"), TRN(SET_VALUE_ACCENT_ORANGE, "Orange"), TRN(SET_VALUE_ACCENT_YELLOW, "Yellow"),
 	TRN(SET_VALUE_COLOR_CYAN, "Cyan"), TRN(SET_VALUE_COLOR_BLUE, "Blue"), TRN(SET_VALUE_ACCENT_PINK, "Pink"),
 	TRN(SET_VALUE_COLOR_WHITE, "White") };
-#endif
-#if CONFIG_BIG_CALLER
-// Large caller ID's sizes: half, three quarters and all of the size that fits (this fork's)
-static const int16_t v_big_caller[] = { 0, 1, 2, 3 };
-static const tr_id_t n_big_caller[] = { TRN(VALUE_OFF, "Off"), TRN(SET_VALUE_CALLER_SMALL, "Small"),
-	TRN(SET_VALUE_CALLER_MEDIUM, "Medium"), TRN(SET_VALUE_CALLER_MAX, "Max") };
 #endif
 // Slow, Medium, Fast and Sparse, Medium, Dense are stored 1, 0, 2 (Medium is the zero default), listed in order
 static const int16_t v_rain_speed[] = { 1, 0, 2 };
