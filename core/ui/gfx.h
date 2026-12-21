@@ -131,6 +131,8 @@ void gfx_pal_trace(color_t want, color_t got);
 // before clipping) and the clip rectangle in force (x0, y0 inclusive, x1, y1 exclusive), for the layout check
 typedef enum { GFX_TRACE_TEXT, GFX_TRACE_FILL, GFX_TRACE_CLEAR } gfx_trace_kind_t;
 void gfx_draw_trace(gfx_trace_kind_t kind, int x, int y, int w, int h, const int clip[4], const char *s);
+// A text drawn by other means (gfx_text_scaled) in a w x h box, traced as gfx_text traces its own
+void gfx_trace_text(int x, int y, int w, int h, const char *s);
 #endif
 
 // Icons drawn from primitives

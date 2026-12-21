@@ -273,6 +273,16 @@ void ui_strip_set(bool filled);
 // takes the room the screen can spare. Always off without the switch
 void ui_big_caller_set(bool on);
 bool ui_big_caller_on(void);
+// The text drawn large for a caller as shown (its last text alternate: the caller without where the call goes): its
+// first word when that has a digit (a callsign, or an ID), else all of it. False when there is none, or when it has a
+// character the scaler doesn't draw (outside printable ASCII): the screen keeps its usual layout
+bool ui_big_caller_text(const char *name, char *out, size_t len);
+// The cell height text gets in a w x h room, after the box for tag (NULL for none): the largest whose width fits,
+// at most h. 0 when that is under 1.5 times today_h, the height of the font the screen draws the caller in today
+int ui_big_caller_size(const char *tag, const char *text, int w, int h, int today_h);
+// text at cell height ch in color c from x, y, after tag in a small box centered on it. Two colors on a one-color
+// theme and where the layout's fonts aren't smoothed; smoothed edges elsewhere
+void ui_big_caller_draw(int x, int y, const char *tag, const char *text, int ch, color_t c);
 
 // Pick fonts and place the regions; call after gfx_init
 void ui_layout_init(void);

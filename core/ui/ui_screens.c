@@ -331,6 +331,7 @@ void ui_strip_set(bool filled)
 
 #if CONFIG_BIG_CALLER
 static bool big_caller;
+static bool big_aa;	// the layout's fonts are smoothed (ui_layout_init): the large caller's edges are too
 #endif
 
 void ui_big_caller_set(bool on)
@@ -350,6 +351,95 @@ bool ui_big_caller_on(void)
 	return false;
 #endif
 }
+
+#if CONFIG_BIG_CALLER
+bool ui_big_caller_text(const char *name, char *out, size_t len)
+{
+	char alt[64];
+	bool more;
+	gfx_text_alt(name, 99, alt, sizeof alt, &more);
+	const char *t = alt;
+	while (*t == ' ')
+		t++;
+	size_t n = strcspn(t, " ");
+	bool digit = false;
+	for (size_t i = 0; i < n; i++)
+		digit = digit || (t[i] >= '0' && t[i] <= '9');
+	if (!digit)
+		n = strlen(t);	// a contact named without a callsign ("Club net"): all of it
+	while (n > 0 && t[n - 1] == ' ')
+		n--;
+	if (n == 0 || n >= len)
+		return false;
+	for (size_t i = 0; i < n; i++)
+		if ((uint8_t)t[i] < 0x20 || (uint8_t)t[i] > 0x7e)
+			return false;
+	memcpy(out, t, n);
+	out[n] = '\0';
+	return true;
+}
+
+// The room the tag's box and the gap after it take
+static int big_tag_w(const char *tag)
+{
+	const font_t *sm = ui_layout.small;
+	return tag != NULL ? gfx_text_width(sm, tag) + 4 + sm->w / 2 : 0;
+}
+
+int ui_big_caller_size(const char *tag, const char *text, int w, int h, int today_h)
+{
+	const font_t *f = font_largest;
+	int n = (int)strlen(text), room = w - big_tag_w(tag);
+	if (n == 0 || room <= 0)
+		return 0;
+	int ch = room * f->h / (n * f->w);	// cells f->w * ch / f->h wide (gfx_text_scaled)
+	if (ch > h)
+		ch = h;
+	return 2 * ch >= 3 * today_h ? ch : 0;
+}
+
+struct big_ink {
+	color_t c;
+	bool smooth;
+};
+
+// A scaled pixel: on a smoothed layout in thirds as the fonts draw their edges (the palette's edge shades on a
+// 16-color panel), else ink from half coverage
+static void big_plot(int x, int y, int c, void *ctx)
+{
+	const struct big_ink *k = ctx;
+#if CONFIG_FONT_AA
+	if (k->smooth) {
+		unsigned a = (unsigned)(c * 3 + 128) / 256;
+		if (a >= 3)
+			gfx_pixel(x, y, k->c);
+		else if (a > 0)
+			gfx_pixel_edge(x, y, k->c, a);
+		return;
+	}
+#endif
+	if (c >= 128)
+		gfx_pixel(x, y, k->c);
+}
+
+void ui_big_caller_draw(int x, int y, const char *tag, const char *text, int ch, color_t c)
+{
+	const font_t *sm = ui_layout.small;
+	if (tag != NULL) {
+		int tw = gfx_text_width(sm, tag) + 4, ty = y + (ch - sm->h) / 2;
+		gfx_rect(x, ty, tw, sm->h, ui_col.line);
+		gfx_text(sm, x + 2, ty, tag, c);
+		x += big_tag_w(tag);
+	}
+	struct big_ink k = { c, big_aa && !ui_theme_one_color(ui_theme) };
+	int x1 = gfx_text_scaled(font_largest, x, y, text, ch, big_plot, &k);
+#ifdef GFX_FIT_TRACE
+	gfx_trace_text(x, y, x1 - x, ch, text);
+#else
+	(void)x1;
+#endif
+}
+#endif
 
 void ui_layout_init(void)
 {
@@ -377,6 +467,9 @@ void ui_layout_init(void)
 	const font_t *f6 = aa ? &font_aa_6x12 : &font_6x12, *f8 = aa ? &font_aa_8x16 : &font_8x16;
 	const font_t *f12 = aa ? &font_aa_12x24 : &font_12x24;
 	font_largest = aa ? FONT_AA_LARGEST : FONT_LARGEST;
+#if CONFIG_BIG_CALLER
+	big_aa = aa;
+#endif
 	bool wide = w >= 220 && h >= UI_TALL_PX;
 	if (wide) {
 		L->tiny = f6; L->small = f8; L->medium = f12; L->large = font_largest;

@@ -844,6 +844,63 @@ static void test_splash_footer(void)
 	ui_layout_init();
 }
 
+#if CONFIG_BIG_CALLER
+// The large caller ID (ui_screens.h): which text is drawn large, how large it comes out in a room, and that a
+// one-color theme gets the caller color alone while Dark gets smoothed edges
+static int big_caller_pixels(int x0, int y0, int x1, int y1, int *other)
+{
+	int ink = 0;
+	*other = 0;
+	for (int y = y0; y < y1; y++)
+		for (int x = x0; x < x1; x++) {
+			color_t c = gfx_get_pixel(x, y);
+			ink += c == ui_col.caller_live;
+			*other += c != ui_col.bg && c != ui_col.caller_live;
+		}
+	return ink;
+}
+
+static void test_big_caller(void)
+{
+	char t[32];
+	CHECK(ui_big_caller_text("Q1ABC Joe", t, sizeof t) && strcmp(t, "Q1ABC") == 0);
+	CHECK(ui_big_caller_text("9991234", t, sizeof t) && strcmp(t, "9991234") == 0);
+	CHECK(ui_big_caller_text("Club net", t, sizeof t) && strcmp(t, "Club net") == 0);
+	CHECK(ui_big_caller_text("VE3/Q1ABC Ed", t, sizeof t) && strcmp(t, "VE3/Q1ABC") == 0);
+	CHECK(ui_big_caller_text(TEXT_ALT_OPEN "Q1ABC Joe TG 91" TEXT_ALT_NEXT "Q1ABC Joe" TEXT_ALT_CLOSE, t, sizeof t) &&
+	      strcmp(t, "Q1ABC") == 0);
+	CHECK(!ui_big_caller_text("", t, sizeof t));
+	CHECK(!ui_big_caller_text("Jos\xe9 net", t, sizeof t));	// a letter the scaler doesn't draw: today's layout
+
+	hal_display_t d = disp;
+	d.width = 240; d.height = 320; d.bpp = 4;
+	d.flush_indexed = d_flush_indexed;
+	d.inset_top = d.inset_bottom = d.inset_left = d.inset_right = 0;
+	if (!gfx_init(&d))
+		return;		// a build with fewer rows than the panel
+	ui_layout_init();
+	const font_t *f = FONT_AA_LARGEST;
+	int sm = ui_layout.small->h, want = 230 * f->h / (f->w * 5);
+	CHECK(ui_big_caller_size(NULL, "Q1ABC", 230, 100, sm) == (want < 100 ? want : 100));
+	CHECK(ui_big_caller_size(NULL, "Q1ABC", 230, 40, sm) == 40);
+	int nine = ui_big_caller_size(NULL, "VE3/Q1ABC", 230, 100, sm);
+	CHECK(nine > 0 && nine < want && 9 * (f->w * nine / f->h) <= 230);
+	CHECK(ui_big_caller_size("B", "Q1ABC", 230, 100, sm) < want);
+	CHECK(ui_big_caller_size(NULL, "Q1ABC", 230, (3 * sm + 1) / 2 - 1, sm) == 0);	// under 1.5x today's caller
+
+	int other;
+	ui_theme_set(UI_THEME_MONO);
+	gfx_clear(ui_col.bg);
+	ui_big_caller_draw(5, 10, NULL, "Q1ABC", 60, ui_col.caller_live);
+	CHECK(big_caller_pixels(0, 0, 240, 100, &other) > 200 && other == 0);
+	ui_theme_set(UI_THEME_DARK);
+	gfx_clear(ui_col.bg);
+	ui_big_caller_draw(5, 10, "B", "Q1ABC", 60, ui_col.caller_live);
+	CHECK(big_caller_pixels(40, 0, 240, 100, &other) > 200 && other > 0);
+	gfx_clear(ui_col.bg);
+}
+#endif
+
 #if CONFIG_BARF_SPLASH
 // gfx_text_scaled: every pixel it reports lies in the scaled cells, solid inside and partial on the edges
 struct scaled_acc { int x0, y0, x1, y1, n, full, part; };
@@ -1278,6 +1335,9 @@ int main(void)
 #if CONFIG_UI_EXTRA_THEMES
 	test_extra_themes();
 	test_code_themes();
+#endif
+#if CONFIG_BIG_CALLER
+	test_big_caller();
 #endif
 
 	printf(fails ? "# FAILED gfxTest: %d\n" : "# PASSED gfxTest\n", fails);
