@@ -901,7 +901,7 @@ static void test_big_caller(void)
 }
 #endif
 
-#if CONFIG_BARF_SPLASH
+#if CONFIG_BARF_SPLASH || CONFIG_BIG_CALLER
 // gfx_text_scaled: every pixel it reports lies in the scaled cells, solid inside and partial on the edges
 struct scaled_acc { int x0, y0, x1, y1, n, full, part; };
 
@@ -923,6 +923,75 @@ static void test_text_scaled(void)
 	CHECK(gfx_text_scaled(f, 10, 20, "Q1", 48, scaled_plot, &a) == 10 + 2 * cw);
 	CHECK(a.x0 == 10);
 	CHECK(a.n > 0 && a.full > 0 && a.part > 0);
+}
+
+// The scaler's math written plainly, a pixel at a time: gfx_text_scaled must report exactly these pixels, so a faster
+// loop can't change what the splash or the large caller ID look like
+static int ref_coverage(const font_t *f, const uint8_t *g, int top, int rows, int cx, int cy)
+{
+	if (g == NULL || cx < 0 || cx >= f->w || cy < top || cy >= top + rows)
+		return 0;
+	const uint8_t *row = g + (cy - top) * ((f->w * f->bpp + 7) / 8);
+	if (f->bpp == 1)
+		return ((row[cx / 8] >> (7 - cx % 8)) & 1) * 255;
+	return ((row[cx / 4] >> (6 - 2 * (cx % 4))) & 3) * 85;
+}
+
+struct scaled_log { int n, bad; int x[4096], y[4096], c[4096]; };
+
+static void ref_text_scaled(const font_t *f, int x, int y, const char *t, int ch, struct scaled_log *l)
+{
+	int cw = f->w * ch / f->h;
+	for (; *t != '\0'; t++, x += cw) {
+		int top, rows;
+		const uint8_t *g = font_glyph(f, (uint8_t)*t, &top, &rows);
+		for (int py = 0; py < ch; py++)
+			for (int px = 0; px < cw; px++) {
+				int u = (2 * px + 1) * f->h * 128 / ch - 128, v = (2 * py + 1) * f->h * 128 / ch - 128;
+				int x0 = u >> 8, y0 = v >> 8, fx = u & 255, fy = v & 255;
+				int a = ref_coverage(f, g, top, rows, x0, y0) * (256 - fx) + ref_coverage(f, g, top, rows, x0 + 1, y0) * fx;
+				int b = ref_coverage(f, g, top, rows, x0, y0 + 1) * (256 - fx) +
+					ref_coverage(f, g, top, rows, x0 + 1, y0 + 1) * fx;
+				int c = (int)(((int64_t)a * (256 - fy) + (int64_t)b * fy) >> 16);
+				c = (c - 128) * 2 + 128;
+				if (c > 0 && l->n < 4096) {
+					l->x[l->n] = x + px;
+					l->y[l->n] = y + py;
+					l->c[l->n++] = c > 255 ? 256 : c;
+				}
+			}
+	}
+}
+
+static struct scaled_log ref_log;
+static int got_i;
+
+static void scaled_compare(int x, int y, int c, void *ctx)
+{
+	struct scaled_log *l = ctx;
+	if (got_i >= l->n || l->x[got_i] != x || l->y[got_i] != y || l->c[got_i] != c)
+		l->bad++;
+	got_i++;
+}
+
+static void test_text_scaled_exact(void)
+{
+	const font_t *fonts[] = { &font_12x24, &font_6x12, FONT_AA_LARGEST, &font_aa_8x16 };
+	const char *texts[] = { "Q1", "/3", "W ", "g~" };
+	int checked = 0;
+	for (size_t i = 0; i < sizeof fonts / sizeof fonts[0]; i++)
+		for (size_t j = 0; j < sizeof texts / sizeof texts[0]; j++)
+			for (int ch = 5; ch <= 61; ch += 4) {
+				ref_log.n = ref_log.bad = 0;
+				ref_text_scaled(fonts[i], -3, 7, texts[j], ch, &ref_log);
+				if (ref_log.n >= 4096)
+					continue;	// too many pixels for the log: a smaller size covers the same math
+				got_i = 0;
+				gfx_text_scaled(fonts[i], -3, 7, texts[j], ch, scaled_compare, &ref_log);
+				CHECK(ref_log.bad == 0 && got_i == ref_log.n);
+				checked++;
+			}
+	CHECK(checked > 150);
 }
 #endif
 
@@ -1321,8 +1390,9 @@ int main(void)
 	test_indexed();
 	test_safe_area();
 	test_aa_text();
-#if CONFIG_BARF_SPLASH
+#if CONFIG_BARF_SPLASH || CONFIG_BIG_CALLER
 	test_text_scaled();
+	test_text_scaled_exact();
 #endif
 	test_splash_footer();
 	test_pass_wait();
