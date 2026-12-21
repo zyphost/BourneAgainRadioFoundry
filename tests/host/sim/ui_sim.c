@@ -3233,6 +3233,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	ui_svc_setting_set(UI_SET_REF_TRIM, 0);
 	ui_svc_setting_set(UI_SET_STANDBY_BLINK_S, RADIO_BLINK_DEFAULT_S);
 	ui_svc_setting_set(UI_SET_RX_DIM, 0);
+	ui_svc_setting_set(UI_SET_BIG_CALLER, 0);
 	for (int id = UI_SET_SAVER; id <= UI_SET_SAVER_DENSITY; id++)
 		ui_svc_setting_set((ui_setting_t)id, 0);
 	ui_svc_setting_set(UI_SET_SAVER_TIME, 0);
@@ -4506,6 +4507,17 @@ static bool run_token(char *t, char *err, size_t len)
 		uint8_t id = color ? UI_SET_ACCENT : theme ? UI_SET_THEME : UI_SET_STRIP;
 		ui_svc_setting_set(id, v);
 		ui_apply_setting(id, v);
+		advance(200);
+		return true;
+	}
+	if (strcmp(t, "bigcaller") == 0 && arg != NULL) {	// Large caller ID on or off, stored, then applied
+		int v = strcmp(arg, "on") == 0 ? 1 : strcmp(arg, "off") == 0 ? 0 : -1;
+		if (v < 0) {
+			snprintf(err, len, "bigcaller: expected on or off, got %s", arg);
+			return false;
+		}
+		ui_svc_setting_set(UI_SET_BIG_CALLER, v);
+		ui_apply_setting(UI_SET_BIG_CALLER, v);
 		advance(200);
 		return true;
 	}

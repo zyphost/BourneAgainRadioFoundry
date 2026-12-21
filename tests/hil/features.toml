@@ -600,6 +600,11 @@ switch = "BARF_SPLASH"
 spec = "docs/spec/ui.md"
 source = ["core/ui/ui_splash_barf.c"]
 
+[feature.big_caller]
+switch = "BIG_CALLER"
+spec = "docs/spec/ui.md"
+source = ["core/ui/gfx_scale.c"]
+
 [feature.lang_es]
 switch = "LANG_ES"
 spec = "docs/spec/ui.md"

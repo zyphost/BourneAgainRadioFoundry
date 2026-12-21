@@ -542,6 +542,7 @@ typedef enum {
 	UI_SET_SAVER_TIME,	// Screensaver time: 0 No limit, 1 5 min, 2 15 min, 3 30 min (settings_t.saver bits 5-6)
 	UI_SET_VOICE_LEVELING,	// receive voice leveling: 0 Off, 1 Quiet -33, 2 Normal -27, 3 Loud -21, 4 Very loud -15 dBFS (settings_t.rx_audio bits 0-2)
 	UI_SET_VOICE_EQ,	// receive voice EQ preset: 0 Flat, 1 Clean, 2 Mid, 3 Boost, 4 Max (settings_t.rx_audio bits 3-5)
+	UI_SET_BIG_CALLER,	// Large caller ID 0 / 1 (Settings > Display; settings_t.disp_flags bit 1, CONFIG_BIG_CALLER)
 	UI_SET_COUNT
 } ui_setting_t;
 

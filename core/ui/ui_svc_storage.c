@@ -335,6 +335,8 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return (SETTINGS_FIELD(ui_flags) & SETTINGS_UI_NO_VIBRATE) == 0;
 	case UI_SET_RX_DIM:
 		return (SETTINGS_FIELD(disp_flags) & SETTINGS_DISP_RX_DIM) != 0;
+	case UI_SET_BIG_CALLER:
+		return (SETTINGS_FIELD(disp_flags) & SETTINGS_DISP_BIG_CALLER) != 0;
 	case UI_SET_WATCH_UPDOWN:
 		return (SETTINGS_FIELD(watch_flags) & SETTINGS_WATCH_UPDOWN_SLOT) != 0;
 	case UI_SET_TIME_OFFSET: {
@@ -564,11 +566,13 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 		settings_end(hal_millis());
 		return true;
 	case UI_SET_RX_DIM:
+	case UI_SET_BIG_CALLER: {
+		uint8_t bit = id == UI_SET_RX_DIM ? SETTINGS_DISP_RX_DIM : SETTINGS_DISP_BIG_CALLER;
 		st = settings_begin();
-		st->disp_flags = (uint8_t)(value != 0 ? st->disp_flags | SETTINGS_DISP_RX_DIM :
-					   st->disp_flags & ~SETTINGS_DISP_RX_DIM);
+		st->disp_flags = (uint8_t)(value != 0 ? st->disp_flags | bit : st->disp_flags & ~bit);
 		settings_end(hal_millis());
 		return true;
+	}
 	case UI_SET_WATCH_UPDOWN:
 		st = settings_begin();
 		st->watch_flags = (uint8_t)(value == 1 ? st->watch_flags | SETTINGS_WATCH_UPDOWN_SLOT :

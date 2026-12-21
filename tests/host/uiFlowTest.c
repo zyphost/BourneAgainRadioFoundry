@@ -3648,6 +3648,35 @@ static void rx_dim_checks(void)
 	sim_reset(&sim_geoms[0], SIM_MAP_K);
 }
 
+#if CONFIG_BIG_CALLER
+// Large caller ID (this fork's): in Settings > Display above Dim during receive (or in its place where the display
+// doesn't offer that), off by default; OK turns it on and saves it (UI_SET_BIG_CALLER) and the screens follow
+// at once, a second OK turns it off. The simulator's bigcaller key sets it the same way
+static void big_caller_setting_checks(void)
+{
+	char err[300];
+	for (int g = 0; g < sim_geom_count; g++) {
+		bool dim = sim_geoms[g].w == 160 && sim_geoms[g].bpp != 1;
+		char script[200], s_off[40], s_key[80];
+		snprintf(script, sizeof script, "ok 7 2 up%s up up%s expect:shows=Large_caller_ID expect:set%d=0 ok "
+			 "expect:set%d=1", SAVER_UPS, dim ? " up" : "", UI_SET_BIG_CALLER, UI_SET_BIG_CALLER);
+		snprintf(s_off, sizeof s_off, "ok expect:set%d=0", UI_SET_BIG_CALLER);
+		snprintf(s_key, sizeof s_key, "back back back bigcaller:on expect:set%d=1", UI_SET_BIG_CALLER);
+		sim_reset(&sim_geoms[g], SIM_MAP_K);
+		bool at_start = ui_big_caller_on();
+		bool on = sim_run(script, err, sizeof err) && ui_big_caller_on();
+		bool off = on && sim_run(s_off, err, sizeof err) && !ui_big_caller_on();
+		bool key = off && sim_run(s_key, err, sizeof err) && ui_big_caller_on();
+		if (at_start || !key) {
+			printf("FAIL big caller setting [%s]: %s (on at start %d, on %d, off %d)\n", sim_geoms[g].name, err,
+			       at_start, on, off);
+			fails++;
+		}
+	}
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+#endif
+
 #if CONFIG_SCREENSAVER
 // The screensaver's frames (ui.md 2.6): at 16 colors black, the head and the six trail shades take palette entries 0..7
 // in that order on every frame (an entry that changes makes gfx resend the whole panel); at most 8 colors on every
@@ -3967,6 +3996,9 @@ int main(void)
 	splash_boot_theme_checks();
 #endif
 	rx_dim_checks();
+#if CONFIG_BIG_CALLER
+	big_caller_setting_checks();
+#endif
 #if CONFIG_SCREENSAVER
 	saver_checks();
 #endif

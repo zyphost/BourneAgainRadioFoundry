@@ -269,6 +269,10 @@ static inline uint8_t ui_theme_fallback(uint8_t theme)
 // channel number, and whether the status strip is filled with it. Both re-apply the theme's colors
 void ui_accent_set(uint8_t accent);
 void ui_strip_set(bool filled);
+// Large caller ID (this fork's, Settings > Display; CONFIG_BIG_CALLER): while a call is played the caller's callsign
+// takes the room the screen can spare. Always off without the switch
+void ui_big_caller_set(bool on);
+bool ui_big_caller_on(void);
 
 // Pick fonts and place the regions; call after gfx_init
 void ui_layout_init(void);

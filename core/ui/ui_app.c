@@ -2147,6 +2147,9 @@ void ui_app_init(void)
 		ui_apply_setting(ui_ids[i], ui_svc_setting_get(ui_ids[i]));
 	ui_apply_setting(UI_SET_RX_DIM, ui_svc_setting_get(UI_SET_RX_DIM));	// this fork's (hal_display_t.set_backlight_rx_dim)
 	ui_apply_setting(UI_SET_WATCH_UPDOWN, ui_svc_setting_get(UI_SET_WATCH_UPDOWN));	// this fork's
+#if CONFIG_BIG_CALLER
+	ui_apply_setting(UI_SET_BIG_CALLER, ui_svc_setting_get(UI_SET_BIG_CALLER));	// this fork's
+#endif
 #if CONFIG_SCREENSAVER
 	ui_saver_reset();
 #endif
@@ -2266,6 +2269,11 @@ void ui_apply_setting(uint8_t id, int32_t v)
 		if (board.display != NULL && board.display->set_backlight_rx_dim != NULL)
 			board.display->set_backlight_rx_dim(v != 0);
 		break;
+#if CONFIG_BIG_CALLER
+	case UI_SET_BIG_CALLER:
+		ui_big_caller_set(v != 0);
+		break;
+#endif
 #if CONFIG_SCREENSAVER
 	case UI_SET_SAVER ... UI_SET_SAVER_DENSITY:
 	case UI_SET_SAVER_TIME:

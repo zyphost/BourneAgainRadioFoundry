@@ -5,7 +5,7 @@
 // neither switch pays for it twice
 #include "gfx.h"
 
-#if CONFIG_BARF_SPLASH
+#if CONFIG_BARF_SPLASH || CONFIG_BIG_CALLER
 
 // A glyph's coverage 0..255 at its pixel (cx, cy), 0 outside it
 static int coverage(const font_t *f, const uint8_t *g, int top, int rows, int cx, int cy)

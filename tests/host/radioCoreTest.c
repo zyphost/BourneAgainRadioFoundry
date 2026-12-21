@@ -7172,6 +7172,21 @@ static void test_ui_settings(void)
 	packed = sav->rx_audio == 0;		// bits 6-7 are written 0
 	settings_end(0);
 	CHECK(packed);
+
+	// Large caller ID (this fork's): byte 416 bit 1, beside Dim during receive's bit 0, off in an older record
+	CHECK(ui_svc_setting_get(UI_SET_BIG_CALLER) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_RX_DIM, 1) && ui_svc_setting_set(UI_SET_BIG_CALLER, 1));
+	sav = settings_begin();
+	packed = sav->disp_flags == (SETTINGS_DISP_RX_DIM | SETTINGS_DISP_BIG_CALLER) && SETTINGS_DISP_BIG_CALLER == 0x02u;
+	settings_end(0);
+	CHECK(packed);
+	CHECK(ui_svc_setting_get(UI_SET_BIG_CALLER) == 1 && ui_svc_setting_get(UI_SET_RX_DIM) == 1);
+	CHECK(ui_svc_setting_set(UI_SET_BIG_CALLER, 0) && ui_svc_setting_get(UI_SET_RX_DIM) == 1);	// other bit kept
+	CHECK(ui_svc_setting_set(UI_SET_RX_DIM, 0));
+	sav = settings_begin();
+	packed = sav->disp_flags == 0;
+	settings_end(0);
+	CHECK(packed);
 }
 
 // ---- The DMR data service on the radio core (radio_sm.c's data glue): what it lets out, keyed like PTT, and the

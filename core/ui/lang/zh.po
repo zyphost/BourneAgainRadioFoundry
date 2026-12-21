@@ -4310,6 +4310,11 @@ msgid "Hint row"
 msgstr "提示行"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_LARGE_CALLER_ID"
+msgid "Large caller ID"
+msgstr "来电方大字显示"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_DIM_DURING_RECEIVE"
 msgid "Dim during receive"
 msgstr "接收时调暗"

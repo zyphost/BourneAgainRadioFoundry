@@ -4308,6 +4308,11 @@ msgid "Hint row"
 msgstr "Riga suggerim."
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_LARGE_CALLER_ID"
+msgid "Large caller ID"
+msgstr "Chiamante grande"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_DIM_DURING_RECEIVE"
 msgid "Dim during receive"
 msgstr "Attenua in ricezione"

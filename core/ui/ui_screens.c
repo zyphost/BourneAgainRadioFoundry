@@ -329,6 +329,28 @@ void ui_strip_set(bool filled)
 	ui_theme_set(ui_theme);
 }
 
+#if CONFIG_BIG_CALLER
+static bool big_caller;
+#endif
+
+void ui_big_caller_set(bool on)
+{
+#if CONFIG_BIG_CALLER
+	big_caller = on;
+#else
+	(void)on;
+#endif
+}
+
+bool ui_big_caller_on(void)
+{
+#if CONFIG_BIG_CALLER
+	return big_caller;
+#else
+	return false;
+#endif
+}
+
 void ui_layout_init(void)
 {
 	int w = gfx_width(), h = gfx_height();

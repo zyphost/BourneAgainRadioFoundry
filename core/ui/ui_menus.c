@@ -7211,6 +7211,10 @@ static const set_item_t s_display[] = {
 	TOGGLE(TRN(SET_LABEL_TG_NAME_FIRST, "Talkgroup name first"), "talk line label TG number Home",
 		UI_SET_LABEL_FIRST),
 #endif
+#if CONFIG_BIG_CALLER
+	// This fork's, above Dim during receive so the rows from Language up keep their places
+	TOGGLE(TRN(SET_LABEL_LARGE_CALLER_ID, "Large caller ID"), "callsign caller call big distance read", UI_SET_BIG_CALLER),
+#endif
 	// This fork's, above Standby blink so the rows from Language up keep their places: hidden where the display
 	// doesn't offer it
 	TOGGLE(TRN(SET_LABEL_DIM_DURING_RECEIVE, "Dim during receive"), "backlight brightness call night",
