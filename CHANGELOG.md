@@ -22,6 +22,8 @@ repeated here.
   chip color, and a slot's talk group the talk color in the list of watch slots. While a call comes in on one
   channel, the other channels keep their colors instead of turning gray; the receiving one is still marked by its
   green box, the RX pill and the signal meter.
+- In a Mono theme, the signal bars in the list of watch slots are empty boxes that fill as a signal comes in, instead
+  of a flat line under each bar. On the smallest displays the bars are too narrow for a box and keep the line.
 
 ### Code themes (#35)
 

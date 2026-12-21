@@ -49,13 +49,16 @@ typedef struct {
 } watch_form_t;
 
 // The six bars: lit ones in the RX color, the others dim. Where a dim bar would look lit (one bit a pixel, a theme
-// whose line color is its RX color), an unlit bar is its base line
-static void bars(int x, int y, int seg, int pitch, int h, uint8_t lit)
+// whose line color is its RX color), an unlit bar is the empty box a lit one fills, as the RX meter's segments, or
+// its base line where it is too narrow to show a box empty (under 3 px)
+void ui_watch_draw_bars(int x, int y, int seg, int pitch, int h, uint8_t lit)
 {
 	bool flat = gfx_bpp() == 1 || ui_col.line == ui_col.rx;
 	for (int k = 0; k < BARS; k++, x += pitch) {
 		if (k < lit)
 			gfx_fill(x, y, seg, h, ui_col.rx);
+		else if (flat && seg >= 3)
+			gfx_rect(x, y, seg, h, ui_col.line);
 		else if (flat)
 			gfx_hline(x, y + h - 1, seg, ui_col.dim);
 		else
@@ -220,7 +223,7 @@ static void row_two(const radio_view_t *v, const ui_state_t *s, int i, int y, in
 
 	// Line 2
 	int y2 = ty + md->h;
-	bars(fm->bx, y2 + sm->h / 4, fm->seg, fm->pitch, fm->bh, lit);
+	ui_watch_draw_bars(fm->bx, y2 + sm->h / 4, fm->seg, fm->pitch, fm->bh, lit);
 	row_state(s, i, rx, y2, sm->h, fm->sx, true);
 	sb_init(&b, wb, sizeof wb);
 	color_t c2 = ui_col.dim;
@@ -274,7 +277,7 @@ static void row_one(const radio_view_t *v, const ui_state_t *s, int i, int y, co
 	gfx_text_fit(nf, wb, room, wf, sizeof wf);
 	gfx_text(nf, fm->nx, y + (rh - rf->h) / 2 + rf->ascent - nf->ascent, wf, nc);
 
-	bars(bx, y + (rh - fm->bh) / 2, fm->seg, fm->pitch, fm->bh, lit);
+	ui_watch_draw_bars(bx, y + (rh - fm->bh) / 2, fm->seg, fm->pitch, fm->bh, lit);
 }
 
 // Under the rows: what is going on (a transmission, talk back, a call coming in; under one-line rows while idle, the

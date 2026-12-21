@@ -898,7 +898,8 @@ HIL: `tests/hil/test_ui.py` (`tests/hil/README.md`) replays the main sequences o
   112/255 and 56/255, used for the same roles. A Mono theme is one background and one text color (`mono_colors`):
   the focus row, the filled strip and the pills are reverse video, and the hint row is the background so its text
   shows. Each background is at least 5:1 against white text, so yellow and cyan are dark gold and teal. What other
-  themes tell by shade, a Mono theme draws as a 1 bpp panel does: the RX signal meter's unlit segments are outlines, the status strip
+  themes tell by shade, a Mono theme draws as a 1 bpp panel does: the RX signal meter's unlit segments are outlines, so
+  are a watch slot's unlit bars where they are at least 3 px wide (narrower ones are a base line), the status strip
   leaves unlit signal bars out, and a dimmed row is white like the rest. Every one-color theme locks Highlight color
   (the row is dimmed; OK says "This theme uses one color", Night (red) keeps "Night theme: red only") and draws the
   GPS systems in the text color. The numbers are stored in `settings_t.theme_x` (0 is an upstream theme);
