@@ -121,7 +121,7 @@ int gfx_text_scaled_draw(gfx_scaled_t *k, const font_t *f, int x, int y, const c
 	if (!same) {
 		k->valid = 0;
 		k->scaled++;
-		if (ch <= 0 || cw <= 0 || n >= sizeof k->t || w > INT16_MAX || ch > INT16_MAX ||
+		if (k->buf == NULL || ch <= 0 || cw <= 0 || n >= sizeof k->t || w > INT16_MAX || ch > INT16_MAX ||
 		    (uint32_t)stride * (uint32_t)ch > k->cap)
 			return gfx_text_scaled(f, x, y, t, ch, plot_direct, &p);
 		memset(k->buf, 0, (size_t)stride * (size_t)ch);

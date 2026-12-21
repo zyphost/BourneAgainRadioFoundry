@@ -1097,6 +1097,10 @@ static void test_scaled_store(void)
 			gfx_scaled_t tiny = { .buf = buf, .cap = 8 };
 			CHECK(store_draw(&tiny, &font_12x24, 3, 30, "Q1ABC", 24, fg) && tiny.valid == 0 && tiny.scaled == 1);
 			CHECK(store_draw(&tiny, &font_12x24, 3, 30, "Q1ABC", 24, fg) && tiny.scaled == 2);
+			// No buffer (a board with no RAM for it): straight from the font every time
+			gfx_scaled_t none = { 0 };
+			CHECK(store_draw(&none, &font_12x24, 3, 30, "Q1ABC", 24, fg) && none.valid == 0 && none.scaled == 1);
+			CHECK(store_draw(&none, &font_12x24, 3, 30, "", 24, fg) && none.valid == 0 && none.scaled == 2);
 			// Longer than the key holds: drawn, never matched
 			gfx_scaled_t k = { .buf = buf, .cap = sizeof buf };
 			const char *lng = "Q1ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";

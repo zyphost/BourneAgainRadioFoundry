@@ -435,13 +435,18 @@ int ui_big_caller_level(int ch, int today_h)
 }
 
 // The large callsign as last scaled, copied on a call's later frames (gfx_text_scaled_draw): scaling it on every frame
-// made a call's frames several times slower on the radio. A 2-bit copy of half a 16-color screen by default; a text
-// that doesn't fit is scaled every frame as before
+// made a call's frames several times slower on the radio. By default a copy of half a 16-color screen, 2 bits a pixel
+// with smoothed fonts, else 1. A board short of RAM sets 0: the callsign is then scaled every frame, as is one whose
+// copy doesn't fit
 #ifndef BIG_CALLER_STORE_BYTES
-#define BIG_CALLER_STORE_BYTES	(GFX_FB_BYTES / 4u)
+#define BIG_CALLER_STORE_BYTES	(CONFIG_FONT_AA ? GFX_FB_BYTES / 4u : GFX_FB_BYTES / 8u)
 #endif
+#if BIG_CALLER_STORE_BYTES > 0
 static uint8_t big_store_buf[BIG_CALLER_STORE_BYTES];
 static gfx_scaled_t big_store = { .buf = big_store_buf, .cap = sizeof big_store_buf };
+#else
+static gfx_scaled_t big_store;
+#endif
 
 uint32_t ui_big_caller_scaled(void)
 {
