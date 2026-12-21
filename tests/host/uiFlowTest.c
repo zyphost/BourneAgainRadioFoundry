@@ -51,6 +51,12 @@
 #define SAVER_UPS	""
 #define SAVER_UPS_N	0
 #endif
+// This fork's YSF call screen row sits under Large caller ID (Settings > Display)
+#if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
+#define YSF_CALL_UP	" up"
+#else
+#define YSF_CALL_UP	""
+#endif
 
 static int fails, flows_run;
 
@@ -3658,8 +3664,8 @@ static void big_caller_setting_checks(void)
 	for (int g = 0; g < sim_geom_count; g++) {
 		bool dim = sim_geoms[g].w == 160 && sim_geoms[g].bpp != 1;
 		char script[200], s_off[40], s_key[80];
-		snprintf(script, sizeof script, "ok 7 2 up%s up up%s expect:shows=Large_caller_ID expect:set%d=0 ok "
-			 "expect:set%d=1", SAVER_UPS, dim ? " up" : "", UI_SET_BIG_CALLER, UI_SET_BIG_CALLER);
+		snprintf(script, sizeof script, "ok 7 2 up%s up up%s" YSF_CALL_UP " expect:shows=Large_caller_ID "
+			 "expect:set%d=0 ok expect:set%d=1", SAVER_UPS, dim ? " up" : "", UI_SET_BIG_CALLER, UI_SET_BIG_CALLER);
 		snprintf(s_off, sizeof s_off, "ok expect:set%d=0", UI_SET_BIG_CALLER);
 		snprintf(s_key, sizeof s_key, "back back back bigcaller:on expect:set%d=1", UI_SET_BIG_CALLER);
 		sim_reset(&sim_geoms[g], SIM_MAP_K);
@@ -3670,6 +3676,34 @@ static void big_caller_setting_checks(void)
 		if (at_start || !key) {
 			printf("FAIL big caller setting [%s]: %s (on at start %d, on %d, off %d)\n", sim_geoms[g].name, err,
 			       at_start, on, off);
+			fails++;
+		}
+	}
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+#endif
+
+#if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
+// YSF call screen (this fork's): in Settings > Display under Large caller ID, off by default; OK turns it on and saves
+// it (UI_SET_YSF_CALL_SCREEN), a second OK turns it off. The simulator's ysfcall key sets it the same way
+static void ysf_call_setting_checks(void)
+{
+	char err[300];
+	for (int g = 0; g < sim_geom_count; g++) {
+		bool dim = sim_geoms[g].w == 160 && sim_geoms[g].bpp != 1;
+		char script[200], s_off[40], s_key[80];
+		snprintf(script, sizeof script, "ok 7 2 up%s up up%s expect:shows=YSF_call_screen expect:set%d=0 ok "
+			 "expect:set%d=1", SAVER_UPS, dim ? " up" : "", UI_SET_YSF_CALL_SCREEN, UI_SET_YSF_CALL_SCREEN);
+		snprintf(s_off, sizeof s_off, "ok expect:set%d=0", UI_SET_YSF_CALL_SCREEN);
+		snprintf(s_key, sizeof s_key, "back back back ysfcall:on expect:set%d=1", UI_SET_YSF_CALL_SCREEN);
+		sim_reset(&sim_geoms[g], SIM_MAP_K);
+		bool at_start = ui_ysf_call_on();
+		bool on = sim_run(script, err, sizeof err) && ui_ysf_call_on();
+		bool off = on && sim_run(s_off, err, sizeof err) && !ui_ysf_call_on();
+		bool key = off && sim_run(s_key, err, sizeof err) && ui_ysf_call_on();
+		if (at_start || !key) {
+			printf("FAIL YSF call screen setting [%s]: %s (on at start %d, on %d, off %d)\n", sim_geoms[g].name,
+			       err, at_start, on, off);
 			fails++;
 		}
 	}
@@ -4182,6 +4216,9 @@ int main(void)
 	big_caller_dual_checks();
 #endif
 	big_caller_single_checks();
+#endif
+#if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
+	ysf_call_setting_checks();
 #endif
 #if CONFIG_SCREENSAVER
 	saver_checks();

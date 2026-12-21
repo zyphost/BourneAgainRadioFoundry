@@ -582,12 +582,12 @@ msgstr "暂时时隙 2"
 #: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_YSF_GPS_ON"
 msgid "GPS in YSF calls on"
-msgstr "YSF 通话带位置：开"
+msgstr "YSF 通话显示"
 
 #: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_YSF_GPS_OFF"
 msgid "GPS in YSF calls off"
-msgstr "YSF 通话带位置：关"
+msgstr "YSF 通话显示"
 
 #: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_PRIVACY_ON_FOR_NOW"
@@ -1282,7 +1282,7 @@ msgstr "NXDN 通话"
 #: core/ui/ui_dual.c
 msgctxt "DUAL_VALUE_YSF_CALL"
 msgid "YSF call"
-msgstr "YSF 通话"
+msgstr "YSF 通话显示"
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_VALUE_AM_SIGNAL"
@@ -4315,6 +4315,11 @@ msgid "Large caller ID"
 msgstr "来电方大字显示"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_YSF_CALL_SCREEN"
+msgid "YSF call screen"
+msgstr "YSF 通话显示"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_DIM_DURING_RECEIVE"
 msgid "Dim during receive"
 msgstr "接收时调暗"
@@ -4492,7 +4497,7 @@ msgstr "DMR 通话带位置"
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_SEND_IN_YSF_CALLS"
 msgid "Send in YSF calls"
-msgstr "YSF 通话带位置"
+msgstr "YSF 通话显示"
 
 #: core/ui/ui_menus.c
 msgctxt "SAVE_GPS_POSITION"

@@ -276,6 +276,10 @@ void ui_strip_set(bool filled);
 // takes the room the screen can spare. Always off without the switch
 void ui_big_caller_set(bool on);
 bool ui_big_caller_on(void);
+// YSF call screen (this fork's, Settings > Display; CONFIG_YSF_CALL_SCREEN): a played YSF voice call takes over the
+// single-channel view as a DMR call does. Always off without the switch
+void ui_ysf_call_set(bool on);
+bool ui_ysf_call_on(void);
 // The text drawn large for a caller as shown (its last text alternate: the caller without where the call goes): its
 // first word when that has a digit (a callsign, or an ID), else all of it. False when there is none, or when it has a
 // character the scaler doesn't draw (outside printable ASCII): the screen keeps its usual layout

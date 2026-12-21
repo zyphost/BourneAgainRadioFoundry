@@ -4313,6 +4313,11 @@ msgid "Large caller ID"
 msgstr "Appelant en grand"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_YSF_CALL_SCREEN"
+msgid "YSF call screen"
+msgstr "Écran d'appel YSF"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_DIM_DURING_RECEIVE"
 msgid "Dim during receive"
 msgstr "Atténuer en réception"

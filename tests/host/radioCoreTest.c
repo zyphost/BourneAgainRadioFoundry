@@ -7187,6 +7187,21 @@ static void test_ui_settings(void)
 	packed = sav->disp_flags == 0;
 	settings_end(0);
 	CHECK(packed);
+
+	// YSF call screen (this fork's): bit 2, off in an older record, the other bits kept
+	CHECK(ui_svc_setting_get(UI_SET_YSF_CALL_SCREEN) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_BIG_CALLER, 1) && ui_svc_setting_set(UI_SET_YSF_CALL_SCREEN, 1));
+	sav = settings_begin();
+	packed = sav->disp_flags == (SETTINGS_DISP_BIG_CALLER | SETTINGS_DISP_YSF_CALL) && SETTINGS_DISP_YSF_CALL == 0x04u;
+	settings_end(0);
+	CHECK(packed);
+	CHECK(ui_svc_setting_get(UI_SET_YSF_CALL_SCREEN) == 1);
+	CHECK(ui_svc_setting_set(UI_SET_YSF_CALL_SCREEN, 0) && ui_svc_setting_get(UI_SET_BIG_CALLER) == 1);
+	CHECK(ui_svc_setting_set(UI_SET_BIG_CALLER, 0));
+	sav = settings_begin();
+	packed = sav->disp_flags == 0;
+	settings_end(0);
+	CHECK(packed);
 }
 
 // ---- The DMR data service on the radio core (radio_sm.c's data glue): what it lets out, keyed like PTT, and the

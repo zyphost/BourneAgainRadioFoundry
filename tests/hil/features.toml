@@ -701,3 +701,8 @@ switch = "VOICE_EQ"
 spec = "docs/spec/rx-agc.md"
 source = ["core/dsp/voice_eq.c", "core/dsp/rx_voice.c"]
 manual = ["Receive digital voice with each Voice EQ preset and listen for distortion, clicks when the preset changes, and the tone each preset gives."]
+
+[feature.ysf_call_screen]
+switch = "YSF_CALL_SCREEN"
+spec = "docs/spec/ui.md"
+source = ["core/ui/ui_screens.c"]

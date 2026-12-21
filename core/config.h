@@ -399,6 +399,10 @@
 #ifndef CONFIG_AIR
 #define CONFIG_AIR			(CONFIG_P25 || CONFIG_NXDN || CONFIG_YSF)
 #endif
+// This fork's YSF call screen (Settings > Display): needs YSF
+#ifndef CONFIG_YSF_CALL_SCREEN
+#define CONFIG_YSF_CALL_SCREEN		CONFIG_YSF
+#endif
 // P25 trunked: the codec of its systems and channels (docs/spec/p25-codeplug.md 3), the control channel decoded, voice
 // channel grants followed and, where the system allows it, registration and transmit on a grant (core/p25/p25_follow.c)
 #ifndef CONFIG_P25_TRUNK

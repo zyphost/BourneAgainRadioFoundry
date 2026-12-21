@@ -352,6 +352,28 @@ bool ui_big_caller_on(void)
 #endif
 }
 
+#if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
+static bool ysf_call;
+#endif
+
+void ui_ysf_call_set(bool on)
+{
+#if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
+	ysf_call = on;
+#else
+	(void)on;
+#endif
+}
+
+bool ui_ysf_call_on(void)
+{
+#if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
+	return ysf_call;
+#else
+	return false;
+#endif
+}
+
 #if CONFIG_BIG_CALLER
 bool ui_big_caller_text(const char *name, char *out, size_t len)
 {

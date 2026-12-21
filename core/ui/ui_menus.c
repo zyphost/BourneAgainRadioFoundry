@@ -7215,6 +7215,10 @@ static const set_item_t s_display[] = {
 	// This fork's, above Dim during receive so the rows from Language up keep their places
 	TOGGLE(TRN(SET_LABEL_LARGE_CALLER_ID, "Large caller ID"), "callsign caller call big distance read", UI_SET_BIG_CALLER),
 #endif
+#if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
+	// This fork's, under Large caller ID: a played YSF call takes over the screen as a DMR call does
+	TOGGLE(TRN(SET_LABEL_YSF_CALL_SCREEN, "YSF call screen"), "callsign caller call C4FM fusion", UI_SET_YSF_CALL_SCREEN),
+#endif
 	// This fork's, above Standby blink so the rows from Language up keep their places: hidden where the display
 	// doesn't offer it
 	TOGGLE(TRN(SET_LABEL_DIM_DURING_RECEIVE, "Dim during receive"), "backlight brightness call night",
