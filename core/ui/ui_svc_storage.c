@@ -335,8 +335,10 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return (SETTINGS_FIELD(ui_flags) & SETTINGS_UI_NO_VIBRATE) == 0;
 	case UI_SET_RX_DIM:
 		return (SETTINGS_FIELD(disp_flags) & SETTINGS_DISP_RX_DIM) != 0;
-	case UI_SET_BIG_CALLER:
-		return (SETTINGS_FIELD(disp_flags) & SETTINGS_DISP_BIG_CALLER) != 0;
+	case UI_SET_BIG_CALLER: {
+		unsigned f = SETTINGS_FIELD(disp_flags), size = (f & SETTINGS_DISP_BIG_SIZE_MASK) >> SETTINGS_DISP_BIG_SIZE_SHIFT;
+		return (f & SETTINGS_DISP_BIG_CALLER) == 0 ? 0 : size == 1 || size == 2 ? (int32_t)size : 3;
+	}
 	case UI_SET_YSF_CALL_SCREEN:
 		return (SETTINGS_FIELD(disp_flags) & SETTINGS_DISP_YSF_CALL) != 0;
 	case UI_SET_WATCH_UPDOWN:
@@ -567,11 +569,18 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 					 st->ui_flags | SETTINGS_UI_NO_VIBRATE);
 		settings_end(hal_millis());
 		return true;
+	case UI_SET_BIG_CALLER: {
+		// Max keeps the size bits 0, as a record from before the sizes has them; Off clears them too
+		unsigned v = value >= 0 && value <= 3 ? (unsigned)value : 0u;
+		st = settings_begin();
+		st->disp_flags = (uint8_t)((st->disp_flags & ~(SETTINGS_DISP_BIG_CALLER | SETTINGS_DISP_BIG_SIZE_MASK)) |
+			(v != 0 ? SETTINGS_DISP_BIG_CALLER : 0u) | (v == 1 || v == 2 ? v << SETTINGS_DISP_BIG_SIZE_SHIFT : 0u));
+		settings_end(hal_millis());
+		return true;
+	}
 	case UI_SET_RX_DIM:
-	case UI_SET_BIG_CALLER:
 	case UI_SET_YSF_CALL_SCREEN: {
-		uint8_t bit = id == UI_SET_RX_DIM ? SETTINGS_DISP_RX_DIM :
-			      id == UI_SET_BIG_CALLER ? SETTINGS_DISP_BIG_CALLER : SETTINGS_DISP_YSF_CALL;
+		uint8_t bit = id == UI_SET_RX_DIM ? SETTINGS_DISP_RX_DIM : SETTINGS_DISP_YSF_CALL;
 		st = settings_begin();
 		st->disp_flags = (uint8_t)(value != 0 ? st->disp_flags | bit : st->disp_flags & ~bit);
 		settings_end(hal_millis());

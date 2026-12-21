@@ -3656,23 +3656,26 @@ static void rx_dim_checks(void)
 
 #if CONFIG_BIG_CALLER
 // Large caller ID (this fork's): in Settings > Display above Dim during receive (or in its place where the display
-// doesn't offer that), off by default; OK turns it on and saves it (UI_SET_BIG_CALLER) and the screens follow
-// at once, a second OK turns it off. The simulator's bigcaller key sets it the same way
+// doesn't offer that), Off by default; OK steps it through Small, Medium and Max, saving each (UI_SET_BIG_CALLER 1..3)
+// with the screens following at once, then back to Off. The simulator's bigcaller key sets it the same way
 static void big_caller_setting_checks(void)
 {
 	char err[300];
 	for (int g = 0; g < sim_geom_count; g++) {
 		bool dim = sim_geoms[g].w == 160 && sim_geoms[g].bpp != 1;
-		char script[200], s_off[40], s_key[80];
+		char script[300], s_off[40], s_key[120];
+		const int id = UI_SET_BIG_CALLER;
 		snprintf(script, sizeof script, "ok 7 2 up%s up up%s" YSF_CALL_UP " expect:shows=Large_caller_ID "
-			 "expect:set%d=0 ok expect:set%d=1", SAVER_UPS, dim ? " up" : "", UI_SET_BIG_CALLER, UI_SET_BIG_CALLER);
-		snprintf(s_off, sizeof s_off, "ok expect:set%d=0", UI_SET_BIG_CALLER);
-		snprintf(s_key, sizeof s_key, "back back back bigcaller:on expect:set%d=1", UI_SET_BIG_CALLER);
+			 "expect:set%d=0 ok expect:set%d=1 expect:shows=Small ok expect:set%d=2 expect:shows=Medium ok "
+			 "expect:set%d=3 expect:shows=Max", SAVER_UPS, dim ? " up" : "", id, id, id, id);
+		snprintf(s_off, sizeof s_off, "ok expect:set%d=0", id);
+		snprintf(s_key, sizeof s_key, "back back back bigcaller:on expect:set%d=3 bigcaller:medium expect:set%d=2", id,
+			 id);
 		sim_reset(&sim_geoms[g], SIM_MAP_K);
 		bool at_start = ui_big_caller_on();
-		bool on = sim_run(script, err, sizeof err) && ui_big_caller_on();
+		bool on = sim_run(script, err, sizeof err) && ui_big_caller_level_get() == 3;
 		bool off = on && sim_run(s_off, err, sizeof err) && !ui_big_caller_on();
-		bool key = off && sim_run(s_key, err, sizeof err) && ui_big_caller_on();
+		bool key = off && sim_run(s_key, err, sizeof err) && ui_big_caller_level_get() == 2;
 		if (at_start || !key) {
 			printf("FAIL big caller setting [%s]: %s (on at start %d, on %d, off %d)\n", sim_geoms[g].name, err,
 			       at_start, on, off);

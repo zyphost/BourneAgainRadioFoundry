@@ -2274,7 +2274,7 @@ void ui_apply_setting(uint8_t id, int32_t v)
 		break;
 #if CONFIG_BIG_CALLER
 	case UI_SET_BIG_CALLER:
-		ui_big_caller_set(v != 0);
+		ui_big_caller_set(v >= 0 && v <= 3 ? (uint8_t)v : 0);
 		break;
 #endif
 #if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN

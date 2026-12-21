@@ -4248,6 +4248,21 @@ msgid "White"
 msgstr "Bianco"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_CALLER_SMALL"
+msgid "Small"
+msgstr "Piccolo"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_CALLER_MEDIUM"
+msgid "Medium"
+msgstr "Medio"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_CALLER_MAX"
+msgid "Max"
+msgstr "Max"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_RAIN_SLOW"
 msgid "Slow"
 msgstr "Lenta"

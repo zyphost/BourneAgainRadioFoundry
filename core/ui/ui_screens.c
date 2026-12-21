@@ -330,26 +330,31 @@ void ui_strip_set(bool filled)
 }
 
 #if CONFIG_BIG_CALLER
-static bool big_caller;
+static uint8_t big_caller;	// 0 off, 1 Small, 2 Medium, 3 Max
 static bool big_aa;	// the layout's fonts are smoothed (ui_layout_init): the large caller's edges are too
 #endif
 
-void ui_big_caller_set(bool on)
+void ui_big_caller_set(uint8_t level)
 {
 #if CONFIG_BIG_CALLER
-	big_caller = on;
+	big_caller = level <= 3 ? level : 0;
 #else
-	(void)on;
+	(void)level;
+#endif
+}
+
+uint8_t ui_big_caller_level_get(void)
+{
+#if CONFIG_BIG_CALLER
+	return big_caller;
+#else
+	return 0;
 #endif
 }
 
 bool ui_big_caller_on(void)
 {
-#if CONFIG_BIG_CALLER
-	return big_caller;
-#else
-	return false;
-#endif
+	return ui_big_caller_level_get() != 0;
 }
 
 #if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN

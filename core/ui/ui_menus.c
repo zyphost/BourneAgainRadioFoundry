@@ -7185,6 +7185,12 @@ static const tr_id_t n_saver_color[] = { TRN(SET_LABEL_THEME, "Theme"), TRN(SET_
 	TRN(SET_VALUE_COLOR_CYAN, "Cyan"), TRN(SET_VALUE_COLOR_BLUE, "Blue"), TRN(SET_VALUE_ACCENT_PINK, "Pink"),
 	TRN(SET_VALUE_COLOR_WHITE, "White") };
 #endif
+#if CONFIG_BIG_CALLER
+// Large caller ID's sizes: half, three quarters and all of the size that fits (this fork's)
+static const int16_t v_big_caller[] = { 0, 1, 2, 3 };
+static const tr_id_t n_big_caller[] = { TRN(VALUE_OFF, "Off"), TRN(SET_VALUE_CALLER_SMALL, "Small"),
+	TRN(SET_VALUE_CALLER_MEDIUM, "Medium"), TRN(SET_VALUE_CALLER_MAX, "Max") };
+#endif
 // Slow, Medium, Fast and Sparse, Medium, Dense are stored 1, 0, 2 (Medium is the zero default), listed in order
 static const int16_t v_rain_speed[] = { 1, 0, 2 };
 static const tr_id_t n_rain_speed[] = { TRN(SET_VALUE_RAIN_SLOW, "Slow"), TRN(SET_VALUE_RAIN_MEDIUM, "Medium"),
@@ -7213,7 +7219,8 @@ static const set_item_t s_display[] = {
 #endif
 #if CONFIG_BIG_CALLER
 	// This fork's, above Dim during receive so the rows from Language up keep their places
-	TOGGLE(TRN(SET_LABEL_LARGE_CALLER_ID, "Large caller ID"), "callsign caller call big distance read", UI_SET_BIG_CALLER),
+	LIST(TRN(SET_LABEL_LARGE_CALLER_ID, "Large caller ID"), "callsign caller call big distance read size",
+		UI_SET_BIG_CALLER, v_big_caller, n_big_caller),
 #endif
 #if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
 	// This fork's, under Large caller ID: a played YSF call takes over the screen as a DMR call does

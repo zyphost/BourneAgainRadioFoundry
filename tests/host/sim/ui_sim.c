@@ -71,7 +71,7 @@
 //                       after -s, never off; 0: neither). The backlight is modeled as ui.c sets it (expect:backlight)
 //   saver:<mode>[,<color>[,<speed>[,<density>]]]   Settings > Display > Screensaver (1 Rain) and its rows, as stored
 //                       (ui_svc.h UI_SET_SAVER..UI_SET_SAVER_DENSITY)
-//   bigcaller:on|off    Settings > Display > Large caller ID, as stored
+//   bigcaller:off|small|medium|max|on  Settings > Display > Large caller ID, as stored (on: Max)
 //   ysfcall:on|off      Settings > Display > YSF call screen, as stored (CONFIG_YSF_CALL_SCREEN builds)
 //   savertime:<code>    Settings > Display > Screensaver time, as stored: 0 no limit, 1 5 min, 2 15 min, 3 30 min
 //   clock:DDMMYY,HHMMSS|none   the UTC date and time the GPS gives (CONFIG_GPS_CLOCK), none by default
@@ -4523,10 +4523,11 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(200);
 		return true;
 	}
-	if (strcmp(t, "bigcaller") == 0 && arg != NULL) {	// Large caller ID on or off, stored, then applied
-		int v = strcmp(arg, "on") == 0 ? 1 : strcmp(arg, "off") == 0 ? 0 : -1;
+	if (strcmp(t, "bigcaller") == 0 && arg != NULL) {	// Large caller ID's size (on: Max), stored, then applied
+		int v = strcmp(arg, "off") == 0 ? 0 : strcmp(arg, "small") == 0 ? 1 : strcmp(arg, "medium") == 0 ? 2 :
+			strcmp(arg, "max") == 0 || strcmp(arg, "on") == 0 ? 3 : -1;
 		if (v < 0) {
-			snprintf(err, len, "bigcaller: expected on or off, got %s", arg);
+			snprintf(err, len, "bigcaller: expected off, small, medium, max or on, got %s", arg);
 			return false;
 		}
 		ui_svc_setting_set(UI_SET_BIG_CALLER, v);

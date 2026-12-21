@@ -274,7 +274,8 @@ void ui_accent_set(uint8_t accent);
 void ui_strip_set(bool filled);
 // Large caller ID (this fork's, Settings > Display; CONFIG_BIG_CALLER): while a call is played the caller's callsign
 // takes the room the screen can spare. Always off without the switch
-void ui_big_caller_set(bool on);
+void ui_big_caller_set(uint8_t level);	// 0 off, 1 Small, 2 Medium, 3 Max (UI_SET_BIG_CALLER)
+uint8_t ui_big_caller_level_get(void);
 bool ui_big_caller_on(void);
 // YSF call screen (this fork's, Settings > Display; CONFIG_YSF_CALL_SCREEN): a played YSF voice call takes over the
 // single-channel view as a DMR call does. Always off without the switch

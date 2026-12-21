@@ -7175,12 +7175,12 @@ static void test_ui_settings(void)
 
 	// Large caller ID (this fork's): byte 416 bit 1, beside Dim during receive's bit 0, off in an older record
 	CHECK(ui_svc_setting_get(UI_SET_BIG_CALLER) == 0);
-	CHECK(ui_svc_setting_set(UI_SET_RX_DIM, 1) && ui_svc_setting_set(UI_SET_BIG_CALLER, 1));
+	CHECK(ui_svc_setting_set(UI_SET_RX_DIM, 1) && ui_svc_setting_set(UI_SET_BIG_CALLER, 3));
 	sav = settings_begin();
 	packed = sav->disp_flags == (SETTINGS_DISP_RX_DIM | SETTINGS_DISP_BIG_CALLER) && SETTINGS_DISP_BIG_CALLER == 0x02u;
 	settings_end(0);
 	CHECK(packed);
-	CHECK(ui_svc_setting_get(UI_SET_BIG_CALLER) == 1 && ui_svc_setting_get(UI_SET_RX_DIM) == 1);
+	CHECK(ui_svc_setting_get(UI_SET_BIG_CALLER) == 3 && ui_svc_setting_get(UI_SET_RX_DIM) == 1);
 	CHECK(ui_svc_setting_set(UI_SET_BIG_CALLER, 0) && ui_svc_setting_get(UI_SET_RX_DIM) == 1);	// other bit kept
 	CHECK(ui_svc_setting_set(UI_SET_RX_DIM, 0));
 	sav = settings_begin();
@@ -7190,18 +7190,49 @@ static void test_ui_settings(void)
 
 	// YSF call screen (this fork's): bit 2, off in an older record, the other bits kept
 	CHECK(ui_svc_setting_get(UI_SET_YSF_CALL_SCREEN) == 0);
-	CHECK(ui_svc_setting_set(UI_SET_BIG_CALLER, 1) && ui_svc_setting_set(UI_SET_YSF_CALL_SCREEN, 1));
+	CHECK(ui_svc_setting_set(UI_SET_BIG_CALLER, 3) && ui_svc_setting_set(UI_SET_YSF_CALL_SCREEN, 1));
 	sav = settings_begin();
 	packed = sav->disp_flags == (SETTINGS_DISP_BIG_CALLER | SETTINGS_DISP_YSF_CALL) && SETTINGS_DISP_YSF_CALL == 0x04u;
 	settings_end(0);
 	CHECK(packed);
 	CHECK(ui_svc_setting_get(UI_SET_YSF_CALL_SCREEN) == 1);
-	CHECK(ui_svc_setting_set(UI_SET_YSF_CALL_SCREEN, 0) && ui_svc_setting_get(UI_SET_BIG_CALLER) == 1);
+	CHECK(ui_svc_setting_set(UI_SET_YSF_CALL_SCREEN, 0) && ui_svc_setting_get(UI_SET_BIG_CALLER) == 3);
 	CHECK(ui_svc_setting_set(UI_SET_BIG_CALLER, 0));
 	sav = settings_begin();
 	packed = sav->disp_flags == 0;
 	settings_end(0);
 	CHECK(packed);
+
+	// Large caller ID's sizes: 1 Small and 2 Medium in bits 3-4, 3 Max with them 0, so a record from before the sizes
+	// (bit 1 alone) reads Max; a stored 3 reads Max too. 0 clears bit 1 and the size, keeping the other bits
+	CHECK(SETTINGS_DISP_BIG_SIZE_MASK == 0x18u && SETTINGS_DISP_BIG_SIZE_SHIFT == 3);
+	CHECK(ui_svc_setting_set(UI_SET_YSF_CALL_SCREEN, 1));
+	for (int lv = 1; lv <= 3; lv++) {
+		CHECK(ui_svc_setting_set(UI_SET_BIG_CALLER, lv) && ui_svc_setting_get(UI_SET_BIG_CALLER) == lv);
+		sav = settings_begin();
+		packed = sav->disp_flags == (SETTINGS_DISP_BIG_CALLER | SETTINGS_DISP_YSF_CALL |
+			 (lv == 3 ? 0u : (unsigned)lv << SETTINGS_DISP_BIG_SIZE_SHIFT));
+		settings_end(0);
+		CHECK(packed);
+	}
+	sav = settings_begin();
+	sav->disp_flags = SETTINGS_DISP_BIG_CALLER | SETTINGS_DISP_YSF_CALL;	// before the sizes
+	settings_end(0);
+	CHECK(ui_svc_setting_get(UI_SET_BIG_CALLER) == 3);
+	sav = settings_begin();
+	sav->disp_flags = SETTINGS_DISP_BIG_CALLER | SETTINGS_DISP_YSF_CALL | 3u << SETTINGS_DISP_BIG_SIZE_SHIFT;
+	settings_end(0);
+	CHECK(ui_svc_setting_get(UI_SET_BIG_CALLER) == 3);
+	CHECK(ui_svc_setting_set(UI_SET_BIG_CALLER, 4) && ui_svc_setting_get(UI_SET_BIG_CALLER) == 0);	// as Voice EQ's: 0
+	CHECK(ui_svc_setting_set(UI_SET_BIG_CALLER, 3) && ui_svc_setting_set(UI_SET_BIG_CALLER, -1) &&
+	      ui_svc_setting_get(UI_SET_BIG_CALLER) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_BIG_CALLER, 2) && ui_svc_setting_set(UI_SET_BIG_CALLER, 0));
+	CHECK(ui_svc_setting_get(UI_SET_BIG_CALLER) == 0);
+	sav = settings_begin();
+	packed = sav->disp_flags == SETTINGS_DISP_YSF_CALL;
+	settings_end(0);
+	CHECK(packed);
+	CHECK(ui_svc_setting_set(UI_SET_YSF_CALL_SCREEN, 0));
 }
 
 // ---- The DMR data service on the radio core (radio_sm.c's data glue): what it lets out, keyed like PTT, and the
