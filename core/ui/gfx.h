@@ -96,6 +96,16 @@ void gfx_round_fill(int x, int y, int w, int h, color_t c);	// corners cut by on
 int gfx_text(const font_t *f, int x, int y, const char *s, color_t fg);
 // The same with each glyph cell filled with bg first
 int gfx_text_bg(const font_t *f, int x, int y, const char *s, color_t fg, color_t bg);
+
+// Text at cell height ch from font f, scaled smoothly (gfx_scale.c; the fork's splash and large caller ID): plot gets
+// each pixel's ink coverage c, 1..256 (256 solid). Cells are f->w * ch / f->h wide. Returns the x after the text
+typedef void gfx_cover_fn(int x, int y, int c, void *ctx);
+int gfx_text_scaled(const font_t *f, int x, int y, const char *t, int ch, gfx_cover_fn *plot, void *ctx);
+#if CONFIG_FONT_AA
+// A text edge pixel as the smoothed fonts draw it: a (1 or 2) thirds of fg over what is there, from the palette's edge
+// shades on a 16-color panel; on a 1 bpp panel fg from 2 up
+void gfx_pixel_edge(int x, int y, color_t fg, unsigned a);
+#endif
 int gfx_text_width(const font_t *f, const char *s);
 // Text alternates (font.h): s with every group at its alternative number level (or its last one) into out; *more says
 // whether a higher level would give something different. Returns the length

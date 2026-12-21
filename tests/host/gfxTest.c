@@ -844,6 +844,31 @@ static void test_splash_footer(void)
 	ui_layout_init();
 }
 
+#if CONFIG_BARF_SPLASH
+// gfx_text_scaled: every pixel it reports lies in the scaled cells, solid inside and partial on the edges
+struct scaled_acc { int x0, y0, x1, y1, n, full, part; };
+
+static void scaled_plot(int x, int y, int c, void *ctx)
+{
+	struct scaled_acc *a = ctx;
+	a->n++;
+	a->full += c == 256;
+	a->part += c > 0 && c < 256;
+	if (x < a->x0 || x >= a->x1 || y < a->y0 || y >= a->y1 || c <= 0 || c > 256)
+		a->x0 = -1000;	// out of the cells or out of range: fails below
+}
+
+static void test_text_scaled(void)
+{
+	const font_t *f = FONT_AA_LARGEST;
+	int cw = f->w * 48 / f->h;
+	struct scaled_acc a = { 10, 20, 10 + 2 * cw, 20 + 48, 0, 0, 0 };
+	CHECK(gfx_text_scaled(f, 10, 20, "Q1", 48, scaled_plot, &a) == 10 + 2 * cw);
+	CHECK(a.x0 == 10);
+	CHECK(a.n > 0 && a.full > 0 && a.part > 0);
+}
+#endif
+
 static void test_aa_text(void)
 {
 	// RGB565: edges are blends between the text and what is under it
@@ -1239,6 +1264,9 @@ int main(void)
 	test_indexed();
 	test_safe_area();
 	test_aa_text();
+#if CONFIG_BARF_SPLASH
+	test_text_scaled();
+#endif
 	test_splash_footer();
 	test_pass_wait();
 	test_flush_bands();

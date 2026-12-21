@@ -264,6 +264,14 @@ static void edge_pixel(int x, int y, color_t fg, unsigned a)
 #endif
 	span(x, x + 1, y, c);
 }
+
+void gfx_pixel_edge(int x, int y, color_t fg, unsigned a)
+{
+	x += ox;
+	y += oy;
+	if (x >= clip_x0 && x < clip_x1 && y >= clip_y0 && y < clip_y1)
+		edge_pixel(x, y, fg, a);
+}
 #endif
 
 #ifdef GFX_FIT_TRACE
