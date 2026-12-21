@@ -29,8 +29,10 @@ repeated here.
   Large text on only the DMR and YSF call screens show the larger callsign.
 - The callsign is drawn smoothly from the largest font, in the caller's color, and in a Mono or Night theme in its two
   colors only. An emergency call keeps the warning color.
-- The debug link's `link` section reports how long the last frame took to draw (`ui.draw_us`) and the longest of the
-  last few seconds (`ui.draw_max_us`).
+- The callsign is scaled once a caller and size and copied on the call's later frames. Scaling it on every frame made
+  each frame of a call about 100 ms longer on the radio.
+- The debug link's `link` section reports how long the last frame took to draw (`ui.draw_us`), the longest of the
+  last few seconds (`ui.draw_max_us`) and how many times the large callsign was scaled (`ui.big_scaled`).
 - Build switch `CONFIG_BIG_CALLER`, on by default. The splash's scaler is now shared code, so the two switches don't
   pay for it twice.
 - Settings > Display > YSF call screen, off by default, on radios with YSF. While a YSF voice call plays, the screen

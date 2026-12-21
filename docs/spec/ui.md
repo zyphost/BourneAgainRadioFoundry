@@ -563,12 +563,19 @@ least 3 times the small font's height with that line taken; otherwise the callsi
 - **Drawing** (`ui_big_caller_draw`): the layout's largest font scaled by `gfx_text_scaled` (`gfx_scale.c`, shared
   with the splash) in `ui_col.caller_live`. Where the layout's fonts are smoothed and the theme isn't one-color, the
   edges are drawn in thirds as the fonts' own (`gfx_pixel_edge`, the palette's edge shades on a 16-color panel);
-  otherwise ink from half coverage, two colors only. The scaler runs every frame of the call, so it finds the glyph's
-  two rows once a row, skips the rows that miss the glyph and steps the column's sample point without dividing.
+  otherwise ink from half coverage, two colors only.
+- **Stored copy** (`gfx_text_scaled_draw`, `gfx_scaled_t`): the scaled callsign is kept as ink levels, 2 bits a pixel
+  when smoothed (else 1), in a buffer of `BIG_CALLER_STORE_BYTES` (half a 16-color screen: `GFX_FB_BYTES / 4` with
+  `CONFIG_FONT_AA`, else `/ 8`, unless the board sets it; 0 on a board short of RAM, which scales every frame), and
+  copied on the call's later frames while the text, height, font and smoothing stay the same. The copy is drawn cell by
+  cell in the scaler's order, so the pixels and a 16-color panel's edge shades are the same as scaling directly. A
+  callsign whose copy doesn't fit is scaled every frame. Scaling every frame made a call's frames about 100 ms longer
+  on a 168 MHz radio.
 - Never while transmitting. With Large text on, its views (Home, dual watch) stay as they are; the DMR and YSF call
   screens are none of them and draw the large callsign as without it.
 - The debug link's `ui.draw_us` and `ui.draw_max_us` (section 6) give the frame time; drawing the large text must
-  stay under 10 ms a frame on the slowest radio.
+  stay under 10 ms a frame on the slowest radio. `ui.big_scaled` counts the scalings: once a caller or size, not once a
+  frame.
 
 ### 2.8 YSF call screen
 
