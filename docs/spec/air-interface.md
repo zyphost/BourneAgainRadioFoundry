@@ -94,6 +94,10 @@ What every provider keeps while a session is open:
 3. It keys the transmitter only inside the core's permission: between `hal_radio_t.tx()` (the core's inhibit, band
    and power checks) and `tx_off()`, which the core calls at `AIR_EV_TX_DONE`. Never by itself.
 4. `close` restores the board.
+5. No callback runs after `close` returns: none is in progress, and events not yet delivered are dropped. A
+   transmission's `AIR_EV_TX_DONE` comes after all its other events, from the same handler, and no `AIR_EV_TX_SPACE`
+   or `AIR_EV_TX_UNDERRUN` of that transmission comes after it or after `tx_abort` returns. So whatever the core
+   queued from those events is done before the core sees `AIR_EV_TX_DONE`.
 
 ## 4. Fit
 

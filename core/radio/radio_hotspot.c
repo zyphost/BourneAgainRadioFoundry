@@ -29,8 +29,10 @@ static radio_hs_cw_stats_t cw_stats;
 #if CONFIG_HOTSPOT_YSF
 static volatile bool hs_ysf_can;	// published: board.air fits YSF receive and transmit
 static volatile bool hs_ysf_ready;	// published: the YSF air session is open in hotspot mode
-// ysf_settled: ysf_session requests posted (host link task) and handled (radio task, acted on or refused)
+// ysf_settled: ysf_session requests posted (host link task) and handled (radio task, acted on or refused); one whose
+// post was lost waits here (host link task), the newest replacing an older one, until it is posted
 static uint32_t ysf_posted, ysf_handled;
+static bool ysf_unposted, ysf_unposted_on;
 #endif
 
 void radio_hs_init(radio_hs_post_fn post)
@@ -46,6 +48,7 @@ void radio_hs_init(radio_hs_post_fn post)
 	hs_ysf_can = false;
 	hs_ysf_ready = false;
 	ysf_posted = 0;
+	ysf_unposted = false;
 	__atomic_store_n(&ysf_handled, 0, __ATOMIC_RELEASE);
 #endif
 }
@@ -219,19 +222,34 @@ static bool hs_ysf_can_fn(void)
 	return hs_ysf_can;
 }
 
-// The engine waits for ysf_settled before it starts the DMR modem or opens a session again, so a close still in the
-// queue never lands after what follows it. A lost post is uncounted: its session simply never opens (ysf_ready)
-static void hs_ysf_session(bool on)
+// A session request not posted yet, posted now. False: lost again (the queue still full), it waits on
+static bool ysf_post_unposted(void)
 {
-	ysf_posted++;
-	if (!post(RREQ_HS_YSF, on ? 1 : 0, 0, true)) {
-		ysf_posted--;
+	if (!ysf_unposted) {
+		return true;
 	}
+	if (!post(RREQ_HS_YSF, ysf_unposted_on ? 1 : 0, 0, true)) {
+		return false;
+	}
+	ysf_unposted = false;
+	ysf_posted++;
+	return true;
 }
 
+// The engine waits for ysf_settled before it starts the DMR modem or opens a session again, so a close still in the
+// queue never lands after what follows it. A post that is lost waits, and is posted again by the next settled or
+// ready check: a lost close would let the DMR modem start under the open air session
+static void hs_ysf_session(bool on)
+{
+	ysf_unposted = true;	// replaces one still waiting
+	ysf_unposted_on = on;
+	(void)ysf_post_unposted();
+}
+
+// False until every session request is posted and the radio task has handled it
 static bool hs_ysf_settled(void)
 {
-	return __atomic_load_n(&ysf_handled, __ATOMIC_ACQUIRE) == ysf_posted;
+	return ysf_post_unposted() && __atomic_load_n(&ysf_handled, __ATOMIC_ACQUIRE) == ysf_posted;
 }
 
 // Radio task: an RREQ_HS_YSF handled (acted on or refused). Its release orders the session's open or close before it
@@ -240,9 +258,10 @@ void radio_hs_ysf_handled(void)
 	__atomic_store_n(&ysf_handled, ysf_handled + 1, __ATOMIC_RELEASE);
 }
 
+// The engine asks while it has frames and for each GET_STATUS: a lost open is posted again here, while the session runs
 static bool hs_ysf_ready_fn(void)
 {
-	return hs_ysf_ready;
+	return ysf_post_unposted() && hs_ysf_ready;
 }
 
 // Every key is answered once (radio_sm.c answers the ones it gets); a lost one here, at once

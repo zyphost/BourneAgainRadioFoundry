@@ -8197,10 +8197,8 @@ static void hotspot_follow_power(radio_sm_t *sm)
 //
 // After the answer nothing calls hotspot_ysf_air_tx_next until the next key, and the engine's writes in it come
 // before the answer (its release store):
-//  - refused: the provider never began the transmission. Priming fills in this task, and a provider sends TX_SPACE and
-//    TX_UNDERRUN only for a transmission it began (hal_air.h). The abort of a primed one leaves air_session in
-//    AIR_TX_ON, which fills only on those events; its late AIR_TX_DONE is cleared unanswered (hs_ysf_tick), and no
-//    key is taken before it came (hs_ysf_key).
+//  - refused: the provider never began the transmission, and priming fills in this task. A primed one is dropped by
+//    opening the session again (radio_hs_ysf_unprime), so nothing of it comes after: no late AIR_TX_DONE, no fill.
 //  - AIR_TX_DONE: air_session fills only in AIR_TX_ON and never after air_session_tx_finish, and the provider's task
 //    fills before it reports the done. air_session's release store of AIR_TX_DONE, then radio_hs_ysf_tx_failed's
 //    acquire, order those fills before the answer.
@@ -8272,7 +8270,7 @@ static void hs_ysf_key(radio_sm_t *sm, uint32_t now_ms)
 	static const subtone_t none = { TONE_NONE, 0 };
 
 	if (!sm->hs_ysf_tx && radio_hs_ysf_tx_state() == AIR_TX_DONE) {
-		radio_hs_ysf_tx_clear();	// a refused key's abort, done late: nothing to answer
+		radio_hs_ysf_tx_clear();	// a done with no key waiting: nothing to answer
 	}
 	if (!sm->hotspot || !sm->hs_ysf || !radio_hs_ysf_is_open() || sm->hs_ysf_tx ||
 	    radio_hs_ysf_tx_state() != AIR_TX_IDLE || sm->hs_tx_hz == 0 || tx_held(sm)) {
@@ -8280,13 +8278,13 @@ static void hs_ysf_key(radio_sm_t *sm, uint32_t now_ms)
 		return;
 	}
 	if (!radio_hs_ysf_prime() || !key_tx(sm, sm->hs_tx_hz, RADIO_BW_12K5, sm->hs_power, &none)) {
-		radio_hs_ysf_abort();	// what was primed is dropped; the provider's done for it comes unanswered
+		radio_hs_ysf_unprime();	// what was primed is dropped
 		radio_hs_ysf_done(false);
 		return;
 	}
 	if (!radio_hs_ysf_go()) {
 		board.radio->tx_off();
-		radio_hs_ysf_tx_clear();	// the provider refused to begin: done already, nothing of it on air
+		radio_hs_ysf_unprime();	// the provider refused to begin: nothing of it on air, its queue dropped
 		radio_hs_ysf_done(false);
 		return;
 	}

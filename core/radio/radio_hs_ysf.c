@@ -157,6 +157,17 @@ bool radio_hs_ysf_go(void)
 	return h != NULL && air_session_tx_go(&h->session);
 }
 
+// A provider may send no AIR_EV_TX_DONE for a transmission it never began (it only drops its queue) or send it later
+// (at its next poll), and a refused tx_begin leaves the chunks queued. The session opened again drops all of it at
+// once: no event of the old one comes after the close (hal_air_t.close)
+void radio_hs_ysf_unprime(void)
+{
+	hs_ysf_mem_t *h = m;
+
+	if (h != NULL && air_session_tx_state(&h->session) != AIR_TX_IDLE)
+		(void)radio_hs_ysf_open();
+}
+
 void radio_hs_ysf_abort(void)
 {
 	hs_ysf_mem_t *h = m;

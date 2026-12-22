@@ -31,6 +31,9 @@ void radio_hs_ysf_retuned(void);	// after a retune: the receiver and the framer 
 // at once; at AIR_TX_DONE the transmitter goes off, then clear
 bool radio_hs_ysf_prime(void);
 bool radio_hs_ysf_go(void);
+// Primed but not begun (tx() or go refused): the transmit side idle again at once, whatever the provider does with a
+// transmission it never began (the session is opened again; refused: closed, counted)
+void radio_hs_ysf_unprime(void);
 void radio_hs_ysf_abort(void);
 uint8_t radio_hs_ysf_tx_state(void);	// air_tx_state_t; AIR_TX_IDLE while closed
 bool radio_hs_ysf_tx_failed(void);	// at AIR_TX_DONE (its acquire orders the provider's tx_fill before what follows)
