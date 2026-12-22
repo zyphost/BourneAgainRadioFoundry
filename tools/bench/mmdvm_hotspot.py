@@ -11,10 +11,16 @@ bench tests of its hotspot and single frequency repeater (SFR) modes (CONFIG_HOT
                      --freq MHZ --cc CC [--power 12] [--seconds 20] [--simplex | --sfr]
                      [--debug flags,framing[,reg10[,reg12[,rssiMin[,reg11[,flags2]]]]]]
                      [--json]
+    mmdvm_hotspot.py --port ... --freq MHZ --ysf FILE [--power 12] [--seconds 20] [--json]
 
 What it does: SET_FREQ, SET_CONFIG (simplex flag set with --simplex, the default; duplex with RX = TX with --sfr,
 which is how our firmware's SFR is turned on: core/dmr/sfr.c sfrMmdvmTrigger), SET_MODE DMR; then GET_STATUS every
 250 ms, logging every frame the radio sends up (DMR_DATA1/2, DMR_LOST1/2, NAK) and status changes, for --seconds.
+
+--ysf FILE (CONFIG_HOTSPOT_YSF, docs/spec/mmdvm-protocol.md 2.15): a YSF session instead. SET_FREQ, then SET_CONFIG
+for simplex with YSF alone (7.8), then FILE's frames as YSF_DATA, one each 100 ms and only while the status' YSF space
+is above 1. FILE is a dibit file as `ysftool.py gen` writes it: 120 bytes a frame, the preamble ahead of the header not
+sent (the radio sends its own). YSF_DATA and YSF_LOST coming up are logged for --seconds.
 
 Transports: --port is a serial port (USB CDC ACM, 115200 8N1, the standard MMDVM link). --udp is MMDVMHost's UDP
 modem transport (MMDVMHost [Modem] Protocol=udp, ModemAddress / ModemPort; also what the bench gateway's UDP port speaks), for a
@@ -34,12 +40,12 @@ import threading
 import time
 
 from mmdvm_cmd import (FRAME_START, GET_VERSION, GET_STATUS, SET_CONFIG, SET_MODE, SET_FREQ, DMR_DATA1,  # noqa: F401
-                       DMR_LOST1, DMR_DATA2, DMR_LOST2, DMR_SHORTLC, DMR_START, DMR_ABORT, ACK, NAK,
+                       DMR_LOST1, DMR_DATA2, DMR_LOST2, DMR_SHORTLC, DMR_START, DMR_ABORT, YSF_DATA, YSF_LOST, ACK, NAK,
                        RFOUNDRY_SFR_DEBUG)
 NAMES = {GET_VERSION: "VERSION", GET_STATUS: "STATUS", SET_CONFIG: "SET_CONFIG", SET_MODE: "SET_MODE",
          SET_FREQ: "SET_FREQ", DMR_DATA1: "DMR_DATA1", DMR_LOST1: "DMR_LOST1", DMR_DATA2: "DMR_DATA2",
          DMR_LOST2: "DMR_LOST2", DMR_SHORTLC: "DMR_SHORTLC", DMR_START: "DMR_START", DMR_ABORT: "DMR_ABORT", ACK: "ACK",
-         NAK: "NAK", RFOUNDRY_SFR_DEBUG: "RFOUNDRY_SFR_DEBUG"}
+         YSF_DATA: "YSF_DATA", YSF_LOST: "YSF_LOST", NAK: "NAK", RFOUNDRY_SFR_DEBUG: "RFOUNDRY_SFR_DEBUG"}
 
 # hrcSfrDebug_t (drivers/modem/hrc6000/sfr_glue/hrcSfr.h), from GET_STATUS frame offset 13. (name, length, hex?)
 SFR_STATUS = [
@@ -59,6 +65,12 @@ SFR_STATUS = [
     ("lateEntryHeld", 1, 0), ("dataHeld", 1, 0), ("hangCut", 1, 0), ("rxDataEcho", 1, 0),
 ]
 SFR_STATUS_OFFSET = 13
+
+YSF_FRAME_BYTES = 120           # a YSF frame as on air (ysf.md 2)
+YSF_FRAME_S = 0.1               # its air time
+YSF_STALL_S = 5.0               # no room for this long: give up on the file
+# SET_CONFIG's payload for a YSF session: simplex, YSF alone (docs/spec/mmdvm-protocol.md 7.8)
+YSF_CONFIG = bytes.fromhex("80 04 0A 00 80 80 01 00 80 80 80 80 80 80 80 80 04 80 80 05 05 00 00")
 
 
 def frame(cmd: int, payload: bytes = b"") -> bytes:
@@ -145,23 +157,42 @@ def freq_payload(hz: int, power: int) -> bytes:
     return b"\x00" + hz.to_bytes(4, "little") * 2 + bytes([power]) + hz.to_bytes(4, "little")
 
 
+def ysf_frames(path: str) -> list:
+    """The frames of a `ysftool.py gen` dibit file, without the preamble (idle symbols) ahead of the header"""
+    with open(path, "rb") as f:
+        data = f.read()
+    if len(data) % YSF_FRAME_BYTES:
+        raise ValueError(f"{path}: not a whole number of {YSF_FRAME_BYTES}-byte frames")
+    frames = [data[i:i + YSF_FRAME_BYTES] for i in range(0, len(data), YSF_FRAME_BYTES)]
+    while frames and frames[0] == b"\x77" * YSF_FRAME_BYTES:
+        del frames[0]
+    if not frames:
+        raise ValueError(f"{path}: no YSF frames")
+    return frames
+
+
 class MmdvmLink:
     """The radio as a standard host's modem: configured, polled every 250 ms, everything it sends recorded."""
 
     def __init__(self, transport: Transport, freq_hz: int, cc: int, power: int, simplex: bool = True,
-                 debug: bytes = None, log=None):
+                 debug: bytes = None, log=None, ysf: bool = False):
         self.t = transport
         self.frames = []            # (t, cmd, bytes) of everything but ACKs and status
         self.naks = []
         self.space = [0, 0]
+        self.ysf = ysf
+        self.ysf_space = 0
         self.flags = 0
         self.sfr = None
         self.status_raw = None
         self.lock = threading.Lock()
         self.stop = False
         self.log = log or (lambda *a: None)
-        cmds = [(SET_FREQ, freq_payload(freq_hz, power)), (SET_CONFIG, config_payload(cc, simplex)),
-                (SET_MODE, b"\x02")]
+        cmds = [(SET_FREQ, freq_payload(freq_hz, power))]
+        if ysf:
+            cmds.append((SET_CONFIG, YSF_CONFIG))
+        else:
+            cmds += [(SET_CONFIG, config_payload(cc, simplex)), (SET_MODE, b"\x02")]
         if debug:
             cmds.append((RFOUNDRY_SFR_DEBUG, debug))
         for cmd, p in cmds:
@@ -187,9 +218,12 @@ class MmdvmLink:
             with self.lock:
                 if cmd == GET_STATUS and len(d) >= 9:
                     self.flags, self.space = d[5], [d[7], d[8]]
+                    if len(d) > 9:
+                        self.ysf_space = d[9]
                     if d[3:13] != self.status_raw:
                         self.status_raw = d[3:13]
-                        self.log("STATUS", d[3:13].hex(), f"flags {d[5]:02X} space1 {d[7]} space2 {d[8]}")
+                        self.log("STATUS", d[3:13].hex(), f"flags {d[5]:02X} space1 {d[7]} space2 {d[8]}"
+                                 + (f" ysf {self.ysf_space}" if self.ysf else ""))
                     sfr = parse_sfr_status(d)
                     if sfr is not None and sfr != self.sfr:
                         self.sfr = sfr
@@ -201,6 +235,9 @@ class MmdvmLink:
                     self.frames.append((time.monotonic(), cmd, d))
                     if cmd in (DMR_DATA1, DMR_DATA2):
                         self.log(NAMES[cmd], f"control {d[3]:02X}", "rssi", d[37:].hex())
+                    elif cmd == YSF_DATA and len(d) > 4 + YSF_FRAME_BYTES:
+                        self.log(NAMES[cmd], f"control {d[3]:02X}", d[4:4 + YSF_FRAME_BYTES].hex(),
+                                 "rssi", d[4 + YSF_FRAME_BYTES:].hex())
                     else:
                         self.log(NAMES.get(cmd, hex(cmd)), d[3:].hex())
 
@@ -219,9 +256,31 @@ class MmdvmLink:
                 return True
             return False
 
+    def take_ysf_space(self) -> bool:
+        with self.lock:
+            if self.ysf_space > 1:
+                self.ysf_space -= 1
+                return True
+            return False
+
     def transmitting(self) -> bool:
         with self.lock:
             return bool(self.flags & 0x01)
+
+
+def send_ysf(link: MmdvmLink, frames: list) -> int:
+    """frames as YSF_DATA at their air pace, each only while there is room; how many went out"""
+    due = last = time.monotonic()
+    sent = 0
+    while sent < len(frames) and time.monotonic() - last < YSF_STALL_S:
+        now = time.monotonic()
+        if now >= due and link.take_ysf_space():
+            link.send(frame(YSF_DATA, b"\x00" + frames[sent]))
+            sent += 1
+            # the pace starts again after a wait for room: no frames in a clump to catch up
+            due, last = (due if now - due < YSF_FRAME_S / 2 else now) + YSF_FRAME_S, now
+        time.sleep(0.005)
+    return sent
 
 
 def main():
@@ -231,18 +290,27 @@ def main():
     ap.add_argument("--local", default=":3335", help="local host:port for --udp")
     ap.add_argument("--freq", type=float, default=os.environ.get("RFOUNDRY_BENCH_FREQ"), required="RFOUNDRY_BENCH_FREQ" not in os.environ,
                     help="MHz ($RFOUNDRY_BENCH_FREQ): the rig's test frequency, no default")
-    ap.add_argument("--cc", type=int, default=os.environ.get("RFOUNDRY_BENCH_CC"), required="RFOUNDRY_BENCH_CC" not in os.environ,
-                    help="color code ($RFOUNDRY_BENCH_CC), no default")
+    ap.add_argument("--cc", type=int, default=os.environ.get("RFOUNDRY_BENCH_CC"),
+                    help="color code ($RFOUNDRY_BENCH_CC), no default; not used with --ysf")
     ap.add_argument("--power", type=int, default=12, help="SET_FREQ RF level 0-255")
     ap.add_argument("--seconds", type=float, default=20)
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--simplex", action="store_true", help="normal simplex hotspot (default)")
     mode.add_argument("--sfr", action="store_true", help="duplex with RX = TX: our SFR mode")
+    mode.add_argument("--ysf", metavar="FILE", help="a YSF session, sending the frames of this `ysftool.py gen` file")
     ap.add_argument("--debug", default=None, help="our 0xD5 extension: hex bytes, e.g. 04,00")
     ap.add_argument("--json", action="store_true", help="log lines as JSON")
     args = ap.parse_args()
     if not (args.port or args.udp):
         ap.error("give --port (USB CDC serial) or --udp host:port")
+    if args.cc is None and not args.ysf:
+        ap.error("give --cc (or $RFOUNDRY_BENCH_CC)")
+    if args.ysf and args.debug:
+        ap.error("--debug is for --sfr, not --ysf")
+    try:
+        frames = ysf_frames(args.ysf) if args.ysf else None
+    except (OSError, ValueError) as e:
+        ap.error(str(e))        # before the port opens: a bad file must not start a session
 
     t0 = time.monotonic()
 
@@ -255,7 +323,9 @@ def main():
 
     debug = bytes(int(x, 16) for x in args.debug.split(",")) if args.debug else None
     link = MmdvmLink(Transport(args.port, args.udp, args.local), int(round(args.freq * 1e6)), args.cc, args.power,
-                     simplex=not args.sfr, debug=debug, log=log)
+                     simplex=not args.sfr, debug=debug, log=log, ysf=frames is not None)
+    if frames is not None:
+        log("YSF", f"{send_ysf(link, frames)} of {len(frames)} YSF frames sent")
     while time.monotonic() - t0 < args.seconds:
         time.sleep(0.005)
     link.stop = True

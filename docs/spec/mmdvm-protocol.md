@@ -589,6 +589,11 @@ Columns: **Standard host** (Linux / Pi-Star / WPSD class hosts) and **bench** (o
 | 30 | DTR | Windows: **clears DTR**; Linux / macOS: raised by the OS on open | n/a (UDP) |
 | 31 | 0xD5 / extra status bytes | never sent / ignored | `--debug` sends 0xD5; parses 13.. |
 | 31a | 0xD6 / ` SPLIT1` | never sent / suffix ignored | not used (a split duplex host: `tools/split_duplex_host.py`) |
+| 32 | Mode (`CONFIG_HOTSPOT_YSF`) | SET_CONFIG's modes byte: 04 without 02 is a YSF session, 02 (with 04 or without) a DMR one (2.15) | `--ysf`: modes 04, simplex (7.8); no SET_MODE |
+| 33 | YSF_DATA to modem | `E0 7C 20 00 <120>`: length 124, payload byte 0 00 | same, the frames of a `ysftool.py gen` file without its preamble |
+| 34 | YSF_DATA from modem | `E0 7E 20 01 <120> <RSSI>`: length 126 | logged: control byte, frame, RSSI |
+| 35 | YSF space use (status offset 9) | write while > 1, −1 per frame | same, one frame each 100 ms at most |
+| 36 | YSF_LOST | `E0 03 21`; ends a call that faded, ignored after a terminator | logged |
 
 ## 5. Transport details
 

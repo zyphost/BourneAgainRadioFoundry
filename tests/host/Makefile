@@ -360,6 +360,7 @@ run: $(TESTS)
 	./sfrTest
 	./aprsTest
 	$(PYTHON) satelliteTleTest.py
+	$(PYTHON) -B mmdvmHotspotTest.py
 	@# Its log lines only on a failure; the exit status stays the test's
 	@$(PYTHON) bleBridgeTest.py > bleBridgeTest.out 2>&1 || { cat bleBridgeTest.out; exit 1; }; tail -1 bleBridgeTest.out
 ifneq ($(TSHARK),)
