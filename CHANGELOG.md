@@ -14,7 +14,7 @@ repeated here.
 
 ## Unreleased
 
-### The YSF hotspot
+### The YSF hotspot (#39)
 
 2026-12-22. Radios that have both the hotspot and YSF, except where a radio short of flash builds without the YSF
 hotspot by default ([feature matrix](docs/feature-matrix.md)).
