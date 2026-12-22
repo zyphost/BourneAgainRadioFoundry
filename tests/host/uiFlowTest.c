@@ -3878,6 +3878,12 @@ static void big_caller_single_checks(void)
 		if (big_run(gm, true, "dlmode:ysf ysfrx:Q1ABC,12 ysfgps:12300,45 wait:500", &h))
 			big_expect((h > home_today_h()) == roomy && sim_text_drawn("km"), gm,
 				   "YSF with a position: the distance kept", h);
+		// Right under the meter, the distance right under it
+		if (roomy && big_run(gm, true, "dlmode:ysf ysfrx:Q1ABC,12 ysfgps:12300,45 wait:500", &h)) {
+			bool at = sim_text_bounds("Q1ABC", &x, &y, &w, &h) && y == ui_layout.activity_y + ui_layout.medium->h;
+			big_expect(at && sim_text_bounds("12.3 km NE", &x, &ny, &w, &nh) && ny == y + h, gm,
+				   "YSF: the callsign at the top of its room, the distance under it", h);
+		}
 		if (big_run(gm, true, "dlmode:ysf ysfrx:Q1ABC,12,o wait:500", &h))
 			big_expect(h == 0, gm, "YSF, not played: unchanged", h);
 		if (big_run(gm, true, "dlmode:ysf ysfrx:-,12 wait:500", &h))
@@ -3900,6 +3906,99 @@ static void big_caller_single_checks(void)
 #endif
 	}
 	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+#endif
+
+#if CONFIG_HOME_HISTORY
+// The callers heard before the last one, on Home while no call comes in (this fork's): under the last call where there
+// is room, else with it as one line each; one mode's callers only, each caller once
+static bool hist_run(const char *geom, const char *script)
+{
+	char err[300], found[SIM_LAYOUT_MAX][160];
+	sim_reset(sim_geom_find(geom), SIM_MAP_K);
+	if (!sim_run(script, err, sizeof err)) {
+		printf("FAIL home history [%s] \"%s\": %s\n", geom, script, err);
+		fails++;
+		return false;
+	}
+	int k = sim_layout_issues(found, SIM_LAYOUT_MAX);
+	if (k > 0) {
+		printf("FAIL home history [%s] \"%s\": %d layout problems, first: %s\n", geom, script, k, found[0]);
+		fails++;
+	}
+	return true;
+}
+
+static void hist_expect(bool ok, const char *geom, const char *what)
+{
+	if (!ok) {
+		printf("FAIL home history [%s] %s\n", geom, what);
+		fails++;
+	}
+}
+
+static int hist_y(const char *text, int *h)	// where the text is, -1 when it isn't drawn
+{
+	int x, y, w;
+	return sim_text_bounds(text, &x, &y, &w, h) ? y : -1;
+}
+
+#if CONFIG_BIG_CALLER && CONFIG_YSF && CONFIG_YSF_CALL_SCREEN	// the rows between it and Standby blink
+#define HIST_UPS	" up up"
+#elif CONFIG_BIG_CALLER || (CONFIG_YSF && CONFIG_YSF_CALL_SCREEN)
+#define HIST_UPS	" up"
+#else
+#define HIST_UPS	""
+#endif
+#define HIST_CALLS	"history:on call:9994444,91,g wait:3000 call:9995678,91,g wait:3000 call:9997777,91,g wait:3000 " \
+			"call:9991234,91,g wait:3000"
+static void home_history_checks(void)
+{
+	const char *tall = "240x320i10x5", *small = "160x128";
+	int h, h1;
+	if (hist_run(tall, HIST_CALLS)) {
+		int a = hist_y("Q1ABC Joe", &h), b = hist_y("Q4WAB Eve", &h1);
+		hist_expect(a >= 0 && h == ui_layout.medium->h && b > a && h1 == ui_layout.small->h &&
+			    hist_y("Q1XYZ Jodi", &h1) > b && hist_y("Q2ABC Carl", &h1) > hist_y("Q1XYZ Jodi", &h1) &&
+			    sim_text_drawn("TG 91"), tall, "the last call as before, the others under it, newest first");
+	}
+	if (hist_run(small, HIST_CALLS)) {
+		int a = hist_y("Q1ABC Joe", &h), b = hist_y("Q4WAB Eve", &h1);
+		hist_expect(a >= 0 && h == ui_layout.small->h && b > a && hist_y("Q1XYZ Jodi", &h1) > b &&
+			    !sim_text_drawn("Q2ABC Carl"), small, "one line for each of the last three");
+	}
+	if (hist_run(small, "history:on call:9991234,91,g wait:3000"))
+		hist_expect(hist_y("Q1ABC Joe", &h) >= 0 && h == ui_layout.medium->h && sim_text_drawn("TG 91"), small,
+			    "a single call: as before");
+	// The same caller again: moved to the top, not listed twice
+	if (hist_run(tall, HIST_CALLS " call:9995678,91,g wait:3000"))
+		hist_expect(hist_y("Q1XYZ Jodi", &h) >= 0 && h == ui_layout.medium->h && hist_y("Q1ABC Joe", &h1) >= 0 &&
+			    h1 == ui_layout.small->h, tall, "a caller heard again: at the top");
+#if CONFIG_YSF
+	if (hist_run(tall, "history:on dlmode:ysf ysfrx:N1ABC,12 wait:500 ysfend wait:3000 ysfrx:Q9XYZ,12 wait:500 ysfend wait:3000"))
+		hist_expect(hist_y("Q9XYZ", &h) >= 0 && h == ui_layout.medium->h && hist_y("N1ABC", &h1) > hist_y("Q9XYZ", &h) &&
+			    h1 == ui_layout.small->h, tall, "YSF: the caller before the last");
+	if (hist_run(tall, HIST_CALLS " dlmode:ysf ysfrx:Q9XYZ,12 wait:500 ysfend wait:3000"))
+		hist_expect(sim_text_drawn("Q9XYZ") && !sim_text_drawn("Q1ABC"), tall, "YSF: no DMR callers");
+	if (hist_run(tall, "history:on dlmode:ysf ysfrx:N1ABC,12 wait:500 ysfend wait:3000 ysfrx:Q9XYZ,12 wait:500"))
+		hist_expect(!sim_text_drawn("N1ABC"), tall, "YSF, a call coming in: no history");
+#endif
+	for (int g = 0; g < sim_geom_count; g++)	// the layout check on every display
+		(void)hist_run(sim_geoms[g].name, HIST_CALLS);
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+	// Off (the default): the last call only
+	if (hist_run(tall, HIST_CALLS " history:off"))
+		hist_expect(sim_text_drawn("Q1ABC Joe") && !sim_text_drawn("Q4WAB Eve"), tall, "off: the last call only");
+	sim_reset(sim_geom_find(tall), SIM_MAP_K);
+	hist_expect(!ui_home_history_on(), tall, "off by default");
+	// Its row in Settings > Display: OK turns it on and saves it, a second OK turns it off
+	char script[200];
+	snprintf(script, sizeof script, "ok 7 2 up%s up up" HIST_UPS " expect:shows=Call_history expect:set%d=0 ok expect:set%d=1",
+		 SAVER_UPS, UI_SET_HOME_HISTORY, UI_SET_HOME_HISTORY);
+	hist_expect(hist_run(tall, script) && ui_home_history_on(), tall, "the row turns it on");
+	snprintf(script, sizeof script, "ok expect:set%d=0", UI_SET_HOME_HISTORY);
+	char err[300];
+	hist_expect(sim_run(script, err, sizeof err) && !ui_home_history_on(), tall, "the row turns it off");
 }
 #endif
 
@@ -4292,6 +4391,9 @@ int main(void)
 	splash_boot_theme_checks();
 #endif
 	rx_dim_checks();
+#if CONFIG_HOME_HISTORY
+	home_history_checks();
+#endif
 #if CONFIG_BIG_CALLER
 	big_caller_setting_checks();
 #if CONFIG_DUAL_WATCH

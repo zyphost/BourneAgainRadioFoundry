@@ -7203,6 +7203,16 @@ static void test_ui_settings(void)
 	settings_end(0);
 	CHECK(packed);
 
+	// Call history (this fork's): bit 5, off in an older record, the other bits kept
+	CHECK(ui_svc_setting_get(UI_SET_HOME_HISTORY) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_BIG_CALLER, 1) && ui_svc_setting_set(UI_SET_HOME_HISTORY, 1));
+	sav = settings_begin();
+	packed = sav->disp_flags == (SETTINGS_DISP_BIG_CALLER | SETTINGS_DISP_HISTORY) && SETTINGS_DISP_HISTORY == 0x20u;
+	settings_end(0);
+	CHECK(packed);
+	CHECK(ui_svc_setting_set(UI_SET_BIG_CALLER, 0) && ui_svc_setting_get(UI_SET_HOME_HISTORY) == 1);
+	CHECK(ui_svc_setting_set(UI_SET_HOME_HISTORY, 0) && ui_svc_setting_get(UI_SET_HOME_HISTORY) == 0);
+
 	// A record from the builds that had more sizes (bits 3-4) reads Large
 	CHECK(ui_svc_setting_set(UI_SET_YSF_CALL_SCREEN, 1));
 	sav = settings_begin();

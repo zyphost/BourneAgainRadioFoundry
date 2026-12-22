@@ -544,6 +544,7 @@ typedef enum {
 	UI_SET_VOICE_EQ,	// receive voice EQ preset: 0 Flat, 1 Clean, 2 Mid, 3 Boost, 4 Max (settings_t.rx_audio bits 3-5)
 	UI_SET_BIG_CALLER,	// Caller ID size 0 Small, 1 Large (Settings > Display; settings_t.disp_flags bit 1, CONFIG_BIG_CALLER)
 	UI_SET_YSF_CALL_SCREEN,	// YSF call screen 0 / 1 (Settings > Display; settings_t.disp_flags bit 2, CONFIG_YSF_CALL_SCREEN)
+	UI_SET_HOME_HISTORY,	// Call history 0 / 1 (Settings > Display; settings_t.disp_flags bit 5, CONFIG_HOME_HISTORY)
 	UI_SET_COUNT
 } ui_setting_t;
 

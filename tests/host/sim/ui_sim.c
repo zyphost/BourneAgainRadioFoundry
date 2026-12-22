@@ -72,6 +72,7 @@
 //   saver:<mode>[,<color>[,<speed>[,<density>]]]   Settings > Display > Screensaver (1 Rain) and its rows, as stored
 //                       (ui_svc.h UI_SET_SAVER..UI_SET_SAVER_DENSITY)
 //   bigcaller:small|large  Settings > Display > Caller ID size, as stored
+//   history:on|off      Settings > Display > Call history, as stored (CONFIG_HOME_HISTORY builds)
 //   ysfcall:on|off      Settings > Display > YSF call screen, as stored (CONFIG_YSF_CALL_SCREEN builds)
 //   savertime:<code>    Settings > Display > Screensaver time, as stored: 0 no limit, 1 5 min, 2 15 min, 3 30 min
 //   clock:DDMMYY,HHMMSS|none   the UTC date and time the GPS gives (CONFIG_GPS_CLOCK), none by default
@@ -3238,6 +3239,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	ui_svc_setting_set(UI_SET_RX_DIM, 0);
 	ui_svc_setting_set(UI_SET_BIG_CALLER, 0);
 	ui_svc_setting_set(UI_SET_YSF_CALL_SCREEN, 0);
+	ui_svc_setting_set(UI_SET_HOME_HISTORY, 0);
 	for (int id = UI_SET_SAVER; id <= UI_SET_SAVER_DENSITY; id++)
 		ui_svc_setting_set((ui_setting_t)id, 0);
 	ui_svc_setting_set(UI_SET_SAVER_TIME, 0);
@@ -4536,6 +4538,17 @@ static bool run_token(char *t, char *err, size_t len)
 		}
 		ui_svc_setting_set(UI_SET_BIG_CALLER, v);
 		ui_apply_setting(UI_SET_BIG_CALLER, v);
+		advance(200);
+		return true;
+	}
+	if (strcmp(t, "history") == 0 && arg != NULL) {	// Call history on or off, stored, then applied
+		int v = strcmp(arg, "on") == 0 ? 1 : strcmp(arg, "off") == 0 ? 0 : -1;
+		if (v < 0) {
+			snprintf(err, len, "history: expected on or off, got %s", arg);
+			return false;
+		}
+		ui_svc_setting_set(UI_SET_HOME_HISTORY, v);
+		ui_apply_setting(UI_SET_HOME_HISTORY, v);
 		advance(200);
 		return true;
 	}

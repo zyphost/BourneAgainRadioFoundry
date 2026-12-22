@@ -280,6 +280,11 @@ bool ui_big_caller_on(void);
 // single-channel view as a DMR call does. Always off without the switch
 void ui_ysf_call_set(bool on);
 bool ui_ysf_call_on(void);
+#if CONFIG_HOME_HISTORY
+// Call history (this fork's, Settings > Display): while no call comes in, Home lists the callers before the last one
+void ui_home_history_set(bool on);
+bool ui_home_history_on(void);
+#endif
 // The text drawn large for a caller as shown (its last text alternate: the caller without where the call goes): its
 // first word when that has a digit (a callsign, or an ID), else all of it. False when there is none
 bool ui_big_caller_text(const char *name, char *out, size_t len);

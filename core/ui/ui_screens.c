@@ -10,6 +10,7 @@
 #include "ui_svc.h"
 #include "ui_svc_aprs.h"
 #include "ui_splash_barf.h"	// the fork's splash (CONFIG_BARF_SPLASH)
+#include "ui_nav.h"	// Recent, for Home's call history (CONFIG_HOME_HISTORY)
 #include "ui_watch.h"	// the list Home of three to five watch slots (CONFIG_WATCH_SLOTS)
 #include "cjk_font.h"	// CJK_FONT_H: the line height a CJK language needs (CONFIG_LANG_ZH)
 #include "config.h"
@@ -350,6 +351,13 @@ bool ui_big_caller_on(void)
 	return false;
 #endif
 }
+
+#if CONFIG_HOME_HISTORY
+static bool home_history;
+
+void ui_home_history_set(bool on) { home_history = on; }
+bool ui_home_history_on(void) { return home_history; }
+#endif
 
 #if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
 static bool ysf_call;
@@ -2273,6 +2281,78 @@ static void draw_t3_other(const radio_view_t *v, int y)
 }
 #endif
 
+#if CONFIG_HOME_HISTORY
+// One caller and how long ago: "Joe Smith          2m ago"
+static void draw_history_line(const ui_state_t *s, const ui_recent_t *r, int y, color_t c)
+{
+	const font_t *sm = ui_layout.small;
+	int w = gfx_width();
+	char who[24], age[16], fit[48];
+	sbuf_t b;
+	sb_init(&b, who, sizeof who);
+#if CONFIG_YSF
+	if (r->ysf)
+		sb_ysf_callsign(&b, r->ysf_sub, r->name);
+	else
+#endif
+	if (r->name[0] != '\0')
+		sb_str(&b, r->name);
+	else
+		sb_u32(&b, r->src, 1);
+	sb_init(&b, age, sizeof age);
+	sb_age(&b, s->now_ms - r->ms);
+	gfx_text_fit(sm, age, w - 7 * sm->w, fit, sizeof fit);
+	int aw = gfx_text_width(sm, fit);
+	gfx_text(sm, w - aw, y, fit, ui_col.dim);
+	gfx_text_fit(sm, who, w - aw - sm->w, fit, sizeof fit);
+	gfx_text(sm, 0, y, fit, c);
+}
+
+// A caller of Recent that Home lists on this channel: a call heard, in the channel's mode
+static bool history_has(const ui_recent_t *r, bool ysf)
+{
+	return !r->out && ui_recent_ysf(r) == ysf;
+}
+
+// The callers heard before the last one, newest first, a line each from y down to the hint row while they fit
+static void draw_history(const ui_state_t *s, bool ysf, uint32_t last_src, const char *last_call, int y)
+{
+	const font_t *sm = ui_layout.small;
+	if (!home_history)
+		return;
+	for (uint8_t i = 0; i < ui_recent_count() && y + sm->h <= ui_layout.hint_y; i++) {
+		const ui_recent_t *r = ui_recent_get(i);
+		if (!history_has(r, ysf) || (ysf ? strcmp(r->name, last_call) == 0 : r->src == last_src))
+			continue;
+		draw_history_line(s, r, y, ui_col.dim);
+		y += sm->h;
+	}
+}
+
+// Where the room under the last call takes no more lines: the last callers, a line each. False: fewer than two callers
+// or lines, the last call is drawn as without the history
+static bool draw_history_compact(const ui_state_t *s, bool ysf, int y)
+{
+	const ui_layout_t *L = &ui_layout;
+	int n = 0, lines = L->activity_h / L->small->h;
+	if (!home_history || L->activity_h >= L->medium->h + 2 * L->small->h || lines < 2)
+		return false;
+	for (uint8_t i = 0; i < ui_recent_count(); i++)
+		n += history_has(ui_recent_get(i), ysf);
+	if (n < 2)
+		return false;
+	for (uint8_t i = 0, k = 0; i < ui_recent_count() && k < lines; i++) {
+		const ui_recent_t *r = ui_recent_get(i);
+		if (!history_has(r, ysf))
+			continue;
+		draw_history_line(s, r, y, k ? ui_col.dim : ui_col.caller);
+		y += L->small->h;
+		k++;
+	}
+	return true;
+}
+#endif
+
 // Activity on Home, DMR idle: the last call heard. Two lines where they fit (the caller, then where and when), else
 // one line where the caller's name gives way first: "Joe Smith" / "TG 91, 11s ago", or "Joe Smith  TG 91 11s ago"
 static void draw_last_heard(const radio_view_t *v, const ui_state_t *s, int y)
@@ -2287,6 +2367,10 @@ static void draw_last_heard(const radio_view_t *v, const ui_state_t *s, int y)
 			ui_col.dim);	// centered
 		return;
 	}
+#if CONFIG_HOME_HISTORY
+	if (draw_history_compact(s, false, y))
+		return;
+#endif
 	sb_init(&b, who, sizeof who);
 	sb_caller(&b, &d->last);
 	sb_init(&b, where, sizeof where);
@@ -2305,6 +2389,9 @@ static void draw_last_heard(const radio_view_t *v, const ui_state_t *s, int y)
 		gfx_text(md, 0, y, fit, ui_col.caller);
 		gfx_text_fit(sm, where, w, fit, sizeof fit);
 		gfx_text(sm, 0, y + md->h, fit, ui_col.dim);
+#if CONFIG_HOME_HISTORY
+		draw_history(s, false, d->last.src, NULL, y + md->h + sm->h);
+#endif
 		return;
 	}
 	// One line: where and when on the right as the longest form that leaves the name 6 characters, the name before it
@@ -2370,6 +2457,10 @@ static void draw_last_heard_ysf(const ui_state_t *s, int y)
 			ui_col.dim);
 		return;
 	}
+#if CONFIG_HOME_HISTORY
+	if (draw_history_compact(s, true, y))
+		return;
+#endif
 	sb_init(&b, who, sizeof who);
 	sb_ysf_callsign(&b, s->ysf_last_sub, s->ysf_last);
 	sb_init(&b, where, sizeof where);
@@ -2383,6 +2474,9 @@ static void draw_last_heard_ysf(const ui_state_t *s, int y)
 			ysf_range(md, y, w - cx - md->w, s->ysf_last_m, s->ysf_last_bearing, ui_col.caller);
 		gfx_text_fit(sm, where, w, fit, sizeof fit);
 		gfx_text(sm, 0, y + md->h, fit, ui_col.dim);
+#if CONFIG_HOME_HISTORY
+		draw_history(s, true, 0, s->ysf_last, y + md->h + sm->h);
+#endif
 		return;
 	}
 	// One line: what it was and the callsign, when in what is left
@@ -2822,15 +2916,17 @@ static bool air_big_caller(const air_call_t *c, int y, int h, int today_h)
 	const font_t *f = ui_big_caller_font(NULL, t, gfx_width(), room, today_h);
 	if (f == NULL)
 		return false;
-	ui_big_caller_draw(y + (room - f->h) / 2, NULL, t, f, ui_col.caller_live);
+	// At the top, right under the signal meter, and the small line right under it
+	ui_big_caller_draw(y, NULL, t, f, ui_col.caller_live);
+	y += f->h;
 #if CONFIG_YSF
 	if (range)
-		ysf_range(sm, y + room, gfx_width(), c->dist_m, c->bearing, ui_col.caller_live);
+		ysf_range(sm, y, gfx_width(), c->dist_m, c->bearing, ui_col.caller_live);
 #endif
 	if (dst[0] != '\0') {
 		char fit[40];
 		gfx_text_fit(sm, dst, gfx_width(), fit, sizeof fit);
-		gfx_text(sm, 0, y + room, fit, ui_col.caller_live);
+		gfx_text(sm, 0, y, fit, ui_col.caller_live);
 	}
 	return true;
 }

@@ -7216,6 +7216,10 @@ static const set_item_t s_display[] = {
 	TOGGLE(TRN(SET_LABEL_TG_NAME_FIRST, "Talkgroup name first"), "talk line label TG number Home",
 		UI_SET_LABEL_FIRST),
 #endif
+#if CONFIG_HOME_HISTORY
+	// This fork's: the callers before the last one on Home (Recent, which DMR radios keep)
+	TOGGLE(TRN(SET_LABEL_CALL_HISTORY, "Call history"), "callers last heard net recent home", UI_SET_HOME_HISTORY),
+#endif
 #if CONFIG_BIG_CALLER
 	// This fork's, above Dim during receive so the rows from Language up keep their places
 	LIST(TRN(SET_LABEL_CALLER_ID_SIZE, "Caller ID size"), "callsign caller call big large distance read",

@@ -4320,6 +4320,11 @@ msgid "Hint row"
 msgstr "提示行"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_CALL_HISTORY"
+msgid "Call history"
+msgstr "通话记录"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_CALLER_ID_SIZE"
 msgid "Caller ID size"
 msgstr "来电方字号"

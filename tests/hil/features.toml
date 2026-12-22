@@ -708,3 +708,9 @@ switch = "YSF_CALL_SCREEN"
 spec = "docs/spec/ui.md"
 source = ["core/ui/ui_screens.c"]
 manual = ["Receive a YSF voice call with YSF call screen on: check the callsign, DN or VW with the DG-ID, the distance when the caller sends a position, and that Home comes back with the call in its last-heard lines when the call ends."]
+
+[feature.home_history]
+switch = "HOME_HISTORY"
+spec = "docs/spec/ui.md"
+source = ["core/ui/ui_screens.c"]
+manual = ["Turn Call history on and hear calls from three callers on a DMR or YSF channel: check that Home lists the earlier callers, newest first, when the last call has ended."]

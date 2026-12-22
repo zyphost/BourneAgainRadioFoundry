@@ -400,6 +400,9 @@
 #define CONFIG_AIR			(CONFIG_P25 || CONFIG_NXDN || CONFIG_YSF)
 #endif
 // This fork's YSF call screen (Settings > Display): needs YSF
+#ifndef CONFIG_HOME_HISTORY
+#define CONFIG_HOME_HISTORY		CONFIG_DMR
+#endif
 #ifndef CONFIG_YSF_CALL_SCREEN
 #define CONFIG_YSF_CALL_SCREEN		CONFIG_YSF
 #endif

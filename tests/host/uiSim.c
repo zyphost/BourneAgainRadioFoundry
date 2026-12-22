@@ -58,6 +58,11 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "saver", "backlight:5 saver:1 wait:21000" },	// the backlight's off step, as rain (ui.md 2.6)
 #endif
 	{ "rx_group", "rx:9991234,91,g,Q1ABC_Joe_-_Boston,_MA" },
+#if CONFIG_HOME_HISTORY
+	// The callers heard before the last one, under it or a line each
+	{ "home_history", "history:on call:9994444,91,g wait:60000 call:9995678,91,g wait:60000 call:9997777,91,g wait:30000 "
+	  "call:9991234,91,g wait:9000" },
+#endif
 #if CONFIG_BIG_CALLER
 	// Caller ID size Large (Settings > Display): the callsign in the large font, the rest of the name under it
 	{ "rx_group_big", "bigcaller:large rx:9991239,91,g,=Q1ABC_Christophe" },

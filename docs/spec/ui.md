@@ -540,7 +540,7 @@ comes back when the call ends.
 |---|---|---|
 | DMR call screen | `RDMR_RX` (not `RDMR_RX_OTHER`), and the whole caller doesn't fit in the large font | the callsign in the large font and the rest of the name under it in the medium one, in place of all of it in the medium font, while the lines below still fit. A caller that fits is in the large font at both sizes. Emergency calls keep the warning color |
 | YSF call screen (2.8) | | nothing: the callsign is in the large font at both sizes |
-| Home, YSF | a voice call played, its callsign known | the callsign under the meter row, in the rest of the activity area; a known distance stays on a line under it |
+| Home, YSF | a voice call played, its callsign known | the callsign right under the meter row, and a known distance on a small line right under it |
 | Home, P25 and NXDN | a call played, its source ID read | the same room: the ID, with a line under it for the rest of the usual caller line ("ENC", "TG 7", "Private to 5678") |
 | Dual watch, two panes | the heard pane receives and its caller is known (`ui_dual_pane_t.named`: a DMR ID or name, a YSF voice call's callsign) | the callsign in place of the lines under the panes, after the pane's letter in a small box. The newest call heard (`hist[0]`) keeps one line at the bottom where there is room |
 | Dual watch, slot list | the same | the same under the rows, after the slot's number |
@@ -571,6 +571,22 @@ as it is during the call.
   and its DG-ID ("DN DG-ID 12", "VW DG-ID 12", " late" for a call entered without its header), the caller's position
   when sent (how far and which way, else where), the signal row when it fits, and the hint "PTT replies".
 - Large text doesn't change the call screen: it is none of Large text's views.
+
+### 2.9 Call history
+
+With `CONFIG_HOME_HISTORY` and Settings > Display > Call history on (`UI_SET_HOME_HISTORY`, `disp_flags` bit 5), the
+single-channel Home of a DMR or YSF channel lists the callers heard before the last one while no call comes in, to
+follow a net. Off (the default), it shows the last call only.
+
+- **The callers** (`draw_history`) come from Recent (`ui_recent_get`, up to 12, kept until the radio turns off): the
+  calls heard, not the ones made, in the channel's mode. They are not limited to the channel. A YSF caller is in Recent
+  once, and a DMR caller once for each talkgroup.
+- **Where the activity area holds a medium row and two small ones or more**: the last call as in section 2, then a small
+  line for each earlier caller, newest first, down to the hint row: the name or callsign, and how long ago.
+- **Where it holds only two or three small rows** (`draw_history_compact`): once there are two callers, a small line
+  each, the last one first, in place of the last call's two lines. Its talkgroup or distance is left out there.
+- **One row**: the last call only.
+- FM, P25 and NXDN calls are not in Recent, so those channels show no history. Large text's Home has no activity area.
 
 ## 3. Key meanings
 
@@ -783,6 +799,7 @@ A zone share offer's banner has no timer (`ui_banner_t.hold`): it stays over eve
 | `CONFIG_SCREENSAVER` | y | this fork's screensaver (2.6) is left out: no Display rows, no `saver` screen, and the backlight goes off at its off time. The settings stay stored, so a choice survives a reflash |
 | `CONFIG_BIG_CALLER` | y | this fork's Caller ID size (2.7) is left out: no Display row, the callers as at Small. The setting stays stored |
 | `CONFIG_YSF_CALL_SCREEN` | = YSF | this fork's YSF call screen (2.8) is left out: no Display row, Home during YSF calls. The setting stays stored |
+| `CONFIG_HOME_HISTORY` | = DMR | this fork's Call history (2.9) is left out: no Display row, the last call only. The setting stays stored |
 
 Screens for features that are off (`CONFIG_DMR`, `CONFIG_HOTSPOT`, `CONFIG_VFO`, `CONFIG_SCAN`, data features) are
 left out or dimmed with the feature. Some radios' default images have only a few KB free (`docs/feature-matrix.md`); the UI was about 50 KB when last measured (`gfx` + fonts about 11 KB, screens and behavior the rest). The frame buffer (40 KB by default) bounds the display: 240x320 at

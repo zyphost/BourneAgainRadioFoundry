@@ -14,7 +14,7 @@ repeated here.
 
 ## Unreleased
 
-### Caller ID size and the YSF call screen (#37)
+### Caller ID size, the YSF call screen and Call history (#37)
 
 2026-12-21. Every radio, except where a radio short of flash builds without them by default
 ([feature matrix](docs/feature-matrix.md)).
@@ -31,6 +31,9 @@ repeated here.
   distance when sent, and the signal. When the call ends, Home comes back with the call in its last-heard lines. Data
   calls and calls on another DG-ID stay on Home. Build switch `CONFIG_YSF_CALL_SCREEN`, on by default wherever YSF is
   unless the radio is short of flash.
+- Settings > Display > Call history, off by default. While no call comes in on a DMR or YSF channel, Home lists the
+  callers heard before the last one, newest first, with how long ago: as many as fit on a tall screen, and the last two
+  or three callers on a small one. Build switch `CONFIG_HOME_HISTORY`.
 - Drawing on 16-color screens is faster: a fill writes two pixels a byte.
 - The debug link's `link` section reports how long the last frame took to draw (`ui.draw_us`) and the longest of the
   last few seconds (`ui.draw_max_us`).
