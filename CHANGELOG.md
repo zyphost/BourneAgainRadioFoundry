@@ -28,6 +28,8 @@ repeated here.
   key `hostlink.held` in the `hotspot` section shows the hold.
 - Sizes: about 460 bytes of code space and no RAM on the radio with 880 KB of code space. The radio with 720 KB of
   code space does not include hotspot mode by default; its image grows by about 100 bytes and has about 1.7 KB free.
+- To make room, one radio whose default image has the YSF hotspot leaves the YSF call screen out of that image
+  ([FORK.md](FORK.md)). Its maximal build keeps the YSF call screen.
 
 ### The YSF hotspot (#39)
 
