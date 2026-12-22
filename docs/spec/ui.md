@@ -590,6 +590,29 @@ follow a net. Off (the default), it shows the last call only.
 - **One row**: the last call only.
 - FM, P25 and NXDN calls are not in Recent, so those channels show no history. Large text's Home has no activity area.
 
+### 2.10 The hotspot screen's callers
+
+With `CONFIG_HOTSPOT_HISTORY` the hotspot screen (`ui_draw_hotspot`) lists the hotspot's recent callers under the
+color code and power line, in place of the last call's line. No setting turns it on or off.
+
+- **The list** (`core/ui/hs_history.c`): `ui_app_tick` reads `hotspot_get_view()` on each tick in hotspot mode and
+  notes its caller (`hs_history_note`), and the screen draws that same view. A caller is a YSF callsign or a DMR ID,
+  with where it was last heard from (RF or the network) and when. A new caller goes to the top. A caller already in
+  the list moves to the top while its call is on the air, so a view that only still names an old call changes
+  nothing. Up to `HS_HISTORY_MAX` (10) callers, the oldest dropped first. The list is RAM only: it stays while the
+  hotspot stops and starts, and `ui_app_init` clears it at start-up.
+- **Where two small rows or more fit** above the hint row: a row per caller, newest first, down to the hint row (about
+  ten on a 240x320 display). Each row reads "Net " or "RF ", then the callsign or the ID, with how long ago at the
+  right (`sb_age`), or "now" while the call is on the air (receiving from RF, transmitting from the network). The
+  newest row is in the text color, the others dim. When the view's last call is the newest caller's DMR call, its row
+  also has the talkgroup, as the single line: "Net 9991234 → TG 91".
+- **Fit** (`draw_hotspot_row`): the caller is never cut for the age. The age takes the longest of its forms that fits
+  beside the text ("12s ago", "12s"). Where none fits, the talkgroup is dropped first, then the age.
+- **DMR callers show their ID.** There is no ID database lookup, because nothing reads flash while the screen draws.
+- **One row, or an empty list**: the single line from the view, as without the switch ("No calls yet" until a call).
+- **Known limit**: a YSF call joined without its header keeps the previous callsign until the header is heard, so the
+  previous caller shows "now" until then. The single line does the same.
+
 ## 3. Key meanings
 
 The same on every screen (information-architecture.md, key maps 7.1 to 7.5):
@@ -802,6 +825,7 @@ A zone share offer's banner has no timer (`ui_banner_t.hold`): it stays over eve
 | `CONFIG_BIG_CALLER` | y | this fork's Caller ID size (2.7) is left out: no Display row, the callers as at Small. The setting stays stored |
 | `CONFIG_YSF_CALL_SCREEN` | = YSF | this fork's YSF call screen (2.8) is left out: no Display row, Home during YSF calls. The setting stays stored |
 | `CONFIG_HOME_HISTORY` | = DMR | this fork's Call history (2.9) is left out: no Display row, the last call only. The setting stays stored |
+| `CONFIG_HOTSPOT_HISTORY` | = HOTSPOT | this fork's list of the hotspot's recent callers (2.10) is left out: the hotspot screen shows the last call only |
 
 Screens for features that are off (`CONFIG_DMR`, `CONFIG_HOTSPOT`, `CONFIG_VFO`, `CONFIG_SCAN`, data features) are
 left out or dimmed with the feature. Some radios' default images have only a few KB free (`docs/feature-matrix.md`); the UI was about 50 KB when last measured (`gfx` + fonts about 11 KB, screens and behavior the rest). The frame buffer (40 KB by default) bounds the display: 240x320 at
@@ -872,6 +896,7 @@ draw the anti-aliased fonts (`CONFIG_FONT_AA`), and `240x320i10x5` and `320x240`
 | `wait:<ms>` | time passes |
 | `rx:<src>,<dst>,g\|p[,name]`, `rxend`, `call:<src>,<dst>,g\|p` | a DMR call heard |
 | `msg:<src>,<text>`, `alert:<src>`, `emergency:<src>`, `privcall:<src>`, `hotspot:on\|off`, `battery:<pct>` | events |
+| `hscall:<who>:net\|rf`, `hscall:end` | a call through the hotspot, on the air until `hscall:end`, in place of the simulator's fixed last call: `<who>` is a callsign in a YSF session (`hotspot:ysf`, `ysfrf`, `ysfidle`), else a DMR ID to TG 91. The view keeps the call after its end |
 | `shot:<name>` | save the screen |
 | `offfailed` | the auto power off didn't cut the power (`UI_EV_POWER_OFF_FAILED`) |
 | `worst` | worst-case codeplug content from here on (`sim_worst`: 16-character names, 8-digit talkgroups, 7-digit IDs, channels 985-1024, 80-channel zones) |

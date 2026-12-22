@@ -75,7 +75,13 @@ The hotspot screen shows:
 
 - the state: STARTING, READY, RX RF while a radio nearby talks, TX NET while a network call goes out;
 - the frequency, the color code and the power the hotspot transmits at;
-- the current or last call, with its source ("RF" or "Net"), the caller and the talkgroup.
+- the recent callers, newest first, a line each: where the call came from ("RF" for a radio nearby, "Net" for the
+  network), the caller's DMR ID and how long ago. A call still on the air shows "now". The newest line also shows the
+  talkgroup.
+
+A caller heard again moves to the top. The screen lists as many callers as it has room for, up to 10. The list stays
+when the hotspot stops and starts again, and clears when the radio turns off. On a screen too small for a list, the
+hotspot screen shows the current or last call only, with its source, the caller and the talkgroup.
 
 **OK**, **6** (Tools), **3** (Hotspot) shows how to start hotspot mode. While it runs, the page has a "Stop hotspot"
 row.
@@ -123,8 +129,10 @@ The hotspot screen looks as it does for DMR, with these differences:
 
 - on larger screens, the status bar shows YSF as the mode;
 - "YSF" and the transmit power take the place of the color code and power;
-- the last line shows the last caller's callsign, such as "RF N1ABC" for a radio nearby or "Net N1ABC" for a network
-  call, instead of an ID and talkgroup.
+- the callers are listed by callsign, such as "RF N1ABC" for a radio nearby or "Net N1ABC" for a network call,
+  instead of by ID and talkgroup.
+
+<img src="../ux/screens/240x320/hotspot_ysf_history.png" width="200" alt="The hotspot screen listing recent YSF callers">
 
 <img src="../ux/screens/160x120i5/hotspot_ysf.png" width="200" alt="The hotspot screen in a YSF hotspot">
 
