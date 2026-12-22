@@ -614,6 +614,8 @@ Columns: **Standard host** (Linux / Pi-Star / WPSD class hosts) and **bench** (o
 - The port may be shared with the programming protocol: a request starting with 0xE0 and a plausible length and
   command selects MMDVM (`open-firmware-cps.md` section 6). On a UART host port a lone 0xE0 is line noise and is dropped. Once in hotspot
   mode, programming commands aren't answered.
+- After the user stops the hotspot on the radio, no request selects MMDVM until the user starts it again: the host
+  gets no reply, however long it polls (`open-firmware-cps.md` section 6, "Stopped on the radio").
 
 ### 5.2 UART
 

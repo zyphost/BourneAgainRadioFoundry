@@ -78,7 +78,7 @@ The hotspot screen shows:
 - the current or last call, with its source ("RF" or "Net"), the caller and the talkgroup.
 
 **OK**, **6** (Tools), **3** (Hotspot) shows how to start hotspot mode. While it runs, the page has a "Stop hotspot"
-row.
+row. After you stop the hotspot on the radio, the page has a "Start hotspot" row instead ([Stopping](#stopping)).
 
 ## YSF hotspot
 
@@ -140,11 +140,17 @@ Starting and stopping work as for DMR.
 
 ## Stopping
 
-The radio leaves hotspot mode and returns to its channel when:
+Press **OK** or hold **Back** on the hotspot screen to stop the hotspot ("Hotspot stopped"). The radio returns to its
+channel, and the hotspot stays stopped while the host keeps running. To let the host start the hotspot again, open
+**Tools > Hotspot** and select **Start hotspot** ("The computer can start the hotspot now"). Restarting the radio, or
+turning **Settings > Connections > Hotspot allowed** off and on again, also lets the host start the hotspot again.
 
-- you press **OK** or hold **Back** ("Hotspot stopped");
+The radio also leaves hotspot mode and returns to its channel when:
+
 - the host closes the port, or the USB cable is unplugged;
 - the host sends nothing for 20 s.
+
+In those cases the host's next request starts the hotspot again.
 
 To stop the radio from entering hotspot mode at all, turn **Settings > Connections > Hotspot allowed** off.
 
