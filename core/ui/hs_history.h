@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The RadioFoundry Authors
+// The hotspot screen's list of recent callers, newest first, made from the hotspot's view (hotspot_get_view()) noted
+// on each UI tick. No RTOS calls and no drawing, so it runs in the host tests.
+#ifndef RFOUNDRY_HS_HISTORY_H
+#define RFOUNDRY_HS_HISTORY_H
+
+#include "config.h"
+
+#if CONFIG_HOTSPOT_HISTORY
+#include <stdint.h>
+#include <stdbool.h>
+#include "hotspot/hotspot.h"
+#include "ysf/ysf.h"		// YSF_CS_LEN
+
+#define HS_HISTORY_MAX	10	// rows for the tallest screen
+
+typedef struct {
+#if CONFIG_HOTSPOT_YSF
+	char call[YSF_CS_LEN + 1];	// a YSF caller's callsign; "" for DMR
+#endif
+	uint32_t id;			// a DMR caller's ID; 0 for YSF
+#if CONFIG_HOTSPOT_YSF
+	bool ysf;
+#endif
+	bool net;			// last heard from the network (else from RF)
+	bool live;			// on the air at the last note
+	uint32_t ms;			// last heard: the last note while live, else when added
+} hs_history_entry_t;
+
+typedef struct {
+	hs_history_entry_t e[HS_HISTORY_MAX];
+	uint8_t n;
+} hs_history_t;			// all zero is an empty list
+
+// Adds the view's caller, or moves it to the top. A view that names no caller only takes the others off the air.
+void hs_history_note(hs_history_t *h, const hotspot_view_t *v, uint32_t now_ms);
+uint8_t hs_history_count(const hs_history_t *h);
+const hs_history_entry_t *hs_history_get(const hs_history_t *h, uint8_t i);	// 0 = newest; NULL past the end
+#endif
+
+#endif
