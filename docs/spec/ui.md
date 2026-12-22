@@ -529,6 +529,67 @@ a frame happens to draw first would otherwise take the entries in a different or
 pixel by pixel from the font's bitmap, which is how they are mirrored, and any coverage of an anti-aliased glyph counts
 as ink, so its edges add no colors.
 
+### 2.7 Caller ID size
+
+With `CONFIG_BIG_CALLER`, Settings > Display > Caller ID size (`UI_SET_BIG_CALLER`; `disp_flags` bit 1) is Small or
+Large. Small (the default) draws every screen as without the switch. At Large, the callsign of a call being played is
+drawn in a larger font of the layout where the screen has room, so it can be read from farther away. The usual layout
+comes back when the call ends.
+
+| Screen | When | What Large does |
+|---|---|---|
+| DMR call screen | `RDMR_RX` (not `RDMR_RX_OTHER`), and the whole caller doesn't fit in the large font | the callsign in the large font and the rest of the name under it in the medium one, in place of all of it in the medium font, while the lines below still fit. A caller that fits is in the large font at both sizes. Emergency calls keep the warning color |
+| YSF call screen (2.8) | | nothing: the callsign is in the large font at both sizes |
+| Home, YSF | a voice call played, its callsign known | the callsign right under the meter row, and a known distance on a small line right under it |
+| Home, P25 and NXDN | a call played, its source ID read | the same room: the ID, with a line under it for the rest of the usual caller line ("ENC", "TG 7", "Private to 5678") |
+| Dual watch, two panes | the heard pane receives and its caller is known (`ui_dual_pane_t.named`: a DMR ID or name, a YSF voice call's callsign) | the callsign in place of the lines under the panes, after the pane's letter in a small box. The newest call heard (`hist[0]`) keeps one line at the bottom where there is room |
+| Dual watch, slot list | the same | the same under the rows, after the slot's number |
+
+- **The text** (`ui_big_caller_text`): the caller as shown, its last text alternate (without where the call goes); its
+  first word when that has a digit (a callsign, or an ID with no name), else all of it (a contact named "Club net").
+- **The font** (`ui_big_caller_font`): the layout's large font, the channel name's, else its medium one: the first that
+  fits the width (after the tag's box) and the room and is larger than the font the screen uses at Small. When there is
+  none, the screen keeps its usual layout (a 160x128 panel's pair has one line under the panes). No font is scaled, so
+  the option costs no more to draw than any other text.
+- Never while transmitting. With Large text on, its views (Home, dual watch) stay as they are; the DMR call screen is
+  none of them.
+
+The debug link's `ui.draw_us` and `ui.draw_max_us` (section 6) give the time a frame takes to draw.
+
+### 2.8 YSF call screen
+
+With `CONFIG_YSF_CALL_SCREEN` and Settings > Display > YSF call screen on (`UI_SET_YSF_CALL_SCREEN`, `disp_flags`
+bit 2), a YSF voice call that plays takes over the single-channel view as a DMR call does. Off (the default), Home stays
+as it is during the call.
+
+- **When** (`ysf_call_screen`): the channel is YSF, the radio receives, and the call plays (`RADIO_YSF_RX` and
+  `RADIO_YSF_PLAYED`, not `RADIO_YSF_DATA`). A data call, a call on another DG-ID and a voice the radio doesn't play
+  stay on Home, which says why. Never while transmitting, as a hotspot or in dual watch (its own views come first).
+  Home comes back when the call ends, its activity lines showing the call heard.
+- **Layout** (`draw_ysf_call`): the title is the channel's name ("VFO" in the VFO), since YSF has no talkgroup. Under
+  it the callsign in the large font ("DN: ?" until the callsign is heard), then a small line with what the call is
+  and its DG-ID ("DN DG-ID 12", "VW DG-ID 12", " late" for a call entered without its header), the caller's position
+  when sent (how far and which way, else where), the signal row when it fits, and the hint "PTT replies".
+- Large text doesn't change the call screen: it is none of Large text's views.
+
+### 2.9 Call history
+
+With `CONFIG_HOME_HISTORY` and Settings > Display > Call history on (`UI_SET_HOME_HISTORY`, `disp_flags` bit 5), the
+single-channel Home of a DMR or YSF channel lists the callers heard before the last one while no call comes in, to
+follow a net. Off (the default), it shows the last call only.
+
+- **The callers** (`draw_history`) come from Recent (`ui_recent_get`, up to 12, kept until the radio turns off): the
+  calls heard, not the ones made, in the channel's mode. They are not limited to the channel. A YSF caller is in Recent
+  once, and a DMR caller once for each talkgroup.
+- **Where the activity area holds a medium row and two small ones or more**: the last call on one row, its caller in the
+  medium font and how long ago in the small one at the right, with its talkgroup or distance before the age where that
+  fits. Then a small line for each earlier caller, newest first, down to the hint row: the name or callsign, and how
+  long ago.
+- **Where it holds only two or three small rows** (`draw_history_compact`): once there are two callers, a small line
+  each, the last one first, in place of the last call's two lines. Its talkgroup or distance is left out there.
+- **One row**: the last call only.
+- FM, P25 and NXDN calls are not in Recent, so those channels show no history. Large text's Home has no activity area.
+
 ## 3. Key meanings
 
 The same on every screen (information-architecture.md, key maps 7.1 to 7.5):
@@ -738,6 +799,9 @@ A zone share offer's banner has no timer (`ui_banner_t.hold`): it stays over eve
 | `CONFIG_LANG_ES` | y | Spanish is listed dimmed in Settings > Display > Language (2.5); without any language the lookup and the fonts' Latin-1 glyphs are left out |
 | `CONFIG_UI_COLOR` | y (n on a board with a monochrome panel) | Settings > Display has no Theme, Highlight color or Filled status bar row and the screen keeps the dark theme's colors (about 600 B). For radios whose only screen is monochrome |
 | `CONFIG_SCREENSAVER` | y | this fork's screensaver (2.6) is left out: no Display rows, no `saver` screen, and the backlight goes off at its off time. The settings stay stored, so a choice survives a reflash |
+| `CONFIG_BIG_CALLER` | y | this fork's Caller ID size (2.7) is left out: no Display row, the callers as at Small. The setting stays stored |
+| `CONFIG_YSF_CALL_SCREEN` | = YSF | this fork's YSF call screen (2.8) is left out: no Display row, Home during YSF calls. The setting stays stored |
+| `CONFIG_HOME_HISTORY` | = DMR | this fork's Call history (2.9) is left out: no Display row, the last call only. The setting stays stored |
 
 Screens for features that are off (`CONFIG_DMR`, `CONFIG_HOTSPOT`, `CONFIG_VFO`, `CONFIG_SCAN`, data features) are
 left out or dimmed with the feature. Some radios' default images have only a few KB free (`docs/feature-matrix.md`); the UI was about 50 KB when last measured (`gfx` + fonts about 11 KB, screens and behavior the rest). The frame buffer (40 KB by default) bounds the display: 240x320 at
@@ -762,7 +826,8 @@ slightly harder to read. The 160 px boards leave `FONT_AA` off for that reason.
 
 The link section (`docs/spec/debuglink.md`) carries the UI's state for HIL tests: `ui.screen`, `ui.depth`,
 `ui.focus`, `ui.count`, `ui.locked`, `ui.banner`, `ui.toast`, `ui.query`, `ui.draws`. Tests check these rather than
-pixels, so they hold on any display.
+pixels, so they hold on any display. This fork's `ui.draw_us` and `ui.draw_max_us` give how long drawing the last
+frame took and the longest frame of the last 5 to 10 s, in microseconds (`ui.c`, around `ui_app_draw`).
 
 ## 7. Host simulator and tests
 

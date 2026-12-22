@@ -14,6 +14,33 @@ repeated here.
 
 ## Unreleased
 
+### Caller ID size, the YSF call screen and Call history (#37)
+
+2026-12-21. Every radio, except where a radio short of flash builds without them by default
+([feature matrix](docs/feature-matrix.md)).
+
+- Settings > Display > Caller ID size: Small (the default) or Large. While a call is heard, Large shows the caller's
+  callsign in the channel name's font wherever the screen has room: on Home under the signal meter for YSF, P25 and
+  NXDN calls, and in dual watch under the channels or the list of slots, after the channel's letter or the slot's
+  number. There, the last call heard keeps one line if there is room. The DMR call screen already shows a short name in
+  large letters. With Large, a longer name shows the callsign in large letters and the rest of the name under the
+  callsign. The option does nothing while transmitting, and with Large text on only the DMR call screen follows it.
+  Build switch `CONFIG_BIG_CALLER`.
+- Settings > Display > YSF call screen, off by default, on radios with YSF. While a YSF voice call plays, the screen
+  shows the call the way a DMR call screen does: the callsign large, then DN or VW with the DG-ID, the caller's
+  distance when sent, and the signal. When the call ends, Home comes back with the call in its last-heard lines. Data
+  calls and calls on another DG-ID stay on Home. Build switch `CONFIG_YSF_CALL_SCREEN`, on by default wherever YSF is
+  unless the radio is short of flash.
+- Settings > Display > Call history, off by default. While no call comes in on a DMR or YSF channel, Home lists the
+  callers heard before the last one, newest first, with how long ago: as many as fit on a tall screen, and the last two
+  or three callers on a small one. Build switch `CONFIG_HOME_HISTORY`.
+- One radio now leaves out audio linking (USRP) by default, to make room for this fork's features
+  ([feature matrix](docs/feature-matrix.md)). Audio linking connects a radio to an AllStarLink or DVSwitch node on a
+  computer over USB. A build with `CONFIG_NET_USRP=y` still has it.
+- Drawing on 16-color screens is faster: a fill writes two pixels a byte.
+- The debug link's `link` section reports how long the last frame took to draw (`ui.draw_us`) and the longest of the
+  last few seconds (`ui.draw_max_us`).
+
 ### Dual watch in color, Mono signal boxes (#36)
 
 2026-12-20. Every radio with a color display.

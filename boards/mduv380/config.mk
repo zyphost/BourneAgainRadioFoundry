@@ -18,6 +18,9 @@ CONFIG_HOTSPOT ?= n
 CONFIG_SNMP ?= n
 CONFIG_NET_RIGCTL ?= n
 CONFIG_HOTSPOT_SPLIT ?= n
+# This fork's (FORK.md): audio linking (USRP, about 3.3 KB), the radio as the RF side of an AllStarLink or DVSwitch node
+# over the USB network, is off by default, to make room for the fork's features. The maximal build still has it
+CONFIG_NET_USRP ?= n
 # tools/ci.sh's maximal configuration links the third-party code with LTO too (about 3 KB smaller): with this fork's
 # features (CHANGELOG.md), a build with every switch on no longer fits the app region without it
 MAXIMAL_VARS := LTO=1 LTO_3P=1
@@ -30,6 +33,10 @@ MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_
 # This fork's (FORK.md): hotspot mode is off by default here (above), so the maximal build leaves it out too. With the
 # fork's features and hotspot mode on, that build overflowed the app region
 MAXIMAL_SKIP += HOTSPOT
+# Caller ID size and the YSF call screen are off by default too, to keep flash free: a build that wants one turns it on
+CONFIG_BIG_CALLER ?= n
+CONFIG_YSF_CALL_SCREEN ?= n
+MAXIMAL_SKIP += BIG_CALLER YSF_CALL_SCREEN
 
 # What the radio's hardware can't do, one switch per line with the reason (tools/boards.py checks there is one;
 # docs/build-config.md, "Unsupported, not written, unconfirmed"): ci's maximal configuration leaves these off

@@ -232,6 +232,9 @@
 #ifndef CONFIG_BARF_SPLASH
 #define CONFIG_BARF_SPLASH		1
 #endif
+#ifndef CONFIG_BIG_CALLER
+#define CONFIG_BIG_CALLER		1
+#endif
 #ifndef CONFIG_UI_EXTRA_THEMES
 #define CONFIG_UI_EXTRA_THEMES		CONFIG_UI_COLOR
 #endif
@@ -395,6 +398,13 @@
 #endif
 #ifndef CONFIG_AIR
 #define CONFIG_AIR			(CONFIG_P25 || CONFIG_NXDN || CONFIG_YSF)
+#endif
+// This fork's YSF call screen (Settings > Display): needs YSF
+#ifndef CONFIG_HOME_HISTORY
+#define CONFIG_HOME_HISTORY		CONFIG_DMR
+#endif
+#ifndef CONFIG_YSF_CALL_SCREEN
+#define CONFIG_YSF_CALL_SCREEN		CONFIG_YSF
 #endif
 // P25 trunked: the codec of its systems and channels (docs/spec/p25-codeplug.md 3), the control channel decoded, voice
 // channel grants followed and, where the system allows it, registration and transmit on a grant (core/p25/p25_follow.c)

@@ -4220,6 +4220,16 @@ msgid "Idle steps"
 msgstr "空闲步骤"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_CALLER_SMALL"
+msgid "Small"
+msgstr "小"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_CALLER_LARGE"
+msgid "Large"
+msgstr "大"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_SAVER_RAIN"
 msgid "Rain"
 msgstr "数码"
@@ -4308,6 +4318,21 @@ msgstr "大字体"
 msgctxt "SET_LABEL_HINT_ROW"
 msgid "Hint row"
 msgstr "提示行"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_CALL_HISTORY"
+msgid "Call history"
+msgstr "通话记录"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_CALLER_ID_SIZE"
+msgid "Caller ID size"
+msgstr "来电方字号"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_YSF_CALL_SCREEN"
+msgid "YSF call screen"
+msgstr "YSF 通话显示"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_DIM_DURING_RECEIVE"

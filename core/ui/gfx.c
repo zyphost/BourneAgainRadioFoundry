@@ -219,7 +219,15 @@ static void span(int x0, int x1, int y, color_t c)
 #if GFX_INDEXED
 	} else if (bpp == 4) {
 		uint8_t i = pal_index(c);
-		for (int x = x0; x < x1; x++)
+		int x = x0;
+		if ((x & 1) && x < x1)
+			put4(row, x++, i);
+		int pairs = (x1 - x) >> 1;	// whole bytes, two pixels each: a clear's rows
+		if (pairs > 0) {
+			memset(row + (x >> 1), i * 0x11, (size_t)pairs);
+			x += pairs * 2;
+		}
+		if (x < x1)
 			put4(row, x, i);
 #endif
 	} else {
