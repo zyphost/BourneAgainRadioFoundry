@@ -30,6 +30,9 @@ MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_
 # This fork's (FORK.md): hotspot mode is off by default here (above), so the maximal build leaves it out too. With the
 # fork's features and hotspot mode on, that build overflowed the app region
 MAXIMAL_SKIP += HOTSPOT
+# P25 trunking (about 14 KB) stays out of it too since the sync of 2026-12-21: it ran 2.7 KB past the app region with
+# it. The default build still carries P25 trunking
+MAXIMAL_SKIP += P25_TRUNK P25_PHASE2
 
 # What the radio's hardware can't do, one switch per line with the reason (tools/boards.py checks there is one;
 # docs/build-config.md, "Unsupported, not written, unconfirmed"): ci's maximal configuration leaves these off

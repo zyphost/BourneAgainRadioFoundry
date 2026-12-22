@@ -31,6 +31,8 @@ repeated here.
   Bluetooth module reads.
 - Sizes: the image of the radio with 720 KB of code space has 156 bytes free (about 8 KB before the sync), so its
   next feature needs a cut first. The other radio's amateur image has about 58 KB free of 880 KB.
+- CI builds that no longer fit after the sync: the 880 KB radio's maximal build leaves Italian out; the 720 KB radio's
+  maximal build and its Chinese image leave P25 trunking out (the default images keep it).
 
 ### Code themes (#35)
 
