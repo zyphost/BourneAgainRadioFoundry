@@ -565,12 +565,13 @@ least 3 times the small font's height with that line taken; otherwise the callsi
   edges are drawn in thirds as the fonts' own (`gfx_pixel_edge`, the palette's edge shades on a 16-color panel);
   otherwise ink from half coverage, two colors only.
 - **Stored copy** (`gfx_text_scaled_draw`, `gfx_scaled_t`): the scaled callsign is kept as ink levels, 2 bits a pixel
-  when smoothed (else 1), in a buffer of `BIG_CALLER_STORE_BYTES` (half a 16-color screen: `GFX_FB_BYTES / 4` with
-  `CONFIG_FONT_AA`, else `/ 8`, unless the board sets it; 0 on a board short of RAM, which scales every frame), and
-  copied on the call's later frames while the text, height, font and smoothing stay the same. The copy is drawn cell by
-  cell in the scaler's order, so the pixels and a 16-color panel's edge shades are the same as scaling directly. A
-  callsign whose copy doesn't fit is scaled every frame. Scaling every frame made a call's frames about 100 ms longer
-  on a 168 MHz radio.
+  when smoothed (else 1), and copied on the call's later frames while the text, height, font and smoothing stay the
+  same. The copy takes an eighth of a byte for each pixel of the panel in use, enough for a callsign at Max: the whole
+  screen at 1 bit, half of a portrait one at 2. Its buffer is `BIG_CALLER_STORE_BYTES`, by default `GFX_FB_BYTES / 4`
+  (none with a 1-bit panel's frame buffer, under 4 KB). A board short of RAM sets 0 and scales every frame, as does a
+  callsign whose copy doesn't fit (on a landscape panel, a callsign at Max). The copy is drawn cell by cell in the
+  scaler's order, a run of full ink as one `gfx_pixels`, so the pixels and a 16-color panel's edge shades are the same
+  as scaling directly. Scaling every frame made a call's frames about 100 ms longer on a 168 MHz radio.
 - Never while transmitting. With Large text on, its views (Home, dual watch) stay as they are; the DMR and YSF call
   screens are none of them and draw the large callsign as without it.
 - The debug link's `ui.draw_us` and `ui.draw_max_us` (section 6) give the frame time; drawing the large text must
