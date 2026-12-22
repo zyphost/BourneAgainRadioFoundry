@@ -95,7 +95,7 @@ static bool bt_up;			// the Bluetooth port started
 static uint32_t port_drops;		// bytes dropped from the port not active
 #endif
 static volatile hostlink_leave_t last_leave = HOSTLINK_STAY;
-static volatile bool hotspot_allowed = true;
+static hostlink_gate_t gate = { .allowed = true };	// whether a host's request may start hotspot mode
 static volatile bool exit_requested;
 static volatile int8_t usb_switch = -1;		// a personality switch asked for: 1 network, 0 serial, -1 none
 #if CONFIG_NET_PPP
@@ -161,7 +161,7 @@ hostlink_leave_t hostlink_last_leave(void)
 
 void hostlink_set_hotspot_allowed(bool allowed)
 {
-	hotspot_allowed = allowed;
+	hostlink_gate_allow(&gate, allowed);
 	if (!allowed) {
 		exit_requested = true;
 	}
@@ -170,6 +170,22 @@ void hostlink_set_hotspot_allowed(bool allowed)
 void hostlink_hotspot_exit(void)
 {
 	exit_requested = true;
+}
+
+void hostlink_hotspot_stop(void)
+{
+	hostlink_gate_hold(&gate, true);	// first: a request the task takes after the exit finds the gate shut
+	exit_requested = true;
+}
+
+void hostlink_hotspot_resume(void)
+{
+	hostlink_gate_hold(&gate, false);
+}
+
+bool hostlink_hotspot_held(void)
+{
+	return gate.held;
 }
 
 bool hostlink_request_usb_network(bool network)
@@ -524,7 +540,7 @@ static size_t dispatch_main(const uint8_t *buf, size_t len, uint32_t now, bool n
 	bool held = hostlink_side_hold_active(&side_hold, now);
 
 #if CONFIG_HOTSPOT
-	if ((mode != HOSTLINK_HOTSPOT) && hotspot_allowed && !held) {
+	if ((mode != HOSTLINK_HOTSPOT) && hostlink_gate_open(&gate) && !held) {
 		size_t taken = mmdvm_probe(buf, len, now, new_request);
 
 		if (taken > 0) {
@@ -609,7 +625,7 @@ bool ppp_foreign_start(uint8_t b)
 
 	return ((side != NULL) && (b == side->start)) ||
 #if CONFIG_HOTSPOT
-	       ((b == MMDVM_FRAME_START) && hotspot_allowed) ||
+	       ((b == MMDVM_FRAME_START) && hostlink_gate_open(&gate)) ||
 #endif
 	       ((tnc != NULL) && tnc->claims(b)) || ((cps_handler != NULL) && (lower >= 'a') && (lower <= 'z'));
 }

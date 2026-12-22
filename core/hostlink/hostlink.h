@@ -4,16 +4,21 @@
 // programming cable's UART on others) and hands its byte stream to one protocol at a time:
 //
 //   idle      nothing going on; the next request picks the protocol
-//   hotspot   a request starting 0xE0 (an MMDVM frame) when the hotspot is allowed starts a trial (line noise on a
-//             UART, a loose cable, is full of 0xE0): the radio becomes an MMDVM modem only after two host-like
+//   hotspot   a request starting 0xE0 (an MMDVM frame) when the hotspot's gate is open (hostlink_gate_open: the
+//             hotspot allowed and not stopped on the radio) starts a trial (line noise on a UART, a loose cable,
+//             is full of 0xE0): the radio becomes an MMDVM modem only after two host-like
 //             frames in a row (mmdvm_trial_begin). A frame that isn't host-like, a byte the framer throws away, or
 //             HOSTLINK_HOTSPOT_OPEN_MS without the second frame ends the trial quietly (counted in
 //             hostlink_hotspot_noise). hostlink_mode() reports idle during the trial. After it, the radio is the MMDVM
 //             modem (core/hotspot) and takes the DMR modem from the call stack (through the radio core's
 //             hotspot_radio_ops_t). It leaves after HOSTLINK_HOTSPOT_IDLE_MS without a frame, when the port closes
 //             (the port's connected() going from true to false: a POSIX host closing it drops DTR, or USB unmounted
-//             while open), or when the UI asks (hostlink_hotspot_exit). Never because DTR is clear: MMDVMHost on
-//             Windows opens the port with DTR cleared (docs/spec/mmdvm-protocol.md 5.1)
+//             while open), or when asked. Never because DTR is clear: MMDVMHost on Windows opens the port with DTR
+//             cleared (docs/spec/mmdvm-protocol.md 5.1). Asked by the debug link (hostlink_hotspot_exit), the host's
+//             next request starts it again. Asked by the user on the radio (hostlink_hotspot_stop), it stays stopped
+//             however long the host keeps polling (a UART port can't tell that the host closed it): the gate is shut
+//             and an MMDVM request is line noise to the other protocols (hostlink_noise_bytes) until the user starts
+//             it again (hostlink_hotspot_resume), the hotspot setting goes off, or the radio restarts (RAM only)
 //   tnc       a request starting with a byte the TNC protocol claims (KISS 0xC0, NMEA '$'; core/aprs/aprs_host.c):
 //             its bytes go to it; back to idle after HOSTLINK_TNC_IDLE_MS without one. Its output (received
 //             packets, iGate lines) also goes out in idle mode when it has some (the user turned KISS on)
@@ -61,10 +66,18 @@ void hostlink_settings_changed(void);
 hostlink_mode_t hostlink_mode(void);
 uint32_t hostlink_hotspot_noise(void);	// 0xE0 starts that never opened a session (line noise)
 
-// The hotspot may be entered from the host (a setting; default allowed). Turning it off leaves hotspot mode
+// The hotspot may be entered from the host (a setting; default allowed). Turning it off leaves hotspot mode and ends
+// the user's stop (hostlink_hotspot_stop), so off and on again lets the host's next request start the hotspot
 void hostlink_set_hotspot_allowed(bool allowed);
-// Leave hotspot mode now (the UI's exit); the host must send a request again to come back
+// Leave hotspot mode now (the debug link's request); the host's next request starts it again
 void hostlink_hotspot_exit(void);
+// The user stopped the hotspot on the radio: leave hotspot mode now and stay out of it, whatever the host sends, until
+// hostlink_hotspot_resume (see the top of this file)
+void hostlink_hotspot_stop(void);
+// The user starts the hotspot again: the host's next request enters hotspot mode
+void hostlink_hotspot_resume(void);
+// The user's stop holds the hotspot off
+bool hostlink_hotspot_held(void);
 // Switch the USB personality to the network adapter (true) or the serial port, after the current request's reply has
 // gone out (the host link task does it between passes). False if the board has no network personality
 bool hostlink_request_usb_network(bool network);
@@ -172,7 +185,7 @@ bool hostlink_side_hold_active(hostlink_side_hold_t *h, uint32_t now_ms);
 // When to leave hotspot mode (hostlink_policy.c, no RTOS: the host tests run it). Fed after every pass of the task
 typedef enum {
 	HOSTLINK_STAY,
-	HOSTLINK_LEAVE_USER,		// hostlink_hotspot_exit, or the hotspot was disallowed
+	HOSTLINK_LEAVE_USER,		// hostlink_hotspot_exit or _stop, or the hotspot was disallowed
 	HOSTLINK_LEAVE_CLOSED,		// connected() went from true to false (port closed, DTR dropped, USB unmounted)
 	HOSTLINK_LEAVE_GONE,		// the port isn't there any more (unplugged, suspended), whatever DTR said
 	HOSTLINK_LEAVE_IDLE,		// no frame for HOSTLINK_HOTSPOT_IDLE_MS
@@ -194,5 +207,17 @@ hostlink_leave_t hostlink_session_check(hostlink_session_t *s, bool connected, b
 // A trial begun by a 0xE0 (see the top of this file) failed: still in it (open = !mmdvm_in_trial()) and mmdvm dropped a
 // frame as noise, the framer threw bytes away (junk), or HOSTLINK_HOTSPOT_OPEN_MS passed since the 0xE0
 bool hostlink_trial_failed(bool open, bool dropped, bool junk, uint32_t since_entry_ms);
+
+// The hotspot's gate (hostlink_policy.c): whether a host's MMDVM request may start hotspot mode. The UI task writes it,
+// the host link task reads it. In RAM only: a restart opens it
+typedef struct {
+	volatile bool allowed;	// the setting (hostlink_set_hotspot_allowed)
+	volatile bool held;	// the user stopped the hotspot on the radio (hostlink_hotspot_stop)
+} hostlink_gate_t;
+// The setting changed. Off also ends the hold, so off and on again lets the host's next request start the hotspot
+void hostlink_gate_allow(hostlink_gate_t *g, bool allowed);
+// The user's stop (true) or start (false) on the radio
+void hostlink_gate_hold(hostlink_gate_t *g, bool held);
+bool hostlink_gate_open(const hostlink_gate_t *g);
 
 #endif
