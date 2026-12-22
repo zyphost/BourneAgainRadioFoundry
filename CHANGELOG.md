@@ -19,11 +19,11 @@ repeated here.
 2026-12-22. Radios with hotspot mode.
 
 - Pressing OK or holding Back on the hotspot screen said "Hotspot stopped", but the host's next poll started the
-  hotspot again within about half a second. A radio whose hotspot runs over the programming cable can't tell that the
-  host closed the port, so the hotspot could not be stopped from the radio while the host ran. Now the hotspot stays
-  stopped until you select **Start hotspot** in **Tools > Hotspot**, turn **Settings > Connections > Hotspot
-  allowed** off and on again, or restart the radio ([Stopping](docs/user/14-hotspot.md#stopping)). Nothing is
-  stored.
+  hotspot again within about half a second. This happened on every radio, on USB or a programming cable, because any
+  new request from the host started the hotspot. Waiting for the host to close the port would not fix it, since a radio
+  on a programming cable can't tell that the port was closed. Now the hotspot stays stopped until you select **Start
+  hotspot** in **Tools > Hotspot**, turn **Settings > Connections > Hotspot allowed** off and on again, or restart the
+  radio ([Stopping](docs/user/14-hotspot.md#stopping)). Nothing is stored.
 - The debug link's hotspot exit (op 14) is unchanged: the host's next request starts the hotspot again. The new view
   key `hostlink.held` in the `hotspot` section shows the hold.
 - Sizes: about 460 bytes of code space and no RAM on the radio with 880 KB of code space. The radio with 720 KB of
