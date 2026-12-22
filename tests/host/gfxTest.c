@@ -1113,6 +1113,109 @@ static void test_scaled_store(void)
 }
 #endif
 
+// A small 16-color panel, for the tests of single rows and pixels
+static void small_panel(int w, int h, int bpp)
+{
+	hal_display_t d = disp;
+	d.width = (uint16_t)w; d.height = (uint16_t)h; d.bpp = (uint8_t)bpp;
+	d.inset_top = d.inset_bottom = d.inset_left = d.inset_right = 0;
+	d.flush_indexed = d_flush_indexed;
+	CHECK(gfx_init(&d));
+}
+
+// A fill on a 16-color panel, two pixels a byte: at every start and length, from off the left edge, exactly its pixels
+static void test_fill_nibbles(void)
+{
+	const color_t bg = RGB565(0, 0, 80), c = RGB565(250, 200, 0);
+	small_panel(32, 4, 4);
+	int bad = 0;
+	for (int x0 = -2; x0 < 12; x0++)
+		for (int w = 0; w < 14; w++) {
+			gfx_clear(bg);
+			gfx_fill(x0, 1, w, 2, c);
+			for (int y = 0; y < 4; y++)
+				for (int x = 0; x < 32; x++) {
+					bool in = y >= 1 && y < 3 && x >= x0 && x < x0 + w;
+					bad += gfx_get_pixel(x, y) != (in ? c : bg);
+				}
+		}
+	CHECK(bad == 0);
+	gfx_init(&disp);
+}
+
+#if CONFIG_BIG_CALLER
+// gfx_pixels: the same pixels as one gfx_pixel each, clipped to the screen and to gfx_clip
+static void test_pixel_runs(void)
+{
+	static color_t one[40 * 6];
+	const color_t bg = RGB565(0, 0, 80), c = RGB565(250, 200, 0);
+	int bad = 0;
+	for (int bpp = 4; bpp <= 16; bpp += 12) {
+		small_panel(40, 6, bpp);
+		for (int clip = 0; clip <= 1; clip++)
+			for (int y = -1; y <= 6; y++)
+				for (int x0 = -6; x0 < 42; x0 += 3)
+					for (int n = 0; n < 13; n++) {
+						for (int pass = 0; pass < 2; pass++) {
+							gfx_clear(bg);
+							if (clip)
+								gfx_clip(5, 1, 27, 4);
+							if (pass == 0)
+								for (int i = 0; i < n; i++)
+									gfx_pixel(x0 + i, y, c);
+							else
+								gfx_pixels(x0, y, n, c);
+							gfx_clip_off();
+							for (int py = 0; py < 6; py++)
+								for (int px = 0; px < 40; px++) {
+									if (pass == 0)
+										one[py * 40 + px] = gfx_get_pixel(px, py);
+									else
+										bad += gfx_get_pixel(px, py) != one[py * 40 + px];
+								}
+						}
+					}
+	}
+	CHECK(bad == 0);
+	gfx_init(&disp);
+}
+#endif
+
+#if CONFIG_FONT_AA
+static color_t blend3(color_t fg, color_t bg, unsigned a)
+{
+	unsigned r = ((fg >> 11) * a + (bg >> 11) * (3u - a) + 1u) / 3u;
+	unsigned g = (((fg >> 5) & 0x3Fu) * a + ((bg >> 5) & 0x3Fu) * (3u - a) + 1u) / 3u;
+	unsigned b = ((fg & 0x1Fu) * a + (bg & 0x1Fu) * (3u - a) + 1u) / 3u;
+	return (color_t)(r << 11 | g << 5 | b);
+}
+
+// An edge pixel on a 16-color panel with room in its palette is the blend over what is under it: over two backgrounds
+// in one frame, and after a clear that starts the palette over and gives other colors the first entries
+static void test_edge_shades(void)
+{
+	const color_t fg = RGB565(40, 220, 90), bg1 = RGB565(0, 0, 0), bg2 = RGB565(0, 0, 160);
+	small_panel(40, 4, 4);
+	for (unsigned a = 1; a <= 2; a++) {
+		gfx_clear(bg1);
+		gfx_fill(20, 0, 20, 4, bg2);
+		gfx_pixel_edge(5, 1, fg, a);
+		gfx_pixel_edge(25, 1, fg, a);
+		gfx_pixel_edge(6, 2, fg, a);
+		CHECK(gfx_get_pixel(5, 1) == blend3(fg, bg1, a));
+		CHECK(gfx_get_pixel(25, 1) == blend3(fg, bg2, a));
+		CHECK(gfx_get_pixel(6, 2) == blend3(fg, bg1, a));
+		gfx_clear(bg1);
+		gfx_fill(0, 3, 10, 1, RGB565(250, 0, 0));
+		gfx_fill(10, 3, 10, 1, RGB565(250, 250, 250));
+		gfx_pixel_edge(5, 1, fg, a);
+		CHECK(gfx_get_pixel(5, 1) == blend3(fg, bg1, a));
+		CHECK(gfx_get_pixel(5, 3) == RGB565(250, 0, 0) && gfx_get_pixel(15, 3) == RGB565(250, 250, 250));
+	}
+	gfx_init(&disp);
+}
+#endif
+
 static void test_aa_text(void)
 {
 	// RGB565: edges are blends between the text and what is under it
@@ -1508,6 +1611,13 @@ int main(void)
 	test_indexed();
 	test_safe_area();
 	test_aa_text();
+	test_fill_nibbles();
+#if CONFIG_BIG_CALLER
+	test_pixel_runs();
+#endif
+#if CONFIG_FONT_AA
+	test_edge_shades();
+#endif
 #if CONFIG_BARF_SPLASH || CONFIG_BIG_CALLER
 	test_text_scaled();
 	test_text_scaled_exact();

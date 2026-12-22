@@ -108,6 +108,12 @@ static void plot_store(int x, int y, int c, void *ctx)
 		row[x >> 3] |= (uint8_t)(0x80u >> (x & 7));
 }
 
+// A pixel of the copy: its level 0..3, or 0 / 3 at 1 bit
+static unsigned stored_level(const uint8_t *row, int px, bool smooth)
+{
+	return smooth ? (row[px >> 2] >> (6 - 2 * (px & 3))) & 3u : ((row[px >> 3] >> (7 - (px & 7))) & 1u) * 3u;
+}
+
 int gfx_text_scaled_draw(gfx_scaled_t *k, const font_t *f, int x, int y, const char *t, int ch, bool smooth, color_t c)
 {
 #if !CONFIG_FONT_AA
@@ -134,15 +140,36 @@ int gfx_text_scaled_draw(gfx_scaled_t *k, const font_t *f, int x, int y, const c
 		k->smooth = smooth;
 		k->valid = 1;
 	}
-	// Cell by cell, row by row, as the scaler plots: a 16-color panel then takes its edge shades in the same order
+	// Cell by cell, row by row, as the scaler plots: a 16-color panel then takes its edge shades in the same order. A
+	// run of full ink is one gfx_pixels, a byte of none or of all is passed whole: this is a call's every frame
+	int per = smooth ? 4 : 8;	// pixels a byte
 	for (int cx = 0; cx < w; cx += cw)
 		for (int py = 0; py < ch; py++) {
 			const uint8_t *row = k->buf + py * stride;
-			for (int px = cx; px < cx + cw; px++) {
-				unsigned a = smooth ? (row[px >> 2] >> (6 - 2 * (px & 3))) & 3u
-						    : ((row[px >> 3] >> (7 - (px & 7))) & 1u) * 3u;
-				if (a > 0)
-					ink_pixel(x + px, y + py, a, c);
+			int px = cx, end = cx + cw;
+			while (px < end) {
+				bool whole = (px & (per - 1)) == 0 && px + per <= end;
+				if (whole && row[px / per] == 0) {
+					px += per;
+					continue;
+				}
+				unsigned a = stored_level(row, px, smooth);
+				if (a < 3) {
+					if (a > 0)
+						ink_pixel(x + px, y + py, a, c);
+					px++;
+					continue;
+				}
+				int x0 = px++;
+				while (px < end) {
+					if ((px & (per - 1)) == 0 && px + per <= end && row[px / per] == 0xFFu)
+						px += per;
+					else if (stored_level(row, px, smooth) == 3u)
+						px++;
+					else
+						break;
+				}
+				gfx_pixels(x + x0, y + py, px - x0, c);
 			}
 		}
 	return x + w;
