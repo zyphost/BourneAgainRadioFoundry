@@ -419,6 +419,70 @@ static void test_refused_mid_call(void)
 	CHECK(hotspot_ysf_transmitting());
 }
 
+// The dropped call's terminator is lost: the next call's header ends the drop and is that call's start
+static void next_call_keys(void)
+{
+	feed(YSF_FI_HEADER, 3000, 10);
+	feed(YSF_FI_COMMS, 3001, 10);
+	feed(YSF_FI_COMMS, 3002, 10);
+	CHECK(hotspot_ysf_space() == 11);
+	hotspot_ysf_poll(10);
+	CHECK(keys == 2);
+	CHECK(next_is_idle());
+	CHECK(next_is(YSF_FI_HEADER, 3000));
+	CHECK(next_is(YSF_FI_COMMS, 3001));
+	CHECK(next_is(YSF_FI_COMMS, 3002));
+}
+
+static void test_timeout_lost_terminator(void)
+{
+	start();
+	for (unsigned i = 0; i < 3; i++)
+		feed(YSF_FI_COMMS, i, 0);
+	hotspot_ysf_poll(0);
+	CHECK(next_is_idle());
+	for (unsigned i = 0; i < 1800; i++) {
+		if (i + 3 < 1800)
+			feed(YSF_FI_COMMS, i + 3, 0);
+		CHECK(next() == HS_YSF_TX_FRAME);
+	}
+	CHECK(next() == HS_YSF_TX_END);
+	hotspot_ysf_air_tx_done(true);
+	hotspot_ysf_poll(1);
+	next_call_keys();
+}
+
+static void test_refused_lost_terminator(void)
+{
+	// the header arrives after the refusal
+	start();
+	feed(YSF_FI_HEADER, 0, 0);
+	feed(YSF_FI_COMMS, 1, 0);
+	feed(YSF_FI_COMMS, 2, 0);
+	hotspot_ysf_poll(0);
+	hotspot_ysf_air_tx_done(false);
+	hotspot_ysf_poll(1);
+	CHECK(feed(YSF_FI_COMMS, 3, 2) == 0);
+	CHECK(!hotspot_ysf_transmitting());
+	next_call_keys();
+
+	// and queued behind the refused call before the refusal comes
+	start();
+	feed(YSF_FI_HEADER, 0, 0);
+	feed(YSF_FI_COMMS, 1, 0);
+	feed(YSF_FI_COMMS, 2, 0);
+	hotspot_ysf_poll(0);
+	feed(YSF_FI_HEADER, 3000, 0);
+	feed(YSF_FI_COMMS, 3001, 0);
+	feed(YSF_FI_COMMS, 3002, 0);
+	hotspot_ysf_air_tx_done(false);
+	hotspot_ysf_poll(1);
+	CHECK(hotspot_ysf_space() == 11);
+	CHECK(keys == 2);
+	CHECK(next_is_idle());
+	CHECK(next_is(YSF_FI_HEADER, 3000));
+}
+
 static void test_transmitting_flag(void)
 {
 	start();
@@ -454,6 +518,8 @@ int main(void)
 	test_session_end();
 	test_refused();
 	test_refused_mid_call();
+	test_timeout_lost_terminator();
+	test_refused_lost_terminator();
 	test_transmitting_flag();
 	printf("%s: %d failures\n", failures ? "FAILED" : "PASSED", failures);
 	return failures != 0;

@@ -9,7 +9,7 @@
 
 typedef struct {
 	uint8_t frame[YSF_FRAME_BYTES];
-	bool term;		// its FICH says terminator
+	uint8_t fi;		// its FICH's, YSF_FI_COMMS if that didn't decode
 } slot_t;
 
 static struct {
@@ -24,7 +24,7 @@ static struct {
 	// Host link task
 	bool keyed;		// ysf_key called, its tx_done not yet acted on
 	bool follow;		// a call waited behind the last one's terminator: key without waiting for more
-	bool skip;		// dropping the rest of a call, up to its terminator
+	bool skip;		// dropping the rest of a call, up to its terminator or the next call's header
 	bool tx_overflow;
 	uint32_t abort_head;	// with abort: where the queue's dropped frames end
 	uint32_t last_ms;	// the last frame queued
@@ -61,19 +61,29 @@ static void drop_to(uint32_t head)
 static bool term_queued(void)
 {
 	for (uint32_t i = __atomic_load_n(&hs.tail, __ATOMIC_ACQUIRE); i != hs.head; i++)
-		if (hs.queue[i % HS_YSF_QUEUE].term)
+		if (hs.queue[i % HS_YSF_QUEUE].fi == YSF_FI_TERM)
 			return true;
 	return false;
 }
 
-// Drop the call at the front of the queue. What hasn't arrived of it yet is dropped as it comes in
+// Drop the call at the front of the queue. What hasn't arrived of it yet is dropped as it comes in. A header ends
+// the drop too, so a lost terminator doesn't take the next call with it
 static void drop_call(void)
 {
 	uint32_t i = hs.tail;
 
 	hs.skip = true;
-	while (i != hs.head && hs.skip)
-		hs.skip = !hs.queue[i++ % HS_YSF_QUEUE].term;
+	while (i != hs.head && hs.skip) {
+		uint8_t fi = hs.queue[i % HS_YSF_QUEUE].fi;
+
+		// with nothing pulled yet, a header at the front is the dropped call's own
+		if (fi == YSF_FI_HEADER && (hs.frames || i != hs.tail)) {
+			hs.skip = false;
+		} else {
+			hs.skip = fi != YSF_FI_TERM;
+			i++;
+		}
+	}
 	drop_to(i);
 }
 
@@ -161,8 +171,9 @@ uint8_t hotspot_ysf_net_frame(const uint8_t frame[YSF_FRAME_BYTES], uint32_t now
 	if (ysf_fich_get(frame, NULL, &hs.work, &f) >= 0)
 		fi = f.fi;
 	if (hs.skip) {
-		hs.skip = fi != YSF_FI_TERM;
-		return 0;
+		hs.skip = fi != YSF_FI_TERM && fi != YSF_FI_HEADER;
+		if (fi != YSF_FI_HEADER)
+			return 0;
 	}
 	if (queued() >= HS_YSF_QUEUE) {
 		hs.tx_overflow = true;
@@ -171,7 +182,7 @@ uint8_t hotspot_ysf_net_frame(const uint8_t frame[YSF_FRAME_BYTES], uint32_t now
 	}
 	s = &hs.queue[hs.head % HS_YSF_QUEUE];
 	memcpy(s->frame, frame, YSF_FRAME_BYTES);
-	s->term = fi == YSF_FI_TERM;
+	s->fi = fi;
 	__atomic_store_n(&hs.head, hs.head + 1, __ATOMIC_RELEASE);
 	hs.last_ms = now_ms;
 	hs.stats.net_frames++;
@@ -279,7 +290,7 @@ hs_ysf_tx_t hotspot_ysf_air_tx_next(uint8_t frame[YSF_FRAME_BYTES])
 	}
 	s = &hs.queue[hs.tail % HS_YSF_QUEUE];
 	memcpy(frame, s->frame, YSF_FRAME_BYTES);
-	hs.term_sent = s->term;
+	hs.term_sent = s->fi == YSF_FI_TERM;
 	hs.frames++;
 	__atomic_store_n(&hs.tail, hs.tail + 1, __ATOMIC_RELEASE);
 	return HS_YSF_TX_FRAME;
