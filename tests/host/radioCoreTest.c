@@ -14115,6 +14115,41 @@ static void test_hs_ysf_key_cycle(void)
 	hy_end();
 }
 
+// The value of one of the hs_ysf section's keys
+static unsigned hy_view(const char *key)
+{
+	static char buf[DL_REPLY_MAX];
+	char find[40];
+	dl_text_t t;
+
+	dl_text_init(&t, buf, DL_VIEW_ROOM(DL_REPLY_MAX));
+	dl_text(&t, DL_VIEW_HEADER, "hs_ysf");
+	debuglink_view_hs_ysf(&t);
+	CHECK(!t.full);
+	snprintf(find, sizeof find, "\n%s=", key);
+	const char *at = strstr(buf, find);
+	CHECK(at != NULL);
+	return at != NULL ? (unsigned)strtoul(at + strlen(find), NULL, 10) : 0u;
+}
+
+// The hs_ysf section (this fork's, section 51) over a host call: the session flag and the counters move
+static void test_hs_ysf_view(void)
+{
+	CHECK(DL_VIEW_HS_YSF == 51);	// the host tool's VIEW_SECTIONS counts them in every build
+	hy_session();	// one call already sent: the counters run since boot
+	CHECK(hy_view("hs.ysf") == 1 && hy_view("hs.ysf_space") > 0);
+	unsigned keys = hy_view("hs.ysf_tx_keys"), frames = hy_view("hs.ysf_net_frames");
+	unsigned calls = hy_view("hs.ysf_net_calls");
+	hy_call(1, true);
+	hy_run(5);
+	for (int i = 0; i < 100 && sm.view.state == RS_TX; i++)
+		hy_run(10);
+	hy_run(20);
+	CHECK(hy_view("hs.ysf_tx_keys") == keys + 1 && hy_view("hs.ysf_net_calls") == calls + 1);
+	CHECK(hy_view("hs.ysf_net_frames") > frames);
+	hy_end();
+}
+
 // TX inhibit: no keying, the key answered at once as not sent
 static void test_hs_ysf_refused_inhibit(void)
 {
@@ -14635,6 +14670,7 @@ static void test_hs_ysf(void)
 	test_hs_ysf_open();
 	test_hs_ysf_settled();
 	test_hs_ysf_key_cycle();
+	test_hs_ysf_view();
 	test_hs_ysf_refused_inhibit();
 	test_hs_ysf_freq();
 	test_hs_ysf_off_rearms();

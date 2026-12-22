@@ -182,6 +182,7 @@ at an upstream sync and must be renumbered then.
 | `UI_SET_YSF_CALL_SCREEN` | `core/ui/ui_svc.h` | Settings > Display > YSF call screen (0, 1), after `UI_SET_BIG_CALLER` (182) |
 | `UI_SET_HOME_HISTORY` | `core/ui/ui_svc.h` | Settings > Display > Call history (0, 1), after `UI_SET_YSF_CALL_SCREEN` (183) |
 | View section 50, `rxaudio` | debug link view sections (`DL_VIEW_TABLE` in `core/debuglink/debuglink.h`), after `watch` | the stored choices and, per mode, the leveler's levels and gain (`docs/spec/rx-agc.md` 4). It is 50 in every build (`built=0` without both switches); it was 47 until the 2026-12-21 sync. A new upstream section takes 50 and moves it, with `VIEW_SECTIONS` in `tools/rfoundry_debug.py` and `PINNED` in `tests/hil/test_view_sections.py` |
+| View section 51, `hs_ysf` | debug link view sections (`DL_VIEW_TABLE` in `core/debuglink/debuglink.h`), after `rxaudio` | the YSF hotspot's counters (`docs/spec/debuglink.md`). It is 51 in every build (`built=0` without `CONFIG_HOTSPOT_YSF`). A new upstream section moves it with the other fork sections, with `VIEW_SECTIONS` in `tools/rfoundry_debug.py` and `PINNED` in `tests/hil/test_view_sections.py` |
 | `SF_BODY_LINE` | `core/ui/ui_nav.h`, screen flag 0x80 | a one-line list body drawn without the separator (the Hub's clock line). 0x80 is the last bit of `ui_scr_def_t.flags` (`uint8_t`): if upstream takes it, widen `flags` to `uint16_t` and move this flag to 0x100 |
 
 ## Upstream files this fork changes

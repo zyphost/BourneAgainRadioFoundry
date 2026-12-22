@@ -32,6 +32,9 @@
 #include "ui/ui.h"
 #if CONFIG_KEY_ASSIGN
 #include "input/keyassign.h"
+#if CONFIG_HOTSPOT_YSF
+#include "hotspot/hotspotYsf.h"
+#endif
 #include "codeplug/codeplug.h"
 #endif
 #if CONFIG_DMR
@@ -197,6 +200,30 @@ void debuglink_view_watch(const radio_view_t *v, dl_text_t *t)
 #else
 	(void)v;
 	dl_text(t, "watch.built=0\n");
+#endif
+}
+
+// The "hs_ysf" section: the YSF hotspot's engine (docs/spec/mmdvm-protocol.md 2.15), a section of its own because the
+// hotspot section has no room for it. Counters since boot, each written by one task and read in place, as the DMR
+// hotspot's are. Without CONFIG_HOTSPOT_YSF, hs_ysf.built=0 and nothing else
+void debuglink_view_hs_ysf(dl_text_t *t)
+{
+#if CONFIG_HOTSPOT_YSF
+	hotspot_view_t h;
+	hotspot_ysf_stats_t s;
+
+	hotspot_get_view(&h);
+	hotspot_ysf_get_stats(&s);
+	dl_text(t, "hs.ysf=%u\nhs.ysf_space=%u\n", h.ysf, h.running && h.ysf ? hotspot_ysf_space() : 0u);
+	dl_text(t, "hs.ysf_net_frames=%u\nhs.ysf_net_calls=%u\nhs.ysf_net_full=%u\n", (unsigned)s.net_frames,
+		(unsigned)s.net_calls, (unsigned)s.net_full);
+	dl_text(t, "hs.ysf_rx_drops=%u\nhs.ysf_stale=%u\n", (unsigned)s.rx_drops, (unsigned)s.stale_drops);
+	dl_text(t, "hs.ysf_tx_keys=%u\nhs.ysf_tx_refused=%u\nhs.ysf_tx_gaps=%u\nhs.ysf_tx_timeouts=%u\n",
+		(unsigned)s.tx_keys, (unsigned)s.tx_refused, (unsigned)s.tx_gaps, (unsigned)s.tx_timeouts);
+	dl_text(t, "hs.ysf_frames_up=%u\nhs.ysf_lost=%u\nhs.ysf_up_overflow=%u\n", (unsigned)s.rf_frames_up,
+		(unsigned)s.rf_lost, (unsigned)s.up_overflow);
+#else
+	dl_text(t, "hs_ysf.built=0\n");
 #endif
 }
 

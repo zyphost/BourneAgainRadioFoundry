@@ -16,7 +16,7 @@ PINNED = ["core", "channel", "dmr", "dmr_call", "dmr_stats", "hotspot", "link", 
           "crash", "watchdog", "reset", "air", "net_svc", "net_link", "cps", "board", "audio", "t3", "t3_svc",
           "t3_roam", "voice_cap", "t3_msg", "t3_ra", "p25", "p25_trunk", "nxdn", "power", "dmrip", "sensors",
           "ysf", "ysf_rx", "ysf_rooms", "bt", "fota", "aprs_rx",
-          "leds", "watch", "rxaudio"]   # 48, 49, 50: this fork's (FORK.md); renumbered when upstream takes 48
+          "leds", "watch", "rxaudio", "hs_ysf"]   # 48 to 51: this fork's (FORK.md); renumbered when upstream takes 48
 
 
 def _read(rel):

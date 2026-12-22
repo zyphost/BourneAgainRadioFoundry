@@ -403,6 +403,16 @@ static void layout_fit_hook(const char *src, const char *out)
 	}
 }
 
+// uiSimYsf (tests/host/Makefile) renders and checks the *_ysf screens only, and writes no contact sheets over uiSim's
+static bool gallery_skip(size_t i)
+{
+#if CONFIG_HOTSPOT_YSF
+	return strstr(gallery[i].name, "_ysf") == NULL;
+#else
+	return false;
+#endif
+}
+
 static int run_layout(const char *only)
 {
 	char err[256], found[SIM_LAYOUT_MAX][160];
@@ -427,6 +437,9 @@ static int run_layout(const char *only)
 			size_t n = pass < 2 ? sizeof gallery / sizeof gallery[0] : pass == 2 ?
 				sizeof audit_extra / sizeof audit_extra[0] : sizeof worst_screens / sizeof worst_screens[0];
 			for (size_t i = 0; i < n; i++) {
+				// uiSimYsf: uiSim checks the other screens
+				if (pass < 2 ? gallery_skip(i) : CONFIG_HOTSPOT_YSF)
+					continue;
 				char name[96], script[1024];
 				snprintf(name, sizeof name, "%s%s%s", th ? sim_themes[th] : "", th ? " " : "",
 					 pass < 2 ? gallery[i].name : pass == 2 ? audit_extra[i].name : worst_screens[i].name);
@@ -649,16 +662,6 @@ static bool gallery_shot(size_t i, int c, const sim_geom_t *g, char *name, size_
 		snprintf(script, slen, "%s:%s %s", theme ? "theme" : "color", v, gallery[i].script);
 	}
 	return true;
-}
-
-// uiSimYsf (tests/host/Makefile) renders the *_ysf screens only, and no contact sheets over uiSim's
-static bool gallery_skip(size_t i)
-{
-#if CONFIG_HOTSPOT_YSF
-	return strstr(gallery[i].name, "_ysf") == NULL;
-#else
-	return false;
-#endif
 }
 
 // One display class's screens: DIR/<geom>/<screen>.png when shots, and the contact sheet (2x, every screen under its

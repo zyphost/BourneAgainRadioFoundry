@@ -1119,7 +1119,7 @@ uiSim: uiSim.c $(UIDEPS) $(CJK)
 	$(CC) $(UIFLAGS) $(UI_LANG_FLAG) -DCONFIG_SATELLITE_TLE=1 -o $@ uiSim.c $(UIAPP) $(CJK) -lz
 
 # The YSF hotspot's screen needs CONFIG_YSF, which adds YSF rows to other screens: a simulator of its own renders
-# only the *_ysf screens, and the rest of the gallery stays as uiSim draws it
+# and checks only the *_ysf screens, and the rest of the gallery stays as uiSim draws it
 TESTS   += uiSimYsf
 uiSimYsf: uiSim.c $(UIDEPS) $(CJK)
 	$(CC) $(UIFLAGS) $(UI_LANG_FLAG) -DCONFIG_SATELLITE_TLE=1 -DCONFIG_YSF=1 -DCONFIG_HOTSPOT_YSF=1 -o $@ \
@@ -1162,8 +1162,9 @@ ui-sheets: uiSim
 # The layout check is the longest UI step (every screen, display and theme): a target of its own, so make -j runs it
 # beside the flow tests instead of after them
 run: run-ui-layout
-run-ui-layout: uiSim
+run-ui-layout: uiSim uiSimYsf
 	./uiSim --layout
+	./uiSimYsf --layout
 .PHONY: run-ui-layout
 
 run: run-ui
