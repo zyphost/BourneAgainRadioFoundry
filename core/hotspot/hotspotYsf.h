@@ -21,7 +21,7 @@
 #define HS_YSF_KEY_FRAMES	3	// queued before keying, unless the terminator is: more than the host's jitter
 #define HS_YSF_GAP_FRAMES	10	// idle frames in a row that end a transmission: 1 s
 #define HS_YSF_TX_MAX_FRAMES	1800	// the transmit time limit: 3 minutes
-#define HS_YSF_STALE_MS		1000	// frames never keyed are dropped this long after the last one
+#define HS_YSF_STALE_MS		1000	// frames never keyed are dropped, a call heard closed, this long after its last
 #define HS_YSF_UP_FRAMES	8	// frames kept for the host on the way up
 #define HS_YSF_IDLE_BYTE	0x77	// fills the preamble and a gap: idle symbols
 
@@ -34,7 +34,9 @@ typedef struct {
 
 void hotspot_ysf_init(const hotspot_radio_ops_t *radio, hotspot_send_fn send);
 void hotspot_ysf_begin(void);		// session start: everything empty
-void hotspot_ysf_end(void);		// session end: transmission aborted, everything dropped
+// Session end: transmission aborted, everything dropped. lost: the host stays (back to DMR), so a call being heard gets
+// its YSF_LOST first
+void hotspot_ysf_end(bool lost);
 
 // A YSF_DATA frame from the host. 0 if taken (or dropped as the rest of a call that can't go out), else
 // MMDVM_NAK_FULL
@@ -49,7 +51,8 @@ void hotspot_ysf_retune(void);		// SET_FREQ: as idle, and a call being heard get
 void hotspot_ysf_poll(uint32_t now_ms);	// sends up what was heard, keying and the queue's timers; run every few ms
 bool hotspot_ysf_tx_overflow(void);	// sticky until read: a host frame was refused for lack of space
 void hotspot_ysf_get_stats(hotspot_ysf_stats_t *s);
-bool hotspot_ysf_receiving(void);	// from the first frame drained until its YSF_LOST is drained
+// From the first frame drained until its YSF_LOST is drained, or until HS_YSF_STALE_MS without a frame
+bool hotspot_ysf_receiving(void);
 bool hotspot_ysf_rx_overflow(void);	// sticky until read: a frame heard was dropped for lack of space
 // false (POCSAG state): what is heard is drained and dropped, nothing goes up, no YSF_LOST
 void hotspot_ysf_set_uplink(bool on);

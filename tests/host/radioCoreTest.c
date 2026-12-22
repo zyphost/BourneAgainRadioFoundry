@@ -369,6 +369,7 @@ static uint32_t air_rng = 0x1234567;
 #define AIR_CAP_SYMS	3840		// eight YSF frames
 static uint8_t air_cap[AIR_CAP_SYMS / 4];	// what board.air sent, in order, from air_cap_n = 0 (the YSF hotspot's tests)
 static uint32_t air_cap_n;
+static bool air_tx_stall;		// board.air transmits no more: the carrier up, no chunk sent, nothing asked for
 #endif
 
 static void air_ev(fake_air_t *p, uint8_t kind, const air_chunk_t *c)
@@ -499,6 +500,11 @@ static void air_step1(uint8_t i)
 		p->started = true;
 		air_ev(p, AIR_EV_TX_STARTED, NULL);
 	}
+#if CONFIG_HOTSPOT_YSF
+	if (i == 0 && air_tx_stall) {
+		return;
+	}
+#endif
 	if (p->qn == 0) {
 		uint8_t idle[AIR_CHUNK / 4];
 		memset(idle, 0x5F, sizeof(idle));
@@ -13987,6 +13993,8 @@ static bool hy_answered(void)
 // A DMR hotspot on HY_HZ (the DMR keying armed), then SET_CONFIG with YSF alone: the YSF session
 static void hy_session(void)
 {
+	air_nofit = air_rx_only4800 = false;	// before radio_hs_init, which asks board.air for its fit once
+	air_fit4800 = AIR_FIT_RX | AIR_FIT_TX | AIR_FIT_SOFT;
 	hs_session_start();
 	radio_hs_ysf_get_stats(&hy_base);	// (the engine's count starts again with the hotspot)
 	radio_preempts = true;
@@ -13994,8 +14002,6 @@ static void hy_session(void)
 	hs_post_fails = 0;
 	air_abort_mode = AIR_ABORT_NOW;
 	far_hz = 0;
-	air_nofit = air_rx_only4800 = false;
-	air_fit4800 = AIR_FIT_RX | AIR_FIT_TX | AIR_FIT_SOFT;
 	air_open_fails = 0;
 	tx_fail = false;
 	mm_cmd(MMDVM_GET_VERSION, NULL, 0);
@@ -14678,6 +14684,37 @@ static void test_hs_ysf_reopen(void)
 	hy_end();
 }
 
+// A provider whose transmission stops asking for frames never lets the engine reach its time limit: the radio cuts
+// the transmission RADIO_HS_YSF_TX_MAX_MS after the keying, answered once as cut, and the next call keys as before
+static void test_hs_ysf_tx_backstop(void)
+{
+	radio_hs_ysf_stats_t r0, r;
+
+	hy_session();
+	radio_hs_ysf_get_stats(&r0);
+	uint32_t aborts = fair[0].aborts;
+	hy_call(3, false);
+	hy_run(5);
+	CHECK(hw.keyed && sm.hs_ysf_tx && sm.view.state == RS_TX);
+	air_tx_stall = true;
+	hy_run(RADIO_HS_YSF_TX_MAX_MS - 100);
+	CHECK(hw.keyed && sm.hs_ysf_tx && sm.view.state == RS_TX && fair[0].aborts == aborts);
+	hy_run(200);
+	air_tx_stall = false;
+	CHECK(!hw.keyed && !sm.hs_ysf_tx && sm.view.state == RS_IDLE && fair[0].aborts == aborts + 1);
+	radio_hs_ysf_get_stats(&r);
+	CHECK(r.unsent == r0.unsent + 1 && r.sent == r0.sent && hy_answered() && !hotspot_ysf_transmitting());
+	hy_call(1, true);
+	hy_run(5);
+	CHECK(hw.keyed && hw.tx_hz == HY_HZ);
+	for (int i = 0; i < 100 && sm.view.state == RS_TX; i++)
+		hy_run(10);
+	hy_run(20);
+	radio_hs_ysf_get_stats(&r);
+	CHECK(!hw.keyed && r.sent == r0.sent + 1 && hy_answered());
+	hy_end();
+}
+
 static void test_hs_ysf(void)
 {
 	uint32_t far0 = far_hz;
@@ -14698,6 +14735,7 @@ static void test_hs_ysf(void)
 	test_hs_ysf_channel_engine();
 	test_hs_ysf_retune_waits();
 	test_hs_ysf_reopen();
+	test_hs_ysf_tx_backstop();
 	air_abort_mode = AIR_ABORT_NOW;
 	far_hz = far0;
 }

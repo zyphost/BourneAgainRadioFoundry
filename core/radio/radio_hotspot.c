@@ -27,7 +27,7 @@ static volatile uint8_t cw_len;
 static volatile bool cw_pending;	// from the op until the radio task has ended (or refused) the ID
 static radio_hs_cw_stats_t cw_stats;
 #if CONFIG_HOTSPOT_YSF
-static volatile bool hs_ysf_can;	// published: board.air fits YSF receive and transmit
+static bool hs_ysf_can;			// board.air fits YSF receive and transmit: fixed, so asked once at init
 static volatile bool hs_ysf_ready;	// published: the YSF air session is open in hotspot mode
 // ysf_settled: ysf_session requests posted (host link task) and handled (radio task, acted on or refused); one whose
 // post was lost waits here (host link task), the newest replacing an older one, until it is posted
@@ -45,7 +45,7 @@ void radio_hs_init(radio_hs_post_fn post)
 	cw_len = 0;
 	cw_pending = false;
 #if CONFIG_HOTSPOT_YSF
-	hs_ysf_can = false;
+	hs_ysf_can = radio_hs_ysf_can();	// after the board's radio init (app.c), which sets up board.air
 	hs_ysf_ready = false;
 	ysf_posted = 0;
 	ysf_unposted = false;
@@ -69,7 +69,6 @@ void radio_hs_publish(const radio_sm_t *sm)
 #endif
 	hs_rssi = sm->view.rssi_dbm;
 #if CONFIG_HOTSPOT_YSF
-	hs_ysf_can = radio_hs_ysf_can();
 	hs_ysf_ready = sm->hotspot && sm->hs_ysf && radio_hs_ysf_is_open();
 #endif
 #if CONFIG_SFR

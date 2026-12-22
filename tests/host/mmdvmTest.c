@@ -1921,6 +1921,33 @@ static void test_ysf_from_running_dmr(void)
 	CHECK(status()[5] == 0);
 }
 
+// A call being heard when the host goes back to DMR gets its YSF_LOST, as the switch the other way sends DMR LOST.
+// It comes before the ACK, as at SET_FREQ (2.7): the session ends before the new setup is taken. The host leaving
+// gets none, as for DMR
+static void test_ysf_to_dmr_lost(void)
+{
+	ysf_session();
+	ysf_heard(YSF_FI_HEADER, 0);
+	poll_for(5);
+	CHECK(count_out(MMDVM_YSF_DATA) == 1 && hotspot_ysf_receiving());
+	out_count = 0;
+	configure(2);
+	CHECK(out_count == 2 && IS(out[0].b, 0xE0, 0x03, MMDVM_YSF_LOST));
+	CHECK(IS(out[1].b, 0xE0, 0x04, 0x70, 0x02));
+	CHECK(!hotspot_ysf_receiving() && !hotspot_ysf_session());
+
+	ysf_session();			// no call open: nothing
+	configure(2);
+	CHECK(out_count == 1 && count_out(MMDVM_YSF_LOST) == 0);
+
+	ysf_session();
+	ysf_heard(YSF_FI_HEADER, 0);
+	poll_for(5);
+	out_count = 0;
+	mmdvm_end();
+	CHECK(count_out(MMDVM_YSF_LOST) == 0 && !hotspot_running());
+}
+
 static void test_ysf_can_false(void)
 {
 	reset_world();
@@ -2132,6 +2159,7 @@ int main(void)
 	test_y12_host_gone();
 	test_y13_back_to_dmr();
 	test_ysf_from_running_dmr();
+	test_ysf_to_dmr_lost();
 	test_ysf_can_false();
 	test_c12_dmr_session();
 	test_ysf_simplex_to_ext();

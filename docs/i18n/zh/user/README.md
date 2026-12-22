@@ -30,7 +30,7 @@
 11. [紧急](11-emergency.md)
 12. [扫描与双守候](12-scan.md)
 13. [APRS](13-aprs.md)：FM 与 DMR 上的位置、信标、与电脑配合的 KISS 和 iGate
-14. [热点模式](14-hotspot.md)：MMDVMHost 与 Pi-Star、SFR、两台电台组成双工中继
+14. [热点模式](14-hotspot.md)：MMDVMHost 与 Pi-Star、YSF、SFR、两台电台组成双工中继
 15. [USB 网络模式](15-usb-network.md)：DMR 承载 IP、状态页、rig 控制、KISS、TFTP、SNMP、控制站
 16. [电池与供电](16-battery-and-power.md)
 18. [卫星跟踪](18-satellite.md)：先在电脑上选择并安装 TLE 记录，再从电台跟踪

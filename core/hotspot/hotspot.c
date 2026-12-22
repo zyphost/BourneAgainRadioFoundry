@@ -547,9 +547,10 @@ static void ysf_open(void)
 	hotspot_ysf_set_uplink(uplink_on);
 }
 
-static void ysf_close(void)
+// lost: the host stays, so a call going up is closed for it
+static void ysf_close(bool lost)
 {
-	hotspot_ysf_end();
+	hotspot_ysf_end(lost);
 	radio->ysf_session(false);
 }
 #endif
@@ -636,7 +637,7 @@ void hotspot_stop(void)
 	}
 #if CONFIG_HOTSPOT_YSF
 	if (ysf_mode) {
-		ysf_close();
+		ysf_close(false);	// the host has gone: no YSF_LOST, as the DMR side sends none
 	} else
 #endif
 	modem_close();
@@ -690,8 +691,9 @@ void hotspot_set_ysf(bool on)
 		ysf_open();
 	} else {
 		// The radio closes the session in its own task, and the DMR modem can't start before: not running,
-		// still in hotspot mode, until hotspot_start() finds it settled
-		ysf_close();
+		// still in hotspot mode, until hotspot_start() finds it settled. The host stays: a call going up gets
+		// its YSF_LOST, as the DMR side's does at the switch the other way
+		ysf_close(true);
 		ysf_mode = false;
 		stop_alts();
 		reset_all();

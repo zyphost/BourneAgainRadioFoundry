@@ -393,7 +393,7 @@ static void test_session_end(void)
 	for (unsigned i = 0; i < 3; i++)
 		feed(YSF_FI_COMMS, i, 0);
 	hotspot_ysf_poll(0);
-	hotspot_ysf_end();
+	hotspot_ysf_end(false);
 	CHECK(aborts == 1);
 	CHECK(next() == HS_YSF_TX_END);
 	// A new session before the radio has answered: no second key until it does
@@ -752,6 +752,77 @@ static void test_retune_sends_lost(void)
 	CHECK(nups == 2);
 }
 
+// The session's end with a call being heard: its YSF_LOST only when the host stays (back to DMR)
+static void test_end_sends_lost(void)
+{
+	start();
+	heard(YSF_FI_HEADER, 0, -80);
+	hotspot_ysf_poll(0);
+	hotspot_ysf_end(false);
+	CHECK(nups == 1);
+	CHECK(!hotspot_ysf_receiving());
+	start();
+	heard(YSF_FI_HEADER, 0, -80);
+	hotspot_ysf_poll(0);
+	heard(YSF_FI_COMMS, 1, -80);	// still in the ring: dropped
+	hotspot_ysf_end(true);
+	CHECK(nups == 2);
+	CHECK(sent_lost(1));
+	CHECK(!hotspot_ysf_receiving());
+	CHECK(stats().rf_lost == 1);
+	hotspot_ysf_poll(1);
+	CHECK(nups == 2);
+}
+
+// A call heard that ends without the receiver's loss (the session closed for a CW ID or opened again after a refused
+// key, the framer reset at a retune) is closed HS_YSF_STALE_MS after its last frame, as the loss would close it: the
+// space and the keying come back
+static void test_rx_timeout(void)
+{
+	start();
+	heard(YSF_FI_HEADER, 0, -80);
+	hotspot_ysf_poll(0);
+	heard(YSF_FI_COMMS, 1, -80);
+	hotspot_ysf_poll(100);
+	hotspot_ysf_poll(100 + HS_YSF_STALE_MS - 1);
+	CHECK(hotspot_ysf_receiving());
+	CHECK(hotspot_ysf_space() == 0);
+	CHECK(nups == 2);
+	hotspot_ysf_poll(100 + HS_YSF_STALE_MS);
+	CHECK(!hotspot_ysf_receiving());
+	CHECK(nups == 3);
+	CHECK(sent_lost(2));
+	CHECK(stats().rf_lost == 1);
+	CHECK(hotspot_ysf_space() == 14);
+	for (unsigned i = 0; i < 3; i++)
+		CHECK(feed(YSF_FI_COMMS, i, 1200) == 0);
+	hotspot_ysf_poll(1200);
+	CHECK(keys == 1);
+	CHECK(stats().rx_drops == 0);
+	hotspot_ysf_air_lost();		// the receiver's loss after all: nothing more goes up
+	hotspot_ysf_poll(1201);
+	CHECK(nups == 3);
+	CHECK(stats().rf_lost == 1);
+
+	// Frames that waited in the ring while the host link task was held up count from the poll that sends them
+	start();
+	heard(YSF_FI_HEADER, 0, -80);
+	hotspot_ysf_poll(0);
+	heard(YSF_FI_COMMS, 1, -80);
+	hotspot_ysf_poll(5000);
+	CHECK(hotspot_ysf_receiving());
+	CHECK(nups == 2);
+
+	// Nothing going up (POCSAG state): receiving ends the same way, without a YSF_LOST
+	start();
+	hotspot_ysf_set_uplink(false);
+	heard(YSF_FI_HEADER, 0, -80);
+	hotspot_ysf_poll(0);
+	hotspot_ysf_poll(HS_YSF_STALE_MS);
+	CHECK(!hotspot_ysf_receiving());
+	CHECK(nups == 0);
+}
+
 // A header naming its source
 static void head(uint8_t frame[YSF_FRAME_BYTES], const char *src)
 {
@@ -774,11 +845,11 @@ static void test_last_call(void)
 	start();
 	hotspot_ysf_last_call(cs, &from_net);
 	CHECK(!strcmp(cs, ""));
-	head(frame, "KF0ZYR");
+	head(frame, "Q0TEST");
 	hotspot_ysf_air_rx(frame, -80);
 	hotspot_ysf_poll(0);
 	hotspot_ysf_last_call(cs, &from_net);
-	CHECK(!strcmp(cs, "KF0ZYR"));
+	CHECK(!strcmp(cs, "Q0TEST"));
 	CHECK(!from_net);
 	hotspot_ysf_air_lost();
 	hotspot_ysf_poll(1);
@@ -836,6 +907,8 @@ int main(void)
 	test_lost_never_dropped();
 	test_uplink_off();
 	test_retune_sends_lost();
+	test_end_sends_lost();
+	test_rx_timeout();
 	test_last_call();
 	test_transmitting_flag();
 	printf("%s: %d failures\n", failures ? "FAILED" : "PASSED", failures);

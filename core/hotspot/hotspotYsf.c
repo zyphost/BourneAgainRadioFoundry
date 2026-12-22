@@ -43,6 +43,7 @@ static struct {
 	uint32_t last_ms;	// the last frame queued, or dropped as the rest of a call
 	ysf_fec_work_t work;
 	bool receiving;
+	uint32_t heard_ms;	// the poll that sent up the call's last frame
 	bool uplink;
 	uint32_t overflow_seen;	// up_overflow as of the last hotspot_ysf_rx_overflow()
 	char last_cs[YSF_CS_LEN + 1];
@@ -195,7 +196,7 @@ static void close_call(void)
 	hs.receiving = false;
 }
 
-static void drain_up(void)
+static void drain_up(uint32_t now_ms)
 {
 	// read before the ring: all that is in it then came before the loss
 	bool lost = __atomic_load_n(&hs.lost_pending, __ATOMIC_ACQUIRE);
@@ -203,16 +204,23 @@ static void drain_up(void)
 	while (hs.up_tail != __atomic_load_n(&hs.up_head, __ATOMIC_ACQUIRE)) {
 		const up_slot_t *s = &hs.up[hs.up_tail % HS_YSF_UP_FRAMES];
 
-		if (s->lost)
+		if (s->lost) {
 			close_call();
-		else
+		} else {
 			send_up(s);
+			hs.heard_ms = now_ms;
+		}
 		__atomic_store_n(&hs.up_tail, hs.up_tail + 1, __ATOMIC_RELEASE);
 	}
 	if (lost) {
 		close_call();
 		__atomic_store_n(&hs.lost_pending, false, __ATOMIC_RELEASE);
 	}
+	// A call can end without the framer's loss: the session closed for a CW ID or opened again after a refused key,
+	// the framer reset at a retune. Closed here as the loss would close it, or the space stays 0 and no call keys.
+	// The time is the drain's, not the frame's: the provider's clock is not this one, and the drain runs every poll
+	if (hs.receiving && now_ms - hs.heard_ms >= HS_YSF_STALE_MS)
+		close_call();
 }
 
 // What is in the ring belongs to no call any more
@@ -240,8 +248,10 @@ void hotspot_ysf_begin(void)
 	hs.space_shown = 0;	// nothing given in this session yet
 }
 
-void hotspot_ysf_end(void)
+void hotspot_ysf_end(bool lost)
 {
+	if (lost)
+		close_call();
 	drop_all();
 	drop_up();
 }
@@ -322,7 +332,7 @@ void hotspot_ysf_poll(uint32_t now_ms)
 {
 	uint32_t n;
 
-	drain_up();
+	drain_up(now_ms);
 	reap();
 	if (hs.keyed)
 		return;

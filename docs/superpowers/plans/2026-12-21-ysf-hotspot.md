@@ -228,7 +228,7 @@ is open and empties the ring. A frame whose FICH decodes as a header (either dir
     `up_overflow` 4, `hotspot_ysf_rx_overflow()` true once.
   - `test_uplink_off`: `set_uplink(false)`: frames and lost drained, nothing sent; on again: next call goes up.
   - `test_retune_sends_lost`: a call open, `hotspot_ysf_retune()`: YSF_LOST sent at once, ring empty, receiving false.
-  - `test_last_call`: an uplink header with source `KF0ZYR` gives `"KF0ZYR"`, from_net false; a host header with
+  - `test_last_call`: an uplink header with source `Q0TEST` gives `"Q0TEST"`, from_net false; a host header with
     `N0CALL` gives `"N0CALL"`, from_net true.
 - [ ] **Step 2: Run them and make sure they fail** (undefined `hotspot_ysf_air_rx`).
 - [ ] **Step 3: Implement** to the rules above.

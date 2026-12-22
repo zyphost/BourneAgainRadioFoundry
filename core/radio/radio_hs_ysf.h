@@ -13,9 +13,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "config.h"
+#include "hotspot/hotspotYsf.h"
 
 // A refused open is tried again this often while the session should be open (radio_sm.c)
 #define RADIO_HS_YSF_REOPEN_MS	500
+// A transmission still keyed this long after its keying is cut (radio_sm.c): the engine's time limit plus 5 s. The
+// engine counts its frames only as the provider asks for them, so a provider that stops asking never reaches it
+#define RADIO_HS_YSF_TX_MAX_MS	((uint32_t)HS_YSF_TX_MAX_FRAMES * 100u + 5000u)
 
 typedef struct {
 	uint32_t open_fails;	// opens refused: no memory, no fit for YSF receive and transmit, the provider said no

@@ -8297,6 +8297,7 @@ static void hs_ysf_key(radio_sm_t *sm, uint32_t now_ms)
 	}
 	sm->hs_ysf_keyed = true;
 	sm->hs_ysf_tx = true;
+	sm->hs_ysf_key_ms = now_ms;
 	if (!sm->ptt) {
 		// Shown as the radio's own transmission, unless PTT is held: its refusal stays shown then, as PTT's release
 		// switches off a transmission in RS_TX (fm_tx_end)
@@ -8309,7 +8310,8 @@ static void hs_ysf_key(radio_sm_t *sm, uint32_t now_ms)
 }
 
 // Every RADIO_TICK_MS in a YSF session: a transmission's end answered; a hold (TX inhibit, a critical battery) cuts
-// one at once, as it drops the DMR keying (hotspot_arm); a refused open tried again
+// one at once, as it drops the DMR keying (hotspot_arm), and so does RADIO_HS_YSF_TX_MAX_MS keyed, as air_poll_tx's
+// time-out backs up a channel's air mode; a refused open tried again. A cut one is answered at its AIR_TX_DONE (false)
 static void hs_ysf_tick(radio_sm_t *sm, uint32_t now_ms)
 {
 	if (radio_hs_ysf_tx_state() == AIR_TX_DONE) {
@@ -8324,7 +8326,7 @@ static void hs_ysf_tick(radio_sm_t *sm, uint32_t now_ms)
 		}
 		return;
 	}
-	if (sm->hs_ysf_keyed && tx_held(sm)) {
+	if (sm->hs_ysf_keyed && (tx_held(sm) || now_ms - sm->hs_ysf_key_ms >= RADIO_HS_YSF_TX_MAX_MS)) {
 		radio_hs_ysf_abort();
 		hs_ysf_unkey(sm);
 	}

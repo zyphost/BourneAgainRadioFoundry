@@ -420,7 +420,7 @@ place, so a session is DMR or YSF, never both.
 | --- | --- |
 | Start | SET_CONFIG with 04 in the modes byte and 02 clear. The ACK goes at once; the radio then switches its receiver. Until YSF receive runs, the YSF space is 0 and nothing goes up |
 | DMR instead | 02 set (with 04 or without) or no SET_CONFIG yet: a DMR hotspot as in the rest of this section, YSF data NAK 2. So a host with both modes enabled gets DMR |
-| End | A SET_CONFIG with 02 set (back to DMR), leaving hotspot mode (as for DMR) |
+| End | A SET_CONFIG with 02 set (back to DMR), leaving hotspot mode (as for DMR). Back to DMR, a call being heard gets its YSF_LOST before the ACK, as at SET_FREQ (2.7); the switch to YSF sends DMR_LOST2 for a DMR call the same way, after its ACK. Leaving hotspot mode sends neither |
 | Status | Offset 3: 04, plus 20 when the host enabled POCSAG. Offset 4: 00, 03 or 06. Offsets 7 and 8: 0. Offset 9: the YSF space |
 | SET_MODE | 00, 03 and 06 ACK (06 as in 2.6: nothing goes up, no page is sent); 02 NAK 4 |
 | Timeslots, color code | Not used. SET_CONFIG's color code is checked as in 2.5 and otherwise ignored |
@@ -451,10 +451,13 @@ call a host can write 13 frames, 1.3 s, before it needs a status reply. While a 
   sends the preamble (`YSF_PREAMBLE_SYMS`, 100 ms) and then the frames as they are. It never changes a frame: no FICH
   or DG-ID rewrite. A gap mid-call is filled with idle symbols for up to 1 s (the carrier stays up, `hs.ysf_tx_gaps`
   counts them); the transmission ends after the terminator has gone out, after 1 s with nothing queued, at SET_MODE
-  00, at SET_FREQ, at the transmit time limit and when the host goes (3.4). Frames after a time-limit end are dropped
-  up to the call's terminator, or the next call's header, which starts that call, or until no frame of the dropped
-  call has arrived for 1 s. A call queued behind a terminator keys again as soon as that transmission has ended,
-  however few of its frames have arrived.
+  00, at SET_FREQ, at the transmit time limit (1800 frames, 3 minutes) and when the host goes (3.4). Frames after a
+  time-limit end are dropped up to the call's terminator, or the next call's header, which starts that call, or until
+  no frame of the dropped call has arrived for 1 s. A call queued behind a terminator keys again as soon as that
+  transmission has ended, however few of its frames have arrived.
+- RadioFoundry (ours): the radio also cuts a transmission still keyed 185 s after its keying, the time limit plus 5 s.
+  The limit counts frames as the transmit side asks for them, so a transmit side that stops asking never reaches it.
+  The cut ends the call as a refused keying does (below).
 - RadioFoundry (ours): frames queued but never keyed are dropped 1 s after the last one (`hs.ysf_stale`): fewer than
   3 with no terminator, or any number the radio wasn't ready to send. A keying the radio refuses (TX inhibit, no TX
   frequency) drops the queue up to the call's terminator, or the next call's header (`hs.ysf_tx_refused`); frames of
@@ -469,6 +472,9 @@ call a host can write 13 frames, 1.3 s, before it needs a status reply. While a 
   period (95 ms) after the last frame; the host ended a faded call ("transmission lost") on it and ignored it after a
   terminator. RadioFoundry (ours) sends it when the receiver has had no sync for 4 frames (400 ms,
   `ysf_air_mode.lost_frames`), not after one missed frame, which would split a call in a short fade (as DMR, 2.9).
+- RadioFoundry (ours): a call can also end without the receiver's loss (the air session closed for a CW ID, or opened
+  again after a refused keying). One that has had no frame go up for 1 s gets its YSF_LOST then, so the space and the
+  keying come back.
 - A duplex host writes every received frame back to the modem about 6 ms later, with two FICH bytes changed, to
   repeat it. A simplex host is not expected to; one that does gets its frames dropped as above.
 
@@ -848,3 +854,6 @@ Tests with a bench board or the host test's uplink stream recorder (`tests/host/
 | Y-11 | A network frame while a call is being received | dropped, no NAK, `hs.ysf_rx_drops` 1; YSF space 0 while receiving |
 | Y-12 | A network call in progress, then SET_MODE 00, SET_FREQ, or 20 s without a host frame (3.4) | the transmission ends at once each time |
 | Y-13 | A YSF session, then SET_CONFIG with modes 02 | `E0 04 70 02`; a DMR hotspot again (S-1), YSF data NAK 2 |
+| Y-14 | A call on air, then SET_CONFIG with modes 02 | `E0 03 21`, then `E0 04 70 02` |
+| Y-15 | A call on air whose receiver stops without a loss (the air session closed for a CW ID) | `E0 03 21` 1 s after the last frame went up; the YSF space back |
+| Y-16 | A network call whose transmit side stops asking for frames | the transmission cut 185 s after the keying |

@@ -55,8 +55,9 @@ Slot2=1
 - Transmit power: with `RFLevel` in `[Modem]` left at 100 (the default), the radio transmits at the power set on the
   radio before the hotspot starts. A lower `RFLevel` picks a power step instead: 0 is the lowest step, and the steps
   spread evenly up to 99 %.
-- Leave the other modes (D-Star, YSF, P25, NXDN, POCSAG, FM) off. The radio refuses them. POCSAG is accepted but never
-  transmitted. For YSF, turn DMR off and follow [YSF hotspot](#ysf-hotspot) instead.
+- Leave the other modes (D-Star, YSF, P25, NXDN, POCSAG, FM) off. With DMR on, the radio is a DMR hotspot only and
+  ignores the other modes, including YSF. POCSAG is accepted, but the radio never transmits pages. For a YSF hotspot,
+  turn DMR off and follow [YSF hotspot](#ysf-hotspot).
 
 On Pi-Star style images, choose a USB MMDVM modem on the radio's serial port and the settings above.
 
@@ -89,7 +90,7 @@ The radio runs one mode at a time and takes the mode from the host. With YSF ena
 YSF hotspot. With DMR enabled, the radio is a DMR hotspot, even if YSF is enabled too.
 
 On the host, run a simplex hotspot with the same frequency for receive and transmit. The parts of `MMDVM.ini` that
-differ from the DMR setup:
+matter for YSF:
 
 ```
 [General]
@@ -134,8 +135,8 @@ Starting and stopping work as for DMR.
 - **\*** switches between the hotspot screen and the diagnostics page.
 - **PTT** doesn't transmit ("Hotspot mode: PTT off").
 - Any other key shows "Hotspot on: OK stops it".
-- If the host asks for a CW ID, the radio sends it in Morse on FM on the hotspot frequency, then returns to DMR. The
-  Morse is 20 words per minute at 800 Hz.
+- If the host asks for a CW ID, the radio sends it in Morse on FM on the hotspot frequency, then resumes the DMR or YSF
+  hotspot. The Morse is 20 words per minute at 800 Hz.
 
 ## Stopping
 
