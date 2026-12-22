@@ -356,6 +356,8 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return (SETTINGS_FIELD(disp_flags) & SETTINGS_DISP_YSF_CALL) != 0;
 	case UI_SET_HOME_HISTORY:
 		return (SETTINGS_FIELD(disp_flags) & SETTINGS_DISP_HISTORY) != 0;
+	case UI_SET_HOTSPOT_WAKE:
+		return (SETTINGS_FIELD(disp_flags) & SETTINGS_DISP_HS_WAKE) != 0;
 	case UI_SET_WATCH_UPDOWN:
 		return (SETTINGS_FIELD(watch_flags) & SETTINGS_WATCH_UPDOWN_SLOT) != 0;
 	case UI_SET_TIME_OFFSET: {
@@ -592,9 +594,11 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 		return true;
 	case UI_SET_RX_DIM:
 	case UI_SET_YSF_CALL_SCREEN:
-	case UI_SET_HOME_HISTORY: {
+	case UI_SET_HOME_HISTORY:
+	case UI_SET_HOTSPOT_WAKE: {
 		uint8_t bit = id == UI_SET_RX_DIM ? SETTINGS_DISP_RX_DIM :
-			      id == UI_SET_HOME_HISTORY ? SETTINGS_DISP_HISTORY : SETTINGS_DISP_YSF_CALL;
+			      id == UI_SET_HOME_HISTORY ? SETTINGS_DISP_HISTORY :
+			      id == UI_SET_HOTSPOT_WAKE ? SETTINGS_DISP_HS_WAKE : SETTINGS_DISP_YSF_CALL;
 		st = settings_begin();
 		st->disp_flags = (uint8_t)(value != 0 ? st->disp_flags | bit : st->disp_flags & ~bit);
 		settings_end(hal_millis());

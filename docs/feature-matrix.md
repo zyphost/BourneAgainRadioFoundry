@@ -122,6 +122,8 @@ is `tools/bringup.py list --radio <id>`.
 | `usb` | ✕ | pass (seed) | ✕ | ✕ | not recorded | not recorded | not recorded | ✕ | not recorded | ✕ | ✕ |
 | `hostlink` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
 | `hotspot` | pass (seed) | pass (seed) | pass (seed) | pass (seed) | not recorded | off | pass, needs re-run | pass, needs re-run | not written | off | not recorded |
+| `hotspot_history` | not recorded | not recorded | not recorded | not recorded | not recorded | off | off | not recorded | off | off | not recorded |
+| `hotspot_wake` | not recorded | not recorded | not recorded | not recorded | not recorded | off | off | not recorded | off | off | not recorded |
 | `hotspot_ysf` | not recorded | off | not recorded | not recorded | off | off | not recorded | off | off | off | not recorded |
 | `split_duplex` | pass (seed) | off | pass (seed) | not written | not written | off | partial, needs re-run | not written | not written | not written | not recorded |
 | `debuglink` | pass (seed) | pass (seed) | pass (seed) | pass (seed) | pass (seed) | not recorded | pass, needs re-run | pass, needs re-run | pass | partial, needs re-run | pass, needs re-run |
@@ -274,6 +276,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `HOTSPOT_SPLIT` | ● | ○ | ● | … | … | ○ | ● | … | … | … | ● |
 | `HOTSPOT_YSF` | ● | ○ | ● | ● | ○ | ○ | ● | ○ | ○ | ○ | ● |
 | `HOTSPOT_HISTORY` | ● | ● | ● | ● | ● | ○ | ○ | ● | ○ | ○ | ● |
+| `HOTSPOT_WAKE` | ● | ● | ● | ● | ● | ○ | ○ | ● | ○ | ○ | ● |
 | `DEBUGLINK` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | `DEBUGLINK_DMRIP` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `DEBUG_MEM` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
@@ -430,7 +433,8 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | MMDVM hotspot | `HOTSPOT` | 33,868 | 12,700 | Includes split duplex and MMDVM SFR where built. MD-380: size estimated |
 | Split duplex repeater (two radios, one duplex modem) | `HOTSPOT_SPLIT` | 18,356 | — | MD-380: HR_C6000-only glue. DM-1701, DM-32UV, DM-1801 Pro: each half checked alone on the SDR bench; one pair (DM-1801 Pro TX, DM-32UV RX) with a subscriber: 29 of 31 calls on the right slot |
 | YSF through the hotspot | `HOTSPOT_YSF` | — | — | This fork's. DM-32UV 5,088 (not measured on the two columns' radios); 3,840 B of RAM. Needs `HOTSPOT` and `YSF`. Off by default on the DM-1701, for flash. Off: the hotspot takes DMR only ([mmdvm-protocol.md](spec/mmdvm-protocol.md) 2.15) |
-| The hotspot screen's recent callers | `HOTSPOT_HISTORY` | — | — | This fork's. DM-32UV 800 (not measured on the two columns' radios); 240 B of RAM. Switch on vs off with GCC 15. Needs `HOTSPOT`. Off by default on the MD-9600, for flash. Off: the hotspot screen shows the last call only ([ui.md](spec/ui.md) 2.10) |
+| The hotspot screen's recent callers | `HOTSPOT_HISTORY` | — | — | This fork's. DM-32UV 732 (not measured on the two columns' radios); 248 B of RAM. Switch on vs off with GCC 15. Needs `HOTSPOT`. Off by default on the MD-9600, for flash. Off: the hotspot screen shows the last call only ([ui.md](spec/ui.md) 2.10) |
+| Wake on hotspot call, Settings > Display | `HOTSPOT_WAKE` | — | — | This fork's. DM-32UV 152 (not measured on the two columns' radios); 8 B of RAM. Switch on vs off with GCC 15. Needs `HOTSPOT`. Off by default on the MD-9600, for flash. Off: no row, a hotspot call doesn't light the screen ([ui.md](spec/ui.md) 2.11) |
 | Debug link | `DEBUGLINK` | 88,944 | 80,128 |  |
 | Task stacks in the debug link view | `TASK_STACKS` | 976 | 944 | Each task's least free stack, the `tasks` view section ([debuglink](spec/debuglink.md) 3.7) |
 | Memory and pin access on the debug link | `DEBUG_MEM` | 928 | 664 | Reads of any address and, armed with a key, writes, bit changes and GPIO pin changes ([debuglink](spec/debuglink.md) 3.24) |

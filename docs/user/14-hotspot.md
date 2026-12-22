@@ -77,11 +77,14 @@ The hotspot screen shows:
 - the frequency, the color code and the power the hotspot transmits at;
 - the recent callers, newest first, a line each: where the call came from ("RF" for a radio nearby, "Net" for the
   network), the caller's DMR ID and how long ago. A call still on the air shows "now". The newest line also shows the
-  talkgroup. On a narrow screen, a line with a long ID or talkgroup leaves out how long ago.
+  talkgroup. On a narrow screen, a line with a long ID or talkgroup leaves out the time or "now".
 
 A caller heard again moves to the top. The screen lists as many callers as it has room for, up to 10. The list stays
 when the hotspot stops and starts again, and clears when the radio turns off. On a screen too small for a list, the
 hotspot screen shows the current or last call only, with its source, the caller and the talkgroup.
+
+To light the screen while a call is on the air, turn on **Wake on hotspot call** in Settings > Display
+([Settings](17-settings.md)). The setting is off by default.
 
 **OK**, **6** (Tools), **3** (Hotspot) shows how to start hotspot mode. While it runs, the page has a "Stop hotspot"
 row.

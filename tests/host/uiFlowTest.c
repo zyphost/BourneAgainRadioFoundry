@@ -51,6 +51,19 @@
 #define SAVER_UPS	""
 #define SAVER_UPS_N	0
 #endif
+// The rows of this fork between Call history or Wake on hotspot call and Dim during receive (Settings > Display)
+#if CONFIG_BIG_CALLER && CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
+#define CALLER_UPS	" up up"
+#elif CONFIG_BIG_CALLER || (CONFIG_YSF && CONFIG_YSF_CALL_SCREEN)
+#define CALLER_UPS	" up"
+#else
+#define CALLER_UPS	""
+#endif
+#if CONFIG_HOTSPOT_WAKE		// its row is under Call history's
+#define HIST_UPS	CALLER_UPS " up"
+#else
+#define HIST_UPS	CALLER_UPS
+#endif
 // This fork's YSF call screen row sits under Caller ID size (Settings > Display)
 #if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
 #define YSF_CALL_UP	" up"
@@ -2280,6 +2293,29 @@ static const flow_t ysf_dual_flows[] = {
 	  "dual=1 shows=N1ABC hides=VW: hides=87.6_km", 0, false },
 };
 #endif
+#if CONFIG_HOTSPOT_WAKE
+// Wake on hotspot call (docs/spec/ui.md 2.11): backlight:5 dims at 5 s and goes off at 20 s. The row is set184
+// (UI_SET_HOTSPOT_WAKE), under Call history
+#define WAKE_ROW	"ok 7 2 up" SAVER_UPS " up up" CALLER_UPS
+static const flow_t hs_wake_flows[] = {
+	{ "S wake for hotspot calls: Off by default", WAKE_ROW, "wait:100", "shows=Wake_on_hotspot_call set184=0", 0, false },
+	{ "S wake for hotspot calls to the setting", WAKE_ROW " ok", "wait:100", "shows=Wake_on_hotspot_call set184=1", 0,
+	  false },
+	{ "S wake for hotspot calls off again", WAKE_ROW " ok ok", "wait:100", "set184=0", 0, false },
+#if CONFIG_HOTSPOT_YSF
+	// Dark before the call; on for as long as it is on the air, past the off time; then Dim and Off from its end
+	{ "15 YSF hotspot: a call wakes the screen (setting on)", "backlight:5 " WAKE_ROW " ok hotspot:ysfidle",
+	  "wait:20500 expect:backlight=0 hscall:Q0ALF:net expect:backlight=100 wait:30000 expect:backlight=100 "
+	  "hscall:end wait:5000", "screen=hotspot backlight=20", 0, false },
+	{ "15 YSF hotspot: an RF call wakes the screen (setting on)", "backlight:5 " WAKE_ROW " ok hotspot:ysfidle",
+	  "wait:20500 expect:backlight=0 hscall:Q0BRV:rf", "backlight=100", 0, false },
+	{ "15 YSF hotspot: dark again after the call", "backlight:5 " WAKE_ROW " ok hotspot:ysfidle",
+	  "wait:20500 hscall:Q0ALF:net wait:1000 hscall:end wait:20500", "backlight=0", 0, false },
+	{ "15 YSF hotspot: a call leaves the screen dark (setting off, the default)", "backlight:5 hotspot:ysfidle",
+	  "wait:20500 expect:backlight=0 hscall:Q0ALF:net", "screen=hotspot shows=Q0ALF backlight=0", 0, false },
+#endif
+};
+#endif
 #if CONFIG_HOTSPOT_HISTORY
 // The hotspot screen's recent callers (docs/spec/ui.md 2.10), on displays with room for several rows. Order, the rows
 // that fit and the single line of a small display: hotspot_history_checks
@@ -4084,13 +4120,6 @@ static int hist_y(const char *text, int *h)	// where the text is, -1 when it isn
 	return sim_text_bounds(text, &x, &y, &w, h) ? y : -1;
 }
 
-#if CONFIG_BIG_CALLER && CONFIG_YSF && CONFIG_YSF_CALL_SCREEN	// the rows between it and Standby blink
-#define HIST_UPS	" up up"
-#elif CONFIG_BIG_CALLER || (CONFIG_YSF && CONFIG_YSF_CALL_SCREEN)
-#define HIST_UPS	" up"
-#else
-#define HIST_UPS	""
-#endif
 #define HIST_CALLS	"history:on call:9994444,91,g wait:3000 call:9995678,91,g wait:3000 call:9997777,91,g wait:3000 " \
 			"call:9991234,91,g wait:3000"
 static void home_history_checks(void)
@@ -4611,6 +4640,10 @@ int main(void)
 #if CONFIG_YSF
 	for (size_t i = 0; i < sizeof ysf_dual_flows / sizeof ysf_dual_flows[0]; i++)
 		run_flow(&ysf_dual_flows[i], sim_geom_find("240x320"), SIM_MAP_K, "K 240x320");
+#endif
+#if CONFIG_HOTSPOT_WAKE
+	for (size_t i = 0; i < sizeof hs_wake_flows / sizeof hs_wake_flows[0]; i++)	// the menu path: Dim during receive offered
+		run_flow(&hs_wake_flows[i], sim_geom_find("240x320i10x5"), SIM_MAP_K, "K 240x320i10x5");
 #endif
 #if CONFIG_HOTSPOT_HISTORY
 	static const char *const hs_geoms[] = { "240x320", "160x128", "320x240" };

@@ -614,6 +614,15 @@ color code and power line, in place of the last call's line. No setting turns it
 - **Known limit**: a YSF call joined without its header keeps the previous callsign until the header is heard, so the
   previous caller shows "now" until then. The single line does the same.
 
+### 2.11 Wake on hotspot call
+
+With `CONFIG_HOTSPOT_WAKE` and Settings > Display > Wake on hotspot call on (`UI_SET_HOTSPOT_WAKE`, `disp_flags`
+bit 6, off by default), a call through the hotspot lights the screen. `radio_view_wakes` stays false in hotspot mode
+(the host's traffic), so the UI does it: while `ui_app_tick`'s view of the hotspot shows a call on the air
+(`receiving` from RF or `transmitting` from the network), the UI asks for the light as a banner does
+(`ui_app_take_wake`). The Backlight Dim and Off times count from the end of the call, and a setting that never turns
+the light off is unchanged. Off, or built without the switch, the screen lights for a key, not for a hotspot call.
+
 ## 3. Key meanings
 
 The same on every screen (information-architecture.md, key maps 7.1 to 7.5):
@@ -827,6 +836,7 @@ A zone share offer's banner has no timer (`ui_banner_t.hold`): it stays over eve
 | `CONFIG_YSF_CALL_SCREEN` | = YSF | this fork's YSF call screen (2.8) is left out: no Display row, Home during YSF calls. The setting stays stored |
 | `CONFIG_HOME_HISTORY` | = DMR | this fork's Call history (2.9) is left out: no Display row, the last call only. The setting stays stored |
 | `CONFIG_HOTSPOT_HISTORY` | = HOTSPOT | this fork's list of the hotspot's recent callers (2.10) is left out: the hotspot screen shows the last call only |
+| `CONFIG_HOTSPOT_WAKE` | = HOTSPOT | this fork's Wake on hotspot call (2.11) is left out: no Display row, a hotspot call doesn't light the screen. The setting stays stored |
 
 Screens for features that are off (`CONFIG_DMR`, `CONFIG_HOTSPOT`, `CONFIG_VFO`, `CONFIG_SCAN`, data features) are
 left out or dimmed with the feature. Some radios' default images have only a few KB free (`docs/feature-matrix.md`); the UI was about 50 KB when last measured (`gfx` + fonts about 11 KB, screens and behavior the rest). The frame buffer (40 KB by default) bounds the display: 240x320 at

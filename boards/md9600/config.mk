@@ -77,6 +77,8 @@ MAXIMAL_SKIP += WATCH_SLOTS
 CONFIG_BIG_CALLER ?= n
 # The hotspot screen's list of recent callers too: with it the image ran 656 bytes over the app region
 CONFIG_HOTSPOT_HISTORY ?= n
+# Wake on hotspot call too: with it the image ran 120 bytes over the app region
+CONFIG_HOTSPOT_WAKE ?= n
 # Audio linking (USRP, about 3.3 KB) and SNMP (about 7 KB) too: with them the image ran 7,488 bytes over the app region
 # after the 2026-12-21 sync. The maximal build still has both
 CONFIG_NET_USRP ?= n

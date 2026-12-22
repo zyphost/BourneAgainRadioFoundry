@@ -4675,6 +4675,11 @@ msgid "Call history"
 msgstr "通话记录"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_WAKE_HOTSPOT_CALLS"
+msgid "Wake on hotspot call"
+msgstr "热点呼叫时亮屏"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_CALLER_ID_SIZE"
 msgid "Caller ID size"
 msgstr "来电方字号"

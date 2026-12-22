@@ -1972,6 +1972,9 @@ static hotspot_view_t hs_view;	// the tick's, which the screen draws
 #if CONFIG_HOTSPOT_HISTORY
 static hs_history_t hs_calls;	// RAM only: kept while the hotspot stops and starts, gone at a restart (ui_app_init)
 #endif
+#if CONFIG_HOTSPOT_WAKE
+static bool hs_wake;		// Settings > Display > Wake on hotspot call
+#endif
 
 static bool in_hotspot(void)
 {
@@ -1984,6 +1987,10 @@ static bool in_hotspot(void)
 static __attribute__((noinline)) void hotspot_tick(uint32_t now_ms)
 {
 	hotspot_get_view(&hs_view);
+#if CONFIG_HOTSPOT_WAKE
+	if (hs_wake && (hs_view.receiving || hs_view.transmitting))
+		wake_req = true;	// each tick of the call, so Backlight Dim/Off count from its end
+#endif
 #if CONFIG_HOTSPOT_HISTORY
 	hs_history_note(&hs_calls, &hs_view, now_ms);
 #else
@@ -2205,6 +2212,9 @@ void ui_app_init(void)
 #if CONFIG_HOME_HISTORY
 	ui_apply_setting(UI_SET_HOME_HISTORY, ui_svc_setting_get(UI_SET_HOME_HISTORY));	// this fork's
 #endif
+#if CONFIG_HOTSPOT_WAKE
+	ui_apply_setting(UI_SET_HOTSPOT_WAKE, ui_svc_setting_get(UI_SET_HOTSPOT_WAKE));	// this fork's
+#endif
 #if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
 	ui_apply_setting(UI_SET_YSF_CALL_SCREEN, ui_svc_setting_get(UI_SET_YSF_CALL_SCREEN));	// this fork's
 #endif
@@ -2335,6 +2345,11 @@ void ui_apply_setting(uint8_t id, int32_t v)
 #if CONFIG_HOME_HISTORY
 	case UI_SET_HOME_HISTORY:
 		ui_home_history_set(v != 0);
+		break;
+#endif
+#if CONFIG_HOTSPOT_WAKE
+	case UI_SET_HOTSPOT_WAKE:
+		hs_wake = v != 0;
 		break;
 #endif
 #if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN

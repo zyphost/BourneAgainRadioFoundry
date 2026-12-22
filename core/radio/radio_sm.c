@@ -457,7 +457,7 @@ static uint8_t channel_power(const channel_t *ch)
 bool radio_view_wakes(const radio_view_t *v)
 {
 	if (v->hotspot) {
-		return false;		// the host's traffic
+		return false;		// the host's traffic (the UI's Wake on hotspot call setting, ui_app.c, lights it)
 	}
 	switch (v->state) {
 	case RS_TX:
