@@ -32,10 +32,9 @@ they are.
 - **Sample callsigns** in the simulator, the tests and the gallery are fictitious, Q0 prefix (`Q0TEST`, `Q0ALF`,
   `Q0BRV`, `Q0CHL`). Never a real callsign.
 - **Docs:** generic docs name no radio (`tools/check_generic.py`). Run `python3 tools/check_doc_links.py`.
-- **Firmware:** `make BOARD=dm32 VARIANT=amateur`, `make BOARD=mduv380` and `make BOARD=md9600` each build with 0
-  warnings. The MD-9600 had 92 B free on main e4146dbe. If it overflows, set `CONFIG_HOTSPOT_HISTORY ?= n` in
-  `boards/md9600/config.mk` with a one-line reason, as `boards/dm1701/config.mk` does for HOTSPOT_YSF. If the wake
-  alone overflows it, report that.
+- **Firmware:** the images named in each task's dispatch build with 0 warnings. One of them had 92 B free on main
+  e4146dbe. If an image overflows, set the switch `?= n` in that board's `config.mk` with a one-line reason, as other
+  boards do for HOTSPOT_YSF.
 - **Environment for every build or test command:**
   `export RFOUNDRY_THIRD_PARTY=/home/aarong/code/zyphost/BourneAgainRadioFoundry/third_party ARM_GCC_DIR=$HOME/opt/ccache-arm/ CSKY_GCC_DIR=$HOME/toolchains/ccache-csky/ PATH=~/.venvs/rfoundry/bin:$PATH`
 - **Commits:** SPDX headers on new files. The last line of each commit message is
@@ -199,14 +198,14 @@ the Settings > Display section of the user docs (find it with `grep -rln "Call h
   `python3 tools/check_doc_links.py` and `python3 tools/check_generic.py`.
 - [ ] **Step 5: Gallery:** run `make -C tests/host ui-gallery`. The Settings > Display pages change by one row. Commit
   only the PNGs that show that page, plus the sheets if the generator rewrites them.
-- [ ] **Step 6: Firmware sizes:** build dm32 amateur, mduv380 and md9600 (`BUILD=build/t-md9600`), each with 0 warnings.
-  Then build dm32 amateur twice more: with `CONFIG_HOTSPOT_HISTORY=n BUILD=build/t-nohist` and with
-  `CONFIG_HOTSPOT_WAKE=n BUILD=build/t-nowake`. Record each image size and each switch's cost on dm32 (on minus off).
-  Put the costs in `docs/build-config.md`'s rows and the CHANGELOG entry. If md9600 overflows, turn off
-  `CONFIG_HOTSPOT_WAKE` there first, then `CONFIG_HOTSPOT_HISTORY`, each with a one-line reason in
-  `boards/md9600/config.mk`. Then `rm -rf build/t-*`.
+- [ ] **Step 6: Firmware sizes:** build the images named in the dispatch, each with 0 warnings. Then build the first
+  of them twice more: with `CONFIG_HOTSPOT_HISTORY=n BUILD=build/t-nohist` and with `CONFIG_HOTSPOT_WAKE=n
+  BUILD=build/t-nowake`. Record each image size and each switch's cost (on minus off). Put the costs in
+  `docs/build-config.md`'s rows and the CHANGELOG entry. If an image overflows, turn off `CONFIG_HOTSPOT_WAKE` there
+  first, then `CONFIG_HOTSPOT_HISTORY`, each with a one-line reason in that board's `config.mk`. Then
+  `rm -rf build/t-*`.
 - [ ] **Step 7: Commit** as "UI: Wake for hotspot calls (Settings > Display, off by default)".
 - [ ] **Step 8: Matrix and checks.** After the last commit, run `python3 tools/boards.py docs`, and amend if the
   feature matrix changed. Then run `tools/boards.py docs --check --floor origin/main` ("docs current"),
   `python3 tools/check_protocol_ids.py`, `python3 -m pytest tests/hil --collect-only -q`, and
-  `JOBS=4 tools/ci.sh --quick --board dm32,mduv380` ("all checks passed"). Then `rm -rf build/ci`.
+  the quick CI run named in the dispatch ("all checks passed"). Then `rm -rf build/ci`.

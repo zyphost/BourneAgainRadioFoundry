@@ -49,7 +49,7 @@ Self Only setting lets only the owner's own callsign through from the air.
 ## Constraints
 
 - A build switch, `CONFIG_HOTSPOT_HISTORY` (`config/features.mk`, `core/config.h`, `docs/build-config.md`). It needs
-  `CONFIG_HOTSPOT` and defaults to it, and is off in a board's `config.mk` where the image doesn't fit. The MD-9600 had
+  `CONFIG_HOTSPOT` and defaults to it, and is off in a board's `config.mk` where the image doesn't fit. One image had
   92 B free on 2026-12-22. The build stays clean with the switch off.
 - Guard each definition with the same condition as its callers (AGENTS.md). Home's history row drawing
   (`draw_history_row`, under `CONFIG_HOME_HISTORY`) may be shared by widening its guard to both switches.
