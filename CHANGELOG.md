@@ -14,6 +14,24 @@ repeated here.
 
 ## Unreleased
 
+### Synced with upstream at `d31a1335` (#38)
+
+2026-12-21.
+
+- Brings upstream's Bluetooth stack and modules, signed FOTA updates, USRP FM for the gateway and over serial links,
+  the charging screen, P25 trunking that follows patched and simulselect calls, DMR repeater wake-up and reply fixes,
+  and dual watch fixes: a look finds a call in progress, and a zone picked in Zones or Find skips the other channel.
+- Dual watch with three or more watch slots: a zone picked in Zones or Find skips every channel another slot has. When
+  no channel is left, the toast says that every channel in the zone is already watched.
+- Debug link: upstream's `bt`, `fota` and `aprs_rx` sections took 45 to 47, so the fork's moved to `leds` 48, `watch`
+  49 and `rxaudio` 50. The fork's setting item ids moved up by five, after upstream's Bluetooth settings. They are not
+  stored.
+- Settings: no fork byte moved, so settings carry over unchanged. Upstream gave its spare byte 407 to Bluetooth
+  options; a record this fork wrote before 2026-12-09 had Dim during receive there, which only a radio with a
+  Bluetooth module reads.
+- Sizes: the RT3S image has 156 bytes free of 720 KB (about 8 KB before the sync), so the next RT3S feature needs a
+  cut. The DM-32UV amateur image is 841,388 bytes of 880 KB.
+
 ### Code themes (#35)
 
 2026-12-20. Every radio with a color display.
