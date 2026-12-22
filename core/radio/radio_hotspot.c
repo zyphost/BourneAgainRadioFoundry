@@ -222,13 +222,13 @@ static bool hs_ysf_can_fn(void)
 	return hs_ysf_can;
 }
 
-// A session request not posted yet, posted now. False: lost again (the queue still full), it waits on
-static bool ysf_post_unposted(void)
+// A session request not posted yet, posted now (must: waiting for room). False: lost again, it waits on
+static bool ysf_post_unposted(bool must)
 {
 	if (!ysf_unposted) {
 		return true;
 	}
-	if (!post(RREQ_HS_YSF, ysf_unposted_on ? 1 : 0, 0, true)) {
+	if (!post(RREQ_HS_YSF, ysf_unposted_on ? 1 : 0, 0, must)) {
 		return false;
 	}
 	ysf_unposted = false;
@@ -243,13 +243,13 @@ static void hs_ysf_session(bool on)
 {
 	ysf_unposted = true;	// replaces one still waiting
 	ysf_unposted_on = on;
-	(void)ysf_post_unposted();
+	(void)ysf_post_unposted(true);
 }
 
 // False until every session request is posted and the radio task has handled it
 static bool hs_ysf_settled(void)
 {
-	return ysf_post_unposted() && __atomic_load_n(&ysf_handled, __ATOMIC_ACQUIRE) == ysf_posted;
+	return ysf_post_unposted(true) && __atomic_load_n(&ysf_handled, __ATOMIC_ACQUIRE) == ysf_posted;
 }
 
 // Radio task: an RREQ_HS_YSF handled (acted on or refused). Its release orders the session's open or close before it
@@ -258,10 +258,11 @@ void radio_hs_ysf_handled(void)
 	__atomic_store_n(&ysf_handled, ysf_handled + 1, __ATOMIC_RELEASE);
 }
 
-// The engine asks while it has frames and for each GET_STATUS: a lost open is posted again here, while the session runs
+// The engine asks while it has frames and for each GET_STATUS: a lost open is posted again here, while the session
+// runs, without waiting for room (ops never hold up an MMDVM reply)
 static bool hs_ysf_ready_fn(void)
 {
-	return ysf_post_unposted() && hs_ysf_ready;
+	return ysf_post_unposted(false) && hs_ysf_ready;
 }
 
 // Every key is answered once (radio_sm.c answers the ones it gets); a lost one here, at once

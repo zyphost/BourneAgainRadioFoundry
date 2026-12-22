@@ -7064,7 +7064,7 @@ static void fm_tx_end(radio_sm_t *sm, bool keyed, uint32_t now_ms)
 		}
 	}
 	sm->tx_end_ms = now_ms;
-	if (sm->retune_pending) {
+	if (sm->retune_pending && !sm->hotspot) {	// in hotspot mode hotspot_leave's tune is the one
 		sm->retune_pending = false;
 		tune(sm, now_ms);	// a temporary bandwidth or RX tone was undone during TX
 	}
@@ -7517,6 +7517,13 @@ static uint8_t air_heard(const radio_sm_t *sm)
 // On an air mode's channel, the board in its digital mode and tuned: the engine starts (dmr_end stopped any before)
 static void air_begin(radio_sm_t *sm)
 {
+#if CONFIG_HOTSPOT
+	if (sm->hotspot) {
+		// The hotspot has the modem, and a YSF session board.air and the engines' memory (radio_hs_ysf.c): the
+		// channel's engine starts at hotspot_leave's tune
+		return;
+	}
+#endif
 #if CONFIG_YSF
 	if (sm->view.ch.mode == RADIO_MODE_YSF) {
 		radio_ysf_begin(&sm->view.ch, air_number(sm));
@@ -8297,15 +8304,13 @@ static void hs_ysf_key(radio_sm_t *sm, uint32_t now_ms)
 		sm->view.tx_auto = true;
 	}
 	sm->view.last_tx_ms = now_ms != 0 ? now_ms : 1;
-	sm->view.tx_elapsed_ms = 0;
-	sm->tx_start_ms = now_ms;
 	outputs(sm);
 	changed(sm);
 }
 
 // Every RADIO_TICK_MS in a YSF session: a transmission's end answered; a hold (TX inhibit, a critical battery) cuts
-// one at once, as it drops the DMR keying (hotspot_arm)
-static void hs_ysf_tick(radio_sm_t *sm)
+// one at once, as it drops the DMR keying (hotspot_arm); a refused open tried again
+static void hs_ysf_tick(radio_sm_t *sm, uint32_t now_ms)
 {
 	if (radio_hs_ysf_tx_state() == AIR_TX_DONE) {
 		// tx_failed's acquire orders the provider's fills before the answer. Unkeyed already: the radio cut it
@@ -8322,6 +8327,11 @@ static void hs_ysf_tick(radio_sm_t *sm)
 	if (sm->hs_ysf_keyed && tx_held(sm)) {
 		radio_hs_ysf_abort();
 		hs_ysf_unkey(sm);
+	}
+	// An open refused (the session's, after a refused key, after the CW ID): tried again, not at every tick
+	if (!radio_hs_ysf_is_open() && sm->cw_phase == 0 && now_ms - sm->hs_ysf_open_ms >= RADIO_HS_YSF_REOPEN_MS) {
+		sm->hs_ysf_open_ms = now_ms;
+		(void)radio_hs_ysf_open();
 	}
 }
 #endif
@@ -11711,7 +11721,7 @@ void radio_sm_tick(radio_sm_t *sm, uint32_t now_ms)
 #endif
 #if CONFIG_HOTSPOT_YSF
 	if (sm->hs_ysf) {
-		hs_ysf_tick(sm);
+		hs_ysf_tick(sm, now_ms);
 	}
 #endif
 #if CONFIG_DMR

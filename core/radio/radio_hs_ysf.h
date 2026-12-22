@@ -14,6 +14,9 @@
 #include <stdint.h>
 #include "config.h"
 
+// A refused open is tried again this often while the session should be open (radio_sm.c)
+#define RADIO_HS_YSF_REOPEN_MS	500
+
 typedef struct {
 	uint32_t open_fails;	// opens refused: no memory, no fit for YSF receive and transmit, the provider said no
 	uint32_t sent, unsent;	// keys answered (hotspot_ysf_air_tx_done): went on air / refused, failed or cut
@@ -32,7 +35,7 @@ void radio_hs_ysf_retuned(void);	// after a retune: the receiver and the framer 
 bool radio_hs_ysf_prime(void);
 bool radio_hs_ysf_go(void);
 // Primed but not begun (tx() or go refused): the transmit side idle again at once, whatever the provider does with a
-// transmission it never began (the session is opened again; refused: closed, counted)
+// transmission it never began (the session is opened again; refused: closed, counted, tried again)
 void radio_hs_ysf_unprime(void);
 void radio_hs_ysf_abort(void);
 uint8_t radio_hs_ysf_tx_state(void);	// air_tx_state_t; AIR_TX_IDLE while closed

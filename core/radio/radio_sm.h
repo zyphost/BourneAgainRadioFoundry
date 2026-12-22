@@ -609,6 +609,7 @@ typedef struct {
 	bool hs_ysf;			// hotspot: a YSF session (its air session closed while a CW ID is keyed)
 	bool hs_ysf_tx;			// ... a transmission handed to the provider, its key not answered yet
 	bool hs_ysf_keyed;		// ... and board.radio->tx() keyed for it (until tx_off)
+	uint32_t hs_ysf_open_ms;	// ... the last open tried again after a refused one (hs_ysf_tick)
 #endif
 #if RADIO_SM_CW
 	uint8_t cw_phase;		// a CW ID: CW_* in radio_sm.c, 0 = not keying

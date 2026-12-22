@@ -28,9 +28,9 @@ typedef struct {
 #endif
 } hs_ysf_mem_t;
 
-// The YSF engine's memory (radio_air_engine_get), so no RAM of its own: the YSF engine never runs in hotspot mode.
-// hotspot_enter stops it (dmr_end, air_stop) before the hotspot has the radio, and a channel's engine starts only in
-// tune, which waits for hotspot mode to end
+// The YSF engine's memory (radio_air_engine_get), so no RAM of its own: no air engine runs in hotspot mode.
+// hotspot_enter stops a channel's engine (dmr_end, air_stop) before the hotspot has the radio, and radio_sm.c's
+// air_begin, where a channel's engine starts, refuses while sm->hotspot
 _Static_assert(sizeof(hs_ysf_mem_t) <= sizeof(ysf_engine_t), "the hotspot's session fits the YSF engine's memory");
 
 static hs_ysf_mem_t *volatile m;	// while open
