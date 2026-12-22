@@ -330,7 +330,9 @@ void hotspot_set_power_cap(uint8_t cap)
 		radio->set_power(level_capped(rf_level));
 	}
 }
+#endif
 
+#if CONFIG_HOTSPOT_SPLIT || CONFIG_HOTSPOT_YSF
 bool hotspot_rssi_byte(int16_t rssi_dbm, uint8_t *raw)
 {
 	return rssi_raw(rssi_dbm, raw);

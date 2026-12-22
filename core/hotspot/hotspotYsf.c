@@ -12,6 +12,12 @@ typedef struct {
 	uint8_t fi;		// its FICH's, YSF_FI_COMMS if that didn't decode
 } slot_t;
 
+typedef struct {
+	uint8_t frame[YSF_FRAME_BYTES];
+	int16_t rssi_dbm;
+	bool lost;		// no frame: the receiver lost the call here
+} up_slot_t;
+
 static struct {
 	const hotspot_radio_ops_t *radio;
 	hotspot_send_fn send;
@@ -21,14 +27,26 @@ static struct {
 	slot_t queue[HS_YSF_QUEUE];
 	uint32_t head, tail;
 
+	// The way up: head is the air provider's, tail the host link task's
+	up_slot_t up[HS_YSF_UP_FRAMES];
+	uint32_t up_head, up_tail;
+	// A loss that found the ring full. The provider sets it and adds nothing while it is set, the host link task
+	// clears it once it has drained the ring, so the loss keeps its place
+	bool lost_pending;
+
 	// Host link task
 	bool keyed;		// ysf_key called, its tx_done not yet acted on
 	bool follow;		// a call waited behind the last one's terminator: key without waiting for more
 	bool skip;		// dropping the rest of a call, up to its terminator or the next call's header
 	bool tx_overflow;
 	uint32_t abort_head;	// with abort: where the queue's dropped frames end
-	uint32_t last_ms;	// the last frame queued
+	uint32_t last_ms;	// the last frame queued, or dropped as the rest of a call
 	ysf_fec_work_t work;
+	bool receiving;
+	bool uplink;
+	uint32_t overflow_seen;	// up_overflow as of the last hotspot_ysf_rx_overflow()
+	char last_cs[YSF_CS_LEN + 1];
+	bool last_from_net;
 
 	// Set by one side for the other
 	volatile bool abort;	// host link: end the transmission
@@ -66,8 +84,8 @@ static bool term_queued(void)
 	return false;
 }
 
-// Drop the call at the front of the queue. What hasn't arrived of it yet is dropped as it comes in. A header ends
-// the drop too, so a lost terminator doesn't take the next call with it
+// Drop the call at the front of the queue. What hasn't arrived of it yet is dropped as it comes in. A header or
+// HS_YSF_STALE_MS without a frame ends the drop too, so a lost terminator doesn't take the next call with it
 static void drop_call(void)
 {
 	uint32_t i = hs.tail;
@@ -129,9 +147,79 @@ static bool ready(void)
 	return hs.radio && hs.radio->ysf_ready && hs.radio->ysf_ready();
 }
 
-static bool receiving(void)
+// A header's source callsign, "" if its CSD1 doesn't decode
+static void note_call(const uint8_t *frame, bool from_net)
 {
-	return false;		// there is no uplink yet
+	uint8_t csd[YSF_CSD_BYTES];
+	unsigned n = 0;
+
+	if (ysf_csd_get(frame, NULL, 0, &hs.work, csd) >= 0) {
+		for (unsigned i = 0; i < YSF_CS_LEN; i++) {
+			uint8_t c = csd[YSF_CS_LEN + i];	// the destination comes first
+
+			hs.last_cs[i] = (c >= 0x20 && c < 0x7F) ? (char)c : ' ';
+			if (hs.last_cs[i] != ' ')
+				n = i + 1;
+		}
+	}
+	hs.last_cs[n] = '\0';
+	hs.last_from_net = from_net;
+}
+
+static void send_up(const up_slot_t *s)
+{
+	uint8_t p[1 + YSF_FRAME_BYTES + 2], raw;
+	ysf_fich_t f;
+
+	hs.receiving = true;
+	if (ysf_fich_get(s->frame, NULL, &hs.work, &f) >= 0 && f.fi == YSF_FI_HEADER)
+		note_call(s->frame, false);
+	if (!hs.uplink)
+		return;
+	p[0] = 0x01;
+	memcpy(p + 1, s->frame, YSF_FRAME_BYTES);
+	p[1 + YSF_FRAME_BYTES] = 0;
+	p[2 + YSF_FRAME_BYTES] = hotspot_rssi_byte(s->rssi_dbm, &raw) ? raw : 0;
+	hs.send(MMDVM_YSF_DATA, p, sizeof(p));
+	hs.stats.rf_frames_up++;
+}
+
+// The call being heard is over
+static void close_call(void)
+{
+	if (hs.receiving && hs.uplink) {
+		hs.send(MMDVM_YSF_LOST, NULL, 0);
+		hs.stats.rf_lost++;
+	}
+	hs.receiving = false;
+}
+
+static void drain_up(void)
+{
+	// read before the ring: all that is in it then came before the loss
+	bool lost = __atomic_load_n(&hs.lost_pending, __ATOMIC_ACQUIRE);
+
+	while (hs.up_tail != __atomic_load_n(&hs.up_head, __ATOMIC_ACQUIRE)) {
+		const up_slot_t *s = &hs.up[hs.up_tail % HS_YSF_UP_FRAMES];
+
+		if (s->lost)
+			close_call();
+		else
+			send_up(s);
+		__atomic_store_n(&hs.up_tail, hs.up_tail + 1, __ATOMIC_RELEASE);
+	}
+	if (lost) {
+		close_call();
+		__atomic_store_n(&hs.lost_pending, false, __ATOMIC_RELEASE);
+	}
+}
+
+// What is in the ring belongs to no call any more
+static void drop_up(void)
+{
+	__atomic_store_n(&hs.up_tail, __atomic_load_n(&hs.up_head, __ATOMIC_ACQUIRE), __ATOMIC_RELEASE);
+	__atomic_store_n(&hs.lost_pending, false, __ATOMIC_RELEASE);
+	hs.receiving = false;
 }
 
 void hotspot_ysf_init(const hotspot_radio_ops_t *radio, hotspot_send_fn send)
@@ -139,17 +227,21 @@ void hotspot_ysf_init(const hotspot_radio_ops_t *radio, hotspot_send_fn send)
 	memset(&hs, 0, sizeof(hs));
 	hs.radio = radio;
 	hs.send = send;
+	hs.uplink = true;
 }
 
 void hotspot_ysf_begin(void)
 {
 	drop_all();
+	drop_up();
 	hs.tx_overflow = false;
+	hs.overflow_seen = hs.stats.up_overflow;
 }
 
 void hotspot_ysf_end(void)
 {
 	drop_all();
+	drop_up();
 }
 
 void hotspot_ysf_idle(void)
@@ -159,6 +251,8 @@ void hotspot_ysf_idle(void)
 
 void hotspot_ysf_retune(void)
 {
+	close_call();		// the host has no RF watchdog
+	drop_up();
 	drop_all();
 }
 
@@ -170,10 +264,18 @@ uint8_t hotspot_ysf_net_frame(const uint8_t frame[YSF_FRAME_BYTES], uint32_t now
 
 	if (ysf_fich_get(frame, NULL, &hs.work, &f) >= 0)
 		fi = f.fi;
+	// the dropped call has gone quiet: this one is another, header or not
+	if (hs.skip && now_ms - hs.last_ms >= HS_YSF_STALE_MS)
+		hs.skip = false;
 	if (hs.skip) {
+		hs.last_ms = now_ms;
 		hs.skip = fi != YSF_FI_TERM && fi != YSF_FI_HEADER;
 		if (fi != YSF_FI_HEADER)
 			return 0;
+	}
+	if (hs.receiving) {
+		hs.stats.rx_drops++;
+		return 0;
 	}
 	if (queued() >= HS_YSF_QUEUE) {
 		hs.tx_overflow = true;
@@ -186,8 +288,10 @@ uint8_t hotspot_ysf_net_frame(const uint8_t frame[YSF_FRAME_BYTES], uint32_t now
 	__atomic_store_n(&hs.head, hs.head + 1, __ATOMIC_RELEASE);
 	hs.last_ms = now_ms;
 	hs.stats.net_frames++;
-	if (fi == YSF_FI_HEADER)
+	if (fi == YSF_FI_HEADER) {
 		hs.stats.net_calls++;
+		note_call(frame, true);
+	}
 	return 0;
 }
 
@@ -195,7 +299,7 @@ uint8_t hotspot_ysf_space(void)
 {
 	uint32_t used = queued() + HS_YSF_MARGIN;
 
-	if (!ready() || receiving() || used >= HS_YSF_QUEUE)
+	if (!ready() || hs.receiving || used >= HS_YSF_QUEUE)
 		return 0;
 	return (uint8_t)(HS_YSF_QUEUE - used);
 }
@@ -209,6 +313,7 @@ void hotspot_ysf_poll(uint32_t now_ms)
 {
 	uint32_t n;
 
+	drain_up();
 	reap();
 	if (hs.keyed)
 		return;
@@ -217,7 +322,7 @@ void hotspot_ysf_poll(uint32_t now_ms)
 		hs.follow = false;
 		return;
 	}
-	if (ready() && !receiving() && (hs.follow || n >= HS_YSF_KEY_FRAMES || term_queued())) {
+	if (ready() && !hs.receiving && (hs.follow || n >= HS_YSF_KEY_FRAMES || term_queued())) {
 		hs.follow = false;
 		hs.abort = false;
 		hs.done = false;
@@ -232,6 +337,7 @@ void hotspot_ysf_poll(uint32_t now_ms)
 		hs.radio->ysf_key();
 	} else if (now_ms - hs.last_ms >= HS_YSF_STALE_MS) {
 		hs.stats.stale_drops += n;
+		hs.follow = false;
 		drop_to(hs.head);
 	}
 }
@@ -247,6 +353,31 @@ bool hotspot_ysf_tx_overflow(void)
 void hotspot_ysf_get_stats(hotspot_ysf_stats_t *s)
 {
 	*s = hs.stats;
+}
+
+bool hotspot_ysf_receiving(void)
+{
+	return hs.receiving;
+}
+
+bool hotspot_ysf_rx_overflow(void)
+{
+	uint32_t n = hs.stats.up_overflow;
+	bool v = n != hs.overflow_seen;
+
+	hs.overflow_seen = n;
+	return v;
+}
+
+void hotspot_ysf_set_uplink(bool on)
+{
+	hs.uplink = on;
+}
+
+void hotspot_ysf_last_call(char out[YSF_CS_LEN + 1], bool *from_net)
+{
+	memcpy(out, hs.last_cs, sizeof(hs.last_cs));
+	*from_net = hs.last_from_net;
 }
 
 static hs_ysf_tx_t tx_end(void)
@@ -300,6 +431,46 @@ void hotspot_ysf_air_tx_done(bool sent)
 {
 	hs.done_sent = sent;
 	__atomic_store_n(&hs.done, true, __ATOMIC_RELEASE);
+}
+
+// The provider's end of the way up: the next free slot, or NULL
+static up_slot_t *up_free(void)
+{
+	if (__atomic_load_n(&hs.lost_pending, __ATOMIC_ACQUIRE) ||
+	    hs.up_head - __atomic_load_n(&hs.up_tail, __ATOMIC_ACQUIRE) >= HS_YSF_UP_FRAMES)
+		return NULL;
+	return &hs.up[hs.up_head % HS_YSF_UP_FRAMES];
+}
+
+static void up_push(void)
+{
+	__atomic_store_n(&hs.up_head, hs.up_head + 1, __ATOMIC_RELEASE);
+}
+
+void hotspot_ysf_air_rx(const uint8_t hard[YSF_FRAME_BYTES], int16_t rssi_dbm)
+{
+	up_slot_t *s = up_free();
+
+	if (!s) {
+		hs.stats.up_overflow++;
+		return;
+	}
+	memcpy(s->frame, hard, YSF_FRAME_BYTES);
+	s->rssi_dbm = rssi_dbm;
+	s->lost = false;
+	up_push();
+}
+
+void hotspot_ysf_air_lost(void)
+{
+	up_slot_t *s = up_free();
+
+	if (!s) {
+		__atomic_store_n(&hs.lost_pending, true, __ATOMIC_RELEASE);
+		return;
+	}
+	s->lost = true;
+	up_push();
 }
 
 #endif

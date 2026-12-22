@@ -452,11 +452,13 @@ call a host can write 13 frames, 1.3 s, before it needs a status reply. While a 
   or DG-ID rewrite. A gap mid-call is filled with idle symbols for up to 1 s (the carrier stays up, `hs.ysf_tx_gaps`
   counts them); the transmission ends after the terminator has gone out, after 1 s with nothing queued, at SET_MODE
   00, at SET_FREQ, at the transmit time limit and when the host goes (3.4). Frames after a time-limit end are dropped
-  up to the call's terminator, or the next call's header, which starts that call. A call queued behind a terminator keys again as soon as that transmission has ended,
+  up to the call's terminator, or the next call's header, which starts that call, or until no frame of the dropped
+  call has arrived for 1 s. A call queued behind a terminator keys again as soon as that transmission has ended,
   however few of its frames have arrived.
-- RadioFoundry (ours): frames queued but never keyed (fewer than 3, no terminator) are dropped 1 s after the last one
-  (`hs.ysf_stale`). A keying the radio refuses (TX inhibit, no TX frequency) drops the queue up to the call's
-  terminator, or the next call's header (`hs.ysf_tx_refused`).
+- RadioFoundry (ours): frames queued but never keyed are dropped 1 s after the last one (`hs.ysf_stale`): fewer than
+  3 with no terminator, or any number the radio wasn't ready to send. A keying the radio refuses (TX inhibit, no TX
+  frequency) drops the queue up to the call's terminator, or the next call's header (`hs.ysf_tx_refused`); frames of
+  that call still to come are dropped the same way, and the drop also ends after 1 s without one.
 - The TX flag (status offset 5, 01) is set from the first frame queued until the radio's transmission has ended.
 
 **Uplink (air to host).**

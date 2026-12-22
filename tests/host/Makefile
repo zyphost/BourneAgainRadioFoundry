@@ -1385,7 +1385,10 @@ run-mmdvm: mmdvmTest
 	./mmdvmTest
 
 # The YSF hotspot's engine: the queue of the host's frames, keying and how a transmission ends (core/hotspot)
-HSYSF   := hotspotYsfTest.c $(CORE)/hotspot/hotspotYsf.c $(YSF) $(CORE)/air/air_framer.c $(FEC) $(CORE)/dmr/ambe/ambeFec.c
+# hotspot.c and what it links: the RSSI bytes of the frames going up
+HSYSF   := hotspotYsfTest.c $(CORE)/hotspot/hotspotYsf.c $(YSF) $(CORE)/air/air_framer.c $(FEC) $(CORE)/dmr/ambe/ambeFec.c \
+           $(CORE)/hotspot/hotspot.c $(CORE)/hotspot/hotspotUplink.c $(CORE)/hotspot/hotspotData.c $(FRAME) \
+           $(CORE)/dmr/call/dmr_lc.c
 TESTS   += hotspotYsfTest
 hotspotYsfTest: $(HSYSF) $(wildcard $(CORE)/hotspot/*.h $(CORE)/ysf/*.h)
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -DCONFIG_HOTSPOT_YSF=1 -DCONFIG_YSF=1 -o $@ $(HSYSF)

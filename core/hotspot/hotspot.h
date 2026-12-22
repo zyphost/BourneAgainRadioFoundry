@@ -135,10 +135,12 @@ void hotspot_set_alt(const hotspot_alt_t *alt);
 // A second other mode ahead of the first (the split duplex roles, core/hotspot/hotspotSplit.c): while it is active it
 // gets everything above, and the first is stopped and not polled
 void hotspot_set_alt_priority(const hotspot_alt_t *alt);
-// The second RSSI byte after an uplink burst (the AT1846S raw scale, docs/spec/mmdvm-protocol.md 5.4); false: unknown
-bool hotspot_rssi_byte(int16_t rssi_dbm, uint8_t *raw);
 // A cap on SET_FREQ's RF level (the split duplex TX half's power cap); 0 or 255: none
 void hotspot_set_power_cap(uint8_t cap);
+#endif
+#if CONFIG_HOTSPOT_SPLIT || CONFIG_HOTSPOT_YSF
+// The second RSSI byte after an uplink burst (the AT1846S raw scale, docs/spec/mmdvm-protocol.md 5.4); false: unknown
+bool hotspot_rssi_byte(int16_t rssi_dbm, uint8_t *raw);
 #endif
 bool hotspot_alt_active(void);
 // The SFR mode (the other mode, not a split role) repeats right now. Read from its state each call, safe from an

@@ -4,8 +4,9 @@
 // the air. The frames go on air as they are, one transmission per call.
 //
 // The downlink queue is a ring with one producer, the host link task, and one consumer, whoever calls
-// hotspot_ysf_air_tx_next() (the radio task while it primes, then the air interface's transmit side). No RTOS and no
-// board globals here, so it runs in the host tests; everything except the two air_tx calls is the host link task's.
+// hotspot_ysf_air_tx_next() (the radio task while it primes, then the air interface's transmit side). The uplink ring
+// is its mirror: the air provider's task hands in what it hears, the host link task sends it up. No RTOS and no board
+// globals here, so it runs in the host tests; everything except the air calls is the host link task's.
 #ifndef RFOUNDRY_HOTSPOT_YSF_H
 #define RFOUNDRY_HOTSPOT_YSF_H
 
@@ -41,15 +42,25 @@ uint8_t hotspot_ysf_net_frame(const uint8_t frame[YSF_FRAME_BYTES], uint32_t now
 uint8_t hotspot_ysf_space(void);	// GET_STATUS: 0 until ysf_ready, 0 while receiving, else free - 2
 bool hotspot_ysf_transmitting(void);	// from the first frame queued until the transmission's tx_done
 void hotspot_ysf_idle(void);		// SET_MODE 00: transmission ends at once, queue dropped
-void hotspot_ysf_retune(void);		// SET_FREQ: as idle
-void hotspot_ysf_poll(uint32_t now_ms);	// keying and the queue's timers; run every few ms
+void hotspot_ysf_retune(void);		// SET_FREQ: as idle, and a call being heard gets its YSF_LOST first
+void hotspot_ysf_poll(uint32_t now_ms);	// sends up what was heard, keying and the queue's timers; run every few ms
 bool hotspot_ysf_tx_overflow(void);	// sticky until read: a host frame was refused for lack of space
 void hotspot_ysf_get_stats(hotspot_ysf_stats_t *s);
+bool hotspot_ysf_receiving(void);	// from the first frame drained until its YSF_LOST is drained
+bool hotspot_ysf_rx_overflow(void);	// sticky until read: a frame heard was dropped for lack of space
+// false (POCSAG state): what is heard is drained and dropped, nothing goes up, no YSF_LOST
+void hotspot_ysf_set_uplink(bool on);
+// The last call either way, for the hotspot screen: source callsign from its header's CSD1 (trailing spaces cut,
+// "" until a header was seen), from_net true for a host call
+void hotspot_ysf_last_call(char out[YSF_CS_LEN + 1], bool *from_net);
 
 // Provider's task (the radio task while it primes): the next frame to send into frame. HS_YSF_TX_IDLE fills it
 // with idle symbols; HS_YSF_TX_END leaves it alone and ends the transmission
 hs_ysf_tx_t hotspot_ysf_air_tx_next(uint8_t frame[YSF_FRAME_BYTES]);
 // Radio task: the transmission asked for by ysf_key is over (sent: it went on air; false: refused or failed)
 void hotspot_ysf_air_tx_done(bool sent);
+// Provider's task: a frame the framer cut (as received), and the framer's rx_lost
+void hotspot_ysf_air_rx(const uint8_t hard[YSF_FRAME_BYTES], int16_t rssi_dbm);
+void hotspot_ysf_air_lost(void);
 
 #endif

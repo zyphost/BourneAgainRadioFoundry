@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
 // Host test of the YSF hotspot engine (core/hotspot/hotspotYsf.c, docs/spec/mmdvm-protocol.md 2.15): the queue of the
-// host's frames, when it keys, what goes on air in what order and how a transmission ends, against a fake radio core.
-// The test plays both sides: the host link task and whoever pulls the frames on air.
+// host's frames, when it keys, what goes on air in what order and how a transmission ends, and what goes up to the
+// host of the frames heard, against a fake radio core. The test plays both sides: the host link task and whoever
+// pulls the frames on air or hands in those received. The RSSI bytes are hotspot.c's own.
 #include <stdio.h>
 #include <string.h>
 #include "hotspot/hotspotYsf.h"
@@ -31,20 +32,46 @@ static void fake_abort(void)
 	aborts++;
 }
 
+static int16_t fake_rssi(void)
+{
+	return 0;		// no reading
+}
+
 static const hotspot_radio_ops_t ops = {
 	.ysf_ready = fake_ready,
 	.ysf_key = fake_key,
 	.ysf_abort = fake_abort,
+	.rssi_dbm = fake_rssi,
 };
+
+// What went up to the host since start(), the first SENT_MAX kept
+#define SENT_MAX	16
+static struct {
+	uint8_t command, len;
+	uint8_t payload[YSF_FRAME_BYTES + 3];
+} ups[SENT_MAX];
+static unsigned nups;
 
 static void fake_send(uint8_t command, const uint8_t *payload, uint8_t len)
 {
+	if (nups < SENT_MAX) {
+		ups[nups].command = command;
+		ups[nups].len = len;
+		if (len && len <= sizeof(ups[0].payload))
+			memcpy(ups[nups].payload, payload, len);
+	}
+	nups++;
 }
 
 static void start(void)
 {
 	ready = true;
 	keys = aborts = 0;
+	nups = 0;
+	// The frequency the RSSI bytes' scale depends on; the DMR hotspot isn't started
+	hotspot_init(NULL, fake_send);
+	hotspot_set_radio(&ops);
+	hotspot_set_freq(438550000, 438550000, 255);
 	hotspot_ysf_init(&ops, fake_send);
 	hotspot_ysf_begin();
 }
@@ -260,10 +287,11 @@ static void test_stall_late_entry(void)
 	for (unsigned i = 0; i < 3; i++)
 		feed(YSF_FI_COMMS, i, 0);
 	hotspot_ysf_poll(0);
-	for (unsigned i = 0; i < 4; i++)
-		next();
-	for (unsigned i = 0; i < 10; i++)
-		next();
+	CHECK(next_is_idle());
+	for (unsigned i = 0; i < 3; i++)
+		CHECK(next_is(YSF_FI_COMMS, i));
+	for (unsigned i = 0; i < 9; i++)
+		CHECK(next_is_idle());
 	CHECK(next() == HS_YSF_TX_END);
 	hotspot_ysf_air_tx_done(true);
 	hotspot_ysf_poll(1000);
@@ -483,6 +511,284 @@ static void test_refused_lost_terminator(void)
 	CHECK(next_is(YSF_FI_HEADER, 3000));
 }
 
+// A follow-on call dropped as stale takes its flag with it: a single frame after it doesn't key alone
+static void test_stale_after_follow(void)
+{
+	start();
+	feed(YSF_FI_HEADER, 0, 0);
+	feed(YSF_FI_TERM, 1, 0);
+	hotspot_ysf_poll(0);
+	feed(YSF_FI_HEADER, 2, 0);
+	for (unsigned i = 0; i < 4; i++)
+		next();
+	ready = false;
+	hotspot_ysf_air_tx_done(true);
+	hotspot_ysf_poll(1000);
+	CHECK(stats().stale_drops == 1);
+	ready = true;
+	feed(YSF_FI_COMMS, 3, 1001);
+	hotspot_ysf_poll(1001);
+	CHECK(keys == 1);
+}
+
+// A dropped call without its terminator, then a call without a header: 1 s of silence ends the drop
+static void test_drop_ends_after_silence(void)
+{
+	start();
+	for (unsigned i = 0; i < 3; i++)
+		feed(YSF_FI_COMMS, i, 0);
+	hotspot_ysf_poll(0);
+	hotspot_ysf_air_tx_done(false);
+	hotspot_ysf_poll(1);
+	// each dropped frame restarts the second
+	CHECK(feed(YSF_FI_COMMS, 3, 999) == 0);
+	CHECK(feed(YSF_FI_COMMS, 4, 1998) == 0);
+	CHECK(!hotspot_ysf_transmitting());
+	CHECK(feed(YSF_FI_COMMS, 3000, 2998) == 0);
+	CHECK(hotspot_ysf_transmitting());
+	feed(YSF_FI_COMMS, 3001, 2998);
+	feed(YSF_FI_COMMS, 3002, 2998);
+	hotspot_ysf_poll(2998);
+	CHECK(keys == 2);
+	CHECK(next_is_idle());
+	CHECK(next_is(YSF_FI_COMMS, 3000));
+}
+
+// A frame whose FICH doesn't decode, whatever it was meant to be
+static uint8_t feed_bad_fich(uint8_t fi, unsigned n, uint32_t now_ms)
+{
+	uint8_t frame[YSF_FRAME_BYTES];
+	ysf_fich_t f;
+	ysf_fec_work_t w;
+
+	make(frame, fi, n);
+	memset(frame + 5, 0, 25);		// the FICH's 100 symbols
+	CHECK(ysf_fich_get(frame, NULL, &w, &f) < 0);
+	return hotspot_ysf_net_frame(frame, now_ms);
+}
+
+static void test_bad_fich_is_comms(void)
+{
+	start();
+	feed(YSF_FI_HEADER, 0, 0);
+	CHECK(feed_bad_fich(YSF_FI_TERM, 1, 0) == 0);
+	hotspot_ysf_poll(0);
+	CHECK(keys == 0);		// not the terminator that keys at once
+
+	start();
+	for (unsigned i = 0; i < 3; i++)
+		feed(YSF_FI_COMMS, i, 0);
+	hotspot_ysf_poll(0);
+	hotspot_ysf_air_tx_done(false);
+	hotspot_ysf_poll(1);
+	CHECK(feed_bad_fich(YSF_FI_TERM, 3, 2) == 0);
+	CHECK(feed(YSF_FI_COMMS, 4, 3) == 0);
+	CHECK(!hotspot_ysf_transmitting());	// the drop goes on
+}
+
+// ---- Uplink ----
+
+static void heard(uint8_t fi, unsigned n, int16_t rssi_dbm)
+{
+	uint8_t frame[YSF_FRAME_BYTES];
+
+	make(frame, fi, n);
+	hotspot_ysf_air_rx(frame, rssi_dbm);
+}
+
+// The i'th thing sent up is the frame make(fi, n) gives, with these RSSI bytes
+static bool sent_frame(unsigned i, uint8_t fi, unsigned n, uint8_t hi, uint8_t lo)
+{
+	uint8_t want[YSF_FRAME_BYTES];
+
+	make(want, fi, n);
+	return i < nups && ups[i].command == MMDVM_YSF_DATA && ups[i].len == 123 && ups[i].payload[0] == 0x01 &&
+	       !memcmp(ups[i].payload + 1, want, sizeof(want)) && ups[i].payload[121] == hi &&
+	       ups[i].payload[122] == lo;
+}
+
+static bool sent_lost(unsigned i)
+{
+	return i < nups && ups[i].command == MMDVM_YSF_LOST && ups[i].len == 0;
+}
+
+static void test_uplink_frames(void)
+{
+	start();
+	heard(YSF_FI_HEADER, 0, -80);
+	heard(YSF_FI_COMMS, 1, -80);
+	heard(YSF_FI_TERM, 2, -80);
+	CHECK(nups == 0);		// sent from the host link task's poll
+	hotspot_ysf_poll(0);
+	CHECK(nups == 3);
+	CHECK(sent_frame(0, YSF_FI_HEADER, 0, 0, -80 + 151));
+	CHECK(sent_frame(1, YSF_FI_COMMS, 1, 0, -80 + 151));
+	CHECK(sent_frame(2, YSF_FI_TERM, 2, 0, -80 + 151));
+	CHECK(stats().rf_frames_up == 3);
+}
+
+static void test_rssi_unknown(void)
+{
+	start();
+	heard(YSF_FI_COMMS, 0, 0);
+	hotspot_ysf_poll(0);
+	CHECK(nups == 1);
+	CHECK(sent_frame(0, YSF_FI_COMMS, 0, 0, 0));
+}
+
+static void test_lost_after_call(void)
+{
+	start();
+	hotspot_ysf_air_lost();
+	hotspot_ysf_poll(0);
+	CHECK(nups == 0);
+	CHECK(stats().rf_lost == 0);
+
+	heard(YSF_FI_HEADER, 0, -80);
+	heard(YSF_FI_TERM, 1, -80);
+	hotspot_ysf_air_lost();
+	hotspot_ysf_poll(1);
+	CHECK(nups == 3);
+	CHECK(sent_lost(2));
+	CHECK(stats().rf_lost == 1);
+	hotspot_ysf_air_lost();
+	hotspot_ysf_poll(2);
+	CHECK(nups == 3);
+}
+
+static void test_receiving_blocks_tx(void)
+{
+	start();
+	for (unsigned i = 0; i < 3; i++)
+		feed(YSF_FI_COMMS, i, 0);
+	CHECK(!hotspot_ysf_receiving());
+	heard(YSF_FI_COMMS, 100, -80);
+	hotspot_ysf_poll(0);
+	CHECK(hotspot_ysf_receiving());
+	CHECK(hotspot_ysf_space() == 0);
+	CHECK(feed(YSF_FI_COMMS, 3, 0) == 0);
+	CHECK(stats().rx_drops == 1);
+	hotspot_ysf_poll(1);
+	CHECK(keys == 0);
+	hotspot_ysf_air_lost();
+	hotspot_ysf_poll(2);
+	CHECK(!hotspot_ysf_receiving());
+	CHECK(keys == 1);
+	CHECK(hotspot_ysf_space() == 11);
+
+	// a call longer than the queued frames last: they go stale, and all the space is back
+	start();
+	for (unsigned i = 0; i < 3; i++)
+		feed(YSF_FI_COMMS, i, 0);
+	heard(YSF_FI_COMMS, 100, -80);
+	hotspot_ysf_poll(1000);
+	CHECK(stats().stale_drops == 3);
+	hotspot_ysf_air_lost();
+	hotspot_ysf_poll(1100);
+	CHECK(hotspot_ysf_space() == 14);
+	for (unsigned i = 3; i < 6; i++)
+		feed(YSF_FI_COMMS, i, 1100);
+	hotspot_ysf_poll(1100);
+	CHECK(keys == 1);
+}
+
+static void test_lost_never_dropped(void)
+{
+	start();
+	for (unsigned i = 0; i < 12; i++)
+		heard(YSF_FI_COMMS, i, -80);
+	hotspot_ysf_air_lost();
+	hotspot_ysf_poll(0);
+	CHECK(nups == 9);
+	for (unsigned i = 0; i < 8; i++)
+		CHECK(sent_frame(i, YSF_FI_COMMS, i, 0, -80 + 151));
+	CHECK(sent_lost(8));
+	CHECK(stats().up_overflow == 4);
+	CHECK(hotspot_ysf_rx_overflow());
+	CHECK(!hotspot_ysf_rx_overflow());
+	hotspot_ysf_poll(1);
+	CHECK(nups == 9);
+	heard(YSF_FI_COMMS, 20, -80);	// and the ring takes frames again
+	hotspot_ysf_poll(2);
+	CHECK(sent_frame(9, YSF_FI_COMMS, 20, 0, -80 + 151));
+}
+
+static void test_uplink_off(void)
+{
+	start();
+	hotspot_ysf_set_uplink(false);
+	heard(YSF_FI_HEADER, 0, -80);
+	hotspot_ysf_poll(0);
+	CHECK(hotspot_ysf_receiving());	// the radio can't transmit over a call, heard up or not
+	hotspot_ysf_air_lost();
+	hotspot_ysf_poll(1);
+	CHECK(!hotspot_ysf_receiving());
+	CHECK(nups == 0);
+	CHECK(stats().rf_frames_up == 0);
+	CHECK(stats().rf_lost == 0);
+	hotspot_ysf_set_uplink(true);
+	heard(YSF_FI_HEADER, 1, -80);
+	hotspot_ysf_air_lost();
+	hotspot_ysf_poll(2);
+	CHECK(nups == 2);
+	CHECK(sent_frame(0, YSF_FI_HEADER, 1, 0, -80 + 151));
+	CHECK(sent_lost(1));
+}
+
+static void test_retune_sends_lost(void)
+{
+	start();
+	heard(YSF_FI_HEADER, 0, -80);
+	hotspot_ysf_poll(0);
+	heard(YSF_FI_COMMS, 1, -80);	// still in the ring at the retune
+	hotspot_ysf_retune();
+	CHECK(nups == 2);
+	CHECK(sent_lost(1));
+	CHECK(!hotspot_ysf_receiving());
+	CHECK(stats().rf_lost == 1);
+	hotspot_ysf_poll(1);
+	CHECK(nups == 2);
+	hotspot_ysf_retune();		// no call open: nothing to close
+	CHECK(nups == 2);
+}
+
+// A header naming its source
+static void head(uint8_t frame[YSF_FRAME_BYTES], const char *src)
+{
+	uint8_t csd1[YSF_CSD_BYTES], csd2[YSF_CSD_BYTES];
+
+	memset(csd1, ' ', sizeof(csd1));
+	memset(csd2, ' ', sizeof(csd2));
+	memcpy(csd1, "ALL", 3);
+	memcpy(csd1 + YSF_CS_LEN, src, strlen(src));
+	make(frame, YSF_FI_HEADER, 0);
+	ysf_csd_put(frame, csd1, csd2);
+}
+
+static void test_last_call(void)
+{
+	uint8_t frame[YSF_FRAME_BYTES];
+	char cs[YSF_CS_LEN + 1];
+	bool from_net = true;
+
+	start();
+	hotspot_ysf_last_call(cs, &from_net);
+	CHECK(!strcmp(cs, ""));
+	head(frame, "KF0ZYR");
+	hotspot_ysf_air_rx(frame, -80);
+	hotspot_ysf_poll(0);
+	hotspot_ysf_last_call(cs, &from_net);
+	CHECK(!strcmp(cs, "KF0ZYR"));
+	CHECK(!from_net);
+	hotspot_ysf_air_lost();
+	hotspot_ysf_poll(1);
+	head(frame, "N0CALL");
+	CHECK(hotspot_ysf_net_frame(frame, 2) == 0);
+	hotspot_ysf_last_call(cs, &from_net);
+	CHECK(!strcmp(cs, "N0CALL"));
+	CHECK(from_net);
+}
+
 static void test_transmitting_flag(void)
 {
 	start();
@@ -520,6 +826,17 @@ int main(void)
 	test_refused_mid_call();
 	test_timeout_lost_terminator();
 	test_refused_lost_terminator();
+	test_stale_after_follow();
+	test_drop_ends_after_silence();
+	test_bad_fich_is_comms();
+	test_uplink_frames();
+	test_rssi_unknown();
+	test_lost_after_call();
+	test_receiving_blocks_tx();
+	test_lost_never_dropped();
+	test_uplink_off();
+	test_retune_sends_lost();
+	test_last_call();
 	test_transmitting_flag();
 	printf("%s: %d failures\n", failures ? "FAILED" : "PASSED", failures);
 	return failures != 0;
