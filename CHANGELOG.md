@@ -14,6 +14,21 @@ repeated here.
 
 ## Unreleased
 
+### A hotspot stopped on the radio stays stopped
+
+2026-12-22. Radios with hotspot mode.
+
+- Pressing OK or holding Back on the hotspot screen said "Hotspot stopped", but the host's next poll started the
+  hotspot again within about half a second. A radio whose hotspot runs over the programming cable can't tell that the
+  host closed the port, so the hotspot could not be stopped from the radio while the host ran. Now the hotspot stays
+  stopped until you select **Start hotspot** in **Tools > Hotspot**, turn **Settings > Connections > Hotspot
+  allowed** off and on again, or restart the radio ([Stopping](docs/user/14-hotspot.md#stopping)). Nothing is
+  stored.
+- The debug link's hotspot exit (op 14) is unchanged: the host's next request starts the hotspot again. The new view
+  key `hostlink.held` in the `hotspot` section shows the hold.
+- Sizes: about 460 bytes of code space and no RAM on the radio with 880 KB of code space. The radio with 720 KB of
+  code space does not include hotspot mode by default; its image grows by about 100 bytes and has about 1.7 KB free.
+
 ### The YSF hotspot (#39)
 
 2026-12-22. Radios that have both the hotspot and YSF, except where a radio short of flash builds without the YSF
