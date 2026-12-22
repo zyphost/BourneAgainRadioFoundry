@@ -118,7 +118,11 @@ typedef enum {
 	AIR_EV_TX_STARTED,	// t_us = the first queued symbol on air
 	AIR_EV_TX_UNDERRUN,	// the queue ran dry before an AIR_TX_LAST chunk: idle symbols went out
 	AIR_EV_TX_DONE,		// the AIR_TX_LAST chunk has left the air (or tx_abort is through); receiving again. arg 1:
-				// the provider's path failed and ended the transmission early
+				// the provider's path failed and ended the transmission early. It comes after every other
+				// event of its transmission, from the same handler, and no TX_SPACE or TX_UNDERRUN of that
+				// transmission after it: what a callback queued is done before the core sees it. To a
+				// caller whose task runs below the provider's handler (the core's), none comes after
+				// tx_abort returns either
 	AIR_EV_TX_SPACE,	// a chunk left the queue for the air: tx_space grew
 	AIR_EV_SLOT,		// TDMA: a slot boundary, arg = its counter, t_us = its time
 } air_event_kind_t;
@@ -203,6 +207,8 @@ typedef struct {
 	// Start a session on the tuned channel (the board's RF side is already in its digital mode): receiving, events to
 	// cb. p stays valid until close. False: no fit, or rule 1 or 2 can't be kept
 	bool (*open)(const air_profile_t *p, air_event_cb_t cb, void *ctx);
+	// End the session. To a caller whose task runs below the provider's handler (the core's), no callback of it
+	// runs once close returns: none is in progress, and events not yet delivered are dropped
 	void (*close)(void);
 	// Drop what the receiver holds and search again (after a retune; the framer calls it when it loses a signal)
 	void (*rx_restart)(void);

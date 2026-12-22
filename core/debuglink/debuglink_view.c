@@ -925,6 +925,9 @@ void debuglink_view_section(uint8_t section, const radio_view_t *v, dl_text_t *t
 	case DL_VIEW_RXAUDIO:
 		debuglink_view_rxaudio(t);
 		break;
+	case DL_VIEW_HS_YSF:
+		debuglink_view_hs_ysf(t);
+		break;
 	case DL_VIEW_USRP:
 #if CONFIG_NET_USRP
 		usrp_net_view(t);

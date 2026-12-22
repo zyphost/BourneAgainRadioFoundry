@@ -360,6 +360,7 @@ run: $(TESTS)
 	./sfrTest
 	./aprsTest
 	$(PYTHON) satelliteTleTest.py
+	$(PYTHON) -B mmdvmHotspotTest.py
 	@# Its log lines only on a failure; the exit status stays the test's
 	@$(PYTHON) bleBridgeTest.py > bleBridgeTest.out 2>&1 || { cat bleBridgeTest.out; exit 1; }; tail -1 bleBridgeTest.out
 ifneq ($(TSHARK),)
@@ -536,6 +537,17 @@ radioCoreTestAirModemVoice: $(RCAIR) $(wildcard $(CORE)/radio/*.h) $(wildcard $(
 	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 \
 		-DCONFIG_P25=1 -DCONFIG_NXDN=1 -DCONFIG_NXDN_SCRAMBLER=1 -DCONFIG_YSF=1 -DCONFIG_AIR_RAW=1 -DFAKE_MODEM_VOICE=1 \
 		-o $@ $(RCAIR) -lm
+
+# The same with the YSF hotspot (CONFIG_HOTSPOT_YSF): its air session on the fake board.air in the DMR modem's place,
+# keyed by the radio core for the hotspot's engine, through the host link's frames
+TESTS   += radioCoreTestHsYsf
+RCHSYSF := $(RCAIR) $(CORE)/radio/radio_hs_ysf.c $(CORE)/hotspot/hotspotYsf.c
+radioCoreTestHsYsf: $(RCHSYSF) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dmr/call/*.h) $(CORE)/dmr/dmrDataService.h \
+                    $(CORE)/ui/ui_svc.h $(wildcard $(CORE)/nxdn/*.h) $(wildcard $(CORE)/p25/*.h) $(wildcard $(CORE)/ysf/*.h) \
+                    $(wildcard $(CORE)/air/*.h) $(wildcard $(CORE)/dmr/ambe/*.h) $(wildcard $(CORE)/hotspot/*.h)
+	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 \
+		-DCONFIG_P25=1 -DCONFIG_NXDN=1 -DCONFIG_NXDN_SCRAMBLER=1 -DCONFIG_YSF=1 -DCONFIG_AIR_RAW=1 -DCONFIG_RADIO_DETOUR=1 \
+		-DCONFIG_HOTSPOT_YSF=1 -o $@ $(RCHSYSF) -lm
 
 # YSF with APRS (a caller's position goes into the station list) and a vocoder that lends all its memory, as the HR_C7000
 # platform's: P25 and VW borrow it, the engine has a block of its own
@@ -742,7 +754,7 @@ boardBandTest: boardBandTest.c $(ROOT)/hal/board.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ boardBandTest.c
 
 run: run-core
-run-core: radioCoreTest radioCoreTestNoThemes radioCoreTestNoStandbyBlink radioCoreTestNoWatchSlots radioCoreTestNoVfoDmr radioCoreTestModemVoice radioCoreTestNoAm radioCoreTestP25 radioCoreTestP25NoCodec radioCoreTestP25T radioCoreTestP25T2 radioCoreTestP25T2Lend radioCoreTestNxdn radioCoreTestNxdnModemVoice radioCoreTestP25Nxdn radioCoreTestAprs radioCoreTestAprsDmr radioFeaturesTest radioFeaturesTestNoDual radioFeaturesTestNoWatchSlots roamTest radioListenBandsTest inputTest switchFollowTest aprsRadioTest quadratureTest serialmicTest anytoneMicTest btAtTest miclevelTest resampleTest tapStreamTest radioCoreTestAir radioCoreTestAirModemVoice \
+run-core: radioCoreTest radioCoreTestNoThemes radioCoreTestNoStandbyBlink radioCoreTestNoWatchSlots radioCoreTestNoVfoDmr radioCoreTestModemVoice radioCoreTestNoAm radioCoreTestP25 radioCoreTestP25NoCodec radioCoreTestP25T radioCoreTestP25T2 radioCoreTestP25T2Lend radioCoreTestNxdn radioCoreTestNxdnModemVoice radioCoreTestP25Nxdn radioCoreTestAprs radioCoreTestAprsDmr radioFeaturesTest radioFeaturesTestNoDual radioFeaturesTestNoWatchSlots roamTest radioListenBandsTest inputTest switchFollowTest aprsRadioTest quadratureTest serialmicTest anytoneMicTest btAtTest miclevelTest resampleTest tapStreamTest radioCoreTestAir radioCoreTestAirModemVoice radioCoreTestHsYsf \
           adcPcmTest sampleTapTest lineTapTest lineTonesTest rx2LinkTest rx2DmrTest dlMemTest keyassignTest volumePotTest powerSwitchTest powerKeyTest boardBandTest batteryTest afskTonegenTest imageStampTest imageStampTestKept bt01Test btDevTest radioCoreTestYsfAprs
 	./aprsRadioTest
 	./afskTonegenTest
@@ -759,6 +771,7 @@ run-core: radioCoreTest radioCoreTestNoThemes radioCoreTestNoStandbyBlink radioC
 	./radioCoreTestP25Nxdn
 	./radioCoreTestAir
 	./radioCoreTestAirModemVoice
+	./radioCoreTestHsYsf
 	./radioCoreTestYsfAprs
 	./radioCoreTestP25T
 	./radioCoreTestP25T2
@@ -1074,7 +1087,8 @@ uiClockTest: uiClockTest.c $(CORE)/ui/ui_clock.c $(CORE)/ui/ui_clock.h $(CORE)/u
 	$(CC) $(UIFLAGS) -o $@ uiClockTest.c $(CORE)/ui/ui_clock.c $(CORE)/ui/fmt.c $(CORE)/ui/i18n.c
 
 uiFlowTest: uiFlowTest.c $(UIDEPS)
-	$(CC) $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_NXDN=1 -DCONFIG_YSF=1 -o $@ uiFlowTest.c $(UIAPP) -lz
+	$(CC) $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_NXDN=1 -DCONFIG_YSF=1 -DCONFIG_HOTSPOT_YSF=1 \
+		-o $@ uiFlowTest.c $(UIAPP) -lz
 
 # The same flows built as a radio with only a monochrome screen builds them (CONFIG_UI_COLOR=n): no color rows;
 # without a translation (CONFIG_LANG_ES=n): the Language screen dims Spanish; and with the backlight tests
@@ -1105,6 +1119,13 @@ UI_LANG_FLAG := $(if $(UI_LANG),-DCONFIG_LANG_$(shell echo '$(UI_LANG)' | tr a-z
 uiSim: uiSim.c $(UIDEPS) $(CJK)
 	$(CC) $(UIFLAGS) $(UI_LANG_FLAG) -DCONFIG_SATELLITE_TLE=1 -o $@ uiSim.c $(UIAPP) $(CJK) -lz
 
+# The YSF hotspot's screen needs CONFIG_YSF, which adds YSF rows to other screens: a simulator of its own renders
+# and checks only the *_ysf screens, and the rest of the gallery stays as uiSim draws it
+TESTS   += uiSimYsf
+uiSimYsf: uiSim.c $(UIDEPS) $(CJK)
+	$(CC) $(UIFLAGS) $(UI_LANG_FLAG) -DCONFIG_SATELLITE_TLE=1 -DCONFIG_YSF=1 -DCONFIG_HOTSPOT_YSF=1 -o $@ \
+		uiSim.c $(UIAPP) $(CJK) -lz
+
 # The beep reel (tools/beep_reel.py). BEEP_DIR picks the beep.c and beep.h to build with, so CI can build the base
 # commit's beeps for a before and after comparison. We copy that beep.h into out/beep/radio/ and put out/beep first on
 # the include path, so beep.c and beepReel.c both use it instead of core/radio/beep.h, and beep_names.awk makes the
@@ -1130,9 +1151,10 @@ beepReel: beepReel.c beep_names.awk $(UIDEPS) $(BEEP_DIR)/beep.c $(BEEP_DIR)/bee
 # committed gallery and a pull request's before / after pictures show the same colors
 UI_GALLERY_COLORS ?= $(shell sed -n 's/^ *UI_GALLERY_COLORS: *"\([^"]*\)".*/\1/p' $(ROOT)/.github/workflows/ui-gallery.yml)
 
-ui-gallery: uiSim
+ui-gallery: uiSim uiSimYsf
 	rm -rf $(ROOT)/docs/ux/screens/*/
 	UI_GALLERY_COLORS="$(UI_GALLERY_COLORS)" ./uiSim --gallery $(ROOT)/docs/ux/screens
+	UI_GALLERY_COLORS="$(UI_GALLERY_COLORS)" ./uiSimYsf --gallery $(ROOT)/docs/ux/screens
 
 # Contact sheets only (every screen of a display class on one page, to audit layouts), outside docs/: GEOM=128x64
 ui-sheets: uiSim
@@ -1141,8 +1163,9 @@ ui-sheets: uiSim
 # The layout check is the longest UI step (every screen, display and theme): a target of its own, so make -j runs it
 # beside the flow tests instead of after them
 run: run-ui-layout
-run-ui-layout: uiSim
+run-ui-layout: uiSim uiSimYsf
 	./uiSim --layout
+	./uiSimYsf --layout
 .PHONY: run-ui-layout
 
 run: run-ui
@@ -1383,6 +1406,31 @@ mmdvmTest: $(MMDVM) $(wildcard $(CORE)/hotspot/*.h $(CORE)/hostlink/*.h $(CORE)/
 run: run-mmdvm
 run-mmdvm: mmdvmTest
 	./mmdvmTest
+
+# The YSF hotspot's engine: the queue of the host's frames, keying and how a transmission ends (core/hotspot)
+# hotspot.c and what it links: the RSSI bytes of the frames going up
+HSYSF   := hotspotYsfTest.c $(CORE)/hotspot/hotspotYsf.c $(YSF) $(CORE)/air/air_framer.c $(FEC) $(CORE)/dmr/ambe/ambeFec.c \
+           $(CORE)/hotspot/hotspot.c $(CORE)/hotspot/hotspotUplink.c $(CORE)/hotspot/hotspotData.c $(FRAME) \
+           $(CORE)/dmr/call/dmr_lc.c
+TESTS   += hotspotYsfTest
+hotspotYsfTest: $(HSYSF) $(wildcard $(CORE)/hotspot/*.h $(CORE)/ysf/*.h)
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -DCONFIG_HOTSPOT_YSF=1 -DCONFIG_YSF=1 -o $@ $(HSYSF)
+
+run: run-hotspot-ysf
+run-hotspot-ysf: hotspotYsfTest
+	./hotspotYsfTest
+.PHONY: run-hotspot-ysf
+
+# The MMDVM suite again with the YSF hotspot built: its session through mmdvm.c and hotspot.c (sort: once each file)
+MMDVMYSF := $(sort $(MMDVM) $(filter-out hotspotYsfTest.c,$(HSYSF)) $(CRC16))
+TESTS   += mmdvmTestYsf
+mmdvmTestYsf: $(MMDVMYSF) $(wildcard $(CORE)/hotspot/*.h $(CORE)/hostlink/*.h $(CORE)/ysf/*.h $(CORE)/dmr/call/dmr_lc.h)
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -DCONFIG_HOTSPOT_YSF=1 -DCONFIG_YSF=1 -o $@ $(MMDVMYSF)
+
+run: run-mmdvm-ysf
+run-mmdvm-ysf: mmdvmTestYsf
+	./mmdvmTestYsf
+.PHONY: run-mmdvm-ysf
 
 # The hotspot's SFR mode (core/hotspot/hotspotSfr.c on core/dmr/sfrRunner.c and sfr.c) through mmdvm.c and hotspot.c,
 # against the simulated modem

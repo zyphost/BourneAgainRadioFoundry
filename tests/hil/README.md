@@ -120,12 +120,12 @@ skips (kind `opt_in`) and names the three ways to give it. `tests/hil/hil_config
 | `--p25-voice-out-mhz` | where the bench plays the call its control channel grants, both carriers of one keying (`test_p25_trunk_rx`; the bench transmits) |
 | `--p25-site-mhz` | the control channel of a P25 site that one bench transmitter plays whole, with Phase 1 voice 12.5 kHz above it and two Phase 2 carriers 37.5 and 50 kHz above it (`test_p25_trunk_phase_mix`; the bench transmits) |
 | `--nxdn-mhz` | the NXDN test frequency (the radio's VFO; `test_nxdn_tx_off_air`, `test_nxdn_stored_channel_tx`, and `test_nxdn_rx_from_bench` and `test_nxdn_scan_from_bench`, where the bench transmits); default `--dmr-freq` |
-| `--ysf-mhz` | the YSF test frequency (the radio's VFO; `test_ysf_tx_off_air` and `test_ysf_tx_position`, and `test_ysf_rx_from_bench`, where the bench transmits); default `--dmr-freq` |
+| `--ysf-mhz` | the YSF test frequency (the radio's VFO; `test_ysf_tx_off_air` and `test_ysf_tx_position`, and `test_ysf_rx_from_bench`, where the bench transmits; also `test_hotspot_ysf_call`, where the radio transmits as a YSF hotspot, with `--callsign`); default `--dmr-freq` |
 | `--noaa-mhz` | a NOAA weather radio station heard at the rig (`test_fm`, receive only; optional tests) |
 | `--vhf-fm-mhz` | a VHF FM frequency the bench transmits on (`test_fm`: receive in the VHF band) |
 | `--aprs-test-mhz` | `test_aprs`'s AFSK frequency: an amateur simplex frequency that is not an APRS one |
 | `--aprs-dmr-dst` | the DMR position's destination ID (`test_aprs`) |
-| `--callsign` | the licensed operator's callsign: every transmission that carries one (APRS, CW ID, talker alias); RAM only on the radio |
+| `--callsign` | the licensed operator's callsign: every transmission that carries one (APRS, CW ID, talker alias, the YSF hotspot's call in `test_hotspot_ysf_call`); RAM only on the radio |
 | `--wattmeter-mhz` | where the wattmeter check (`test_fm_tx_power_levels --manual`) keys every power level, comma separated; default 445 and 146, the middle of where hams transmit on 70 cm and 2 m. A frequency not in `tx_mhz` or not tuned by the radio is left out |
 | `--t3-rx-mhz` / `--t3-tx-mhz` | a DMR Tier III site's control channel as the radio receives it and where the radio transmits to it (`test_t3_site`; the site is the rig's own, on the air) |
 | `--t3-lcn` / `--t3-system` / `--t3-cc` | that control channel's logical channel number, the site's identity `MODEL,NET,SITE` (model 0 tiny .. 3 huge) and color code |

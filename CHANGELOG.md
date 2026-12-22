@@ -14,6 +14,25 @@ repeated here.
 
 ## Unreleased
 
+### The YSF hotspot (#39)
+
+2026-12-22. Radios that have both the hotspot and YSF, except where a radio short of flash builds without the YSF
+hotspot by default ([feature matrix](docs/feature-matrix.md)).
+
+- The radio can be the modem of a YSF hotspot, so nearby YSF radios reach YSF rooms through a computer running
+  MMDVMHost or Pi-Star. The host's enabled modes choose the session: YSF without DMR gives a YSF hotspot, and DMR
+  enabled gives a DMR hotspot as before. The hotspot is simplex, and the room is picked on the host. No voice codec is
+  needed. Build switch `CONFIG_HOTSPOT_YSF`, on wherever hotspot mode and YSF both are unless the radio is short of
+  flash.
+- The hotspot screen shows "YSF" and the transmit power, and the callsign of the last caller, from a radio nearby or
+  from the network. See [YSF hotspot](docs/user/14-hotspot.md#ysf-hotspot).
+- Debug link: view section `hs_ysf` (51) counts the session's frames.
+- Sizes: the switch costs about 5.0 KB of code space and 3.8 KB of RAM on the radio with 880 KB of code space, whose
+  amateur image has about 50 KB free. The radio with 720 KB of code space does not include hotspot mode by default;
+  its image has about 1.7 KB free.
+- One radio leaves the YSF hotspot out of its default image, and one radio's maximal CI build leaves it out, because
+  those images no longer fit with the switch on ([FORK.md](FORK.md#fork-only-changes)).
+
 ### Synced with upstream at `d31a1335` (#38)
 
 2026-12-21.

@@ -670,7 +670,9 @@ static bool strip_fits(const font_t *f, int lx, int rx, const char *word)
 
 // The pill shows st instead of v->state: the hotspot screen shows what the hotspot does without a copy of the whole
 // view on the UI task's stack (the UI task's deepest path, stack check)
-static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t *s, const char *prefix, const char *name)
+// mode: the word in the mode's place, for a screen whose mode isn't the channel's; NULL: the channel's
+static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t *s, const char *prefix, const char *name,
+	const char *mode)
 {
 	ui_strip_draws++;
 	const ui_layout_t *L = &ui_layout;
@@ -815,6 +817,8 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 #endif
 	if (v->aprs_tx)
 		mw = "FM";
+	if (mode != NULL)
+		mw = mode;
 	int lx = gfx_text(f, x, ty, mw, sfg);
 #if CONFIG_DUAL_WATCH
 	const char *dw = TR(TOP_CHIP_DUAL, "DUAL");
@@ -877,7 +881,7 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 
 int ui_draw_top(const radio_view_t *v, const ui_state_t *s, const char *prefix, const char *name)
 {
-	return draw_top_as(v, v->state, s, prefix, name);
+	return draw_top_as(v, v->state, s, prefix, name, NULL);
 }
 
 // The prefix (dim when a name follows) and the name, centered on the screen and moved as little as needed to stay
@@ -1855,6 +1859,28 @@ bool ui_sb_gw_caller(sbuf_t *b, uint32_t src)
 	return false;
 }
 
+#if CONFIG_DUAL_WATCH || CONFIG_HOME_HISTORY
+// Text right-aligned at x_end on a row of font rf that starts at y with height row_h, whole (or one of its
+// alternates) or not at all: returns its left edge, or x_end when it doesn't fit right of min_x
+int ui_dual_right(const font_t *rf, int x_end, int y, int row_h, int min_x, const char *text, color_t c)
+{
+	char fit[48];
+	int room = x_end - min_x;
+	bool more = true;
+	int tw = 0;
+	for (int level = 0; more; level++) {	// the longest alternate that fits
+		gfx_text_alt(text, level, fit, sizeof fit, &more);
+		tw = gfx_text_width(rf, fit);	// pixels: a CJK character is not one cell wide
+		if (tw <= room)
+			break;
+	}
+	if (tw > room || fit[0] == 0)
+		return x_end;
+	gfx_text(rf, x_end - tw, y + (row_h - rf->h + 1) / 2, fit, c);
+	return x_end - tw;
+}
+#endif
+
 // --- DMR (docs/ux/wireframes: Home DMR, Receiving, Transmitting) ---
 #if CONFIG_DMR
 // "TG 123 Main Ops", "Joe 9991234", "All call"; a private call without a name shows the ID only
@@ -2286,26 +2312,6 @@ static void draw_t3_other(const radio_view_t *v, int y)
 	gfx_text(sm, 0, y + (ui_layout.activity_h - sm->h) / 2, fit, ui_col.warn);
 }
 #endif
-
-// Text right-aligned at x_end on a row of font rf that starts at y with height row_h, whole (or one of its
-// alternates) or not at all: returns its left edge, or x_end when it doesn't fit right of min_x
-int ui_dual_right(const font_t *rf, int x_end, int y, int row_h, int min_x, const char *text, color_t c)
-{
-	char fit[48];
-	int room = x_end - min_x;
-	bool more = true;
-	int tw = 0;
-	for (int level = 0; more; level++) {	// the longest alternate that fits
-		gfx_text_alt(text, level, fit, sizeof fit, &more);
-		tw = gfx_text_width(rf, fit);	// pixels: a CJK character is not one cell wide
-		if (tw <= room)
-			break;
-	}
-	if (tw > room || fit[0] == 0)
-		return x_end;
-	gfx_text(rf, x_end - tw, y + (row_h - rf->h + 1) / 2, fit, c);
-	return x_end - tw;
-}
 
 #if CONFIG_HOME_HISTORY
 // A caller in font f and how long ago at the right, on one row; more (NULL: none), with text alternates, goes before the
@@ -4519,9 +4525,14 @@ void ui_draw_hotspot(const radio_view_t *v, const hotspot_view_t *h, const ui_st
 	sbuf_t b;
 
 	gfx_clear(ui_col.bg);
+	const char *mode = NULL;
+#if CONFIG_HOTSPOT_YSF
+	if (h->ysf)
+		mode = ui_mode_name(RADIO_MODE_YSF);	// a YSF session, whatever the channel's mode
+#endif
 	// the strip's pill shows what the hotspot does
 	int y = draw_top_as(v, h->transmitting ? RS_TX : h->receiving ? RS_RX : RS_IDLE, s,
-		TR(TITLE_HOTSPOT, "Hotspot"), NULL) + 1;
+		TR(TITLE_HOTSPOT, "Hotspot"), NULL, mode) + 1;
 	const char *word = !h->running ? TR(HOTSPOT_STATE_STARTING, "STARTING") : h->transmitting ?
 		TR(HOTSPOT_STATE_TX_NET, "TX NET") : h->receiving ? TR(HOTSPOT_STATE_RX_RF, "RX RF") :
 		TR(HOTSPOT_STATE_READY, "READY");
@@ -4544,14 +4555,29 @@ void ui_draw_hotspot(const radio_view_t *v, const hotspot_view_t *h, const ui_st
 	}
 	y = call_line(L->medium, y, buf, ui_col.fg);
 	sb_init(&b, buf, sizeof buf);
-	sb_str(&b, "CC");
-	sb_u32(&b, h->cc, 1);
-	sb_str(&b, " ");
+#if CONFIG_HOTSPOT_YSF
+	if (h->ysf) {
+		sb_str(&b, "YSF ");	// the mode in the color code's place: YSF has none
+	} else
+#endif
+	{
+		sb_str(&b, "CC");
+		sb_u32(&b, h->cc, 1);
+		sb_str(&b, " ");
+	}
 	// What the hotspot keys; the radio's own power until the radio core has entered hotspot mode
 	sb_str(&b, ui_power_name(v->hotspot ? v->hs_power : v->power, h->tx_hz != 0 ? h->tx_hz : v->ch.tx_hz));
 	y = call_line(L->small, y, buf, ui_col.dim);
 	sb_init(&b, buf, sizeof buf);
+#if CONFIG_HOTSPOT_YSF
+	// A YSF call is named by its callsign; src / dst are a DMR session's
+	if (h->ysf && h->ysf_call[0] != '\0') {
+		sb_str(&b, h->from_net ? TR(HOTSPOT_BODY_FROM_NET, "Net ") : "RF ");
+		sb_str(&b, h->ysf_call);
+	} else if (!h->ysf && h->src != 0) {
+#else
 	if (h->src != 0) {
+#endif
 		sb_str(&b, h->from_net ? TR(HOTSPOT_BODY_FROM_NET, "Net ") : "RF ");
 		sb_u32(&b, h->src, 1);
 		sb_str(&b, " " GLYPH_ARROW " ");

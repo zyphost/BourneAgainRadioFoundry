@@ -185,6 +185,7 @@ Anytone AT-D578UV 是双接收机场景的目标机型：其硬件有两颗接�
 - APRS 接收需要静噪打开：电台只能听到强到足以打开静噪的分组，弱分组听不到。
 - 没有 APRS iGate（把听到的分组传给 APRS-IS）：flash 空间还不够。
 - 没有振动马达：镜像中没有**设置 > 声音 > 振动**。
+- 默认镜像中没有 [YSF 热点](14-hotspot.md#ysf-hotspot)（`CONFIG_HOTSPOT_YSF`）。DMR 热点模式包含在内。
 
 ### 在 DM-1701 上已验证
 

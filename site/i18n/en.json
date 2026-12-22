@@ -377,6 +377,7 @@
  "screen.home_vfo": "VFO",
  "screen.hotspot_info": "Hotspot details",
  "screen.hotspot": "Hotspot mode",
+ "screen.hotspot_ysf": "YSF hotspot mode",
  "screen.hub": "Menu",
  "screen.hub_clock": "OK menu: the GPS date and time in UTC",
  "screen.hub_clock_offset": "OK menu: the GPS date and time at a time offset",
