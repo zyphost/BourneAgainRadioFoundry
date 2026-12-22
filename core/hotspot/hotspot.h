@@ -60,6 +60,17 @@ typedef struct {
 	bool (*cw_id)(const char *callsign, uint8_t len);
 	// Optional, with cw_id: true while the CW ID is keyed (the GET_STATUS TX flag stays set meanwhile)
 	bool (*cw_busy)(void);
+#if CONFIG_HOTSPOT_YSF
+	// Optional, all five or none: the YSF hotspot (core/hotspot/hotspotYsf.c)
+	bool (*ysf_can)(void);		// published: the board's air interface fits YSF receive and transmit
+	// posted: open the YSF air session on the hotspot frequency (DMR keying released) / close it
+	void (*ysf_session)(bool on);
+	bool (*ysf_ready)(void);	// published: the YSF air session is open and receiving
+	// posted: prime, key on the hotspot TX frequency and power, go. Every call is answered by exactly one
+	// hotspot_ysf_air_tx_done
+	void (*ysf_key)(void);
+	void (*ysf_abort)(void);	// posted: stop the transmission at once (its tx_done still follows)
+#endif
 } hotspot_radio_ops_t;
 
 #define HOTSPOT_ENTER_RETRY_MS	1000	// enter() refused: tried again at most this often

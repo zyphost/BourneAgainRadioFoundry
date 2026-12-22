@@ -1384,6 +1384,17 @@ run: run-mmdvm
 run-mmdvm: mmdvmTest
 	./mmdvmTest
 
+# The YSF hotspot's engine: the queue of the host's frames, keying and how a transmission ends (core/hotspot)
+HSYSF   := hotspotYsfTest.c $(CORE)/hotspot/hotspotYsf.c $(YSF) $(CORE)/air/air_framer.c $(FEC) $(CORE)/dmr/ambe/ambeFec.c
+TESTS   += hotspotYsfTest
+hotspotYsfTest: $(HSYSF) $(wildcard $(CORE)/hotspot/*.h $(CORE)/ysf/*.h)
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -DCONFIG_HOTSPOT_YSF=1 -DCONFIG_YSF=1 -o $@ $(HSYSF)
+
+run: run-hotspot-ysf
+run-hotspot-ysf: hotspotYsfTest
+	./hotspotYsfTest
+.PHONY: run-hotspot-ysf
+
 # The hotspot's SFR mode (core/hotspot/hotspotSfr.c on core/dmr/sfrRunner.c and sfr.c) through mmdvm.c and hotspot.c,
 # against the simulated modem
 HSFR    := hotspotSfrTest.c $(CORE)/hotspot/hotspotSfr.c $(CORE)/dmr/sfrRunner.c $(CORE)/dmr/sfr.c \

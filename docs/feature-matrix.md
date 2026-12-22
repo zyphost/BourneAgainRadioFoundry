@@ -265,6 +265,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `NET_PPP` | ● | ○ | ● | ● | ○ | ○ | ○ | ● | ○ | ○ | ● |
 | `HOTSPOT` | ● | ● | ● | ● | ● | ○ | ● | ● | … | ○ | ● |
 | `HOTSPOT_SPLIT` | ● | ○ | ● | … | … | ○ | ● | … | … | … | ● |
+| `HOTSPOT_YSF` | ● | ● | ● | ● | ○ | ○ | ● | ○ | ○ | ○ | ● |
 | `DEBUGLINK` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | `DEBUGLINK_DMRIP` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `DEBUG_MEM` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |

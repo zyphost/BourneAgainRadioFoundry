@@ -42,6 +42,7 @@
 #define MMDVM_DMR_START		0x1D
 #define MMDVM_DMR_ABORT		0x1E
 #define MMDVM_YSF_DATA		0x20
+#define MMDVM_YSF_LOST		0x21
 #define MMDVM_P25_HDR		0x30
 #define MMDVM_NXDN_DATA		0x40
 #define MMDVM_POCSAG_DATA	0x50
@@ -87,6 +88,7 @@
 // [5] CW ID level, [6] DMR color code, [7] DMR delay, [8] oscillator offset, [10] DMR TX level, ...
 #define MMDVM_CONFIG_SIMPLEX	0x80	// flags: Duplex=0
 #define MMDVM_MODE_BIT_DMR	0x02	// modes enabled / GET_STATUS byte 3
+#define MMDVM_MODE_BIT_YSF	0x04
 #define MMDVM_MODE_BIT_POCSAG	0x20
 
 // GET_STATUS (protocol 1) frame bytes: 3 modes enabled, 4 state, 5 flags, 6 D-Star space, 7 DMR slot 1 space,

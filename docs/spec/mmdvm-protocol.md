@@ -431,7 +431,7 @@ symbol in the top two bits, starting with the sync `D4 71 C9 63 4D` (`ysf.md` 2)
 | Frame | Bytes |
 | --- | --- |
 | YSF_DATA, host to modem | `E0 7C 20 00 <120 bytes>`, length 124. Payload byte 0 was 00 in every frame captured; the modem ignores it. Any other length: NAK 4 |
-| YSF_DATA, modem to host | `E0 7E 20 01 <120 bytes> <RSSI>`, length 126. Payload byte 0 is 01, as the reference modem sent it in every frame. The frame as received, sync and FICH errors included (the reference modem sent a frame whose sync began `94`). RSSI: 2 bytes, big endian, the same raw value as after a DMR burst (2.8, 5.4) |
+| YSF_DATA, modem to host | `E0 7E 20 01 <120 bytes> <RSSI>`, length 126. Payload byte 0 is 01, as the reference modem sent it in every frame. The frame as received, sync and FICH errors included (the reference modem sent a frame whose sync began `94`). RSSI: 2 bytes, big endian, the same raw value as after a DMR burst (2.8, 5.4), `00 00` when the RSSI is unknown; the frame is always 126 bytes |
 | YSF_LOST, modem to host | `E0 03 21` |
 
 **Space** (status offset 9). One unit is one frame, 100 ms of air time. The host writes only while its copy is above
@@ -452,7 +452,11 @@ call a host can write 13 frames, 1.3 s, before it needs a status reply. While a 
   or DG-ID rewrite. A gap mid-call is filled with idle symbols for up to 1 s (the carrier stays up, `hs.ysf_tx_gaps`
   counts them); the transmission ends after the terminator has gone out, after 1 s with nothing queued, at SET_MODE
   00, at SET_FREQ, at the transmit time limit and when the host goes (3.4). Frames after a time-limit end are dropped
-  until the call's terminator.
+  until the call's terminator. A call queued behind a terminator keys again as soon as that transmission has ended,
+  however few of its frames have arrived.
+- RadioFoundry (ours): frames queued but never keyed (fewer than 3, no terminator) are dropped 1 s after the last one
+  (`hs.ysf_stale`). A keying the radio refuses (TX inhibit, no TX frequency) drops the queue up to the call's
+  terminator (`hs.ysf_tx_refused`).
 - The TX flag (status offset 5, 01) is set from the first frame queued until the radio's transmission has ended.
 
 **Uplink (air to host).**
@@ -831,7 +835,7 @@ Tests with a bench board or the host test's uplink stream recorder (`tests/host/
 | Y-5 | YSF session, a header, 20 communications frames and `<T>` at 100 ms, written while space > 1 | no NAK; keys after 3 frames; on air the preamble, then the 22 frames byte for byte; TX flag clears after the last |
 | Y-6 | Y-5 with one gap of 700 ms mid-call | one transmission (idle symbols in the gap), `hs.ysf_tx_gaps` 1 |
 | Y-7 | Y-5 without `<T>` | the transmission ends 1 s after the last frame |
-| Y-8 | 16 frames in one write, ignoring space | 14 taken, `E0 05 7F 20 05` for each of the other 2, TX overflow (08) in one status |
+| Y-8 | 18 frames in one write, ignoring space | 16 taken, `E0 05 7F 20 05` for each of the other 2, TX overflow (08) in one status |
 | Y-9 | A call on air: header, communications frames, terminator | each as `E0 7E 20 01 <120> <RSSI>` in order, first while in state 00; one `E0 03 21` after the terminator |
 | Y-10 | A call on air that stops without a terminator | `E0 03 21` 400 ms after the last frame, never mid-call for one missed frame |
 | Y-11 | A network frame while a call is being received | dropped, no NAK, `hs.ysf_rx_drops` 1; YSF space 0 while receiving |
