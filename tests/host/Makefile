@@ -1086,7 +1086,8 @@ uiClockTest: uiClockTest.c $(CORE)/ui/ui_clock.c $(CORE)/ui/ui_clock.h $(CORE)/u
 	$(CC) $(UIFLAGS) -o $@ uiClockTest.c $(CORE)/ui/ui_clock.c $(CORE)/ui/fmt.c $(CORE)/ui/i18n.c
 
 uiFlowTest: uiFlowTest.c $(UIDEPS)
-	$(CC) $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_NXDN=1 -DCONFIG_YSF=1 -o $@ uiFlowTest.c $(UIAPP) -lz
+	$(CC) $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_NXDN=1 -DCONFIG_YSF=1 -DCONFIG_HOTSPOT_YSF=1 \
+		-o $@ uiFlowTest.c $(UIAPP) -lz
 
 # The same flows built as a radio with only a monochrome screen builds them (CONFIG_UI_COLOR=n): no color rows;
 # without a translation (CONFIG_LANG_ES=n): the Language screen dims Spanish; and with the backlight tests
@@ -1117,6 +1118,13 @@ UI_LANG_FLAG := $(if $(UI_LANG),-DCONFIG_LANG_$(shell echo '$(UI_LANG)' | tr a-z
 uiSim: uiSim.c $(UIDEPS) $(CJK)
 	$(CC) $(UIFLAGS) $(UI_LANG_FLAG) -DCONFIG_SATELLITE_TLE=1 -o $@ uiSim.c $(UIAPP) $(CJK) -lz
 
+# The YSF hotspot's screen needs CONFIG_YSF, which adds YSF rows to other screens: a simulator of its own renders
+# only the *_ysf screens, and the rest of the gallery stays as uiSim draws it
+TESTS   += uiSimYsf
+uiSimYsf: uiSim.c $(UIDEPS) $(CJK)
+	$(CC) $(UIFLAGS) $(UI_LANG_FLAG) -DCONFIG_SATELLITE_TLE=1 -DCONFIG_YSF=1 -DCONFIG_HOTSPOT_YSF=1 -o $@ \
+		uiSim.c $(UIAPP) $(CJK) -lz
+
 # The beep reel (tools/beep_reel.py). BEEP_DIR picks the beep.c and beep.h to build with, so CI can build the base
 # commit's beeps for a before and after comparison. We copy that beep.h into out/beep/radio/ and put out/beep first on
 # the include path, so beep.c and beepReel.c both use it instead of core/radio/beep.h, and beep_names.awk makes the
@@ -1142,9 +1150,10 @@ beepReel: beepReel.c beep_names.awk $(UIDEPS) $(BEEP_DIR)/beep.c $(BEEP_DIR)/bee
 # committed gallery and a pull request's before / after pictures show the same colors
 UI_GALLERY_COLORS ?= $(shell sed -n 's/^ *UI_GALLERY_COLORS: *"\([^"]*\)".*/\1/p' $(ROOT)/.github/workflows/ui-gallery.yml)
 
-ui-gallery: uiSim
+ui-gallery: uiSim uiSimYsf
 	rm -rf $(ROOT)/docs/ux/screens/*/
 	UI_GALLERY_COLORS="$(UI_GALLERY_COLORS)" ./uiSim --gallery $(ROOT)/docs/ux/screens
+	UI_GALLERY_COLORS="$(UI_GALLERY_COLORS)" ./uiSimYsf --gallery $(ROOT)/docs/ux/screens
 
 # Contact sheets only (every screen of a display class on one page, to audit layouts), outside docs/: GEOM=128x64
 ui-sheets: uiSim

@@ -281,6 +281,9 @@ static const struct { const char *name, *script; } gallery[] = {
 #endif
 	{ "volume_muted", "softvol volkey down down down down down down down down" },
 	{ "hotspot", "hotspot:on" },
+#if CONFIG_HOTSPOT_YSF
+	{ "hotspot_ysf", "hotspot:ysf" },
+#endif
 };
 
 // More screens for --ellipsis: every settings group and the pages under them, lists scrolled through
@@ -648,6 +651,16 @@ static bool gallery_shot(size_t i, int c, const sim_geom_t *g, char *name, size_
 	return true;
 }
 
+// uiSimYsf (tests/host/Makefile) renders the *_ysf screens only, and no contact sheets over uiSim's
+static bool gallery_skip(size_t i)
+{
+#if CONFIG_HOTSPOT_YSF
+	return strstr(gallery[i].name, "_ysf") == NULL;
+#else
+	return false;
+#endif
+}
+
 // One display class's screens: DIR/<geom>/<screen>.png when shots, and the contact sheet (2x, every screen under its
 // name) as SHEET_DIR/<geom>.png
 static int render_geom(const sim_geom_t *g, const char *dir, bool shots, const char *sheet_dir)
@@ -660,11 +673,11 @@ static int render_geom(const sim_geom_t *g, const char *dir, bool shots, const c
 		mkdir(path, 0755);
 	}
 	for (size_t i = 0; i < n; i++)
-		for (int c = 0; c < GAL_SHOTS; c++)
+		for (int c = 0; c < GAL_SHOTS && !gallery_skip(i); c++)
 			count += gallery_shot(i, c, g, name, sizeof name, script, sizeof script);
 	sim_sheet_begin(count, 2);
 	for (size_t i = 0; i < n; i++) {
-		for (int c = 0; c < GAL_SHOTS; c++) {
+		for (int c = 0; c < GAL_SHOTS && !gallery_skip(i); c++) {
 			if (!gallery_shot(i, c, g, name, sizeof name, script, sizeof script))
 				continue;
 			sim_reset(g, SIM_MAP_K);
@@ -685,7 +698,7 @@ static int render_geom(const sim_geom_t *g, const char *dir, bool shots, const c
 		}
 	}
 	snprintf(path, sizeof path, "%s/%s.png", sheet_dir, g->name);
-	if (!sim_sheet_save(path)) {
+	if (!(CONFIG_HOTSPOT_YSF && shots) && !sim_sheet_save(path)) {
 		printf("FAIL can't write %s\n", path);
 		fails++;
 	}

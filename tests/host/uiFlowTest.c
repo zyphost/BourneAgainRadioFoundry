@@ -1132,6 +1132,16 @@ static const flow_t flows[] = {
 	  "toast=The_SFR_role_sets_the_timeslot ts=1 temporary=0", 2, false },
 #endif
 	{ "15 stop hotspot", "hotspot:on", "ok", "hotspot=0", 2, false },
+#if CONFIG_HOTSPOT_YSF
+	// A YSF session: the mode in place of the color code, and the last call's callsign with where it came from
+	{ "15 YSF hotspot screen: a network call", "", "hotspot:ysf", "screen=hotspot shows=YSF shows=Q0TEST shows=Net hides=CC1",
+	  0, false },
+	{ "15 YSF hotspot screen: an RF call", "", "hotspot:ysfrf", "screen=hotspot shows=YSF shows=Q0TEST hides=Net", 0,
+	  false },
+	{ "15 YSF hotspot screen: no call yet", "", "hotspot:ysfidle", "screen=hotspot shows=YSF shows=No_calls_yet", 0,
+	  false },
+	{ "15 stop YSF hotspot", "hotspot:ysf", "ok", "hotspot=0", 2, false },
+#endif
 	// Tile 4 on a channel copies it to the VFO (docs/spec/dmr-voice.md 2.2); the VFO's own tile 4 stays Mode
 	// The VFO's TX freq tile (5 on FM, 6 on DMR, where a channel has Monitor / Privacy): Up / Down walk the band's
 	// usual offsets out from Off; digits a TX frequency; a new RX in the same band keeps the offset

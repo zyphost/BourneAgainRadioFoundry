@@ -4544,14 +4544,29 @@ void ui_draw_hotspot(const radio_view_t *v, const hotspot_view_t *h, const ui_st
 	}
 	y = call_line(L->medium, y, buf, ui_col.fg);
 	sb_init(&b, buf, sizeof buf);
-	sb_str(&b, "CC");
-	sb_u32(&b, h->cc, 1);
-	sb_str(&b, " ");
+#if CONFIG_HOTSPOT_YSF
+	if (h->ysf) {
+		sb_str(&b, "YSF ");	// the mode in the color code's place: YSF has none
+	} else
+#endif
+	{
+		sb_str(&b, "CC");
+		sb_u32(&b, h->cc, 1);
+		sb_str(&b, " ");
+	}
 	// What the hotspot keys; the radio's own power until the radio core has entered hotspot mode
 	sb_str(&b, ui_power_name(v->hotspot ? v->hs_power : v->power, h->tx_hz != 0 ? h->tx_hz : v->ch.tx_hz));
 	y = call_line(L->small, y, buf, ui_col.dim);
 	sb_init(&b, buf, sizeof buf);
+#if CONFIG_HOTSPOT_YSF
+	// A YSF call is named by its callsign; src / dst are a DMR session's
+	if (h->ysf && h->ysf_call[0] != '\0') {
+		sb_str(&b, h->from_net ? TR(HOTSPOT_BODY_FROM_NET, "Net ") : "RF ");
+		sb_str(&b, h->ysf_call);
+	} else if (!h->ysf && h->src != 0) {
+#else
 	if (h->src != 0) {
+#endif
 		sb_str(&b, h->from_net ? TR(HOTSPOT_BODY_FROM_NET, "Net ") : "RF ");
 		sb_u32(&b, h->src, 1);
 		sb_str(&b, " " GLYPH_ARROW " ");

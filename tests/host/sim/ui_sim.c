@@ -59,6 +59,7 @@
 //   dlvfo:<hz>          the debug link tunes the VFO to hz (it opens, as Find's Tune VFO)
 //   chhz:<n>,<hz>       stored channel n is an FM channel on hz (the air band with "am": received in AM)
 //   hotspot:on|off      the host link enters / leaves hotspot mode
+//   hotspot:ysf|ysfrf|ysfidle  enters it as a YSF session: the last call from the network, from RF, none yet
 //   usbnet:off|on|up    USB a serial port, a network adapter, or a network adapter the computer has brought up
 //   fota:<pct>|verify|install|none   a FOTA update (CONFIG_FOTA builds): pct received, verifying, restarting to install
 //   timeout             the TX timeout cuts the transmission off while PTT is still held (shows the timeout deny)
@@ -578,6 +579,9 @@ uint32_t sim_now(void) { return now_ms; }
 
 // Stand-ins for firmware pieces core/ui calls
 static bool hotspot_on;
+#if CONFIG_HOTSPOT_YSF
+static uint8_t hotspot_ysf;	// 0 a DMR session; a YSF one whose last call is 1 from the network, 2 from RF, 3 none yet
+#endif
 hostlink_mode_t hostlink_mode(void) { return hotspot_on ? HOSTLINK_HOTSPOT : HOSTLINK_IDLE; }
 void hostlink_hotspot_exit(void) { hotspot_on = false; }
 static bool usb_net;	// the USB personality (Tools > USB network)
@@ -721,6 +725,12 @@ void hotspot_get_view(hotspot_view_t *v)
 	v->dst = 91;
 	v->group = true;
 	v->from_net = true;
+#if CONFIG_HOTSPOT_YSF
+	v->ysf = hotspot_ysf != 0;
+	if (hotspot_ysf != 0 && hotspot_ysf != 3)
+		str_copy(v->ysf_call, sizeof v->ysf_call, "Q0TEST");
+	v->from_net = hotspot_ysf != 2;
+#endif
 }
 uint32_t input_raw_keys(void) { return 0; }
 int32_t input_encoder_total(void) { return 0; }
@@ -4679,7 +4689,10 @@ static bool run_token(char *t, char *err, size_t len)
 		return true;
 	}
 	if (strcmp(t, "hotspot") == 0 && arg != NULL) {
-		hotspot_on = strcmp(arg, "on") == 0;
+		hotspot_on = strcmp(arg, "off") != 0;
+#if CONFIG_HOTSPOT_YSF
+		hotspot_ysf = strcmp(arg, "ysf") == 0 ? 1 : strcmp(arg, "ysfrf") == 0 ? 2 : strcmp(arg, "ysfidle") == 0 ? 3 : 0;
+#endif
 		if (hotspot_on && view.scan != 0)
 			view.scan = 0;	// as the radio core: hotspot mode ends any scan, dual watch too
 		advance(300);
