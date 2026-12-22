@@ -68,6 +68,9 @@ typedef struct {
 	bool (*ysf_can)(void);		// published: the board's air interface fits YSF receive and transmit
 	// posted: open the YSF air session on the hotspot frequency (DMR keying released) / close it
 	void (*ysf_session)(bool on);
+	// Optional, beside the five: published: the radio task has handled every ysf_session request posted so far
+	// (NULL: always settled). The DMR modem isn't started while false
+	bool (*ysf_settled)(void);
 	bool (*ysf_ready)(void);	// published: the YSF air session is open and receiving
 	// posted: prime, key on the hotspot TX frequency and power, go. Every call is answered by exactly one
 	// hotspot_ysf_air_tx_done

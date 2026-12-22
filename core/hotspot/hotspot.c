@@ -94,6 +94,7 @@ static hotspot_stats_t stats;
 static const hotspot_alt_t *alt;	// another mode on the modem (the SFR), when built in
 #if CONFIG_HOTSPOT_YSF
 static bool ysf_mode;		// a YSF session: the modem is stopped, hotspotYsf.c has the air
+static bool radio_held;		// not running, but the radio is still in hotspot mode: the DMR modem waits for it
 #endif
 
 #if CONFIG_HOTSPOT_SPLIT
@@ -486,6 +487,7 @@ void hotspot_init(const hal_dmr_modem_t *m, hotspot_send_fn send)
 	reset_all();
 #if CONFIG_HOTSPOT_YSF
 	ysf_mode = false;
+	radio_held = false;
 	hotspot_ysf_init(radio, send_up);
 #endif
 }
@@ -560,6 +562,12 @@ bool hotspot_start(uint32_t now_ms)
 	if ((modem == NULL) || (radio == NULL) || (radio->enter == NULL)) {
 		return false;
 	}
+#if CONFIG_HOTSPOT_YSF
+	// The YSF air session may still have the RF side; no back-off, the next poll asks again
+	if ((radio->ysf_settled != NULL) && !radio->ysf_settled()) {
+		return false;
+	}
+#endif
 	if (enter_tried && ((now_ms - enter_ms) < HOTSPOT_ENTER_RETRY_MS) &&
 	    ((radio->active == NULL) || !radio->active())) {
 		return false;	// the radio refused a moment ago: don't hammer it on every frame (enter must not block)
@@ -579,8 +587,14 @@ bool hotspot_start(uint32_t now_ms)
 #endif
 	if (!modem_open()) {
 		radio->leave();
+#if CONFIG_HOTSPOT_YSF
+		radio_held = false;
+#endif
 		return false;
 	}
+#if CONFIG_HOTSPOT_YSF
+	radio_held = false;
+#endif
 	enter_tried = false;
 	running = true;
 	view.running = true;
@@ -589,13 +603,9 @@ bool hotspot_start(uint32_t now_ms)
 	return true;
 }
 
-void hotspot_stop(void)
+// The other modes on the modem end with it
+static void stop_alts(void)
 {
-	enter_tried = false;	// a new session tries at once
-	uplink_on = true;
-	if (!running) {
-		return;
-	}
 #if CONFIG_HOTSPOT_SPLIT
 	if (alt_prio != NULL) {
 		alt_prio->stopped();
@@ -604,6 +614,23 @@ void hotspot_stop(void)
 	if (alt != NULL) {
 		alt->stopped();
 	}
+}
+
+void hotspot_stop(void)
+{
+	enter_tried = false;	// a new session tries at once
+	uplink_on = true;
+#if CONFIG_HOTSPOT_YSF
+	if (radio_held) {
+		radio_held = false;
+		radio->leave();
+		changed();
+	}
+#endif
+	if (!running) {
+		return;
+	}
+	stop_alts();
 	if (tx_state != TX_IDLE) {
 		modem->tx_abort();
 	}
@@ -650,14 +677,7 @@ void hotspot_set_ysf(bool on)
 	}
 	if (on) {
 		// The DMR side ends as at hotspot_stop(), but the host stays: a call going up is closed for it
-#if CONFIG_HOTSPOT_SPLIT
-		if (alt_prio != NULL) {
-			alt_prio->stopped();
-		}
-#endif
-		if (alt != NULL) {
-			alt->stopped();
-		}
+		stop_alts();
 		if (hotspotUplinkCallOpen(&up)) {
 			send_lost();
 		}
@@ -669,16 +689,16 @@ void hotspot_set_ysf(bool on)
 		ysf_mode = true;
 		ysf_open();
 	} else {
+		// The radio closes the session in its own task, and the DMR modem can't start before: not running,
+		// still in hotspot mode, until hotspot_start() finds it settled
 		ysf_close();
 		ysf_mode = false;
+		stop_alts();
 		reset_all();
-		if (!modem_open()) {
-			// Give the radio back; hotspot_start() tries again from the beginning
-			running = false;
-			view.running = false;
-			stats.stops++;
-			radio->leave();
-		}
+		running = false;
+		radio_held = true;
+		view.running = false;
+		stats.stops++;
 	}
 	view.transmitting = false;
 	view.receiving = false;
@@ -1269,19 +1289,20 @@ void hotspot_poll(uint32_t now_ms)
 		ev_out = ev_in;
 		return;
 	}
-	while (ev_out != ev_in) {
-		__sync_synchronize();
-		handle_event(&events[ev_out], now_ms);
-		ev_out = (uint8_t)((ev_out + 1) % EVENT_QUEUE);
-	}
 #if CONFIG_HOTSPOT_YSF
 	if (ysf_mode) {
+		ev_out = ev_in;		// a late event of the stopped modem never goes up
 		hotspot_ysf_poll(now_ms);
 		view.transmitting = hotspot_transmitting();
 		view.receiving = hotspot_carrier();
 		return;
 	}
 #endif
+	while (ev_out != ev_in) {
+		__sync_synchronize();
+		handle_event(&events[ev_out], now_ms);
+		ev_out = (uint8_t)((ev_out + 1) % EVENT_QUEUE);
+	}
 #if CONFIG_HOTSPOT_SPLIT
 	if (alt_prio != NULL) {
 		alt_prio->poll(now_ms);

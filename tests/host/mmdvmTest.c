@@ -135,6 +135,7 @@ static struct {
 #if CONFIG_HOTSPOT_YSF
 	bool ysf_can, ysf_ready, ysf_on;	// ysf_on: the last ysf_session()
 	int ysf_opens, ysf_closes, ysf_keys, ysf_aborts;
+	bool ysf_unsettled;			// a posted ysf_session() the radio task hasn't handled yet
 #endif
 } r;
 
@@ -159,8 +160,9 @@ static bool r_ysf_ready(void) { return r.ysf_ready; }
 static void r_ysf_session(bool on) { r.ysf_on = on; if (on) { r.ysf_opens++; } else { r.ysf_closes++; } }
 static void r_ysf_key(void) { r.ysf_keys++; }
 static void r_ysf_abort(void) { r.ysf_aborts++; }
+static bool r_ysf_settled(void) { return !r.ysf_unsettled; }
 #define YSF_OPS	.ysf_can = r_ysf_can, .ysf_session = r_ysf_session, .ysf_ready = r_ysf_ready, .ysf_key = r_ysf_key, \
-		.ysf_abort = r_ysf_abort,
+		.ysf_abort = r_ysf_abort, .ysf_settled = r_ysf_settled,
 #else
 #define YSF_OPS
 #endif
@@ -1878,7 +1880,7 @@ static void test_y13_back_to_dmr(void)
 	CHECK(IS(out[0].b, 0xE0, 0x04, 0x70, 0x02));
 	CHECK(!hotspot_ysf_session() && hotspot_running());
 	CHECK(!r.ysf_on && r.ysf_closes == 1);
-	CHECK(m.starts == 1 && m.cc_filter == 2 && r.enters == 1 && r.leaves == 0);
+	CHECK(m.starts == 1 && m.cc_filter == 2 && r.enters == 2 && r.leaves == 0);	// still in hotspot mode
 	const uint8_t *s = status();
 	CHECK(s[1] >= 0x0D && s[3] == MMDVM_MODE_BIT_DMR && s[8] >= 10 && s[9] == 0 && s[12] <= 1);
 	net_lc(DMR_TYPE_VOICE_LC_HEADER, LC1);
@@ -1972,6 +1974,93 @@ static void test_ysf_simplex_to_ext(void)
 	mmdvm_set_ext(NULL);
 }
 
+// The radio closes the YSF air session in its own task: the DMR modem waits for that
+static void test_ysf_to_dmr_waits(void)
+{
+	ysf_session();
+	r.ysf_unsettled = true;
+	configure(2);
+	CHECK(IS(out[0].b, 0xE0, 0x04, 0x70, 0x02));
+	CHECK(!r.ysf_on && r.ysf_closes == 1);
+	CHECK(!hotspot_ysf_session() && !hotspot_running());
+	const uint8_t *s = status();
+	CHECK(s[3] == MMDVM_MODE_BIT_DMR && s[8] == 0 && s[9] == 0);
+	poll_for(50);
+	CHECK(m.starts == 0 && r.enters == 1 && r.leaves == 0);
+	r.ysf_unsettled = false;
+	poll_for(5);			// the first poll after: no retry back-off
+	CHECK(m.starts == 1 && hotspot_running() && r.enters == 2 && r.leaves == 0);
+	poll_for(50);
+	CHECK(m.starts == 1);
+	CHECK(status()[8] >= 10);
+	net_lc(DMR_TYPE_VOICE_LC_HEADER, LC1);
+	net_voice(0, 1);
+	net_lc(DMR_TYPE_TERMINATOR_LC, LC1);
+	poll_for(5);
+	CHECK(m.begins == 1 && m.ends == 1);
+
+	// The host goes while the modem still waits: the radio is given back
+	ysf_session();
+	r.ysf_unsettled = true;
+	configure(2);
+	mmdvm_end();
+	CHECK(r.leaves == 1 && m.starts == 0 && m.stops == 0);
+	mmdvm_end();
+	CHECK(r.leaves == 1);
+}
+
+// A duplex host with RX = TX selects the SFR: not before the modem is up (its turn-on asks hotspot_running())
+static bool ysf_ext_running;
+
+static void ysf_ext_running_config(bool simplex, uint32_t rx_hz, uint32_t tx_hz)
+{
+	if (!simplex && (rx_hz == tx_hz) && hotspot_running()) {
+		ysf_ext_running = true;
+	}
+}
+
+static void test_ysf_to_sfr_waits(void)
+{
+	static const mmdvm_ext_t x = { .config_changed = ysf_ext_running_config };
+	uint8_t p[23] = { 0x00, MMDVM_MODE_BIT_DMR };	// duplex
+
+	for (int unsettled = 0; unsettled < 2; unsettled++) {
+		ysf_session();
+		set_freq(438550000, 438550000, 255);
+		mmdvm_set_ext(&x);
+		ysf_ext_running = false;
+		r.ysf_unsettled = unsettled;
+		host(MMDVM_SET_CONFIG, p, sizeof(p));
+		CHECK(!ysf_ext_running);
+		mmdvm_set_ext(NULL);
+	}
+}
+
+// A DMR event that was still on its way when the session changed never reaches a YSF host
+static void test_ysf_late_dmr_event(void)
+{
+	dmr_burst_t b = { .kind = DMR_BURST_VOICE_LC_HEADER, .crc_ok = true, .lc_valid = true };
+	dmr_event_t ev = { .kind = DMR_EV_BURST_RX, .burst = &b };
+
+	ysf_session();
+	memcpy(b.lc, LC1, 9);
+	hotspot_modem_event(&ev, NULL);
+	poll_for(5);
+	CHECK(count_out(MMDVM_DMR_DATA2) == 0);
+}
+
+// Before the radio hands over, there is nothing to queue for
+static void test_ysf_data_not_running(void)
+{
+	reset_world();
+	r.enter_ok = false;
+	ysf_configure(MMDVM_MODE_BIT_YSF, MMDVM_MODE_IDLE);
+	out_count = 0;
+	ysf_net(YSF_FI_HEADER, 0);
+	CHECK(IS(out[0].b, 0xE0, 0x05, 0x7F, 0x20, 0x02));
+	CHECK(!hotspot_ysf_transmitting());
+}
+
 // SET_MODE 03 is a frame a host starts with
 static void test_ysf_trial(void)
 {
@@ -2046,6 +2135,10 @@ int main(void)
 	test_ysf_can_false();
 	test_c12_dmr_session();
 	test_ysf_simplex_to_ext();
+	test_ysf_to_dmr_waits();
+	test_ysf_to_sfr_waits();
+	test_ysf_late_dmr_event();
+	test_ysf_data_not_running();
 	test_ysf_trial();
 	test_ysf_view();
 	if (failures == 0) {

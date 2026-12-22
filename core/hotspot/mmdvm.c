@@ -335,6 +335,10 @@ static void set_config(const uint8_t *p, uint8_t len)
 			state = MMDVM_MODE_IDLE;	// no DMR in this session
 		}
 	}
+	// Back to DMR before the extension hears the new setup: the SFR waits for the modem (hotspot_running())
+	if (!ysf) {
+		hotspot_set_ysf(false);
+	}
 #endif
 	hotspot_set_uplink(state != MMDVM_MODE_POCSAG);
 	hotspot_config(p[6], simplex, (uint16_t)(p[2] * 10));
@@ -343,7 +347,9 @@ static void set_config(const uint8_t *p, uint8_t len)
 	}
 	ack(MMDVM_SET_CONFIG);
 #if CONFIG_HOTSPOT_YSF
-	hotspot_set_ysf(ysf);		// after the ACK: changing over takes the radio a moment
+	if (ysf) {
+		hotspot_set_ysf(true);	// after the ACK: changing over takes the radio a moment
+	}
 #endif
 }
 
@@ -465,7 +471,7 @@ static void dmr_data(uint8_t command, const uint8_t *p, uint8_t len, uint32_t no
 #if CONFIG_HOTSPOT_YSF
 static void ysf_data(const uint8_t *p, uint8_t len, uint32_t now_ms)
 {
-	if (!hotspot_ysf_session() || (state == MMDVM_MODE_POCSAG)) {
+	if (!hotspot_running() || !hotspot_ysf_session() || (state == MMDVM_MODE_POCSAG)) {
 		nak(MMDVM_YSF_DATA, MMDVM_NAK_WRONG_MODE);
 		return;
 	}
