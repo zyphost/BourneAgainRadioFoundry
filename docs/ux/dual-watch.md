@@ -129,6 +129,16 @@ and both names in one font (the largest both fit, never smaller than row 2; a lo
 
 Every screen in every class is in the gallery (`docs/ux/screens/*/home_dual*.png`, `dual_*.png`).
 
+### 3.3 Caller ID size Large
+
+With Settings › Display › Caller ID size set to Large, while the heard pane receives a call whose caller is known (a DMR
+ID or name, a YSF voice call's callsign), the lines under the panes give way to the callsign: the pane's letter in a
+small box, then the callsign in the channel name's font, or the medium font where that one doesn't fit
+([ui.md](../spec/ui.md) 2.7). The newest call heard keeps one line at the bottom where there is room. Where no larger
+font fits (the 160x128 class's single line) the usual lines stay. When the call ends the lines come back. Never while
+transmitting or with Large text on. The slot list does the same under its rows, after the slot's number (section 8).
+Gallery: `home_dual_big`, `home_watch4_big`.
+
 ## 4. Keys while it runs
 
 | Key | Does |
@@ -307,7 +317,8 @@ reads empty. A reading older than a pass plus the wait shows empty bars. The lis
 
 The same form is used at every count, so rows don't move between W3 and W5. Large text (Settings > Display) draws one
 line per slot, as large as fits. Gallery: `home_watch3`, `home_watch5_heard`, `home_watch5_rx_busy`,
-`home_watch5_rx_selected`, `home_watch5_tx`, `home_watch5_talk_back`, `home_watch5_large_text`, `dual_actions_watch`.
+`home_watch5_rx_selected`, `home_watch5_tx`, `home_watch5_talk_back`, `home_watch5_large_text`, `home_watch4_big` (Large
+caller ID, section 3.3), `dual_actions_watch`.
 
 <img src="screens/240x320/home_watch5_rx_busy.png" width="200" alt="Five slots, a call on 1, Busy on 4">
 <img src="screens/160x128/home_watch5_talk_back.png" width="200" alt="Five slots, talk back on 3">

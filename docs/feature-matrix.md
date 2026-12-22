@@ -146,7 +146,7 @@ is `tools/bringup.py list --radio <id>`.
 | `net_http` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | partial, needs re-run | off | off | not recorded |
 | `net_webctl` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | off | off | not recorded |
 | `net_rigctl` | not recorded | off | not recorded | not recorded | not recorded | off | pass, needs re-run | partial, needs re-run | off | off | not recorded |
-| `net_usrp` | off | not recorded | off | off | not recorded | not recorded | pass, needs re-run | off | not written | off | off |
+| `net_usrp` | off | not recorded | off | off | not recorded | off | pass, needs re-run | off | not written | off | off |
 | `net_aprsis` | not recorded | not recorded | not recorded | not recorded | off | not recorded | pass, needs re-run | partial, needs re-run | off | off | not recorded |
 | `mdns` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | partial, needs re-run | off | off | not recorded |
 | `tftp` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | partial, needs re-run | off | off | not recorded |
@@ -168,6 +168,7 @@ is `tools/bringup.py list --radio <id>`.
 | `font_aa` | not recorded | off | off | off | off | off | ✕ | not recorded | off | ✕ | not recorded |
 | `font_big` | not recorded | ✕ | ✕ | ✕ | ✕ | ✕ | ✕ | not recorded | ✕ | ✕ | not recorded |
 | `barf_splash` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
+| `big_caller` | not recorded | not recorded | not recorded | not recorded | not recorded | off | off | not recorded | not recorded | not recorded | not recorded |
 | `lang_es` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | off | not recorded | not recorded | ✕ | not recorded |
 | `lang_it` | off | off | off | off | off | off | off | off | off | ✕ | off |
 | `lang_fr` | off | off | off | off | off | off | off | off | off | off | off |
@@ -191,6 +192,8 @@ is `tools/bringup.py list --radio <id>`.
 | `audio_probe` | off | off | off | off | off | off | off | off | off | off | off |
 | `rx_audio` | not recorded | off | not recorded | not recorded | not recorded | not recorded | off | not recorded | off | not recorded | not recorded |
 | `voice_eq` | not recorded | off | not recorded | not recorded | not recorded | not recorded | off | not recorded | off | not recorded | not recorded |
+| `ysf_call_screen` | not recorded | not recorded | not recorded | not recorded | not written | off | not recorded | off | not recorded | not recorded | not recorded |
+| `home_history` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
 <!-- end generated -->
 
 What the records don't hold yet: limits and known problems from the bring-up pages.
@@ -249,7 +252,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `NET_WEBCTL` | ● | ● | ● | ● | ● | ● | ● | ● | ○ | ○ | ● |
 | `NET_RIGCTL` | ● | ○ | ● | ● | ● | ○ | ● | ● | ○ | ○ | ● |
 | `NET_APRSIS` | ● | ● | ● | ● | ○ | ● | ● | ● | ○ | ○ | ● |
-| `NET_USRP` | ○ | ● | ○ | ○ | ● | ● | ● | ○ | … | ○ | ○ |
+| `NET_USRP` | ○ | ● | ○ | ○ | ● | ○ | ● | ○ | … | ○ | ○ |
 | `MDNS` | ● | ● | ● | ● | ● | ● | ● | ● | ○ | ○ | ● |
 | `TFTP` | ● | ● | ● | ● | ● | ● | ● | ● | ○ | ○ | ● |
 | `TFTP_IDDB` | ● | ● | ● | ● | ● | ● | ● | ● | ○ | ○ | ● |
@@ -259,6 +262,9 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `SFR` | ● | ● | ● | ● | ✕ | ● | ● | ● | … | ● | ● |
 | `TASK_STACKS` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | `BARF_SPLASH` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| `BIG_CALLER` | ● | ● | ● | ● | ● | ○ | ○ | ● | ● | ● | ● |
+| `HOME_HISTORY` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| `YSF_CALL_SCREEN` | ● | ● | ● | ● | … | ○ | ● | ○ | ● | ● | ● |
 | `USB` | ✕ | ● | ✕ | ✕ | ● | ● | ● | ✕ | ● | ✕ | ✕ |
 | `HOSTLINK` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | `USB_NETWORK` | ✕ | ● | ✕ | ✕ | ● | ● | ● | ✕ | ○ | ✕ | ✕ |
@@ -467,6 +473,9 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | Anti-aliased fonts | `FONT_AA` | 6,040* | 6,032* | Smooth text on color panels; the DM-32's image grew 9.5 KB with it and `FONT_XL` |
 | Larger text | `FONT_BIG` | — | — | 9x18 lists and labels on 240 px color panels (needs `FONT_AA`); 3,588 B on the DM-32 |
 | This fork's BARF boot splash | `BARF_SPLASH` | 484 | 476 | Drawn smooth (#11), in the theme's colors (#13). Switch on vs off with GCC 13.3 (csky GCC 14.2 for the DM-32UV), not the run in the header: DM-32UV 488, RT3S 484. Upstream's splash code drops out when it is on |
+| Caller ID size, Settings > Display | `BIG_CALLER` | — | — | This fork's. DM-32UV 1,548, RT3S 1,448 (not measured on the two columns' radios); RAM 8 B at most. Switch on vs off with GCC 15. Off by default on the RT3S and the MD-9600, for flash. Off: no row, the callers as upstream's ([ui.md](spec/ui.md) 2.7) |
+| YSF call screen, Settings > Display | `YSF_CALL_SCREEN` | — | — | This fork's. DM-32UV 704, RT3S 596 (not measured on the two columns' radios); 8 B of RAM on the DM-32UV. Switch on vs off with GCC 15. Off by default on the RT3S, for flash. Off: no row, Home during YSF calls as upstream's ([ui.md](spec/ui.md) 2.8) |
+| Call history, Settings > Display | `HOME_HISTORY` | — | — | This fork's. DM-32UV about 960, RT3S about 1,220 (not measured on the two columns' radios); RAM 8 B at most. Switch on vs off with GCC 15. Off: no row, the last call only, as upstream's ([ui.md](spec/ui.md) 2.9) |
 | Screensaver (digital rain), Settings > Display | `SCREENSAVER` | 2,328 | 2,344 | This fork's. DM-32UV 2,756, RT3S 2,324. About 1.4 KB of RAM (1,344 B on each). Switch on vs off with GCC 13.3 (csky GCC 14.2 for the DM-32UV), not the run in the header. Off: no rows, no screen, the backlight as upstream's ([ui.md](spec/ui.md) 2.6) |
 | Spanish on the radio | `LANG_ES` | 28,616 | 27,068 | The first language brings the lookup and the accented letters of every font (about 7.5 KB); the rest is its text, only the strings the build compiles (a switch that is off takes its strings out of every language) |
 | Italian on the radio | `LANG_IT` | 21,376* | 20,216* | Off by default; measured with Spanish on (its text, and the hashes of strings Spanish leaves untranslated). Alone it costs about as much as Spanish |

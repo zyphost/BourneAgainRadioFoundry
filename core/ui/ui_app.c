@@ -2179,6 +2179,15 @@ void ui_app_init(void)
 		ui_apply_setting(ui_ids[i], ui_svc_setting_get(ui_ids[i]));
 	ui_apply_setting(UI_SET_RX_DIM, ui_svc_setting_get(UI_SET_RX_DIM));	// this fork's (hal_display_t.set_backlight_rx_dim)
 	ui_apply_setting(UI_SET_WATCH_UPDOWN, ui_svc_setting_get(UI_SET_WATCH_UPDOWN));	// this fork's
+#if CONFIG_BIG_CALLER
+	ui_apply_setting(UI_SET_BIG_CALLER, ui_svc_setting_get(UI_SET_BIG_CALLER));	// this fork's
+#endif
+#if CONFIG_HOME_HISTORY
+	ui_apply_setting(UI_SET_HOME_HISTORY, ui_svc_setting_get(UI_SET_HOME_HISTORY));	// this fork's
+#endif
+#if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
+	ui_apply_setting(UI_SET_YSF_CALL_SCREEN, ui_svc_setting_get(UI_SET_YSF_CALL_SCREEN));	// this fork's
+#endif
 #if CONFIG_SCREENSAVER
 	ui_saver_reset();
 #endif
@@ -2298,6 +2307,21 @@ void ui_apply_setting(uint8_t id, int32_t v)
 		if (board.display != NULL && board.display->set_backlight_rx_dim != NULL)
 			board.display->set_backlight_rx_dim(v != 0);
 		break;
+#if CONFIG_BIG_CALLER
+	case UI_SET_BIG_CALLER:
+		ui_big_caller_set(v == 1);
+		break;
+#endif
+#if CONFIG_HOME_HISTORY
+	case UI_SET_HOME_HISTORY:
+		ui_home_history_set(v != 0);
+		break;
+#endif
+#if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
+	case UI_SET_YSF_CALL_SCREEN:
+		ui_ysf_call_set(v != 0);
+		break;
+#endif
 #if CONFIG_SCREENSAVER
 	case UI_SET_SAVER ... UI_SET_SAVER_DENSITY:
 	case UI_SET_SAVER_TIME:

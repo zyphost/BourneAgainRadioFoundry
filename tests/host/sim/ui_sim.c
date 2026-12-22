@@ -36,7 +36,7 @@
 //   p25rx:<src>,<dst>[,u|e|o]   a P25 call (CONFIG_P25 builds): u a unit call, e encrypted, o another talk group
 //                       (both not played); p25rxend ends it
 //   nxdnrx:<src>,<dst>[,e|p]    an NXDN call: e scrambled and muted, p scrambled and played
-//   ysfrx:<call>,<dgid>[,w|o|v|d|e] a YSF call (<call> - while not known): w VW, e our own echoed, o another DG-ID (not played), v not DN voice (not played), d a data
+//   ysfrx:<call>,<dgid>[,w|o|v|d|e|l] a YSF call (<call> - while not known): w VW, e our own echoed, o another DG-ID (not played), v not DN voice (not played), l joined without its header, d a data
 //                               transmission (room data: shown, no voice)
 //   ysfgps:<m>,<bearing>        the YSF caller's position is known: how far, which way
 //   ysftxgps:on|nofix|off       our position in our DN calls: on with a position, on without one, off
@@ -48,7 +48,8 @@
 //                       talk group tg; reg the registration state (p25_reg_t, 8 blocked); tx 1 turns the transmit side
 //                       on; why a PTT the radio just refused, for that reason (RADIO_TRUNK_WHY_*, 11 blocked); p2 the
 //                       Phase 2 state (RADIO_P25_P2_*): 1 a wanted call just skipped, 3 skipped for want of a codec
-//   rx:<src>,<dst>,g|p[,name]   a DMR call starts (g = group, p = private to us); rxend ends it
+//   rx:<src>,<dst>,g|p|e|o[,name]   a DMR call starts (name: the talker alias, or =name a contact's; g = group, p = private to us, e = an emergency group call,
+//                       o = a group call on another talkgroup, not played); rxend ends it
 //   call:<src>,<dst>,g|p        a 2 s call, then 1 s of quiet
 //   msg:<src>,<text>    a text message arrives (_ = space); alert:<src>; emergency:<src>; privcall:<src>
 //                       (each also <src>,<name>: the station's name, _ = space, for one not in the contacts)
@@ -73,6 +74,9 @@
 //                       after -s, never off; 0: neither). The backlight is modeled as ui.c sets it (expect:backlight)
 //   saver:<mode>[,<color>[,<speed>[,<density>]]]   Settings > Display > Screensaver (1 Rain) and its rows, as stored
 //                       (ui_svc.h UI_SET_SAVER..UI_SET_SAVER_DENSITY)
+//   bigcaller:small|large  Settings > Display > Caller ID size, as stored
+//   history:on|off      Settings > Display > Call history, as stored (CONFIG_HOME_HISTORY builds)
+//   ysfcall:on|off      Settings > Display > YSF call screen, as stored (CONFIG_YSF_CALL_SCREEN builds)
 //   savertime:<code>    Settings > Display > Screensaver time, as stored: 0 no limit, 1 5 min, 2 15 min, 3 30 min
 //   clock:DDMMYY,HHMMSS|none   the UTC date and time the GPS gives (CONFIG_GPS_CLOCK), none by default
 //   timeoffset:<min>    Settings > Location > Time offset, in minutes (expect:tzoff=<min>)
@@ -3458,6 +3462,9 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	ui_svc_setting_set(UI_SET_REF_TRIM, 0);
 	ui_svc_setting_set(UI_SET_STANDBY_BLINK_S, RADIO_BLINK_DEFAULT_S);
 	ui_svc_setting_set(UI_SET_RX_DIM, 0);
+	ui_svc_setting_set(UI_SET_BIG_CALLER, 0);
+	ui_svc_setting_set(UI_SET_YSF_CALL_SCREEN, 0);
+	ui_svc_setting_set(UI_SET_HOME_HISTORY, 0);
 	for (int id = UI_SET_SAVER; id <= UI_SET_SAVER_DENSITY; id++)
 		ui_svc_setting_set((ui_setting_t)id, 0);
 	ui_svc_setting_set(UI_SET_SAVER_TIME, 0);
@@ -4040,7 +4047,18 @@ static bool run_token(char *t, char *err, size_t len)
 		for (char *p = alias; *p; p++)
 			if (*p == '_')
 				*p = ' ';
-		rx_start(src, dst, kind != 'p', alias);
+		bool named = alias[0] == '=';	// the caller's contact name, not an alias
+		rx_start(src, dst, kind != 'p', named ? "" : alias);
+		if (named) {
+			snprintf(view.dmr.call.src_name, sizeof view.dmr.call.src_name, "%.*s", CODEPLUG_NAME_LEN, alias + 1);
+			changed();
+		}
+		if (kind == 'e' || kind == 'o') {	// an emergency group call; a call on a talkgroup not played
+			view.dmr.call.emergency = kind == 'e';
+			if (kind == 'o')
+				view.dmr.state = RDMR_RX_OTHER;
+			changed();
+		}
 		if (t[0] == 'c') {
 			advance(2000);
 			rx_end();
@@ -4433,6 +4451,7 @@ static bool run_token(char *t, char *err, size_t len)
 			snprintf(err, len, "bad %s", t);
 			return false;
 		}
+		view.ysf.gps_valid = true;	// as the engine sets them: a range only with the caller's position
 		view.ysf.gps_range = true;
 		view.ysf.gps_dist_m = m;
 		view.ysf.gps_bearing = (uint16_t)deg;
@@ -4464,8 +4483,10 @@ static bool run_token(char *t, char *err, size_t len)
 			return false;
 		}
 		view.ysf.flags = (uint8_t)(RADIO_YSF_ON | RADIO_YSF_RX | (kind == 'v' || kind == 'd' ? RADIO_YSF_NOT_DN : 0) |
-			(kind == 'd' ? RADIO_YSF_DATA : 0) | (kind == 'o' || kind == 'v' || kind == 'd' ? 0 : RADIO_YSF_PLAYED));
+			(kind == 'd' ? RADIO_YSF_DATA : 0) | (kind == 'l' ? RADIO_YSF_LATE : 0) |
+			(kind == 'o' || kind == 'v' || kind == 'd' ? 0 : RADIO_YSF_PLAYED));
 		view.ysf.rx_vw = kind == 'w';
+		view.ysf.gps_valid = false;
 		view.ysf.gps_range = false;
 		strcpy(view.ysf.src, strcmp(call, "-") == 0 ? "" : call);	// -: the callsign not known yet
 		strcpy(view.ysf.src_rid, kind == 'e' ? "K7Q2Z" : "AB123");
@@ -4764,6 +4785,39 @@ static bool run_token(char *t, char *err, size_t len)
 	if (strcmp(t, "charging") == 0 && arg != NULL) {
 		sim_charging = strcmp(arg, "on") == 0;
 		advance(1100);
+		return true;
+	}
+	if (strcmp(t, "bigcaller") == 0 && arg != NULL) {	// Caller ID size, stored, then applied
+		int v = strcmp(arg, "small") == 0 ? 0 : strcmp(arg, "large") == 0 ? 1 : -1;
+		if (v < 0) {
+			snprintf(err, len, "bigcaller: expected small or large, got %s", arg);
+			return false;
+		}
+		ui_svc_setting_set(UI_SET_BIG_CALLER, v);
+		ui_apply_setting(UI_SET_BIG_CALLER, v);
+		advance(200);
+		return true;
+	}
+	if (strcmp(t, "history") == 0 && arg != NULL) {	// Call history on or off, stored, then applied
+		int v = strcmp(arg, "on") == 0 ? 1 : strcmp(arg, "off") == 0 ? 0 : -1;
+		if (v < 0) {
+			snprintf(err, len, "history: expected on or off, got %s", arg);
+			return false;
+		}
+		ui_svc_setting_set(UI_SET_HOME_HISTORY, v);
+		ui_apply_setting(UI_SET_HOME_HISTORY, v);
+		advance(200);
+		return true;
+	}
+	if (strcmp(t, "ysfcall") == 0 && arg != NULL) {	// YSF call screen on or off, stored, then applied
+		int v = strcmp(arg, "on") == 0 ? 1 : strcmp(arg, "off") == 0 ? 0 : -1;
+		if (v < 0) {
+			snprintf(err, len, "ysfcall: expected on or off, got %s", arg);
+			return false;
+		}
+		ui_svc_setting_set(UI_SET_YSF_CALL_SCREEN, v);
+		ui_apply_setting(UI_SET_YSF_CALL_SCREEN, v);
+		advance(200);
 		return true;
 	}
 	if (strcmp(t, "battery") == 0 && arg != NULL) {

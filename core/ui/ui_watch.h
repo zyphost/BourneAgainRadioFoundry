@@ -18,6 +18,8 @@ uint8_t ui_watch_bars(int16_t lvl_dbm, int16_t floor_dbm);
 // A reading too old to show: not read for more than a pass over n slots (1.5 s each at most) and the wait after a
 // call (delay_ms, Settings > Talk & listen > Dual watch delay)
 bool ui_watch_stale(uint32_t age_ms, uint8_t n, uint16_t delay_ms);
+// A slot's six bars from x, y: seg wide every pitch, h high, the first lit ones in the RX color
+void ui_watch_draw_bars(int x, int y, int seg, int pitch, int h, uint8_t lit);
 // Home's rows and the lines under them, between the status strip and the hint row (ui_draw_home_dual draws those)
 void ui_draw_home_watch(const radio_view_t *v, const ui_state_t *s);
 // The hint: # options, or during talk back the way back ("# 1 back to 1")

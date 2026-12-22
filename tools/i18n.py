@@ -645,6 +645,27 @@ def alt_groups(text):
     return groups
 
 
+def check_distinct(rel, entries):
+    """This fork's: translations that must stay apart. Two Settings rows with different English never share a label,
+    and a key's _ON and _OFF forms never read the same. A bulk edit of a catalog that catches more entries than meant
+    fails here instead of shipping"""
+    errs, labels, done = [], {}, {}
+    for key, msgid, msgstr, fz in entries:
+        if not msgstr or fz or key is None:
+            continue
+        done[key] = (msgid, msgstr)
+        if key.startswith("SET_LABEL_"):
+            other = labels.setdefault(msgstr, (key, msgid))
+            if other[1] != msgid:
+                errs.append("%s: %s and %s share the label %r: translate each row on its own" % (rel, other[0], key,
+                                                                                                 msgstr))
+    for key, (msgid, msgstr) in done.items():
+        off = done.get(key[:-3] + "_OFF") if key.endswith("_ON") else None
+        if off is not None and off[1] == msgstr and off[0] != msgid:
+            errs.append("%s: %s and %s_OFF read the same, %r" % (rel, key, key[:-3], msgstr))
+    return errs
+
+
 def check_translation(en, tr, where, wide=False):
     """Problems of one translation (a list of strings)"""
     errs = []
@@ -1038,6 +1059,7 @@ def main():
                         if msgstr and not fz:
                             errs += check_translation(msgid, msgstr, "%s: %r" % (rel, msgid), wide)
                     errs += check_switches(code)
+                    errs += check_distinct(rel, entries)
                     if "--allow-pending" not in sys.argv:
                         errs += pending(rel, entries)
                 else:

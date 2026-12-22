@@ -171,6 +171,9 @@ CONFIG_FONT_BIG ?= n
 # colors, in place of upstream's mark (core/ui/ui_splash_barf.c, docs/superpowers/specs/2026-11-27-barf-splash-design.md). Off:
 # upstream's splash
 CONFIG_BARF_SPLASH ?= y
+# the fork's Caller ID size (Settings > Display, Small by default): at Large a played call's callsign is drawn in the
+# channel name's font (docs/superpowers/specs/2026-12-20-big-caller-design.md)
+CONFIG_BIG_CALLER ?= y
 # Spanish on the radio (Settings > Display > Language; core/ui/lang/es.po, docs/dev/translating.md). About 28 KB with
 # the lookup and the accented letters of every font (7.5 KB), which the first language brings; each further one adds
 # its text only (about 17 KB)
@@ -350,6 +353,12 @@ CONFIG_NXDN_SCRAMBLER ?= $(CONFIG_NXDN)
 # the DMR voice path, as NXDN's does; VW's through the full-rate codec (core/mbe, core/imbe), P25's too and on with
 # either. Needs DMR
 CONFIG_YSF ?= $(CONFIG_DMR)
+# the fork's YSF call screen (Settings > Display, off by default): a played YSF voice call takes over the
+# single-channel view as a DMR call does (docs/superpowers/specs/2026-12-21-ysf-call-screen-design.md). Needs YSF
+CONFIG_YSF_CALL_SCREEN ?= $(CONFIG_YSF)
+# the fork's Call history (Settings > Display, off by default): while no call comes in on a DMR or YSF channel, Home
+# lists the callers before the last one (docs/spec/ui.md 2.9). Needs DMR (Recent is kept with it)
+CONFIG_HOME_HISTORY ?= $(CONFIG_DMR)
 # Digital receive speech normalization (core/dsp/rx_agc, from upstream #1008). Needs DMR (its voice path calls it)
 CONFIG_RX_AGC ?= $(CONFIG_DMR)
 # Voice EQ (core/dsp/voice_eq): the five presets' filters for decoded digital voice. Needs DMR (its voice path calls it)
@@ -397,7 +406,7 @@ CONFIG_GPS_CLOCK ?= $(CONFIG_GPS)
 CONFIG_SATELLITE_TLE ?= $(if $(filter y,$(CONFIG_DEBUGLINK)),y,n)
 
 
-FEATURES := RX_AGC VOICE_EQ USB_SERIAL_REQUEST FM SUBTONE DMR DMR_PRIVACY DMR_AES DMR_GPS DMR_SMS DMR_TMS DMR_ARS DMR_LRRP DMR_EMERGENCY DMR_ROAMING DMR_TRUNK DMR_TRUNK_TX DMR_TRUNK_SUPL DMR_TRUNK_GW VOICE_CAPTURE DMR_IP_GATEWAY ZONE_SHARE DMR_UDP_COMPRESS NET_TCP NET_KISS NET_HTTP NET_WEBCTL NET_RIGCTL NET_APRSIS NET_USRP MDNS TFTP TFTP_IDDB IDDB_COMPACT DMR_CONTROL_STATION SNMP SFR TASK_STACKS BARF_SPLASH \
+FEATURES := RX_AGC VOICE_EQ USB_SERIAL_REQUEST FM SUBTONE DMR DMR_PRIVACY DMR_AES DMR_GPS DMR_SMS DMR_TMS DMR_ARS DMR_LRRP DMR_EMERGENCY DMR_ROAMING DMR_TRUNK DMR_TRUNK_TX DMR_TRUNK_SUPL DMR_TRUNK_GW VOICE_CAPTURE DMR_IP_GATEWAY ZONE_SHARE DMR_UDP_COMPRESS NET_TCP NET_KISS NET_HTTP NET_WEBCTL NET_RIGCTL NET_APRSIS NET_USRP MDNS TFTP TFTP_IDDB IDDB_COMPACT DMR_CONTROL_STATION SNMP SFR TASK_STACKS BARF_SPLASH BIG_CALLER HOME_HISTORY YSF_CALL_SCREEN \
 	USB HOSTLINK USB_NETWORK NET_PPP HOTSPOT HOTSPOT_SPLIT DEBUGLINK DEBUGLINK_DMRIP DEBUG_MEM CPS_OPENFW CPS_FAST VFO DIAG BENCH_DIAG FONT_XL FONT_AA FONT_BIG LANG_ES LANG_IT LANG_FR LANG_ZH CJK_GLYPHS LANG_DEFAULT_ES LANG_DEFAULT_IT LANG_DEFAULT_FR LANG_DEFAULT_ZH UI_COLOR UI_EXTRA_THEMES SCREENSAVER UI_SETTINGS SCAN DUAL_WATCH WATCH_SLOTS BEEP SIG_TONES FM_TX_TONES DTMF \
 	RX_EXT VOX REF_TRIM SPEAKER_SELECT STANDBY_BLINK VIBRATE BT BT_AUDIO BT_HOSTLINK FOTA FOTA_UNSIGNED BT01 GPS STUB_ENTRY NAND_STORAGE CRASH_LOG CRASH_SCREEN SUPPORT_INFO FAULT_TRACE AM_RX BCAST_FM APRS APRS_AFSK APRS_RX APRS_IGATE GPS_SKY GPS_CLOCK SATELLITE_TLE KEY_ASSIGN CHANNEL_LIST CHANNEL_EDIT ZONE_EDIT CONTACT_EDIT P25 P25_TRUNK P25_PHASE2 NXDN NXDN_SCRAMBLER YSF AIR_RX_ADAPT
 
@@ -502,6 +511,7 @@ $(if $(and $(call feature_on,VOICE_EQ),$(if $(call feature_on,DMR),,x)),$(error 
 $(if $(and $(call feature_on,YSF),$(if $(call feature_on,DMR),,x)),$(error CONFIG_YSF=y needs CONFIG_DMR=y (its voice is the DMR vocoder's)))
 $(if $(and $(call feature_on,AIR_RX_ADAPT),$(if $(call feature_on,AIR),,x)),$(error CONFIG_AIR_RX_ADAPT=y needs CONFIG_P25=y, CONFIG_NXDN=y or CONFIG_YSF=y (an air-framed mode)))
 $(if $(and $(call feature_on,AIR_RX_ADAPT),$(if $(call feature_on,SUBTONE),,x)),$(error CONFIG_AIR_RX_ADAPT=y needs CONFIG_SUBTONE=y (the standard tone and code lists, core/radio/tones.c)))
+$(if $(and $(call feature_on,YSF_CALL_SCREEN),$(if $(call feature_on,YSF),,x)),$(error CONFIG_YSF_CALL_SCREEN=y needs CONFIG_YSF=y))
 ifneq ($(call feature_on,DEBUGLINK),)
   ifeq ($(call feature_on,HOSTLINK),)
     $(error CONFIG_DEBUGLINK=y needs CONFIG_HOSTLINK=y)

@@ -51,6 +51,12 @@
 #define SAVER_UPS	""
 #define SAVER_UPS_N	0
 #endif
+// This fork's YSF call screen row sits under Caller ID size (Settings > Display)
+#if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
+#define YSF_CALL_UP	" up"
+#else
+#define YSF_CALL_UP	""
+#endif
 
 static int fails, flows_run;
 
@@ -3232,7 +3238,7 @@ static void caller_font_checks(void)
 // smoothed fonts too, where the palette ran out for the caller in the spike. TX and entry keep their meaning colors
 static void code_theme_home_checks(void)
 {
-	enum { R_ZONE, R_NAME, R_TALK, R_CHIP, R_DBM, R_CALLER, R_CALLER_LIVE, R_CHNUM, R_TX, R_WARN, R_SIG };
+	enum { R_ZONE, R_NAME, R_TALK, R_CHIP, R_DBM, R_CALLER, R_CALLER_LIVE, R_CHNUM, R_TX, R_WARN, R_SIG, R_DIM };
 	static const struct {
 		const char *script;
 		struct { const char *text; int role; } t[7];
@@ -3256,6 +3262,15 @@ static void code_theme_home_checks(void)
 		{ "quick 7 ctx 3 5 ok wait:3000", { { "COUNTY DMR", R_NAME }, { "TG 3100", R_TALK } } },
 		{ "quick 7 ctx 3 5 ok wait:3000 tune:b call:9991234,91,g tune:a call:9997777,3100,g wait:4000 tune:b "
 		  "rx:9991234,91,g wait:2500", { { "Q1ABC", R_CALLER_LIVE } } },
+		// Dual watch keeps every pane in color: the frequency row in the chip color, and while B receives A keeps
+		// its name, talk target and frequency colors instead of stepping back to dim
+		{ "quick 7 ctx 3 5 ok wait:3000", { { "453.625", R_CHIP } } },
+		{ "quick 7 ctx 3 5 ok wait:3000 tune:b rx:9991234,91,g wait:2500",
+			{ { "COUNTY DMR", R_NAME }, { "TG 3100 USA", R_TALK }, { "453.625", R_CHIP } } },
+		// Typing a frequency on the VFO pane while the other receives: the warning color still
+		{ "quick 7 ctx 1 vfokey wait:3000 tune:a rx:9991234,91,g wait:2500 1 4 6 5", { { "146.5", R_WARN } } },
+		// Large text: the channel without the arrow stays dim, which marks the selection (no call involved)
+		{ "ok 7 2 down down down down down ok long:back quick 7 ctx 3 5 ok wait:3000", { { "Metro DMR", R_DIM } } },
 #if CONFIG_YSF
 		{ "dlmode:ysf quick 7 tune:a ysfrx:SP0ABCD/P,0 ysfgps:1234000,315", { { "1234 km NW", R_CALLER_LIVE } } },
 #endif
@@ -3266,7 +3281,11 @@ static void code_theme_home_checks(void)
 		// Three slots: the list Home's names and newest call, then a slot receiving
 		{ "quick 7 ctx 6 abkey wait:3000 tune:c call:9997777,91,g tune:b call:9995678,3100,g tune:a "
 		  "call:9991234,91,g wait:4000", { { "COUNTY DMR", R_NAME }, { "Q1ABC", R_CALLER } } },
-		{ "quick 7 ctx 6 abkey wait:3000 rxa:9991234,91,g", { { "Q1ABC", R_CALLER_LIVE } } },
+		// A slot's talk target or FM frequency in the talk color, as a pane's second row
+		{ "quick 7 ctx 6 abkey wait:3000 rxa:9991234,91,g", { { "Q1ABC", R_CALLER_LIVE }, { "TG 3100", R_TALK },
+			{ "154.250", R_TALK }, { "County fire", R_NAME } } },
+		// One line a slot: the line under the rows has the selected slot's talk target and its frequency
+		{ "quick 7 ctx 6 abkey wait:3000", { { "TG 3100 USA", R_TALK }, { "453.625", R_CHIP } } },
 #endif
 	};
 	char err[300], buf[200];
@@ -3286,7 +3305,7 @@ static void code_theme_home_checks(void)
 				color_t sig = 0;
 				ui_theme_signature(&sig);
 				const color_t want[] = { ui_col.zone, ui_col.name, ui_col.talk, ui_col.chip, ui_col.dbm,
-					ui_col.caller, ui_col.caller_live, ui_col.chnum, ui_col.tx, ui_col.warn, sig };
+					ui_col.caller, ui_col.caller_live, ui_col.chnum, ui_col.tx, ui_col.warn, sig, ui_col.dim };
 				for (int k = 0; k < 7 && cases[c].t[k].text != NULL; k++) {
 					const char *text = cases[c].t[k].text;
 					color_t col = want[cases[c].t[k].role];
@@ -3739,6 +3758,439 @@ static void rx_dim_checks(void)
 	sim_reset(&sim_geoms[0], SIM_MAP_K);
 }
 
+#if CONFIG_BIG_CALLER
+// Caller ID size (this fork's): in Settings > Display above Dim during receive (or in its place where the display
+// doesn't offer that), Small by default; OK switches it to Large and back, saving each (UI_SET_BIG_CALLER) with the
+// screens following at once. The simulator's bigcaller key sets it the same way
+static void big_caller_setting_checks(void)
+{
+	char err[300];
+	for (int g = 0; g < sim_geom_count; g++) {
+		bool dim = sim_geoms[g].w == 160 && sim_geoms[g].bpp != 1;
+		char script[300], s_small[60], s_key[80];
+		const int id = UI_SET_BIG_CALLER;
+		snprintf(script, sizeof script, "ok 7 2 up%s up up%s" YSF_CALL_UP " expect:shows=Caller_ID_size "
+			 "expect:shows=Small expect:set%d=0 ok expect:set%d=1 expect:shows=Large", SAVER_UPS, dim ? " up" : "",
+			 id, id);
+		snprintf(s_small, sizeof s_small, "ok expect:set%d=0 expect:shows=Small", id);
+		snprintf(s_key, sizeof s_key, "back back back bigcaller:large expect:set%d=1", id);
+		sim_reset(&sim_geoms[g], SIM_MAP_K);
+		bool at_start = ui_big_caller_on();
+		bool large = sim_run(script, err, sizeof err) && ui_big_caller_on();
+		bool small = large && sim_run(s_small, err, sizeof err) && !ui_big_caller_on();
+		bool key = small && sim_run(s_key, err, sizeof err) && ui_big_caller_on();
+		if (at_start || !key) {
+			printf("FAIL caller ID size setting [%s]: %s (large at start %d, large %d, small %d)\n",
+			       sim_geoms[g].name, err, at_start, large, small);
+			fails++;
+		}
+	}
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+#endif
+
+#if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
+// YSF call screen (this fork's): in Settings > Display under Caller ID size, off by default; OK turns it on and saves
+// it (UI_SET_YSF_CALL_SCREEN), a second OK turns it off. The simulator's ysfcall key sets it the same way
+static void ysf_call_setting_checks(void)
+{
+	char err[300];
+	for (int g = 0; g < sim_geom_count; g++) {
+		bool dim = sim_geoms[g].w == 160 && sim_geoms[g].bpp != 1;
+		char script[200], s_off[40], s_key[80];
+		snprintf(script, sizeof script, "ok 7 2 up%s up up%s expect:shows=YSF_call_screen expect:set%d=0 ok "
+			 "expect:set%d=1", SAVER_UPS, dim ? " up" : "", UI_SET_YSF_CALL_SCREEN, UI_SET_YSF_CALL_SCREEN);
+		snprintf(s_off, sizeof s_off, "ok expect:set%d=0", UI_SET_YSF_CALL_SCREEN);
+		snprintf(s_key, sizeof s_key, "back back back ysfcall:on expect:set%d=1", UI_SET_YSF_CALL_SCREEN);
+		sim_reset(&sim_geoms[g], SIM_MAP_K);
+		bool at_start = ui_ysf_call_on();
+		bool on = sim_run(script, err, sizeof err) && ui_ysf_call_on();
+		bool off = on && sim_run(s_off, err, sizeof err) && !ui_ysf_call_on();
+		bool key = off && sim_run(s_key, err, sizeof err) && ui_ysf_call_on();
+		if (at_start || !key) {
+			printf("FAIL YSF call screen setting [%s]: %s (on at start %d, on %d, off %d)\n", sim_geoms[g].name,
+			       err, at_start, on, off);
+			fails++;
+		}
+	}
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+#endif
+
+#if CONFIG_BIG_CALLER
+// Caller ID size Large in dual watch (big-caller design): while a slot or pane receives and its caller is known, the
+// callsign is drawn in the channel name's font under the rows or panes, with the newest call heard on one line under
+// it where there is room; the "Receiving on" lines give way. Back to the usual lines when the call ends, and
+// nothing changes at Small, while transmitting or in the large-text view
+#define BIG_PAIR	"quick 7 ctx 3 5 ok wait:3000 tune:b call:9995678,3100,g tune:a call:9997777,91,g wait:3000 tune:b " \
+			"rx:9991234,91,g wait:2500"
+#define BIG_SLOTS4	"quick 7 ctx 6 ctx 6 abkey wait:3000 tune:b call:9995678,3100,g wait:3000 tune:a " \
+			"call:9997777,91,g wait:3000 rxa:9991234,91,g wait:500"
+// Large text on through Settings > Display: its row moves up three without the color rows. big_run checks the
+// setting took, so a moved row fails instead of toggling another one
+#if CONFIG_UI_COLOR
+#define LARGE_TEXT_ON	"ok 7 2 down down down down down ok long:back "
+#else
+#define LARGE_TEXT_ON	"ok 7 2 down down ok long:back "
+#endif
+
+// Runs script on geometry geom at Large (or Small); the large "Q1ABC"'s height, 0 when it isn't drawn
+static bool big_run(const char *geom, bool on, const char *script, int *h)
+{
+	char err[300], buf[600];
+	int x, y, w;
+	sim_reset(sim_geom_find(geom), SIM_MAP_K);
+	snprintf(buf, sizeof buf, "bigcaller:%s %s", on ? "large" : "small", script);
+	if (!sim_run(buf, err, sizeof err)) {
+		printf("FAIL big caller [%s] \"%s\": %s\n", geom, script, err);
+		fails++;
+		return false;
+	}
+	if (strncmp(script, LARGE_TEXT_ON, strlen(LARGE_TEXT_ON)) == 0) {
+		char want[32];
+		snprintf(want, sizeof want, "expect:set%d=1", UI_SET_LARGE_TEXT);
+		if (!sim_run(want, err, sizeof err)) {
+			printf("FAIL big caller [%s] \"%s\": Large text not on: %s\n", geom, script, err);
+			fails++;
+			return false;
+		}
+	}
+	if (!sim_text_bounds("Q1ABC", &x, &y, &w, h))
+		*h = 0;
+	// And the layout check on it (uiSim --layout covers the gallery's, built without YSF and P25)
+	char found[SIM_LAYOUT_MAX][160];
+	int k = sim_layout_issues(found, SIM_LAYOUT_MAX);
+	if (k > 0) {
+		printf("FAIL big caller [%s] \"%s\": %d layout problems, first: %s\n", geom, script, k, found[0]);
+		fails++;
+	}
+	return true;
+}
+
+static void big_expect(bool ok, const char *geom, const char *what, int h)
+{
+	if (!ok) {
+		printf("FAIL big caller [%s] %s (large Q1ABC %d px high, small font %d)\n", geom, what, h,
+		       ui_layout.small->h);
+		fails++;
+	}
+}
+
+#if CONFIG_DUAL_WATCH
+static void big_caller_dual_checks(void)
+{
+	int h, x, y, w;
+	const char *tall = "240x320i10x5", *small = "160x128";
+	// Two panes: under them on a tall screen; a 160x128 panel's single line under the panes stays as it is
+	if (big_run(tall, true, BIG_PAIR, &h)) {
+		big_expect(h == ui_layout.large->h && !sim_text_drawn("Receiving on"), tall,
+			   "pair: the callsign in the large font under the panes", h);
+	}
+	if (big_run(small, true, BIG_PAIR, &h))
+		big_expect(h == 0 && sim_text_drawn("Q1ABC"), small, "pair: unchanged where a line is all there is", h);
+	// The call ends: the usual lines are back
+	if (big_run(tall, true, BIG_PAIR " rxend wait:4000", &h))
+		big_expect(h == 0 && sim_text_drawn("Q1ABC"), tall, "pair: the history back after the call", h);
+	// Off: as today
+	if (big_run(tall, false, BIG_PAIR, &h))
+		big_expect(h == 0 && sim_text_drawn("Receiving on"), tall, "pair, off: unchanged", h);
+	// Two receivers, a call on each: the heard pane's callsign; the other pane's caller in its row as today
+	if (big_run(tall, true, "receivers:2 quick 7 ctx 3 5 ok wait:3000 rxa:9991234,91,g rxb:9997777,3100,g wait:1000",
+		    &h))
+		big_expect(h == ui_layout.large->h && !sim_text_drawn("Receiving on") && sim_text_drawn("Q4WAB"), tall,
+			   "two receivers: the heard pane's callsign", h);
+	// The ID first, the name later: the large text follows the caller as it changes
+	if (big_run(tall, true, "quick 7 ctx 3 5 ok wait:3000 tune:b rx:9990001,91,g wait:1500", &h) &&
+	    sim_text_bounds("9990001", &x, &y, &w, &h))
+		big_expect(h == ui_layout.large->h, tall, "an ID before the name: the ID large", h);
+	else
+		big_expect(false, tall, "an ID before the name: no large ID", 0);
+	if (big_run(tall, true, "quick 7 ctx 3 5 ok wait:3000 tune:b rx:9990001,91,g wait:1500 rx:9990001,91,g,Q1ABC_Al "
+		    "wait:1500", &h))
+		big_expect(h == ui_layout.large->h, tall, "the name arriving: the callsign large", h);
+	// Large text: its own view, unchanged
+	if (big_run(tall, true, LARGE_TEXT_ON BIG_PAIR, &h))
+		big_expect(h == 0, tall, "large text: unchanged", h);
+	// Transmitting: unchanged
+	if (big_run(tall, true, BIG_PAIR " pttdown wait:500", &h))
+		big_expect(h == 0, tall, "transmitting: unchanged", h);
+#if CONFIG_WATCH_SLOTS
+	// Four slots: under the rows, with the newest call heard on one line under the callsign
+	if (big_run(tall, true, BIG_SLOTS4, &h)) {
+		big_expect(h == ui_layout.large->h && sim_text_drawn("Q4WAB") && !sim_text_drawn("Receiving on") && !sim_text_drawn("RX 1"),
+			   tall, "four slots: the callsign and the newest call", h);
+	}
+	if (big_run(small, true, BIG_SLOTS4, &h)) {
+		big_expect(h == 0 || h == ui_layout.medium->h || h == ui_layout.large->h, small,
+			   "four slots: a font larger than the usual one, or the usual lines", h);
+	}
+	if (big_run(tall, true, BIG_SLOTS4 " rxaend wait:4000", &h))
+		big_expect(h == 0 && sim_text_drawn("Q1ABC"), tall, "four slots: the history back after the call", h);
+	if (big_run(tall, false, BIG_SLOTS4, &h))
+		big_expect(h == 0, tall, "four slots, off: unchanged", h);
+#endif
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+#endif
+
+// Caller ID size Large on one channel. The DMR call screen: a caller that fits is in the large font as at Small, one too
+// long for it gets its callsign there and the rest of the name under it, not all of it in a smaller font. Home: a YSF,
+// P25 or NXDN caller in the largest of the layout's fonts that fits under the meter. A call that isn't played, Small and
+// the large-text setting keep the usual screens
+#define LONG_NAME	"=Q1ABC_Christophe"	// 16 characters, the longest contact name: fits a 320 px screen only
+static int home_today_h(void)	// the font height of Home's caller line at Small
+{
+	const ui_layout_t *L = &ui_layout;
+	return (L->activity_h >= 2 * L->medium->h ? L->medium : L->small)->h;
+}
+
+static void big_caller_single_checks(void)
+{
+	int h, x, y, w, nh, ny;
+	const char *geoms[] = { "240x320i10x5", "160x128", "320x240" };
+	for (size_t g = 0; g < sizeof geoms / sizeof geoms[0]; g++) {
+		const char *gm = geoms[g];
+		bool one = strcmp(gm, "320x240") == 0;	// all of the name on one line there, as at Small
+		if (big_run(gm, true, "rx:9991239,91,g," LONG_NAME " wait:500", &h)) {
+			bool rest = sim_text_bounds("Christophe", &x, &ny, &w, &nh) && sim_text_bounds("Q1ABC", &x, &y, &w, &h);
+			big_expect((one ? sim_text_drawn("Q1ABC Christophe") && !rest :
+				    h == ui_layout.large->h && rest && ny == y + h && sim_text_has_color("Q1ABC", ui_col.caller_live)) &&
+				   sim_text_drawn("TG 91") && sim_text_drawn("TS1") && sim_text_drawn("dBm"),
+				   gm, "DMR, a long name: the callsign large, the name under it, the lines kept", h);
+		}
+		if (big_run(gm, true, "rx:9991239,91,e," LONG_NAME " wait:500", &h))
+			big_expect(one || (h == ui_layout.large->h && sim_text_has_color("Q1ABC", ui_col.warn)), gm,
+				   "DMR emergency: the warning color", h);
+		if (big_run(gm, true, "rx:9991234,91,g wait:500", &h))
+			big_expect(h == 0 && sim_text_bounds("Q1ABC Joe", &x, &y, &w, &nh) && nh == ui_layout.large->h, gm,
+				   "DMR, a name that fits: one line, as at Small", h);
+		if (big_run(gm, true, "rx:9991239,91,o," LONG_NAME " wait:500", &h))
+			big_expect(h == 0 && sim_text_drawn("not played"), gm, "DMR, not played: unchanged", h);
+		if (big_run(gm, false, "rx:9991239,91,g," LONG_NAME " wait:500", &h))
+			big_expect(h == 0 && sim_text_drawn("Q1ABC Christophe"), gm, "DMR, Small: unchanged", h);
+		// The call screen is no Large text view: the callsign large there too
+		if (big_run(gm, true, LARGE_TEXT_ON "rx:9991239,91,g," LONG_NAME " wait:500", &h))
+			big_expect((one || h == ui_layout.large->h) && sim_text_drawn("TG 91"), gm,
+				   "DMR, large text: the callsign large", h);
+		// Home's room under the meter: on a 160x128 panel too little for a larger font
+		bool roomy = strcmp(gm, "160x128") != 0;
+		(void)roomy;
+#if CONFIG_YSF
+		if (big_run(gm, true, "dlmode:ysf ysfrx:Q1ABC,12 wait:500", &h))
+			big_expect((h > home_today_h()) == roomy && sim_text_drawn("dBm"), gm,
+				   "YSF: the callsign under the meter", h);
+		if (big_run(gm, true, "dlmode:ysf ysfrx:Q1ABC,12 ysfgps:12300,45 wait:500", &h))
+			big_expect((h > home_today_h()) == roomy && sim_text_drawn("km"), gm,
+				   "YSF with a position: the distance kept", h);
+		// Right under the meter, the distance right under it
+		if (roomy && big_run(gm, true, "dlmode:ysf ysfrx:Q1ABC,12 ysfgps:12300,45 wait:500", &h)) {
+			bool at = sim_text_bounds("Q1ABC", &x, &y, &w, &h) && y == ui_layout.activity_y + ui_layout.medium->h;
+			big_expect(at && sim_text_bounds("12.3 km NE", &x, &ny, &w, &nh) && ny == y + h, gm,
+				   "YSF: the callsign at the top of its room, the distance under it", h);
+		}
+		if (big_run(gm, true, "dlmode:ysf ysfrx:Q1ABC,12,o wait:500", &h))
+			big_expect(h == 0, gm, "YSF, not played: unchanged", h);
+		if (big_run(gm, true, "dlmode:ysf ysfrx:-,12 wait:500", &h))
+			big_expect(h == 0, gm, "YSF, callsign not known yet: unchanged", h);
+#endif
+#if CONFIG_P25
+		if (big_run(gm, true, "dlmode:p25 p25rx:3101234,7 wait:500", &h)) {
+			if (!sim_text_bounds("3101234", &x, &y, &w, &h))
+				h = 0;
+			big_expect(roomy ? h > home_today_h() && sim_text_drawn("TG 7") :
+				   h == 0 && sim_text_drawn("ID 3101234"), gm, "P25: the ID under the meter, the talk group kept", h);
+		}
+		// A unit call keeps saying so under the large ID
+		if (big_run(gm, true, "dlmode:p25 p25rx:3101234,5678,u wait:500", &h)) {
+			if (!sim_text_bounds("3101234", &x, &y, &w, &h))
+				h = 0;
+			big_expect(roomy ? h > home_today_h() && sim_text_drawn("Private to 5678") : h == 0, gm,
+				   "P25 unit call: the ID large, Private to kept", h);
+		}
+#endif
+	}
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+#endif
+
+#if CONFIG_HOME_HISTORY
+// The callers heard before the last one, on Home while no call comes in (this fork's): under the last call where there
+// is room, else with it as one line each; one mode's callers only, each caller once
+static bool hist_run(const char *geom, const char *script)
+{
+	char err[300], found[SIM_LAYOUT_MAX][160];
+	sim_reset(sim_geom_find(geom), SIM_MAP_K);
+	if (!sim_run(script, err, sizeof err)) {
+		printf("FAIL home history [%s] \"%s\": %s\n", geom, script, err);
+		fails++;
+		return false;
+	}
+	int k = sim_layout_issues(found, SIM_LAYOUT_MAX);
+	if (k > 0) {
+		printf("FAIL home history [%s] \"%s\": %d layout problems, first: %s\n", geom, script, k, found[0]);
+		fails++;
+	}
+	return true;
+}
+
+static void hist_expect(bool ok, const char *geom, const char *what)
+{
+	if (!ok) {
+		printf("FAIL home history [%s] %s\n", geom, what);
+		fails++;
+	}
+}
+
+static int hist_y(const char *text, int *h)	// where the text is, -1 when it isn't drawn
+{
+	int x, y, w;
+	return sim_text_bounds(text, &x, &y, &w, h) ? y : -1;
+}
+
+#if CONFIG_BIG_CALLER && CONFIG_YSF && CONFIG_YSF_CALL_SCREEN	// the rows between it and Standby blink
+#define HIST_UPS	" up up"
+#elif CONFIG_BIG_CALLER || (CONFIG_YSF && CONFIG_YSF_CALL_SCREEN)
+#define HIST_UPS	" up"
+#else
+#define HIST_UPS	""
+#endif
+#define HIST_CALLS	"history:on call:9994444,91,g wait:3000 call:9995678,91,g wait:3000 call:9997777,91,g wait:3000 " \
+			"call:9991234,91,g wait:3000"
+static void home_history_checks(void)
+{
+	const char *tall = "240x320i10x5", *small = "160x128";
+	int h, h1;
+	if (hist_run(tall, HIST_CALLS)) {
+		int a = hist_y("Q1ABC Joe", &h), b = hist_y("Q4WAB Eve", &h1);
+		hist_expect(a >= 0 && h == ui_layout.medium->h && b > a && h1 == ui_layout.small->h &&
+			    hist_y("Q1XYZ Jodi", &h1) > b && hist_y("Q2ABC Carl", &h1) > hist_y("Q1XYZ Jodi", &h1) &&
+			    sim_text_drawn("TG 91"), tall, "the last call, the others under it, newest first");
+		// The last call takes one line: its age at the right, as the others'
+		int x, y, w;
+		hist_expect(sim_text_bounds("4s ago", &x, &y, &w, &h1) && x + w == gfx_width() && y > a && y < a + h &&
+			    b == a + h, tall, "the last call and its age on one line");
+	}
+	// The talkgroup before the age where the caller leaves room for it (an ID without a name)
+	if (hist_run(tall, "history:on call:9990001,92,g wait:3000")) {
+		int a = hist_y("9990001", &h), t = hist_y("TG 92", &h1);
+		hist_expect(a >= 0 && t > a && t < a + h && h1 == ui_layout.small->h, tall, "the talkgroup on the same line");
+	}
+	if (hist_run(small, HIST_CALLS)) {
+		int a = hist_y("Q1ABC Joe", &h), b = hist_y("Q4WAB Eve", &h1);
+		hist_expect(a >= 0 && h == ui_layout.small->h && b > a && hist_y("Q1XYZ Jodi", &h1) > b &&
+			    !sim_text_drawn("Q2ABC Carl"), small, "one line for each of the last three");
+	}
+	if (hist_run(small, "history:on call:9991234,91,g wait:3000"))
+		hist_expect(hist_y("Q1ABC Joe", &h) >= 0 && h == ui_layout.medium->h && sim_text_drawn("TG 91"), small,
+			    "a single call: as before");
+	// The same caller again: moved to the top, not listed twice
+	if (hist_run(tall, HIST_CALLS " call:9995678,91,g wait:3000"))
+		hist_expect(hist_y("Q1XYZ Jodi", &h) >= 0 && h == ui_layout.medium->h && hist_y("Q1ABC Joe", &h1) >= 0 &&
+			    h1 == ui_layout.small->h, tall, "a caller heard again: at the top");
+#if CONFIG_YSF
+	if (hist_run(tall, "history:on dlmode:ysf ysfrx:N1ABC,12 wait:500 ysfend wait:3000 ysfrx:Q9XYZ,12 wait:500 ysfend wait:3000"))
+		hist_expect(hist_y("Q9XYZ", &h) >= 0 && h == ui_layout.medium->h && hist_y("N1ABC", &h1) > hist_y("Q9XYZ", &h) &&
+			    h1 == ui_layout.small->h, tall, "YSF: the caller before the last");
+	if (hist_run(tall, "history:on dlmode:ysf ysfrx:N1ABC,12 ysfgps:12300,45 wait:500 ysfend wait:3000")) {
+		int a = hist_y("N1ABC", &h), r = hist_y("12.3 km NE", &h1);
+		if (r < 0)
+			r = hist_y("12km", &h1);
+		hist_expect(a >= 0 && r > a && r < a + h && h1 == ui_layout.small->h, tall, "YSF: the distance on the same line");
+	}
+	if (hist_run(tall, HIST_CALLS " dlmode:ysf ysfrx:Q9XYZ,12 wait:500 ysfend wait:3000"))
+		hist_expect(sim_text_drawn("Q9XYZ") && !sim_text_drawn("Q1ABC"), tall, "YSF: no DMR callers");
+	if (hist_run(tall, "history:on dlmode:ysf ysfrx:N1ABC,12 wait:500 ysfend wait:3000 ysfrx:Q9XYZ,12 wait:500"))
+		hist_expect(!sim_text_drawn("N1ABC"), tall, "YSF, a call coming in: no history");
+#endif
+	for (int g = 0; g < sim_geom_count; g++)	// the layout check on every display
+		(void)hist_run(sim_geoms[g].name, HIST_CALLS);
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+	// Off (the default): the last call only
+	if (hist_run(tall, HIST_CALLS " history:off"))
+		hist_expect(sim_text_drawn("Q1ABC Joe") && !sim_text_drawn("Q4WAB Eve"), tall, "off: the last call only");
+	sim_reset(sim_geom_find(tall), SIM_MAP_K);
+	hist_expect(!ui_home_history_on(), tall, "off by default");
+	// Its row in Settings > Display: OK turns it on and saves it, a second OK turns it off
+	char script[200];
+	snprintf(script, sizeof script, "ok 7 2 up%s up up" HIST_UPS " expect:shows=Call_history expect:set%d=0 ok expect:set%d=1",
+		 SAVER_UPS, UI_SET_HOME_HISTORY, UI_SET_HOME_HISTORY);
+	hist_expect(hist_run(tall, script) && ui_home_history_on(), tall, "the row turns it on");
+	snprintf(script, sizeof script, "ok expect:set%d=0", UI_SET_HOME_HISTORY);
+	char err[300];
+	hist_expect(sim_run(script, err, sizeof err) && !ui_home_history_on(), tall, "the row turns it off");
+}
+#endif
+
+#if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN && CONFIG_BIG_CALLER
+// YSF call screen (ysf-call-screen design): with the option on, a played YSF voice call takes over Home as a DMR call
+// does: the callsign in the large font (at either Caller ID size), "DN DG-ID 12", the position, the
+// signal and "PTT replies". Data, a call on another DG-ID and the option off keep Home; when the call ends, Home is back
+// with the call heard. big_run's layout check runs on each
+#define YSF_CALL	"ysfcall:on dlmode:ysf ysfrx:Q1ABC,12"
+static bool ysf_on_call_screen(void)
+{
+	return sim_text_drawn("PTT replies") && sim_text_drawn("DG-ID 12");
+}
+
+static void ysf_call_screen_checks(void)
+{
+	int h, x, y, w;
+	const char *geoms[] = { "240x320i10x5", "160x128", "320x240" };
+	for (size_t g = 0; g < sizeof geoms / sizeof geoms[0]; g++) {
+		const char *gm = geoms[g];
+		if (big_run(gm, false, YSF_CALL " wait:500", &h))
+			big_expect(ysf_on_call_screen() && h >= ui_layout.large->h && sim_text_drawn("DN") &&
+				   sim_text_drawn("dBm") && sim_text_has_color("Q1ABC", ui_col.caller) &&
+				   sim_text_drawn("COUNTY"), gm,
+				   "YSF call screen: the channel's name, the callsign in the large font, the lines under it", h);
+		if (big_run(gm, true, YSF_CALL " wait:500", &h))
+			big_expect(ysf_on_call_screen() && h == ui_layout.large->h && sim_text_drawn("dBm"), gm,
+				   "YSF call screen, Caller ID size Large: as at Small", h);
+		if (big_run(gm, true, YSF_CALL " ysfgps:12300,45 wait:500", &h))
+			big_expect(ysf_on_call_screen() && h == ui_layout.large->h && sim_text_drawn("km"), gm,
+				   "YSF call screen: the caller's distance", h);
+		if (big_run(gm, true, "ysfcall:on dlmode:ysf ysfrx:Q1ABC,12,w wait:500", &h))
+			big_expect(ysf_on_call_screen() && h > 0 && sim_text_drawn("VW"), gm, "YSF call screen: VW", h);
+		if (big_run(gm, true, "ysfcall:on dlmode:ysf ysfrx:Q1ABC,12,l wait:500", &h))
+			big_expect(ysf_on_call_screen() && h > 0 && sim_text_drawn("late"), gm, "YSF call screen: joined late", h);
+		if (big_run(gm, true, "ysfcall:on dlmode:ysf ysfrx:Q1ABC,12,e wait:500", &h))
+			big_expect(ysf_on_call_screen() && h > 0, gm, "YSF call screen: our own call echoed", h);
+		// The callsign not heard yet: "DN: ?" in the large font, then the callsign once it arrives
+		if (big_run(gm, true, "ysfcall:on dlmode:ysf ysfrx:-,12 wait:500", &h)) {
+			bool q = sim_text_bounds("DN: ?", &x, &y, &w, &h) && h == ui_layout.large->h;
+			big_expect(ysf_on_call_screen() && q, gm, "YSF call screen: DN: ? before the callsign", h);
+		}
+		if (big_run(gm, true, "ysfcall:on dlmode:ysf ysfrx:-,12 wait:500 ysfrx:Q1ABC,12 wait:500", &h))
+			big_expect(ysf_on_call_screen() && h == ui_layout.large->h && !sim_text_drawn("DN: ?"), gm,
+				   "YSF call screen: the callsign large once it arrives", h);
+		// Home stays: another DG-ID, data, the option off
+		if (big_run(gm, true, "ysfcall:on dlmode:ysf ysfrx:Q1ABC,12,o wait:500", &h))
+			big_expect(!ysf_on_call_screen() && sim_text_drawn("not played"), gm, "YSF, other DG-ID: Home", h);
+		if (big_run(gm, true, "ysfcall:on dlmode:ysf ysfrx:Q1ABC,12,d wait:500", &h))
+			big_expect(!ysf_on_call_screen() && sim_text_drawn("DATA"), gm, "YSF data: Home", h);
+		if (big_run(gm, false, "dlmode:ysf ysfrx:Q1ABC,12 wait:500", &h))
+			big_expect(!ysf_on_call_screen() && sim_text_drawn("Q1ABC"), gm, "YSF call screen off: Home", h);
+		// The call ends: Home with the call heard
+		if (big_run(gm, true, YSF_CALL " wait:500 ysfend wait:500", &h))
+			big_expect(!ysf_on_call_screen() && sim_text_drawn("Q1ABC") && sim_text_drawn("ago"), gm,
+				   "YSF call ended: Home with the call heard", h);
+		// The call screen is no Large text view
+		if (big_run(gm, false, LARGE_TEXT_ON YSF_CALL " wait:500", &h))
+			big_expect(ysf_on_call_screen(), gm, "YSF call screen with Large text", h);
+	}
+	// Every display class draws it within the screen (the layout check in big_run), at both caller ID sizes
+	for (int g = 0; g < sim_geom_count; g++) {
+		if (big_run(sim_geoms[g].name, true, YSF_CALL " ysfgps:12300,45 wait:500", &h))
+			big_expect(sim_text_drawn("Q1ABC") && sim_text_drawn("DG-ID 12"), sim_geoms[g].name,
+				   "YSF call screen: drawn", h);
+		if (big_run(sim_geoms[g].name, false, YSF_CALL " ysfgps:12300,45 wait:500", &h))
+			big_expect(sim_text_drawn("Q1ABC") && sim_text_drawn("DG-ID 12"), sim_geoms[g].name,
+				   "YSF call screen, Caller ID size Small: drawn", h);
+	}
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+#endif
+
 #if CONFIG_SCREENSAVER
 // The screensaver's frames (ui.md 2.6): at 16 colors black, the head and the six trail shades take palette entries 0..7
 // in that order on every frame (an entry that changes makes gfx resend the whole panel); at most 8 colors on every
@@ -4062,6 +4514,22 @@ int main(void)
 	splash_boot_theme_checks();
 #endif
 	rx_dim_checks();
+#if CONFIG_HOME_HISTORY
+	home_history_checks();
+#endif
+#if CONFIG_BIG_CALLER
+	big_caller_setting_checks();
+#if CONFIG_DUAL_WATCH
+	big_caller_dual_checks();
+#endif
+	big_caller_single_checks();
+#endif
+#if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
+	ysf_call_setting_checks();
+#endif
+#if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN && CONFIG_BIG_CALLER
+	ysf_call_screen_checks();
+#endif
 #if CONFIG_SCREENSAVER
 	saver_checks();
 #endif

@@ -11,6 +11,7 @@
 #include "ui/fmt.h"
 #include "ui/ui_screens.h"
 #include "ui/ui_svc.h"
+#include "ui/ui_nav.h"
 #include "ui/i18n.h"
 #include "ui/cjk_font.h"
 
@@ -42,6 +43,10 @@ static hal_display_t disp = { .width = 160, .height = 120, .bpp = 16, .init = d_
 
 static const band_t bands[] = { { 136000000, 174000000, true }, { 400000000, 480000000, true } };
 static const char *const power_names[] = { "50mW", "250mW", "500mW", "750mW", "1W", "2W", "3W", "4W", "5W" };
+// Recent is the app's (ui_app.c, not linked here): empty, so Home has no call history to list
+uint8_t ui_recent_count(void) { return 0; }
+const ui_recent_t *ui_recent_get(uint8_t i) { return NULL; }
+
 const board_t board = {
 	.name = "Test radio", .bands = bands, .band_count = 2, .power_count = 9, .power_names = power_names,
 	.power_default = 4, .display = &disp,
@@ -638,6 +643,7 @@ static void test_color_roles(void)
 				CHECK(ui_col.zone == ui_col.fg && ui_col.name == ui_col.fg && ui_col.talk == ui_col.fg);
 				CHECK(ui_col.chip == ui_col.fg && ui_col.caller == ui_col.fg && ui_col.dbm == ui_col.fg);
 				CHECK(ui_col.caller_live == ui_col.rx);
+				CHECK(!ui_dual_full);	// dual watch steps a pane back to dim
 			}
 	ui_accent_set(UI_ACCENT_DEFAULT);
 	ui_strip_set(true);
@@ -658,6 +664,7 @@ static void test_color_roles(void)
 	ui_strip_set(false);
 	CHECK(ui_col.zone == 1 && ui_col.name == 1 && ui_col.talk == 1 && ui_col.chip == 1);
 	CHECK(ui_col.caller == 1 && ui_col.caller_live == 1 && ui_col.dbm == 1);
+	CHECK(!ui_dual_full);
 	ui_accent_set(UI_ACCENT_DEFAULT);
 	ui_strip_set(true);
 	ui_theme_set(UI_THEME_DARK);
@@ -793,6 +800,7 @@ static void test_code_themes(void)
 		CHECK(ui_col.line == HEX(pal[i].line) && ui_col.hint_bg == HEX(pal[i].hint));
 		CHECK(ui_col.tx == HEX(pal[i].tx) && ui_col.rx == HEX(pal[i].rx) && ui_col.warn == HEX(pal[i].warn));
 		CHECK(ui_col.focus == HEX(pal[i].focus) && ui_col.focus_fg == HEX(pal[i].sig));	// the selected row's text
+		CHECK(ui_dual_full);	// dual watch keeps every pane in color
 		CHECK(ui_col.idle == ui_col.dim && ui_col.zone == ui_col.dim && ui_col.priv == HEX(pal[i].name));
 		CHECK(ui_col.name == HEX(pal[i].name) && ui_col.talk == HEX(pal[i].talk) && ui_col.chip == HEX(pal[i].chip));
 		CHECK(ui_col.caller == HEX(pal[i].caller) && ui_col.caller_live == ui_col.caller);
@@ -814,6 +822,7 @@ static void test_code_themes(void)
 		CHECK(ui_col.focus == RGB565(240, 112, 112) && ui_col.strip_bg == ui_col.focus && ui_col.chnum == ui_col.focus);
 		CHECK(ui_col.focus_fg == 0 && ui_col.strip_warn == RGB565(0, 32, 120));
 		CHECK(ui_col.dbm == HEX(pal[i].num) && ui_col.hint_bg == HEX(pal[i].hint) && ui_col.bg == HEX(pal[i].bg));
+		CHECK(ui_dual_full);
 	}
 	// A code theme keeps 9 palette entries for solid colors, every other theme 4
 	ui_accent_set(UI_ACCENT_DEFAULT);
@@ -874,6 +883,68 @@ static void test_splash_footer(void)
 	}
 	gfx_init(&disp);
 	ui_layout_init();
+}
+
+#if CONFIG_BIG_CALLER
+// Caller ID size Large (ui_screens.h): which text is drawn large, and in which font for the room there is
+static void test_big_caller(void)
+{
+	char t[32];
+	CHECK(ui_big_caller_text("Q1ABC Joe", t, sizeof t) && strcmp(t, "Q1ABC") == 0);
+	CHECK(ui_big_caller_text("9991234", t, sizeof t) && strcmp(t, "9991234") == 0);
+	CHECK(ui_big_caller_text("Club net", t, sizeof t) && strcmp(t, "Club net") == 0);
+	CHECK(ui_big_caller_text("VE3/Q1ABC Ed", t, sizeof t) && strcmp(t, "VE3/Q1ABC") == 0);
+	CHECK(ui_big_caller_text(TEXT_ALT_OPEN "Q1ABC Joe TG 91" TEXT_ALT_NEXT "Q1ABC Joe" TEXT_ALT_CLOSE, t, sizeof t) &&
+	      strcmp(t, "Q1ABC") == 0);
+	CHECK(!ui_big_caller_text("", t, sizeof t));
+
+	hal_display_t d = disp;
+	d.width = 240; d.height = 320; d.bpp = 4;
+	d.flush_indexed = d_flush_indexed;
+	d.inset_top = d.inset_bottom = d.inset_left = d.inset_right = 0;
+	if (!gfx_init(&d))
+		return;		// a build with fewer rows than the panel
+	ui_layout_init();
+	const font_t *sm = ui_layout.small, *md = ui_layout.medium, *lg = ui_layout.large;
+	int wl = gfx_text_width(lg, "Q1ABC"), wm = gfx_text_width(md, "Q1ABC");
+	CHECK(ui_big_caller_font(NULL, "Q1ABC", wl, lg->h, sm->h) == lg);
+	CHECK(ui_big_caller_font(NULL, "Q1ABC", wl - 1, lg->h, sm->h) == md);	// too wide for the large font
+	CHECK(ui_big_caller_font(NULL, "Q1ABC", wl, lg->h - 1, sm->h) == md);	// too tall
+	CHECK(ui_big_caller_font("B", "Q1ABC", wl, lg->h, sm->h) == md);	// the tag takes some of the width
+	CHECK(ui_big_caller_font(NULL, "Q1ABC", wl - 1, lg->h, md->h) == NULL);	// no larger than the usual caller
+	CHECK(ui_big_caller_font(NULL, "Q1ABC", wm - 1, lg->h, sm->h) == NULL);
+	CHECK(ui_big_caller_font(NULL, "Q1ABC", wl, md->h - 1, sm->h) == NULL);
+}
+#endif
+
+// A small 16-color panel, for the tests of single rows and pixels
+static void small_panel(int w, int h, int bpp)
+{
+	hal_display_t d = disp;
+	d.width = (uint16_t)w; d.height = (uint16_t)h; d.bpp = (uint8_t)bpp;
+	d.inset_top = d.inset_bottom = d.inset_left = d.inset_right = 0;
+	d.flush_indexed = d_flush_indexed;
+	CHECK(gfx_init(&d));
+}
+
+// A fill on a 16-color panel, two pixels a byte: at every start and length, from off the left edge, exactly its pixels
+static void test_fill_nibbles(void)
+{
+	const color_t bg = RGB565(0, 0, 80), c = RGB565(250, 200, 0);
+	small_panel(32, 4, 4);
+	int bad = 0;
+	for (int x0 = -2; x0 < 12; x0++)
+		for (int w = 0; w < 14; w++) {
+			gfx_clear(bg);
+			gfx_fill(x0, 1, w, 2, c);
+			for (int y = 0; y < 4; y++)
+				for (int x = 0; x < 32; x++) {
+					bool in = y >= 1 && y < 3 && x >= x0 && x < x0 + w;
+					bad += gfx_get_pixel(x, y) != (in ? c : bg);
+				}
+		}
+	CHECK(bad == 0);
+	gfx_init(&disp);
 }
 
 static void test_aa_text(void)
@@ -1271,6 +1342,7 @@ int main(void)
 	test_indexed();
 	test_safe_area();
 	test_aa_text();
+	test_fill_nibbles();
 	test_splash_footer();
 	test_pass_wait();
 	test_flush_bands();
@@ -1282,6 +1354,9 @@ int main(void)
 #if CONFIG_UI_EXTRA_THEMES
 	test_extra_themes();
 	test_code_themes();
+#endif
+#if CONFIG_BIG_CALLER
+	test_big_caller();
 #endif
 
 	printf(fails ? "# FAILED gfxTest: %d\n" : "# PASSED gfxTest\n", fails);
