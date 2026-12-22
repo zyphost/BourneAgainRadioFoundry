@@ -166,7 +166,10 @@ def test_stop_on_radio_holds_the_hotspot(radio):
         assert int(v["hs.starts"]) == starts and int(v["hostlink.noise"]) == trials, v   # no trial began either
         assert int(v["hostlink.noise_bytes"]) > noise, v    # the requests were line noise to the other protocols
     finally:
-        if radio.view(["hotspot"]).get("hostlink.held") == "1":
+        v = radio.view(["hotspot"])
+        if v.get("hostlink") == "hotspot":
+            radio.link.hotspot_exit()       # failed before the stop
+        if v.get("hostlink.held") == "1":
             _start_from_tools(radio)
     assert _poll_as_host(radio) > 0, "Start hotspot ended the hold, but the next session got no reply"
     v = radio.wait_for(lambda x: x.get("hostlink") == "hotspot", 3, sections=("hotspot",), what="hotspot mode again")
