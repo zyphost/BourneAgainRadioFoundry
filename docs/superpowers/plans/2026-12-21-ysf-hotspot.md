@@ -42,7 +42,8 @@ foreign code, but never open any MMDVMHost source.
   never keyed is dropped 1000 ms after its last frame; uplink ring 8 frames; YSF_LOST at the framer's `rx_lost`.
 - Build env for every firmware build in a worktree: `RFOUNDRY_THIRD_PARTY=/home/aarong/code/zyphost/BourneAgainRadioFoundry/third_party
   ARM_GCC_DIR=$HOME/opt/ccache-arm/ CSKY_GCC_DIR=$HOME/toolchains/ccache-csky/ PATH=~/.venvs/rfoundry/bin:$PATH`.
-  Images: `make BOARD=dm32 VARIANT=amateur -j4`, `make BOARD=mduv380 -j4`. Remove any `build/t-*` tree you make.
+  The fork's two radios' images: the build commands are in each task's dispatch (this doc names no radio, AGENTS.md
+  rule 4). Remove any `build/t-*` tree you make.
 - Host tests: `make -C tests/host -j4 <target>` and `./tests/host/<target>`. The whole suite: `make -C tests/host -j4`.
 
 ## Review Focus
@@ -280,7 +281,7 @@ Rules:
 - [ ] **Step 2: Run them and make sure they fail.** `make -C tests/host mmdvmTestYsf && ./tests/host/mmdvmTestYsf`.
 - [ ] **Step 3: Implement** the rules above.
 - [ ] **Step 4: Run** `mmdvmTestYsf`, `mmdvmTest`, `mmdvmTestSplit`, `hotspotSfrTest`, then the whole suite. Build the
-  DM-32UV image (`make BOARD=dm32 VARIANT=amateur -j4`) to check the switch-on build compiles with 0 warnings. It isn't
+  880 KB radio's amateur image (command in the dispatch) to check the switch-on build compiles with 0 warnings. It isn't
   wired to the radio yet: the ops stay NULL, so `ysf_can` is absent and every session stays DMR.
 - [ ] **Step 5: Commit** `"MMDVM: the YSF session (SET_CONFIG, status, SET_MODE, YSF_DATA)"`.
 
@@ -412,11 +413,11 @@ cleared after the call, and `hs.ysf_net_frames` equal to the frames sent. Use `r
 - Run: every board's default build
 
 Rules: build each board in `boards/` that has the switch on by default (`make BOARD=<b> -j4`, with each of its
-variants that `tools/ci.sh` builds) with the switch on, and the DM-32UV amateur image with `CONFIG_HOTSPOT_YSF=n
-BUILD=build/t-ysf`. Record flash and RAM for both DM-32UV builds and the cost of the switch. Where a board doesn't fit,
+variants that `tools/ci.sh` builds) with the switch on, and the 880 KB radio's amateur image with `CONFIG_HOTSPOT_YSF=n
+BUILD=build/t-ysf`. Record flash and RAM for both of its builds and the cost of the switch. Where a board doesn't fit,
 turn the switch off in its `config.mk` with a one-line reason. Where its air provider can't transmit YSF, use
 `BOARD_UNSUPPORTED` with the reason (AGENTS.md rule 5). User text follows AGENTS.md "Text a user reads". Then
-`PATH=~/.venvs/rfoundry/bin:$PATH JOBS=4 tools/ci.sh --board dm32,mduv380`; it must end with "all checks passed".
+`tools/ci.sh` for the fork's two radios (command in the dispatch); it must end with "all checks passed".
 Remove `build/ci` and every `build/t-*` afterwards.
 
 - [ ] **Step 1:** Docs and CHANGELOG; `python3 tools/check_doc_links.py`, `python3 tools/check_generic.py`.
