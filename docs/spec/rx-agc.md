@@ -121,7 +121,7 @@ kept 0 ([settings-store.md](settings-store.md)). A value out of range reads as 0
 byte reads Off and Flat. Settings > Sound has the rows "Voice leveling" and "Voice EQ" (`UI_SET_VOICE_LEVELING`,
 `UI_SET_VOICE_EQ`).
 
-## 4. Debug link section 47, `rxaudio`
+## 4. Debug link section 50, `rxaudio`
 
 The section answers in every build ([debuglink.md](debuglink.md) 3.7).
 
@@ -185,4 +185,4 @@ of reach. A preset's filters move the edge of that reach by their gain on the vo
 voice that preset's filters make. Leveled is never
 quieter than Off, and the leveler given a halved block matches the full block's gain, levels and ceilings. A block
 played while leveling is being turned off plays exactly as one after the change. `tests/hil/test_rx_audio.py` reads
-section 47 on a radio.
+section 50 on a radio.
