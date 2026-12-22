@@ -4162,10 +4162,12 @@ static void home_history_checks(void)
 // The hotspot screen's recent callers (docs/spec/ui.md 2.10): newest first, a caller once, how long ago at the right
 // ("now" on the air), as many rows as fit above the hint row; a display with room for one row keeps the single line.
 // Each run also gets the layout check
-static bool hs_run(const char *geom, const char *script)
+static bool hs_run_in(const char *geom, int lang, const char *script)	// lang: a lang_set index, -1 English
 {
 	char err[300], found[SIM_LAYOUT_MAX][160];
 	sim_reset(sim_geom_find(geom), SIM_MAP_K);
+	if (lang >= 0)
+		lang_set((uint8_t)lang);
 	if (!sim_run(script, err, sizeof err)) {
 		printf("FAIL hotspot history [%s] \"%.60s\": %s\n", geom, script, err);
 		fails++;
@@ -4177,6 +4179,11 @@ static bool hs_run(const char *geom, const char *script)
 		fails++;
 	}
 	return true;
+}
+
+static bool hs_run(const char *geom, const char *script)
+{
+	return hs_run_in(geom, -1, script);
 }
 
 static void hs_expect(bool ok, const char *geom, const char *what)
@@ -4264,6 +4271,21 @@ static void hotspot_history_checks(void)
 		int a = hs_y("Net 9991234 " GLYPH_ARROW " TG 91", &h);
 		hs_expect(a >= 0 && hs_at_right("1s", a, h), "160x120i5", "the newest call whole, its age short");
 	}
+	// A long ID and talkgroup on a 160 px display, on the air: the newest row keeps the single line's whole text and
+	// the age gives way, in every language built ("Red" and "ahora" in Spanish)
+	for (uint8_t l = 0; l < lang_count(); l++) {
+		if (!lang_built(l))
+			continue;
+		for (int g = 0; g < 2; g++) {
+			const char *gm = g ? "160x120i5" : "160x128";
+			char what[48];
+			if (!hs_run_in(gm, l, "hotspot:on hscall:3100001,310997:net wait:1000"))
+				continue;
+			snprintf(what, sizeof what, "%s: the newest row's talkgroup whole", lang_code(l));
+			hs_expect(sim_text_drawn("3100001 " GLYPH_ARROW " TG 310997"), gm, what);
+		}
+	}
+	lang_set(LANG_ENGLISH);
 	for (int g = 0; g < sim_geom_count; g++)
 		(void)hs_run(sim_geoms[g].name, HS_DMR);
 	sim_reset(&sim_geoms[0], SIM_MAP_K);

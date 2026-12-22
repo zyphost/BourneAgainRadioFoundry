@@ -61,7 +61,8 @@
 //   hotspot:on|off      the host link enters / leaves hotspot mode
 //   hotspot:ysf|ysfrf|ysfidle  enters it as a YSF session: the last call from the network, from RF, none yet
 //   hscall:<who>:net|rf a call through the hotspot, on the air from here, in place of the last call above: <who> is a
-//                       YSF callsign in a YSF session, else a DMR ID (to TG 91); hscall:end ends it (the view keeps it)
+//                       YSF callsign in a YSF session, else a DMR ID to TG 91 or "<id>,<tg>"; hscall:end ends it (the
+//                       view keeps it)
 //   usbnet:off|on|up    USB a serial port, a network adapter, or a network adapter the computer has brought up
 //   fota:<pct>|verify|install|none   a FOTA update (CONFIG_FOTA builds): pct received, verifying, restarting to install
 //   timeout             the TX timeout cuts the transmission off while PTT is still held (shows the timeout deny)
@@ -595,7 +596,7 @@ static uint8_t hotspot_ysf;	// 0 a DMR session; a YSF one whose last call is 1 f
 static struct {
 	bool set;		// an hscall: its caller in place of the fixed last call
 	bool live, net;
-	char who[16];		// a YSF callsign, or a DMR ID in digits
+	char who[24];		// a YSF callsign, or a DMR ID in digits (",<tg>": its talkgroup)
 } hs_call;
 hostlink_mode_t hostlink_mode(void) { return hotspot_on ? HOSTLINK_HOTSPOT : HOSTLINK_IDLE; }
 void hostlink_hotspot_exit(void) { hotspot_on = false; }
@@ -757,7 +758,12 @@ void hotspot_get_view(hotspot_view_t *v)
 		return;
 	}
 #endif
-	v->src = (uint32_t)strtoul(hs_call.who, NULL, 10);
+	char *tg;
+	v->src = (uint32_t)strtoul(hs_call.who, &tg, 10);
+	if (*tg == ',') {	// "<id>,<tg>": a group call to that talkgroup
+		v->dst = (uint32_t)strtoul(tg + 1, NULL, 10);
+		v->group = true;
+	}
 }
 uint32_t input_raw_keys(void) { return 0; }
 int32_t input_encoder_total(void) { return 0; }

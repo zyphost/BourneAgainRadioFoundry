@@ -606,8 +606,9 @@ color code and power line, in place of the last call's line. No setting turns it
   right (`sb_age`), or "now" while the call is on the air (receiving from RF, transmitting from the network). The
   newest row is in the text color, the others dim. When the view's last call is the newest caller's DMR call, its row
   also has the talkgroup, as the single line: "Net 9991234 → TG 91".
-- **Fit** (`draw_hotspot_row`): the caller is never cut for the age. The age takes the longest of its forms that fits
-  beside the text ("12s ago", "12s"). Where none fits, the talkgroup is dropped first, then the age.
+- **Fit** (`draw_hotspot_row`): each row's text is fit to the display's width as the single line is, so the newest
+  row keeps the single line's whole text, talkgroup included, and no caller is cut for the age. The age follows in
+  the longest of its forms that fits after the text ("12s ago", "12s"), or is left out.
 - **DMR callers show their ID.** There is no ID database lookup, because nothing reads flash while the screen draws.
 - **One row, or an empty list**: the single line from the view, as without the switch ("No calls yet" until a call).
 - **Known limit**: a YSF call joined without its header keeps the previous callsign until the header is heard, so the
@@ -896,7 +897,7 @@ draw the anti-aliased fonts (`CONFIG_FONT_AA`), and `240x320i10x5` and `320x240`
 | `wait:<ms>` | time passes |
 | `rx:<src>,<dst>,g\|p[,name]`, `rxend`, `call:<src>,<dst>,g\|p` | a DMR call heard |
 | `msg:<src>,<text>`, `alert:<src>`, `emergency:<src>`, `privcall:<src>`, `hotspot:on\|off`, `battery:<pct>` | events |
-| `hscall:<who>:net\|rf`, `hscall:end` | a call through the hotspot, on the air until `hscall:end`, in place of the simulator's fixed last call: `<who>` is a callsign in a YSF session (`hotspot:ysf`, `ysfrf`, `ysfidle`), else a DMR ID to TG 91. The view keeps the call after its end |
+| `hscall:<who>:net\|rf`, `hscall:end` | a call through the hotspot, on the air until `hscall:end`, in place of the simulator's fixed last call: `<who>` is a callsign in a YSF session (`hotspot:ysf`, `ysfrf`, `ysfidle`), else a DMR ID to TG 91, or `<id>,<tg>` to that talkgroup. The view keeps the call after its end |
 | `shot:<name>` | save the screen |
 | `offfailed` | the auto power off didn't cut the power (`UI_EV_POWER_OFF_FAILED`) |
 | `worst` | worst-case codeplug content from here on (`sim_worst`: 16-character names, 8-digit talkgroups, 7-digit IDs, channels 985-1024, 80-channel zones) |

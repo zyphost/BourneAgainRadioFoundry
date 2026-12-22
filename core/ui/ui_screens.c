@@ -4545,19 +4545,16 @@ static void draw_hotspot_last(const hotspot_view_t *h, int y, char *buf, size_t 
 }
 
 #if CONFIG_HOTSPOT_HISTORY
-// A caller's row: the text whole at the left, how long ago at the right in its longest form that fits beside it (font.h
-// alternates). Where no form fits, the text past core (the talkgroup) gives way first, then the age
-static void draw_hotspot_row(int y, char *text, size_t core, const char *age, color_t c)
+// A caller's row: the text at the left, fit to the width as the single line is, so the caller and the talkgroup are
+// never cut for the age. How long ago goes at the right in its longest form that fits after the text (font.h
+// alternates), or not at all
+static void draw_hotspot_row(int y, const char *text, const char *age, color_t c)
 {
 	const font_t *sm = ui_layout.small;
 	int w = gfx_width();
 	char fit[48];
-	int ax = ui_dual_right(sm, w, y, sm->h, gfx_text_width(sm, text) + sm->w, age, ui_col.dim);
-	if (ax == w && text[core] != '\0') {
-		text[core] = '\0';
-		ax = ui_dual_right(sm, w, y, sm->h, gfx_text_width(sm, text) + sm->w, age, ui_col.dim);
-	}
-	gfx_text_fit(sm, text, ax, fit, sizeof fit);
+	gfx_text_fit(sm, text, w, fit, sizeof fit);
+	(void)ui_dual_right(sm, w, y, sm->h, gfx_text_width(sm, fit) + sm->w, age, ui_col.dim);
 	gfx_text(sm, 0, y, fit, c);
 }
 
@@ -4585,7 +4582,6 @@ static void draw_hotspot_calls(const hotspot_view_t *h, const hs_history_t *call
 		else
 #endif
 			sb_u32(&b, e->id, 1);
-		size_t core = strlen(buf);
 		if (i == 0 && dmr && h->src == e->id && e->id != 0) {	// a YSF caller's id is 0
 			sb_str(&b, " " GLYPH_ARROW " ");
 			if (h->group)
@@ -4594,10 +4590,10 @@ static void draw_hotspot_calls(const hotspot_view_t *h, const hs_history_t *call
 		}
 		sb_init(&ab, age, sizeof age);
 		if (e->live)
-			sb_str(&ab, TR(HOTSPOT_CHIP_NOW, "now"));
+			sb_str(&ab, TR(HOTSPOT_STATE_NOW, "now"));
 		else
 			sb_age(&ab, s->now_ms - e->ms);
-		draw_hotspot_row(y, buf, core, age, i == 0 ? ui_col.fg : ui_col.dim);
+		draw_hotspot_row(y, buf, age, i == 0 ? ui_col.fg : ui_col.dim);
 	}
 }
 #endif

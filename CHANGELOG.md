@@ -21,7 +21,8 @@ repeated here.
 
 - The hotspot screen lists the recent callers under the frequency and power lines, newest first: "RF" or "Net", the
   YSF callsign or the DMR ID, and how long ago, or "now" while the call is on the air. The newest line keeps the
-  talkgroup of a DMR call. A caller heard again moves to the top instead of taking a second line.
+  talkgroup of a DMR call, and leaves out how long ago where the line is too narrow for both. A caller heard again
+  moves to the top instead of taking a second line.
 - The screen shows as many callers as fit, up to 10. The list stays while the hotspot stops and starts, and clears
   when the radio turns off. A screen with room for one line shows the last call as before. See
   [Starting](docs/user/14-hotspot.md#starting).

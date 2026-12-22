@@ -6488,7 +6488,7 @@ msgid "No calls yet"
 msgstr "Ancora nessuna chiamata"
 
 #: core/ui/ui_screens.c
-msgctxt "HOTSPOT_CHIP_NOW"
+msgctxt "HOTSPOT_STATE_NOW"
 msgid "now"
 msgstr "ora"
 
