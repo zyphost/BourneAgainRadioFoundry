@@ -26,6 +26,11 @@ Self Only setting lets only the owner's own callsign through from the air.
   hotspot (RF going up or a room call coming down), the backlight stays on, as it does for a call the radio receives
   on a channel. The Backlight Dim and Off timers run from the end of the call. Today `radio_view_wakes()` returns
   false in hotspot mode on purpose ("the host's traffic"); the owner wants to see an active caller.
+- **The wake is a setting** (the owner: a lit screen costs battery on a busy room): Settings > Display > "Wake for
+  hotspot calls", Off or On, **Off by default**. Off keeps today's behavior. Stored in `settings_t.disp_flags` bit 6
+  (`SETTINGS_DISP_HS_WAKE`, 0x40), with the fork's next UI_SET id after `UI_SET_HOME_HISTORY`. Its own build switch,
+  `CONFIG_HOTSPOT_WAKE` (= HOTSPOT), as Call history has `CONFIG_HOME_HISTORY`: off, there is no row and no wake, and
+  the stored bit stays.
 
 ## Non-goals
 

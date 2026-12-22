@@ -5,8 +5,8 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** the hotspot screen lists the hotspot's recent callers, and the screen wakes while a call is on the air
-through the hotspot.
+**Goal:** the hotspot screen lists the hotspot's recent callers, and, with a setting on, the screen wakes while a
+call is on the air through the hotspot.
 
 **Architecture:** UI only. Each UI tick in hotspot mode reads `hotspot_get_view()`. The tick updates a small list of
 callers in a host-testable module (`core/ui/hs_history.c`) and asks for a wake while a call is on the air. The draw
@@ -22,7 +22,7 @@ they are.
 - **Build switch:** `CONFIG_HOTSPOT_HISTORY` in `config/features.mk`, `core/config.h` and `docs/build-config.md`. It
   defaults to `$(CONFIG_HOTSPOT)` and is an error with HOTSPOT off, as `CONFIG_HOTSPOT_YSF` is. Add it to `FEATURES`
   after `HOTSPOT_YSF`. Every build stays clean with it off.
-- **The screen wake** (Task 3) is under `CONFIG_HOTSPOT`, not the new switch: it is a few bytes and a behavior.
+- **The screen wake** (Task 3) is a setting, Off by default, with its own switch `CONFIG_HOTSPOT_WAKE` (= HOTSPOT).
 - **Guards:** guard each definition with the same condition as its callers. `draw_history_row`
   (`core/ui/ui_screens.c`, now `#if CONFIG_HOME_HISTORY`) becomes `#if CONFIG_HOME_HISTORY || CONFIG_HOTSPOT_HISTORY`
   if Task 2 uses it.
@@ -54,7 +54,8 @@ they are.
 4. **`hal_millis()` wrap:** ages use unsigned subtraction (`now - ms`). There is no ordering by comparing times.
    (Task 1 test with times near `UINT32_MAX`.)
 5. **The backlight on a quiet hotspot:** with no call on the air, the screen dims and goes off on the user's timers as
-   today. A call wakes it, and the timers restart from the call's end. (Task 3 flow test.)
+   today. With the setting on, a call wakes the screen, and the timers restart from the call's end. With the setting
+   off, nothing changes. (Task 3 flow tests.)
 
 ---
 
@@ -155,33 +156,57 @@ The drawing:
 - [ ] **Step 6: Commit** as "UI: the hotspot screen lists its recent callers", with the docs in the same commit or a
   docs commit after it.
 
-### Task 3: The screen wakes for a hotspot call
+### Task 3: The screen wakes for a hotspot call, as a setting
 
-**Files:**
-- Modify: `core/ui/ui_app.c`. In the tick, while in hotspot mode and the hotspot view shows a call on the air
-  (`receiving || transmitting`), set `wake_req = true`. The UI task (`core/ui/ui.c` ~270) already turns that into
-  `radio_active_ms = now`, so `backlight_target` keeps the light on, and the Dim/Off timers run from the call's end.
-- Leave `radio_view_wakes()` (`core/radio/radio_sm.c:459`) as it is: the radio core still doesn't wake for the host's
-  traffic. Add a line to its comment pointing to the UI's own rule.
-- Modify: the spec text for the backlight's wake rules (find where `docs/spec/ui.md` or `radio-features.md` lists what
-  wakes the screen), and `docs/user/14-hotspot.md` and its zh page (one sentence).
-- Modify: `tests/host/sim/ui_sim.c`, if the simulator's view needs `receiving` or `transmitting` set from the
-  `hscall` commands.
-- Test: `tests/host/uiFlowTest.c`.
+**What the owner asked:** while a call is on the air through the hotspot, the screen lights, and the Backlight Dim and
+Off timers run from the call's end. A toggle, **Off by default**, because a lit screen costs battery on a busy room.
 
-- [ ] **Step 1: Write the failing flow test.** "15 YSF hotspot: a call wakes the screen": enter the YSF hotspot with
-  no call, then wait past the default Backlight Off time, then `expect:backlight=0`. Look at the backlight flows near
-  uiFlowTest.c:1386 for the timing pattern and the default times. Then `hscall:Q0ALF:net` and expect `backlight=100`.
-  Then `hscall:end`, wait past the Dim time, and expect the dim level.
-- [ ] **Step 2: Run and see it fail.**
-- [ ] **Step 3: Implement** the wake, then the doc lines.
-- [ ] **Step 4: Run** `make -C tests/host -j4` (0 warnings).
-- [ ] **Step 5: Firmware sizes:** build dm32 amateur, mduv380 and md9600 (`BUILD=build/t-md9600`), each with 0 warnings.
-  Also build dm32 amateur with `CONFIG_HOTSPOT_HISTORY=n BUILD=build/t-nohist`. Record each image size, and the
-  switch's cost on dm32: on minus off. Put the cost in `docs/build-config.md`'s row and the CHANGELOG entry. Then
-  `rm -rf build/t-*`.
-- [ ] **Step 6: Commit** as "UI: a call through the hotspot wakes the screen".
-- [ ] **Step 7: Matrix and checks.** After the last commit, run `python3 tools/boards.py docs`, and amend if the
-  feature matrix changed. Then `tools/boards.py docs --check --floor origin/main` ("docs current"),
+**Pattern to copy:** the Call history toggle. `grep -rn "HOME_HISTORY\|SETTINGS_DISP_HISTORY"` lists every place it
+is wired: `core/settings/settings.h`, `core/ui/ui_svc.h`, `core/ui/ui_svc_storage.c`, `core/ui/ui_menus.c`,
+`config/features.mk`, `core/config.h`, `docs/build-config.md`, `docs/spec/ui.md`, `docs/spec/settings-store.md`,
+`FORK.md`, `tests/host/sim/ui_sim.c`, `tests/host/uiFlowTest.c` and `tests/host/radioCoreTest.c`. Wire the new toggle
+in each of those the same way, unless one plainly doesn't apply.
+
+**Values:**
+- Switch `CONFIG_HOTSPOT_WAKE`, default `$(CONFIG_HOTSPOT)`. It is an error with HOTSPOT off. Add it to `FEATURES`
+  after `HOTSPOT_HISTORY`.
+- Settings bit `SETTINGS_DISP_HS_WAKE 0x40u` in `settings_t.disp_flags`. Bit 6 is free; bits 3-4 are
+  `SETTINGS_DISP_OLD_SIZE_MASK`, don't use them. A record without the bit reads Off.
+- Id `UI_SET_HOTSPOT_WAKE`, right after `UI_SET_HOME_HISTORY` in `ui_svc.h`. Add a FORK.md row, as
+  `UI_SET_HOME_HISTORY` has.
+- The row is in Settings > Display, right after Call history: label "Wake for hotspot calls", values Off and On.
+  Translate it into es, fr, it and zh.
+
+**Behavior:** in `ui_app_tick`, when the setting is on, the radio is in hotspot mode and the hotspot view shows a
+call on the air (`receiving || transmitting`), set `wake_req = true`. The UI task (`core/ui/ui.c` ~270) turns that
+into `radio_active_ms = now`, so `backlight_target` keeps the light on. Leave `radio_view_wakes()`
+(`core/radio/radio_sm.c:459`) unchanged, but add a line to its comment that points to the UI's own setting.
+
+**Files:** the pattern files above; `core/ui/ui_app.c`; `docs/user/14-hotspot.md` and its zh page (one sentence each);
+the Settings > Display section of the user docs (find it with `grep -rln "Call history" docs/user docs/i18n`).
+
+- [ ] **Step 1: Write the failing flow tests** in `uiFlowTest.c`, using the backlight flows near uiFlowTest.c:1386 for
+  the timing pattern and the default times:
+  - "15 YSF hotspot: a call wakes the screen (setting on)": turn the setting on through the menu, then enter the YSF
+    hotspot with no call. Wait past the Backlight Off time and expect `backlight=0`. Then `hscall:Q0ALF:net` and expect
+    `backlight=100`. Then `hscall:end`, wait past the Dim time, and expect the dim level.
+  - "15 YSF hotspot: a call leaves the screen dark (setting off, the default)": the same without the setting, and
+    expect `backlight=0` after `hscall:Q0ALF:net`.
+  - "S wake for hotspot calls to the setting": the menu row sets the value (copy Call history's flow test).
+- [ ] **Step 2: Run and see them fail.**
+- [ ] **Step 3: Implement** the setting, the row and the wake, then the doc lines. Run `python3 tools/i18n.py --sync`.
+- [ ] **Step 4: Run** `make -C tests/host -j4` (0 warnings), then `python3 tools/i18n.py --check`,
+  `python3 tools/check_doc_links.py` and `python3 tools/check_generic.py`.
+- [ ] **Step 5: Gallery:** run `make -C tests/host ui-gallery`. The Settings > Display pages change by one row. Commit
+  only the PNGs that show that page, plus the sheets if the generator rewrites them.
+- [ ] **Step 6: Firmware sizes:** build dm32 amateur, mduv380 and md9600 (`BUILD=build/t-md9600`), each with 0 warnings.
+  Then build dm32 amateur twice more: with `CONFIG_HOTSPOT_HISTORY=n BUILD=build/t-nohist` and with
+  `CONFIG_HOTSPOT_WAKE=n BUILD=build/t-nowake`. Record each image size and each switch's cost on dm32 (on minus off).
+  Put the costs in `docs/build-config.md`'s rows and the CHANGELOG entry. If md9600 overflows, turn off
+  `CONFIG_HOTSPOT_WAKE` there first, then `CONFIG_HOTSPOT_HISTORY`, each with a one-line reason in
+  `boards/md9600/config.mk`. Then `rm -rf build/t-*`.
+- [ ] **Step 7: Commit** as "UI: Wake for hotspot calls (Settings > Display, off by default)".
+- [ ] **Step 8: Matrix and checks.** After the last commit, run `python3 tools/boards.py docs`, and amend if the
+  feature matrix changed. Then run `tools/boards.py docs --check --floor origin/main` ("docs current"),
   `python3 tools/check_protocol_ids.py`, `python3 -m pytest tests/hil --collect-only -q`, and
   `JOBS=4 tools/ci.sh --quick --board dm32,mduv380` ("all checks passed"). Then `rm -rf build/ci`.
