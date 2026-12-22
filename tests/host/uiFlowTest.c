@@ -3948,11 +3948,13 @@ static void big_caller_dual_checks(void)
 // P25 or NXDN caller in the largest of the layout's fonts that fits under the meter. A call that isn't played, Small and
 // the large-text setting keep the usual screens
 #define LONG_NAME	"=Q1ABC_Christophe"	// 16 characters, the longest contact name: fits a 320 px screen only
+#if CONFIG_YSF || CONFIG_P25	// its callers' guards
 static int home_today_h(void)	// the font height of Home's caller line at Small
 {
 	const ui_layout_t *L = &ui_layout;
 	return (L->activity_h >= 2 * L->medium->h ? L->medium : L->small)->h;
 }
+#endif
 
 static void big_caller_single_checks(void)
 {
