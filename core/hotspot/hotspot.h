@@ -18,6 +18,9 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include "hal_dmr_modem.h"
+#if CONFIG_HOTSPOT_YSF
+#include "ysf/ysf.h"
+#endif
 
 // ---- What the radio core implements for the hotspot (registered with hotspot_set_radio) ----
 //
@@ -163,6 +166,15 @@ void hotspot_up_lc(uint8_t command, uint8_t data_type, const uint8_t *lc, int16_
 void hotspot_up_data(uint8_t command, uint8_t data_type, const uint8_t *info, uint8_t len, int16_t rssi_dbm);
 void hotspot_up_lost(uint8_t command);	// DMR_LOST1 / DMR_LOST2
 
+#if CONFIG_HOTSPOT_YSF
+// ---- The YSF session (docs/spec/mmdvm-protocol.md 2.15): the engine (hotspotYsf.c) has the air interface in the DMR
+// modem's place, and the calls above and below act on it ----
+bool hotspot_ysf_can(void);		// the radio can run one (radio ops ysf_can)
+// SET_CONFIG: a YSF session or a DMR hotspot; a running hotspot changes over at once
+void hotspot_set_ysf(bool on);
+bool hotspot_ysf_session(void);
+#endif
+
 // ---- Status for GET_STATUS ----
 uint8_t hotspot_space(void);		// DMR frames the host may still send (the smaller of voice buffer and data list,
 					// less a margin for frames already on their way, docs/spec/mmdvm-protocol.md 2.4)
@@ -181,6 +193,10 @@ typedef struct {
 	uint32_t src, dst;	// the last call's IDs (either direction), 0 = none yet
 	bool group;		// that call was a group call
 	bool from_net;		// that call came from the host
+#if CONFIG_HOTSPOT_YSF
+	bool ysf;		// a YSF session: from_net is the last YSF call's
+	char ysf_call[YSF_CS_LEN + 1];	// its source callsign, "" until a header was heard or sent
+#endif
 } hotspot_view_t;
 void hotspot_get_view(hotspot_view_t *v);
 

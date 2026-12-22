@@ -1398,6 +1398,17 @@ run-hotspot-ysf: hotspotYsfTest
 	./hotspotYsfTest
 .PHONY: run-hotspot-ysf
 
+# The MMDVM suite again with the YSF hotspot built: its session through mmdvm.c and hotspot.c (sort: once each file)
+MMDVMYSF := $(sort $(MMDVM) $(filter-out hotspotYsfTest.c,$(HSYSF)) $(CRC16))
+TESTS   += mmdvmTestYsf
+mmdvmTestYsf: $(MMDVMYSF) $(wildcard $(CORE)/hotspot/*.h $(CORE)/hostlink/*.h $(CORE)/ysf/*.h $(CORE)/dmr/call/dmr_lc.h)
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -DCONFIG_HOTSPOT_YSF=1 -DCONFIG_YSF=1 -o $@ $(MMDVMYSF)
+
+run: run-mmdvm-ysf
+run-mmdvm-ysf: mmdvmTestYsf
+	./mmdvmTestYsf
+.PHONY: run-mmdvm-ysf
+
 # The hotspot's SFR mode (core/hotspot/hotspotSfr.c on core/dmr/sfrRunner.c and sfr.c) through mmdvm.c and hotspot.c,
 # against the simulated modem
 HSFR    := hotspotSfrTest.c $(CORE)/hotspot/hotspotSfr.c $(CORE)/dmr/sfrRunner.c $(CORE)/dmr/sfr.c \

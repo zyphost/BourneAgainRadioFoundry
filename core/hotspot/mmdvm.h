@@ -5,6 +5,8 @@
 // (MMDVMHost Duplex=0, the SDR bench tools). Other modes' commands are refused (NAK), except
 // what docs/spec/mmdvm-protocol.md says to take quietly: DMR_SHORTLC and DMR_START (dropped), SERIAL, TRANSPARENT
 // and QSO_INFO (dropped), FM_PARAMS1-4 (ACKed, ignored), the POCSAG mode (ACKed, never transmits pages).
+// Built with CONFIG_HOTSPOT_YSF, a SET_CONFIG with YSF and without DMR starts a YSF session in place of the DMR
+// hotspot (spec 2.15): YSF_DATA both ways and YSF_LOST, the DMR commands refused.
 // SEND_CWID is ACKed in idle; it keys only on radios whose radio core has the cw_id op (hotspot.h), elsewhere no ID
 // goes out (counted).
 //
