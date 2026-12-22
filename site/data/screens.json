@@ -237,6 +237,13 @@
     "DMR"
    ]
   },
+  "home_history": {
+   "group": "calls",
+   "needs": [
+    "DMR",
+    "HOME_HISTORY"
+   ]
+  },
   "rx_group_big": {
    "group": "calls",
    "needs": [
