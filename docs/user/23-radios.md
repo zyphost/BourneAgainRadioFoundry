@@ -278,6 +278,7 @@ Everything else in the default image stays, including YSF, P25, NXDN and the IP 
 - No audio linking (USRP, [USB network](15-usb-network.md#linking-audio-allstarlink-and-dvswitch)) in the default image.
   To add it, build with `CONFIG_NET_USRP=y` and leave another feature out to make room.
 - No **Caller ID size** or **YSF call screen** in the default image (`CONFIG_BIG_CALLER`, `CONFIG_YSF_CALL_SCREEN`).
+- No [YSF hotspot](14-hotspot.md#ysf-hotspot) in the default image (`CONFIG_HOTSPOT_YSF`). DMR hotspot mode is in.
 
 ### Verified on the DM-1701
 

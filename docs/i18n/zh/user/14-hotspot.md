@@ -4,6 +4,8 @@
 
 在热点模式中，电台作为 DMR 调制解调器，供运行 MMDVMHost、Pi-Star 或类似主机的电脑使用。主机把电台接入 DMR 网络（BrandMeister、TGIF 等）。电台在一个频率上承载附近电台的收发呼叫。电台通过串口使用 MMDVM 调制解调器协议。有 USB 的电台使用 USB 串口；没有 USB 的电台使用编程线（[电台参考](23-radios.md)）。
 
+部分电台还可以作为 YSF 热点（[YSF 热点](#ysf-hotspot)）。
+
 有些电台的默认镜像不含热点模式。这些电台上**工具 > 热点**会变暗。[电台参考](23-radios.md)列出这些电台，并说明热点模式在哪里已验证。
 
 ## 你需要什么
@@ -44,7 +46,7 @@ Slot2=1
 - 收发使用同一频率，且位于电台频段内（[电台参考](23-radios.md)）。
 - 电台只使用时隙 2：请启用网络时隙 2，禁用时隙 1。
 - USB 上忽略波特率。115200 即可。
-- 关闭其他模式（D-Star、YSF、P25、NXDN、POCSAG、FM）。电台会拒绝它们。POCSAG 会被接受但从不发射。
+- 关闭其他模式（D-Star、YSF、P25、NXDN、POCSAG、FM）。电台会拒绝它们。POCSAG 会被接受但从不发射。要使用 YSF，请关闭 DMR，并改按 [YSF 热点](#ysf-hotspot)设置。
 
 在 Pi-Star 类镜像中，选择电台串口上的 USB MMDVM 调制解调器并使用上述设置。
 
@@ -58,11 +60,54 @@ Slot2=1
 
 热点屏幕显示：
 
-- 状态：STARTING、HOTSPOT、附近电台讲话时的 RX RF、网络呼叫发出时的 TX NET；
+- 状态：STARTING、READY、附近电台讲话时的 RX RF、网络呼叫发出时的 TX NET；
 - 频率、色码和功率；
 - 当前或最近一次呼叫，含来源（“RF”或“Net”）、呼叫者和通话组。
 
 **OK**、**6**（工具）、**3**（热点）显示如何启动热点模式。运行期间，该页面有“停止热点”行。
+
+## YSF 热点
+
+电台也可以作为 YSF 热点的调制解调器，让附近的 YSF 电台通过你的电脑进入 YSF 房间。电台直接转发 YSF 帧，不需要语音编解码器。[功能矩阵](../feature-matrix.md)显示哪些电台提供 YSF 热点（`HOTSPOT_YSF`）。
+
+电台一次只运行一种模式，模式由主机决定。启用 YSF 并禁用 DMR 时，电台是 YSF 热点。启用 DMR 时，即使同时启用了 YSF，电台仍是 DMR 热点。
+
+在主机上运行单工热点，收发使用同一频率。`MMDVM.ini` 中与 DMR 设置不同的部分：
+
+```
+[General]
+Duplex=0
+
+[Info]
+RXFrequency=438800000
+TXFrequency=438800000
+
+[DMR]
+Enable=0
+
+[DMR Network]
+Enable=0
+
+[System Fusion]
+Enable=1
+
+[System Fusion Network]
+Enable=1
+```
+
+`[Modem]` 中的串口设置同上。在 Pi-Star 类镜像中，开启 YSF 模式并关闭所有 DMR 选项。发射功率的设置方式与 DMR 相同：`RFLevel` 保持 100 时，电台使用自身设置的功率。
+
+YSF 房间在主机上选择，而不是在电台上。与热点通话的电台请在热点频率上选择 YSF 模式，并让 **RX DG-ID** 保持 00（[VFO 中的 YSF](07-channels-zones-vfo.md#ysf-in-the-vfo)）。
+
+热点屏幕与 DMR 时相同，区别如下：
+
+- 在较大的屏幕上，状态栏的模式显示为 YSF；
+- 色码和功率的位置改为显示“YSF”和发射功率；
+- 最后一行显示最近一次呼叫者的呼号（附近电台如“RF N1ABC”，网络呼叫如“Net N1ABC”），而不是 ID 和通话组。
+
+<img src="../ux/screens/160x120i5/hotspot_ysf.png" width="200" alt="YSF 热点的热点屏幕">
+
+启动和停止方式与 DMR 相同。
 
 ## 热点模式期间
 

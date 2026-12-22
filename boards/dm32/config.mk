@@ -53,5 +53,9 @@ MAXIMAL_SKIP := LANG_ZH LANG_DEFAULT_ZH CJK_GLYPHS
 # This fork's (FORK.md): Italian (about 21 KB) stays out too. With this fork's features and upstream's Bluetooth and
 # APRS receive (sync of 2026-12-21) the maximal image ran 18 KB past the app region; without Italian 6.5 KB is free
 MAXIMAL_SKIP += LANG_IT LANG_DEFAULT_IT
+# ... and the YSF hotspot (about 5 KB): with it the maximal image ran 2,476 bytes past the app region (the default image
+# has it). MAXIMAL_SKIP alone only keeps the build from forcing it on, and it is on by default
+MAXIMAL_VARS += CONFIG_HOTSPOT_YSF=n
+MAXIMAL_SKIP += HOTSPOT_YSF
 # the RF driver reports a synthesizer without lock (fd6818_lock_lost): the lock watch, with RX_EXT
 BOARD_SYNTH_LOCK := y

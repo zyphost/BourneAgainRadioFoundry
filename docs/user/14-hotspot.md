@@ -7,6 +7,8 @@ connects the radio to a DMR network (BrandMeister, TGIF and others). The radio c
 nearby on one frequency. The radio speaks the MMDVM modem protocol over its serial port. On radios with USB this is
 the USB serial port. On radios without USB it is the programming cable ([Radio reference](23-radios.md)).
 
+Some radios can also be a YSF hotspot ([YSF hotspot](#ysf-hotspot)).
+
 Some radios leave hotspot mode out of their default image. On those radios **Tools > Hotspot** is dimmed. The
 [Radio reference](23-radios.md) lists them and says where hotspot mode is verified.
 
@@ -54,7 +56,7 @@ Slot2=1
   radio before the hotspot starts. A lower `RFLevel` picks a power step instead: 0 is the lowest step, and the steps
   spread evenly up to 99 %.
 - Leave the other modes (D-Star, YSF, P25, NXDN, POCSAG, FM) off. The radio refuses them. POCSAG is accepted but never
-  transmitted.
+  transmitted. For YSF, turn DMR off and follow [YSF hotspot](#ysf-hotspot) instead.
 
 On Pi-Star style images, choose a USB MMDVM modem on the radio's serial port and the settings above.
 
@@ -70,12 +72,62 @@ changes to the hotspot screen.
 
 The hotspot screen shows:
 
-- the state: STARTING, HOTSPOT, RX RF while a radio nearby talks, TX NET while a network call goes out;
+- the state: STARTING, READY, RX RF while a radio nearby talks, TX NET while a network call goes out;
 - the frequency, the color code and the power the hotspot transmits at;
 - the current or last call, with its source ("RF" or "Net"), the caller and the talkgroup.
 
 **OK**, **6** (Tools), **3** (Hotspot) shows how to start hotspot mode. While it runs, the page has a "Stop hotspot"
 row.
+
+## YSF hotspot
+
+The radio can also be the modem of a YSF hotspot, so nearby YSF radios can talk to YSF rooms through your computer.
+The radio passes the YSF frames through, so no voice codec is needed. The [feature matrix](../feature-matrix.md) shows
+which radios offer the YSF hotspot (`HOTSPOT_YSF`).
+
+The radio runs one mode at a time and takes the mode from the host. With YSF enabled and DMR disabled, the radio is a
+YSF hotspot. With DMR enabled, the radio is a DMR hotspot, even if YSF is enabled too.
+
+On the host, run a simplex hotspot with the same frequency for receive and transmit. The parts of `MMDVM.ini` that
+differ from the DMR setup:
+
+```
+[General]
+Duplex=0
+
+[Info]
+RXFrequency=438800000
+TXFrequency=438800000
+
+[DMR]
+Enable=0
+
+[DMR Network]
+Enable=0
+
+[System Fusion]
+Enable=1
+
+[System Fusion Network]
+Enable=1
+```
+
+The serial port settings in `[Modem]` stay as above. On Pi-Star style images, turn YSF mode on and every DMR option
+off. Transmit power also works as for DMR: with `RFLevel` left at 100, the radio uses the power set on the radio.
+
+Pick the YSF room on the host, not on the radio. On the radios that talk to the hotspot, select YSF mode on the
+hotspot frequency and leave **RX DG-ID** at 00 ([YSF in the VFO](07-channels-zones-vfo.md#ysf-in-the-vfo)).
+
+The hotspot screen looks as it does for DMR, with these differences:
+
+- on larger screens, the status bar shows YSF as the mode;
+- "YSF" and the transmit power take the place of the color code and power;
+- the last line shows the last caller's callsign, such as "RF N1ABC" for a radio nearby or "Net N1ABC" for a network
+  call, instead of an ID and talkgroup.
+
+<img src="../ux/screens/160x120i5/hotspot_ysf.png" width="200" alt="The hotspot screen in a YSF hotspot">
+
+Starting and stopping work as for DMR.
 
 ## While in hotspot mode
 

@@ -26,6 +26,8 @@ CONFIG_WATCH_SLOTS ?= n
 CONFIG_NET_USRP ?= n
 CONFIG_BIG_CALLER ?= n
 CONFIG_YSF_CALL_SCREEN ?= n
+# ... and the YSF hotspot (about 5 KB): with it the image ran 3,120 bytes over the app region (the maximal build has it)
+CONFIG_HOTSPOT_YSF ?= n
 # tools/ci.sh's maximal configuration links the third-party code with LTO too (about 3 KB smaller): with this fork's
 # features (CHANGELOG.md), a build with every switch on no longer fits the app region without it
 # P25 trunking (about 14 KB) is on by default but out of the maximal build, which ran past the app region with it
