@@ -19,6 +19,7 @@
 #include "fm_rx_audio.h"
 #include "audio_route.h"
 #include "hrc_afsk.h"
+#include "hrc_board.h"
 #include "radio/ref_trim.h"
 #include "radio/pa_keyup.h"
 #include "radio/pa_sweep.h"
@@ -98,9 +99,9 @@ static const pa_keyup_cfg_t keyup_cfg[2] = {
 // TX data advance (hrc7000_t.tx_pre_on): the chip's 0.4 ms until the inbound burst's offset against the outbound is
 // measured here. The other FD6818 board needed 1.1 ms
 #define TX_PRE_ON		4u
-// FM TX limiter (FM_DEV_COEF b23:16, hrc7000_t.fm_tx_limit) at 12.5 / 25 kHz: the driver's default 4 holds mic audio
-// to about 1.65 kHz peak at 25 kHz (modem-hrc7000.md 8.4). The values measured on the other FD6818 board; at 12.5 kHz a loud whistle and
-// voice peaked at 1.3 kHz (99.9 %) on the SDR bench, so the 12.5 kHz value may still be low. 25 kHz not measured yet
+// FM TX limiter (FM_DEV_COEF b23:16, hrc7000_t.fm_tx_limit) at 12.5 / 25 kHz: for audio through the modem's codec ADC
+// (modem-hrc7000.md 8.4). In FM the microphone goes to the FD6818 (PIN_MIC_PATH), whose 0x7D sets its level; these
+// values don't seem to limit it (hardware-dm32.md 9)
 #define FM_TX_LIMIT_12K5	5u
 #define FM_TX_LIMIT_25K		0x0Fu
 #define FD_REG_NOISE		0x65u
@@ -459,6 +460,7 @@ static void aprs_listen_route(bool on);
 #endif
 static const hrc_afsk_board_t afsk_board = {
 	.tx_route = afsk_tx_route, .listen = aprs_listen_route, .amp_per_level = BOARD_AFSK_AMP_PER_LEVEL,
+	.tap_level = 99,	// SDR bench: 1 kHz at 13800 gave 870 Hz rms
 };
 #endif
 
@@ -515,12 +517,11 @@ static void init(void)
 		fm_af_ready = true;
 	}
 
-	hrc_dmr_board_init(&modem, &dmr_board);
-	hrc_audio_pcm_attach(&modem, speaker_pcm);
-	hrc_fm_rx_attach(&modem);
+	hrc_board_t hb = { .dmr = &dmr_board, .speaker_pcm = speaker_pcm };
 #if CONFIG_APRS_AFSK
-	hrc_afsk_attach(&modem, &afsk_board);
+	hb.aprs = &afsk_board;
 #endif
+	hrc_board_attach(&modem, &hb);
 }
 
 // Out of the receiver's sleep before anything else touches the FD6818: its 0x37 low-power word would stay otherwise

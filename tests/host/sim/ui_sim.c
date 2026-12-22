@@ -30,6 +30,7 @@
 //   dlsel:a..e          the debug link selects a slot of the dual watch (view.dual_sel); no UI tick after it
 //   cpwrite, cpdel:<n>, zonesize:<z>,<n>, cptrunk:<n>   the codeplug is written: channel 40 first in zone 0, channel
 //                       n deleted, zone z cut to n channels, channel n made a trunked (Tier III) one
+//   chbad:<n>           channel n stays in its zone, but its record can't be read
 //   zonejob:<z>         another task (an import) deletes zone z (0-based) through the zone storage job
 //   fmrx / fmrxend      an FM signal opens / closes the squelch
 //   p25rx:<src>,<dst>[,u|e|o]   a P25 call (CONFIG_P25 builds): u a unit call, e encrypted, o another talk group
@@ -40,7 +41,8 @@
 //   ysfgps:<m>,<bearing>        the YSF caller's position is known: how far, which way
 //   ysftxgps:on|nofix|off       our position in our DN calls: on with a position, on without one, off
 //   ysfend                      the YSF call heard ends
-//   chkind:<n>,p25|nxdn|aes|ysf[,<name>]  a stored tagged channel (0 = current), with an optional name (_ = space)
+//   chkind:<n>,p25|p25tr|nxdn|aes|ysf[,<name>]  a stored tagged channel (0 = current; p25tr a trunked P25 one), with an
+//                       optional name (_ = space)
 //   p25t:<state>[,<tg>[,<reg>[,<tx>[,<why>[,<p2>]]]]]  the channel on view is a trunked P25 one (CONFIG_P25_TRUNK
 //                       builds), its follower in state 1 finding the system, 2 on the control channel, 3 following
 //                       talk group tg; reg the registration state (p25_reg_t, 8 blocked); tx 1 turns the transmit side
@@ -58,6 +60,7 @@
 //   chhz:<n>,<hz>       stored channel n is an FM channel on hz (the air band with "am": received in AM)
 //   hotspot:on|off      the host link enters / leaves hotspot mode
 //   usbnet:off|on|up    USB a serial port, a network adapter, or a network adapter the computer has brought up
+//   fota:<pct>|verify|install|none   a FOTA update (CONFIG_FOTA builds): pct received, verifying, restarting to install
 //   timeout             the TX timeout cuts the transmission off while PTT is still held (shows the timeout deny)
 //   unlocked:on|off     the receiver's synthesizer can't lock on the frequency (view.rx_unlocked); PTT is refused
 //   pttlocked:on|off    turns Settings > Key lock > PTT when locked on or off
@@ -81,6 +84,7 @@
 //   aeskeys             system 3 is a DMR AES one holding traffic keys 0 and 7 (the channel editor's AES key row)
 //   datadeny:<d>[,<p>]  why the channel can't send data now: view.data_deny d, packet_deny p (default d), each none,
 //                       aes_key, not_dmr or data_encrypted
+//   charging:on|off     a charger is charging the battery (hal_power_t.charging)
 //   nobattery           the board has no battery (CAP_NO_BATTERY), until the next reset
 //   variant             the board suspects the image is for another hardware version, until the next reset
 //   supply:<mv>         no battery, and the board measures its DC input, which reads mv (hal_power_t.supply_mv)
@@ -508,7 +512,9 @@ static hal_display_t disp = { .width = 160, .height = 120, .bpp = 16, .init = d_
 static uint8_t battery = 84;
 static uint8_t p_battery(void) { return battery; }
 static uint16_t p_supply(void) { return 13800; }	// the sim's view carries the reading (supply:<mv>)
-static hal_power_t power = { .battery_pct = p_battery };
+static bool sim_charging;
+static bool p_charging(void) { return sim_charging; }
+static hal_power_t power = { .battery_pct = p_battery, .charging = p_charging };
 
 // The air band receive only, as on radios that have it (docs/spec/airband-and-broadcast.md 3.2)
 static const band_t bands[] = { { 136000000, 174000000, true }, { 400000000, 480000000, true },
@@ -694,6 +700,16 @@ bool ui_svc_aprs_msg_delete(uint8_t i)
 bool hostlink_request_usb_network(bool network) { usb_net = network; return true; }
 bool hostlink_network_mode(void) { return usb_net; }
 static bool netif_up(void) { return usb_net && usb_up; }
+#if CONFIG_FOTA
+static uint8_t fota_sim, fota_pct;	// UI_FOTA_*
+static uint32_t fota_step;
+uint8_t ui_svc_fota(uint8_t *pct, uint32_t *step)
+{
+	*pct = fota_pct;
+	*step = fota_step;
+	return fota_sim;
+}
+#endif
 static const hal_netif_t sim_netif = { .up = netif_up };
 void hotspot_get_view(hotspot_view_t *v)
 {
@@ -911,7 +927,7 @@ bool ui_svc_write_channel(uint16_t number, const channel_t *ch, uint16_t from)
 }
 
 #if CONFIG_P25 || CONFIG_NXDN || CONFIG_YSF
-// The block goes with the channel: a plain channel in P25 or NXDN becomes one of the kind, as the storage job makes it
+// The block goes with the channel: a plain channel in P25, NXDN or YSF becomes one of the kind, as the storage job makes it
 bool ui_svc_write_channel_air(uint16_t number, const channel_t *ch, uint16_t from, const ui_air_conv_t *conv)
 {
 	(void)from;
@@ -961,8 +977,12 @@ uint16_t codeplug_channel_count(void)
 	return top;
 }
 
+static uint16_t sim_ch_bad;	// chbad:N: channel N's record can't be read
+
 bool codeplug_channel(uint16_t number, channel_t *out)
 {
+	if (sim_ch_bad != 0 && number == sim_ch_bad)
+		return false;
 	const channel_t *e = sim_edit(number);
 	if (e != NULL) {
 		*out = *e;
@@ -2605,6 +2625,202 @@ static const ui_gps_sat_t sim_sats[] = {
 };
 #define SIM_SATS	(sizeof(sim_sats) / sizeof(sim_sats[0]))
 
+#if CONFIG_BT
+// The Bluetooth service (core/bt/bt.h) as the UI sees it. "bt:none" (the default): no module; "bt:off": a module, the
+// setting off; "bt:serial": a serial bridge (hal_bt_t.serial_only); "bt:on": a module that is set up, a headset linked and a PTT button paired; a search finds a car kit,
+// a phone and a device without a name. Connect links and pairs, Forget unpairs. "bt:ask": as on, and a device the
+// user didn't pair has linked: the question waits
+#include "bt/bt.h"
+#define SIM_BT_MAX	8u
+static struct {
+	bool present, host_link, asking, serial_only;
+	hal_bt_peer_t found[4], linked[3], paired[SIM_BT_MAX];
+	uint8_t n_found, n_linked, n_paired, gen;
+	char name[HAL_BT_NAME_MAX + 1], pin[HAL_BT_PIN_MAX + 1];
+} sim_bt;
+
+static hal_bt_peer_t sim_bt_peer(uint8_t last, uint8_t kind, const char *name)
+{
+	hal_bt_peer_t p;
+	memset(&p, 0, sizeof p);
+	static const uint8_t a[6] = { 0x00, 0x1A, 0x7D, 0xDA, 0x71, 0x00 };
+	memcpy(p.addr, a, 6);
+	p.addr[5] = last;
+	p.kind = kind;
+	snprintf(p.name, sizeof p.name, "%s", name);
+	return p;
+}
+
+static void sim_bt_reset(const char *mode)
+{
+	memset(&sim_bt, 0, sizeof sim_bt);
+	if (strcmp(mode, "none") == 0)
+		return;
+	sim_bt.present = true;
+	sim_bt.serial_only = strcmp(mode, "serial") == 0;
+	snprintf(sim_bt.name, sizeof sim_bt.name, "N0CALL radio");
+	snprintf(sim_bt.pin, sizeof sim_bt.pin, "1234");
+	const bool ask = strcmp(mode, "ask") == 0 || strcmp(mode, "ask-unnamed") == 0;
+	if (strcmp(mode, "on") == 0 || ask) {
+		sim_bt.paired[0] = sim_bt.linked[0] = sim_bt_peer(1, HAL_BT_KIND_HEADSET, "Headset H5");
+		sim_bt.paired[1] = sim_bt_peer(2, HAL_BT_KIND_PTT, "");
+		for (uint8_t i = 0; i < 2u; i++) {
+			sim_bt.paired[i].uses = bt_kind_uses(sim_bt.paired[i].kind);
+			sim_bt.paired[i].flags = BT_PEER_AUTO;
+		}
+		sim_bt.n_paired = 2;
+		sim_bt.n_linked = 1;
+	}
+	if (ask) {	// ask-unnamed: a device that gave no name, only a profile word
+		sim_bt.linked[sim_bt.n_linked++] = mode[3] == '\0' ? sim_bt_peer(9, HAL_BT_KIND_PHONE, "Stranger") :
+									sim_bt_peer(9, HAL_BT_KIND_OTHER, "");
+		sim_bt.asking = true;
+	}
+}
+
+static uint8_t sim_bt_copy(const hal_bt_peer_t *list, uint8_t n, hal_bt_peer_t *out, uint8_t first, uint8_t max)
+{
+	uint8_t k = 0;
+	for (uint8_t i = first; i < n && k < max; i++)
+		out[k++] = list[i];
+	return k;
+}
+
+static int sim_bt_find(const hal_bt_peer_t *list, uint8_t n, const uint8_t *addr)
+{
+	for (uint8_t i = 0; i < n; i++)
+		if (memcmp(list[i].addr, addr, 6) == 0)
+			return i;
+	return -1;
+}
+
+static void sim_bt_drop(hal_bt_peer_t *list, uint8_t *n, int i)
+{
+	if (i < 0)
+		return;
+	(*n)--;
+	memmove(&list[i], &list[i + 1], (size_t)(*n - i) * sizeof list[0]);
+}
+
+bool bt_present(void) { return sim_bt.present; }
+bool bt_serial_only(void) { return sim_bt.serial_only; }
+bool bt_lacks(uint8_t cap) { (void)cap; return false; }
+void bt_status(hal_bt_status_t *st)
+{
+	memset(st, 0, sizeof *st);
+	if (!sim_bt.present)
+		return;
+	st->present = true;
+	st->state = ui_svc_setting_get(UI_SET_BLUETOOTH) ? HAL_BT_ON : HAL_BT_OFF;
+	st->links = sim_bt.n_linked;
+	st->link_gen = sim_bt.gen;
+	snprintf(st->name, sizeof st->name, "%s", sim_bt.name);
+	snprintf(st->pin, sizeof st->pin, "%s", sim_bt.pin);
+}
+uint8_t bt_found(hal_bt_peer_t *out, uint8_t first, uint8_t max)
+{
+	return sim_bt_copy(sim_bt.found, sim_bt.n_found, out, first, max);
+}
+uint8_t bt_linked(hal_bt_peer_t *out, uint8_t first, uint8_t max)
+{
+	return sim_bt_copy(sim_bt.linked, sim_bt.n_linked, out, first, max);
+}
+uint8_t bt_paired(hal_bt_peer_t *out, uint8_t first, uint8_t max)
+{
+	return sim_bt_copy(sim_bt.paired, sim_bt.n_paired, out, first, max);
+}
+bool bt_is_paired(const uint8_t addr[6]) { return sim_bt_find(sim_bt.paired, sim_bt.n_paired, addr) >= 0; }
+bool bt_scan(bool ptt_button)
+{
+	if (!sim_bt.present)
+		return false;
+	sim_bt.n_linked = 0;	// a search ends the links, as on the module
+	if (!ptt_button) {
+		sim_bt.found[0] = sim_bt_peer(3, HAL_BT_KIND_CAR, "Car kit");
+		sim_bt.found[1] = sim_bt_peer(4, HAL_BT_KIND_PHONE, "Phone");
+		sim_bt.found[2] = sim_bt_peer(5, HAL_BT_KIND_HEADPHONES, "");
+		sim_bt.n_found = 3;
+	}
+	return true;
+}
+bool bt_connect(const hal_bt_peer_t *p)
+{
+	if (!sim_bt.present || sim_bt.n_linked >= 2)
+		return false;
+	if (sim_bt_find(sim_bt.linked, sim_bt.n_linked, p->addr) < 0)
+		sim_bt.linked[sim_bt.n_linked++] = *p;
+	if (!bt_is_paired(p->addr) && sim_bt.n_paired < SIM_BT_MAX)
+		sim_bt.paired[sim_bt.n_paired++] = *p;
+	sim_bt.gen++;
+	return true;
+}
+bool bt_disconnect(const hal_bt_peer_t *p)
+{
+	if (p == NULL)
+		sim_bt.n_linked = 0;
+	else
+		sim_bt_drop(sim_bt.linked, &sim_bt.n_linked, sim_bt_find(sim_bt.linked, sim_bt.n_linked, p->addr));
+	return true;
+}
+bool bt_ends_alone(const hal_bt_peer_t *p)
+{
+	for (uint8_t i = 0; i < sim_bt.n_linked; i++)
+		if (memcmp(sim_bt.linked[i].addr, p->addr, 6) != 0 &&
+		    (sim_bt.linked[i].kind == HAL_BT_KIND_PTT) == (p->kind == HAL_BT_KIND_PTT))
+			return false;
+	return true;
+}
+bool bt_forget(const hal_bt_peer_t *p)
+{
+	if (bt_ends_alone(p))
+		bt_disconnect(p);
+	sim_bt_drop(sim_bt.paired, &sim_bt.n_paired, sim_bt_find(sim_bt.paired, sim_bt.n_paired, p->addr));
+	return true;
+}
+bool bt_forget_all(void)
+{
+	sim_bt.n_linked = 0;
+	sim_bt.n_paired = 0;
+	return true;
+}
+bool bt_set_name(const char *name) { snprintf(sim_bt.name, sizeof sim_bt.name, "%s", name); return true; }
+bool bt_set_pin(const char *pin) { snprintf(sim_bt.pin, sizeof sim_bt.pin, "%s", pin); return true; }
+void bt_apply(void) {}
+bool bt_host_link(void) { return sim_bt.host_link; }
+void bt_set_host_link(bool on) { sim_bt.host_link = on; }
+void bt_tick(void) {}
+#if CONFIG_BT01
+uint8_t bt_mic_view(const radio_view_t *v, uint8_t brightness) { (void)v; (void)brightness; return 0; }
+#endif
+bool bt_set_uses(const uint8_t addr[6], uint8_t uses, uint8_t flags)
+{
+	int i = sim_bt_find(sim_bt.paired, sim_bt.n_paired, addr);
+	if (i < 0)
+		return false;
+	sim_bt.paired[i].uses = uses;
+	sim_bt.paired[i].flags = flags;
+	return true;
+}
+bool bt_pair_request(hal_bt_peer_t *p)
+{
+	if (sim_bt.asking && p != NULL)
+		*p = sim_bt.linked[sim_bt.n_linked - 1u];
+	return sim_bt.asking;
+}
+bool bt_pair_answer(bool accept)
+{
+	if (!sim_bt.asking)
+		return false;
+	sim_bt.asking = false;
+	hal_bt_peer_t p = sim_bt.linked[sim_bt.n_linked - 1u];
+	if (!accept)
+		return bt_disconnect(&p);
+	p.uses = bt_kind_uses(p.kind);
+	sim_bt.paired[sim_bt.n_paired++] = p;
+	return true;
+}
+#endif
+
 // "gps:none" / "gps:off" / "gps:search" / "gps:fix": the board has no GPS or one (CAP_GPS and its hooks), the GPS
 // setting off or on, so the status strip shows the GPS icon hollow, solid, or solid with a fix. Without the token the board has none and the strip
 // none, but the Position screens still read the fix below
@@ -3118,6 +3334,9 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	board.caps = maps[map].caps;
 	board.gps = NULL;
 	sim_gps = SIM_GPS_NONE;
+#if CONFIG_BT
+	sim_bt_reset("none");
+#endif
 	board.bands = bands;
 	board.band_count = sizeof bands / sizeof bands[0];
 	board.power_count = sizeof power_names / sizeof power_names[0];
@@ -3168,6 +3387,10 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	n_inbox = 0;
 	last_msg_id = 0;
 	hotspot_on = rx_on = usb_net = usb_up = false;
+#if CONFIG_FOTA
+	fota_sim = fota_pct = 0;
+	fota_step = 0;
+#endif
 	board.netif = &sim_netif;
 	aprs_sim_reset();
 #if CONFIG_DMR_TRUNK
@@ -3181,6 +3404,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	sim_cp_serial = 0;
 	sim_cp_insert = false;
 	sim_cp_deleted = 0;
+	sim_ch_bad = 0;
 	memset(sim_zone_size, 0, sizeof sim_zone_size);
 	sim_zones_edited = false;
 	sim_zn = 0;
@@ -3188,6 +3412,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	check_due = 0;
 	ptt_up_at = 0;
 	battery = 84;
+	sim_charging = false;
 	now_ms = 1000;
 	load_channel();
 	soft_volume = false;
@@ -3475,6 +3700,12 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "toast") == 0) { snprintf(got, sizeof got, "%s", s.toast[0] ? s.toast : "none"); prefix = true; }
 	else if (strcmp(key, "power") == 0) snprintf(got, sizeof got, "%u", view.power);
 	else if (strcmp(key, "sq") == 0) snprintf(got, sizeof got, "%u", view.squelch);
+	// A tone as the debug link writes it, type:value ("ctcss:1000", "none:0")
+	else if (strcmp(key, "txtone") == 0 || strcmp(key, "rxtone") == 0) {
+		static const char *const kinds[] = { "none", "ctcss", "dcs", "dcs_inv" };
+		const subtone_t *t = key[0] == 't' ? &view.ch.tx_tone : &view.ch.rx_tone;
+		snprintf(got, sizeof got, "%s:%u", kinds[t->type & 3u], t->type == TONE_NONE ? 0u : (unsigned)t->value);
+	}
 	else if (strcmp(key, "ts") == 0) snprintf(got, sizeof got, "%u", view.dmr.ts);
 	else if (strcmp(key, "cc") == 0) snprintf(got, sizeof got, "%u", view.dmr.cc);
 	else if (strcmp(key, "temporary") == 0) snprintf(got, sizeof got, "%u", view.temporary);
@@ -3891,6 +4122,10 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(300);
 		return true;
 	}
+	if (strcmp(t, "chbad") == 0 && arg != NULL) {
+		sim_ch_bad = (uint16_t)atoi(arg);
+		return true;
+	}
 	if (strcmp(t, "cpwrite") == 0 || (strcmp(t, "cpdel") == 0 && arg != NULL) ||
 			(strcmp(t, "zonesize") == 0 && arg != NULL) ||
 			(strcmp(t, "cptrunk") == 0 && arg != NULL)) {	// the codeplug changes under the radio
@@ -4106,6 +4341,11 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(100);
 		return true;
 	}
+	if (strcmp(t, "dlsfr") == 0 && arg != NULL) {	// the debug link sets the VFO's SFR byte A (vfo_sfr_byte)
+		ui_svc_vfo_sfr((uint8_t)strtoul(arg, NULL, 0));
+		advance(100);
+		return true;
+	}
 	if (strcmp(t, "chhz") == 0) {		// stored channel n is an FM channel on hz
 		unsigned n = 0, hz = 0;
 		channel_t c;
@@ -4143,7 +4383,8 @@ static bool run_token(char *t, char *err, size_t len)
 					*ch = ' ';
 		}
 		c.kind = strcmp(k, "aes") == 0 ? CODEPLUG_KIND_DMR_AES : strcmp(k, "ysf") == 0 ? CODEPLUG_KIND_YSF :
-			strcmp(k, "nxdn") == 0 ? CODEPLUG_KIND_NXDN : CODEPLUG_KIND_P25;
+			strcmp(k, "nxdn") == 0 ? CODEPLUG_KIND_NXDN :
+			strcmp(k, "p25tr") == 0 ? CODEPLUG_KIND_P25_TRUNK : CODEPLUG_KIND_P25;
 		c.mode = RADIO_MODE_DMR;
 		if (sim_write((uint16_t)n, &c) < 0) {
 			snprintf(err, len, "no room for %s", t);
@@ -4419,6 +4660,17 @@ static bool run_token(char *t, char *err, size_t len)
 				    strcmp(arg, "fail") == 0 ? CRASH_TX_SIM_FAIL : CRASH_TX_SIM_OK;
 		return true;
 	}
+#if CONFIG_FOTA
+	if (strcmp(t, "fota") == 0 && arg != NULL) {
+		fota_sim = strcmp(arg, "none") == 0 ? UI_FOTA_NONE : strcmp(arg, "verify") == 0 ? UI_FOTA_VERIFYING :
+			  strcmp(arg, "install") == 0 ? UI_FOTA_INSTALLING : UI_FOTA_RECEIVING;
+		if (fota_sim == UI_FOTA_RECEIVING)
+			fota_pct = (uint8_t)atoi(arg);
+		fota_step++;
+		advance(100);
+		return true;
+	}
+#endif
 	if (strcmp(t, "usbnet") == 0 && arg != NULL) {
 		usb_net = strcmp(arg, "off") != 0;
 		usb_up = strcmp(arg, "up") == 0;
@@ -4530,6 +4782,11 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(200);
 		return true;
 	}
+	if (strcmp(t, "charging") == 0 && arg != NULL) {
+		sim_charging = strcmp(arg, "on") == 0;
+		advance(1100);
+		return true;
+	}
 	if (strcmp(t, "bigcaller") == 0 && arg != NULL) {	// Caller ID size, stored, then applied
 		int v = strcmp(arg, "small") == 0 ? 0 : strcmp(arg, "large") == 0 ? 1 : -1;
 		if (v < 0) {
@@ -4636,6 +4893,14 @@ static bool run_token(char *t, char *err, size_t len)
 	}
 	if (strcmp(t, "timeoffset") == 0 && arg != NULL) {	// timeoffset:MIN (Settings > Location > Time offset)
 		ui_svc_setting_set(UI_SET_TIME_OFFSET, atoi(arg));
+		return true;
+	}
+#endif
+#if CONFIG_BT
+	if (strcmp(t, "bt") == 0 && arg != NULL) {	// bt:none, bt:off, bt:on, bt:ask, bt:serial (above bt_present)
+		sim_bt_reset(arg);
+		ui_svc_setting_set(UI_SET_BLUETOOTH, strcmp(arg, "on") == 0 || strcmp(arg, "ask") == 0 ||
+						     strcmp(arg, "serial") == 0);
 		return true;
 	}
 #endif

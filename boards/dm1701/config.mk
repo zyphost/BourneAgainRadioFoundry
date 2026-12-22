@@ -21,9 +21,15 @@ CONFIG_VOICE_EQ ?= n
 # ... and the watch slots (about 10 KB): dual watch stays upstream's two channels here. With YSF on, as upstream has it
 # since the 2026-12-17 sync, the image ran 1,704 bytes over the app region with them
 CONFIG_WATCH_SLOTS ?= n
+# ... and audio linking (USRP, about 3.3 KB; the maximal build still has it), Caller ID size and the YSF call screen: with
+# them the image ran 3,540 bytes over the app region after the 2026-12-21 sync
+CONFIG_NET_USRP ?= n
+CONFIG_BIG_CALLER ?= n
+CONFIG_YSF_CALL_SCREEN ?= n
 # tools/ci.sh's maximal configuration links the third-party code with LTO too (about 3 KB smaller): with this fork's
 # features (CHANGELOG.md), a build with every switch on no longer fits the app region without it
-MAXIMAL_VARS := LTO=1 LTO_3P=1
+# P25 trunking (about 14 KB) is on by default but out of the maximal build, which ran past the app region with it
+MAXIMAL_VARS := LTO=1 LTO_3P=1 CONFIG_P25_TRUNK=n
 # Left out of tools/ci.sh's maximal configuration: PPP stands in for the USB network adapter on UART-only radios
 # (docs/spec/ppp.md), and this one has the adapter; the APRS iGate is off by default (above); French, off by default, so
 # that the maximal build keeps satellite tracking and still fits the app region, and Italian, off by default too, for
@@ -31,8 +37,9 @@ MAXIMAL_VARS := LTO=1 LTO_3P=1
 # too (its glyph table does not fit beside the rest); SNMP, rig control and split duplex, off by default (above), stay
 # out as well
 MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH SNMP NET_RIGCTL HOTSPOT_SPLIT
-# This fork (FORK.md): voice leveling, voice EQ and the watch slots are off by default here (above)
-MAXIMAL_SKIP += RX_AGC VOICE_EQ WATCH_SLOTS
+# This fork (FORK.md): voice leveling, voice EQ, the watch slots, Caller ID size and the YSF call screen are off by
+# default here (above); P25 trunking is turned off by MAXIMAL_VARS
+MAXIMAL_SKIP += RX_AGC VOICE_EQ WATCH_SLOTS BIG_CALLER YSF_CALL_SCREEN P25_TRUNK P25_PHASE2
 
 # What the radio's hardware can't do, one switch per line with the reason (tools/boards.py checks there is one;
 # docs/build-config.md, "Unsupported, not written, unconfirmed"): ci's maximal configuration leaves these off
@@ -44,8 +51,11 @@ CONFIG_BCAST_FM ?= n
 BOARD_UNSUPPORTED += BCAST_FM	# no broadcast receiver (docs/spec/airband-and-broadcast.md)
 BOARD_UNSUPPORTED += NAND_STORAGE	# the data flash is a 16 MB SPI NOR (docs/spec/hardware-dm1701.md, the overview)
 BOARD_UNSUPPORTED += VIBRATE	# no vibration motor (docs/user/23-radios.md, What the DM-1701 lacks)
+BOARD_UNSUPPORTED += BT	# no Bluetooth module
+BOARD_UNSUPPORTED += BT_AUDIO	# no Bluetooth module
+BOARD_UNSUPPORTED += BT_HOSTLINK	# no Bluetooth module
+BOARD_UNSUPPORTED += BT01	# no Bluetooth module
 BOARD_UNSUPPORTED += SPEAKER_SELECT	# no speaker besides the one in the radio
-BOARD_UNSUPPORTED += BT_PTT	# no Bluetooth module
 BOARD_UNSUPPORTED += FAULT_TRACE	# needs a host UART: the host port is USB, and the one UART is the GPS line
 # GPS stays on: no module from the factory, but owners fit one on PA10 / PA9 (hardware-dm1701.md 14.2). Detected at run
 # time in the background: a radio without one stops listening after 5 s of silence
@@ -57,7 +67,7 @@ BOARD_UNSUPPORTED += FAULT_TRACE	# needs a host UART: the host port is USB, and 
 # is far smaller than the old GB2312 one: the `chinese` CI extra builds it beside the default build
 #
 #	make BOARD=dm1701 CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y CONFIG_SATELLITE_TLE=n CONFIG_NXDN=n CONFIG_SNMP=n \
-#		CONFIG_SCREENSAVER=n
+#		CONFIG_SCREENSAVER=n CONFIG_P25_TRUNK=n
 #
 # board.toml's "chinese" ci extra builds exactly that. The web flasher offers Chinese to a browser that asks for it
 # (docs/user/02-installing.md); the build keeps Spanish, and leaves out satellite tracking, NXDN, SNMP and this fork's

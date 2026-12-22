@@ -14,6 +14,29 @@ repeated here.
 
 ## Unreleased
 
+### Synced with upstream at `d31a1335` (#38)
+
+2026-12-21.
+
+- Brings upstream's Bluetooth stack and modules, signed FOTA updates, USRP FM for the gateway and over serial links,
+  the charging screen, P25 trunking that follows patched and simulselect calls, DMR repeater wake-up and reply fixes,
+  and dual watch fixes: a look finds a call in progress, and a zone picked in Zones or Find skips the other channel.
+- Dual watch with three or more watch slots: a zone picked in Zones or Find skips every channel another slot has. When
+  no channel is left, the toast says that every channel in the zone is already watched.
+- Debug link: upstream's `bt`, `fota` and `aprs_rx` sections took 45 to 47, so the fork's moved to `leds` 48, `watch`
+  49 and `rxaudio` 50. The fork's setting item ids moved up by five, after upstream's Bluetooth settings. They are not
+  stored.
+- Settings: no fork byte moved, so settings carry over unchanged. Upstream gave its spare byte 407 to Bluetooth
+  options; a record this fork wrote before 2026-12-09 had Dim during receive there, which only a radio with a
+  Bluetooth module reads.
+- Sizes, with #37: the image of the radio with 720 KB of code space has about 1.8 KB free, so its next feature needs a
+  cut first. The other radio's amateur image has about 55 KB free of 880 KB.
+- Three radios keep fewer features in their default images so that these still fit
+  ([feature matrix](docs/feature-matrix.md), [FORK.md](FORK.md#fork-only-changes)): audio linking (USRP) is off on all
+  three, SNMP on one, and Caller ID size and the YSF call screen on another.
+- CI builds that no longer fit after the sync: one radio's maximal build leaves Italian out, and three radios' maximal
+  builds and both Chinese images leave P25 trunking out. The default images keep it.
+
 ### Caller ID size, the YSF call screen and Call history (#37)
 
 2026-12-21. Every radio, except where a radio short of flash builds without them by default
