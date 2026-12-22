@@ -3960,7 +3960,16 @@ static void home_history_checks(void)
 		int a = hist_y("Q1ABC Joe", &h), b = hist_y("Q4WAB Eve", &h1);
 		hist_expect(a >= 0 && h == ui_layout.medium->h && b > a && h1 == ui_layout.small->h &&
 			    hist_y("Q1XYZ Jodi", &h1) > b && hist_y("Q2ABC Carl", &h1) > hist_y("Q1XYZ Jodi", &h1) &&
-			    sim_text_drawn("TG 91"), tall, "the last call as before, the others under it, newest first");
+			    sim_text_drawn("TG 91"), tall, "the last call, the others under it, newest first");
+		// The last call takes one line: its age at the right, as the others'
+		int x, y, w;
+		hist_expect(sim_text_bounds("4s ago", &x, &y, &w, &h1) && x + w == gfx_width() && y > a && y < a + h &&
+			    b == a + h, tall, "the last call and its age on one line");
+	}
+	// The talkgroup before the age where the caller leaves room for it (an ID without a name)
+	if (hist_run(tall, "history:on call:9990001,92,g wait:3000")) {
+		int a = hist_y("9990001", &h), t = hist_y("TG 92", &h1);
+		hist_expect(a >= 0 && t > a && t < a + h && h1 == ui_layout.small->h, tall, "the talkgroup on the same line");
 	}
 	if (hist_run(small, HIST_CALLS)) {
 		int a = hist_y("Q1ABC Joe", &h), b = hist_y("Q4WAB Eve", &h1);
@@ -3978,6 +3987,12 @@ static void home_history_checks(void)
 	if (hist_run(tall, "history:on dlmode:ysf ysfrx:N1ABC,12 wait:500 ysfend wait:3000 ysfrx:Q9XYZ,12 wait:500 ysfend wait:3000"))
 		hist_expect(hist_y("Q9XYZ", &h) >= 0 && h == ui_layout.medium->h && hist_y("N1ABC", &h1) > hist_y("Q9XYZ", &h) &&
 			    h1 == ui_layout.small->h, tall, "YSF: the caller before the last");
+	if (hist_run(tall, "history:on dlmode:ysf ysfrx:N1ABC,12 ysfgps:12300,45 wait:500 ysfend wait:3000")) {
+		int a = hist_y("N1ABC", &h), r = hist_y("12.3 km NE", &h1);
+		if (r < 0)
+			r = hist_y("12km", &h1);
+		hist_expect(a >= 0 && r > a && r < a + h && h1 == ui_layout.small->h, tall, "YSF: the distance on the same line");
+	}
 	if (hist_run(tall, HIST_CALLS " dlmode:ysf ysfrx:Q9XYZ,12 wait:500 ysfend wait:3000"))
 		hist_expect(sim_text_drawn("Q9XYZ") && !sim_text_drawn("Q1ABC"), tall, "YSF: no DMR callers");
 	if (hist_run(tall, "history:on dlmode:ysf ysfrx:N1ABC,12 wait:500 ysfend wait:3000 ysfrx:Q9XYZ,12 wait:500"))

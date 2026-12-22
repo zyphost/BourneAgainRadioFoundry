@@ -581,8 +581,10 @@ follow a net. Off (the default), it shows the last call only.
 - **The callers** (`draw_history`) come from Recent (`ui_recent_get`, up to 12, kept until the radio turns off): the
   calls heard, not the ones made, in the channel's mode. They are not limited to the channel. A YSF caller is in Recent
   once, and a DMR caller once for each talkgroup.
-- **Where the activity area holds a medium row and two small ones or more**: the last call as in section 2, then a small
-  line for each earlier caller, newest first, down to the hint row: the name or callsign, and how long ago.
+- **Where the activity area holds a medium row and two small ones or more**: the last call on one row, its caller in the
+  medium font and how long ago in the small one at the right, with its talkgroup or distance before the age where that
+  fits. Then a small line for each earlier caller, newest first, down to the hint row: the name or callsign, and how
+  long ago.
 - **Where it holds only two or three small rows** (`draw_history_compact`): once there are two callers, a small line
   each, the last one first, in place of the last call's two lines. Its talkgroup or distance is left out there.
 - **One row**: the last call only.

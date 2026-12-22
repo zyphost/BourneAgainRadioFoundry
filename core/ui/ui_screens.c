@@ -2282,12 +2282,26 @@ static void draw_t3_other(const radio_view_t *v, int y)
 #endif
 
 #if CONFIG_HOME_HISTORY
-// One caller and how long ago: "Joe Smith          2m ago"
-static void draw_history_line(const ui_state_t *s, const ui_recent_t *r, int y, color_t c)
+// A caller in font f and how long ago at the right, on one row; more (NULL: none), with text alternates, goes before the
+// age where it fits: "Joe Smith   TG 91 2m ago"
+static void draw_history_row(const font_t *f, int y, const char *who, const char *more, uint32_t age_ms, color_t c)
 {
 	const font_t *sm = ui_layout.small;
 	int w = gfx_width();
-	char who[24], age[16], fit[48];
+	char age[16], fit[48];
+	sbuf_t b;
+	sb_init(&b, age, sizeof age);
+	sb_age(&b, age_ms);
+	int ax = ui_dual_right(sm, w, y, f->h, 7 * sm->w, age, ui_col.dim);
+	gfx_text_fit(f, who, ax - sm->w, fit, sizeof fit);
+	int x = gfx_text(f, 0, y, fit, c);
+	if (more != NULL)
+		ui_dual_right(sm, ax - sm->w, y, f->h, x + sm->w, more, ui_col.dim);
+}
+
+static void draw_history_line(const ui_state_t *s, const ui_recent_t *r, int y, color_t c)
+{
+	char who[24];
 	sbuf_t b;
 	sb_init(&b, who, sizeof who);
 #if CONFIG_YSF
@@ -2299,13 +2313,7 @@ static void draw_history_line(const ui_state_t *s, const ui_recent_t *r, int y, 
 		sb_str(&b, r->name);
 	else
 		sb_u32(&b, r->src, 1);
-	sb_init(&b, age, sizeof age);
-	sb_age(&b, s->now_ms - r->ms);
-	gfx_text_fit(sm, age, w - 7 * sm->w, fit, sizeof fit);
-	int aw = gfx_text_width(sm, fit);
-	gfx_text(sm, w - aw, y, fit, ui_col.dim);
-	gfx_text_fit(sm, who, w - aw - sm->w, fit, sizeof fit);
-	gfx_text(sm, 0, y, fit, c);
+	draw_history_row(ui_layout.small, y, who, NULL, s->now_ms - r->ms, c);
 }
 
 // A caller of Recent that Home lists on this channel: a call heard, in the channel's mode
@@ -2318,8 +2326,6 @@ static bool history_has(const ui_recent_t *r, bool ysf)
 static void draw_history(const ui_state_t *s, bool ysf, uint32_t last_src, const char *last_call, int y)
 {
 	const font_t *sm = ui_layout.small;
-	if (!home_history)
-		return;
 	for (uint8_t i = 0; i < ui_recent_count() && y + sm->h <= ui_layout.hint_y; i++) {
 		const ui_recent_t *r = ui_recent_get(i);
 		if (!history_has(r, ysf) || (ysf ? strcmp(r->name, last_call) == 0 : r->src == last_src))
@@ -2329,13 +2335,19 @@ static void draw_history(const ui_state_t *s, bool ysf, uint32_t last_src, const
 	}
 }
 
+// Call history is on and there is room for it under the last call, which then takes one row
+static bool history_under(void)
+{
+	return home_history && ui_layout.activity_h >= ui_layout.medium->h + 2 * ui_layout.small->h;
+}
+
 // Where the room under the last call takes no more lines: the last callers, a line each. False: fewer than two callers
 // or lines, the last call is drawn as without the history
 static bool draw_history_compact(const ui_state_t *s, bool ysf, int y)
 {
 	const ui_layout_t *L = &ui_layout;
 	int n = 0, lines = L->activity_h / L->small->h;
-	if (!home_history || L->activity_h >= L->medium->h + 2 * L->small->h || lines < 2)
+	if (!home_history || history_under() || lines < 2)
 		return false;
 	for (uint8_t i = 0; i < ui_recent_count(); i++)
 		n += history_has(ui_recent_get(i), ysf);
@@ -2380,6 +2392,13 @@ static void draw_last_heard(const radio_view_t *v, const ui_state_t *s, int y)
 	} else {
 		sb_str(&b, d->last.to_us ? TR(CALL_VALUE_TO_YOU, "To you") : TR(VALUE_PRIVATE, "Private"));
 	}
+#if CONFIG_HOME_HISTORY
+	if (history_under()) {
+		draw_history_row(ui_layout.medium, y, who, where, s->now_ms - d->last_ms, ui_col.caller);
+		draw_history(s, false, d->last.src, NULL, y + ui_layout.medium->h);
+		return;
+	}
+#endif
 	sb_chr(&b, ' ');
 	sb_age(&b, s->now_ms - d->last_ms);
 	// Two lines: the caller in the talk line's font, then where and when
@@ -2389,9 +2408,6 @@ static void draw_last_heard(const radio_view_t *v, const ui_state_t *s, int y)
 		gfx_text(md, 0, y, fit, ui_col.caller);
 		gfx_text_fit(sm, where, w, fit, sizeof fit);
 		gfx_text(sm, 0, y + md->h, fit, ui_col.dim);
-#if CONFIG_HOME_HISTORY
-		draw_history(s, false, d->last.src, NULL, y + md->h + sm->h);
-#endif
 		return;
 	}
 	// One line: where and when on the right as the longest form that leaves the name 6 characters, the name before it
@@ -2421,6 +2437,16 @@ void sb_ysf_callsign(sbuf_t *b, uint8_t sub, const char *call)
 	sb_str(b, call);
 }
 
+// How far and which way, with the shorter form: "12.3 km NE", "12km"
+static void sb_ysf_range(sbuf_t *b, uint32_t dist_m, uint16_t bearing)
+{
+	sb_str(b, TEXT_ALT_OPEN);
+	sb_range(b, dist_m, bearing);
+	sb_str(b, TEXT_ALT_NEXT);
+	sb_u32(b, (dist_m + 500u) / 1000u, 1);
+	sb_str(b, "km" TEXT_ALT_CLOSE);
+}
+
 // How far and which way at the right end of row y, shorter when room says so, left out when it doesn't fit. Returns the
 // pixels taken
 static int ysf_range(const font_t *f, int y, int room, uint32_t dist_m, uint16_t bearing, color_t c)
@@ -2429,11 +2455,7 @@ static int ysf_range(const font_t *f, int y, int room, uint32_t dist_m, uint16_t
 	sbuf_t b;
 
 	sb_init(&b, s, sizeof s);
-	sb_str(&b, TEXT_ALT_OPEN);
-	sb_range(&b, dist_m, bearing);
-	sb_str(&b, TEXT_ALT_NEXT);
-	sb_u32(&b, (dist_m + 500u) / 1000u, 1);
-	sb_str(&b, "km" TEXT_ALT_CLOSE);
+	sb_ysf_range(&b, dist_m, bearing);
 	if (room <= 0)
 		return 0;
 	gfx_text_fit(f, s, room, fit, sizeof fit);
@@ -2463,6 +2485,17 @@ static void draw_last_heard_ysf(const ui_state_t *s, int y)
 #endif
 	sb_init(&b, who, sizeof who);
 	sb_ysf_callsign(&b, s->ysf_last_sub, s->ysf_last);
+#if CONFIG_HOME_HISTORY
+	if (history_under()) {
+		char range[40];
+		sb_init(&b, range, sizeof range);
+		sb_ysf_range(&b, s->ysf_last_m, s->ysf_last_bearing);
+		draw_history_row(ui_layout.medium, y, who, s->ysf_last_range ? range : NULL, s->now_ms - s->ysf_last_ms,
+				 ui_col.caller);
+		draw_history(s, true, 0, s->ysf_last, y + ui_layout.medium->h);
+		return;
+	}
+#endif
 	sb_init(&b, where, sizeof where);
 	sb_age(&b, s->now_ms - s->ysf_last_ms);
 	// Two lines: the callsign in the talk line's font with how far and which way, then when
@@ -2474,9 +2507,6 @@ static void draw_last_heard_ysf(const ui_state_t *s, int y)
 			ysf_range(md, y, w - cx - md->w, s->ysf_last_m, s->ysf_last_bearing, ui_col.caller);
 		gfx_text_fit(sm, where, w, fit, sizeof fit);
 		gfx_text(sm, 0, y + md->h, fit, ui_col.dim);
-#if CONFIG_HOME_HISTORY
-		draw_history(s, true, 0, s->ysf_last, y + md->h + sm->h);
-#endif
 		return;
 	}
 	// One line: what it was and the callsign, when in what is left
