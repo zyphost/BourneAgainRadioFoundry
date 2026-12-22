@@ -29,8 +29,8 @@ repeated here.
 - Settings: no fork byte moved, so settings carry over unchanged. Upstream gave its spare byte 407 to Bluetooth
   options; a record this fork wrote before 2026-12-09 had Dim during receive there, which only a radio with a
   Bluetooth module reads.
-- Sizes: the RT3S image has 156 bytes free of 720 KB (about 8 KB before the sync), so the next RT3S feature needs a
-  cut. The DM-32UV amateur image is 841,388 bytes of 880 KB.
+- Sizes: the image of the radio with 720 KB of code space has 156 bytes free (about 8 KB before the sync), so its
+  next feature needs a cut first. The other radio's amateur image has about 58 KB free of 880 KB.
 
 ### Code themes (#35)
 
