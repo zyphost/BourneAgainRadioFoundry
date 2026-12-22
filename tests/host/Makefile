@@ -537,6 +537,17 @@ radioCoreTestAirModemVoice: $(RCAIR) $(wildcard $(CORE)/radio/*.h) $(wildcard $(
 		-DCONFIG_P25=1 -DCONFIG_NXDN=1 -DCONFIG_NXDN_SCRAMBLER=1 -DCONFIG_YSF=1 -DCONFIG_AIR_RAW=1 -DFAKE_MODEM_VOICE=1 \
 		-o $@ $(RCAIR) -lm
 
+# The same with the YSF hotspot (CONFIG_HOTSPOT_YSF): its air session on the fake board.air in the DMR modem's place,
+# keyed by the radio core for the hotspot's engine, through the host link's frames
+TESTS   += radioCoreTestHsYsf
+RCHSYSF := $(RCAIR) $(CORE)/radio/radio_hs_ysf.c $(CORE)/hotspot/hotspotYsf.c
+radioCoreTestHsYsf: $(RCHSYSF) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dmr/call/*.h) $(CORE)/dmr/dmrDataService.h \
+                    $(CORE)/ui/ui_svc.h $(wildcard $(CORE)/nxdn/*.h) $(wildcard $(CORE)/p25/*.h) $(wildcard $(CORE)/ysf/*.h) \
+                    $(wildcard $(CORE)/air/*.h) $(wildcard $(CORE)/dmr/ambe/*.h) $(wildcard $(CORE)/hotspot/*.h)
+	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 \
+		-DCONFIG_P25=1 -DCONFIG_NXDN=1 -DCONFIG_NXDN_SCRAMBLER=1 -DCONFIG_YSF=1 -DCONFIG_AIR_RAW=1 -DCONFIG_RADIO_DETOUR=1 \
+		-DCONFIG_HOTSPOT_YSF=1 -o $@ $(RCHSYSF) -lm
+
 # YSF with APRS (a caller's position goes into the station list) and a vocoder that lends all its memory, as the HR_C7000
 # platform's: P25 and VW borrow it, the engine has a block of its own
 TESTS   += radioCoreTestYsfAprs
@@ -742,7 +753,7 @@ boardBandTest: boardBandTest.c $(ROOT)/hal/board.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ boardBandTest.c
 
 run: run-core
-run-core: radioCoreTest radioCoreTestNoThemes radioCoreTestNoStandbyBlink radioCoreTestNoWatchSlots radioCoreTestNoVfoDmr radioCoreTestModemVoice radioCoreTestNoAm radioCoreTestP25 radioCoreTestP25NoCodec radioCoreTestP25T radioCoreTestP25T2 radioCoreTestP25T2Lend radioCoreTestNxdn radioCoreTestNxdnModemVoice radioCoreTestP25Nxdn radioCoreTestAprs radioCoreTestAprsDmr radioFeaturesTest radioFeaturesTestNoDual radioFeaturesTestNoWatchSlots roamTest radioListenBandsTest inputTest switchFollowTest aprsRadioTest quadratureTest serialmicTest anytoneMicTest btAtTest miclevelTest resampleTest tapStreamTest radioCoreTestAir radioCoreTestAirModemVoice \
+run-core: radioCoreTest radioCoreTestNoThemes radioCoreTestNoStandbyBlink radioCoreTestNoWatchSlots radioCoreTestNoVfoDmr radioCoreTestModemVoice radioCoreTestNoAm radioCoreTestP25 radioCoreTestP25NoCodec radioCoreTestP25T radioCoreTestP25T2 radioCoreTestP25T2Lend radioCoreTestNxdn radioCoreTestNxdnModemVoice radioCoreTestP25Nxdn radioCoreTestAprs radioCoreTestAprsDmr radioFeaturesTest radioFeaturesTestNoDual radioFeaturesTestNoWatchSlots roamTest radioListenBandsTest inputTest switchFollowTest aprsRadioTest quadratureTest serialmicTest anytoneMicTest btAtTest miclevelTest resampleTest tapStreamTest radioCoreTestAir radioCoreTestAirModemVoice radioCoreTestHsYsf \
           adcPcmTest sampleTapTest lineTapTest lineTonesTest rx2LinkTest rx2DmrTest dlMemTest keyassignTest volumePotTest powerSwitchTest powerKeyTest boardBandTest batteryTest afskTonegenTest imageStampTest imageStampTestKept bt01Test btDevTest radioCoreTestYsfAprs
 	./aprsRadioTest
 	./afskTonegenTest
@@ -759,6 +770,7 @@ run-core: radioCoreTest radioCoreTestNoThemes radioCoreTestNoStandbyBlink radioC
 	./radioCoreTestP25Nxdn
 	./radioCoreTestAir
 	./radioCoreTestAirModemVoice
+	./radioCoreTestHsYsf
 	./radioCoreTestYsfAprs
 	./radioCoreTestP25T
 	./radioCoreTestP25T2

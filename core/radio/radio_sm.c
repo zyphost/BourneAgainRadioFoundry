@@ -71,6 +71,9 @@
 #if CONFIG_HOTSPOT
 #include "radio/radio_hotspot.h"	// the CW ID handover
 #endif
+#if CONFIG_HOTSPOT_YSF
+#include "radio/radio_hs_ysf.h"	// the YSF hotspot's air session
+#endif
 #if CONFIG_SFR
 static void cw_cancel(radio_sm_t *sm);
 #endif
@@ -901,6 +904,11 @@ static void outputs(radio_sm_t *sm)
 	}
 	if ((sm->hotspot || sm->sfr_rpt) && board.dmr != NULL && board.dmr->is_transmitting()) {
 		tx = true;
+	}
+#endif
+#if CONFIG_HOTSPOT_YSF
+	if (sm->hs_ysf_keyed) {
+		tx = true;	// the YSF hotspot's transmission (the state may show a refused PTT meanwhile)
 	}
 #endif
 #if RADIO_SM_CW
@@ -8130,6 +8138,11 @@ static void hotspot_arm(radio_sm_t *sm)
 	if (!sm->hotspot || sm->hs_tx_hz == 0) {
 		return;
 	}
+#if CONFIG_HOTSPOT_YSF
+	if (sm->hs_ysf) {
+		return;		// the YSF session keys for each transmission (hs_ysf_key); armed again when it ends
+	}
+#endif
 	bool want = !board.radio->dmr_tx_deaf || board.dmr->is_transmitting();
 #if RADIO_SM_CW
 	if (sm->cw_phase != 0) {
@@ -8172,6 +8185,148 @@ static void hotspot_follow_power(radio_sm_t *sm)
 		hotspot_arm(sm);
 	}
 }
+
+#if CONFIG_HOTSPOT_YSF
+// --- The YSF hotspot (docs/spec/mmdvm-protocol.md 2.15): the YSF air session (radio_hs_ysf.c) in the DMR keying's
+// place, the transmitter keyed for each of the hotspot engine's transmissions (core/hotspot/hotspotYsf.h) and off
+// in between. A new power level applies at the next keying.
+//
+// Every ysf_key gets exactly one answer, hotspot_ysf_air_tx_done through radio_hs_ysf_done: a refused key at once
+// (false); a transmission handed to the provider at its AIR_TX_DONE (hs_ysf_tick: sent unless it failed or the radio
+// cut it); one a close cuts (the session off, hotspot mode left, a CW ID) at the close (false).
+//
+// After the answer nothing calls hotspot_ysf_air_tx_next until the next key, and the engine's writes in it come
+// before the answer (its release store):
+//  - refused: the provider never began the transmission. Priming fills in this task, and a provider sends TX_SPACE and
+//    TX_UNDERRUN only for a transmission it began (hal_air.h). The abort of a primed one leaves air_session in
+//    AIR_TX_ON, which fills only on those events; its late AIR_TX_DONE is cleared unanswered (hs_ysf_tick), and no
+//    key is taken before it came (hs_ysf_key).
+//  - AIR_TX_DONE: air_session fills only in AIR_TX_ON and never after air_session_tx_finish, and the provider's task
+//    fills before it reports the done. air_session's release store of AIR_TX_DONE, then radio_hs_ysf_tx_failed's
+//    acquire, order those fills before the answer.
+//  - a close: the provider calls nothing of the session once hal_air_t.close has returned (the air modes reuse
+//    their memory on that), so its last fill comes before the answer that follows the close ---
+
+// The transmitter off for a YSF transmission (its answer apart)
+static void hs_ysf_unkey(radio_sm_t *sm)
+{
+	if (sm->hs_ysf_keyed) {
+		sm->hs_ysf_keyed = false;
+		board.radio->tx_off();
+	}
+	if (sm->view.state == RS_TX) {
+		sm->view.state = RS_IDLE;
+	}
+	outputs(sm);
+	changed(sm);
+}
+
+// The YSF air session closed: a transmission aborted (the provider calls nothing after the close), the transmitter
+// off, a pending key answered. hs_ysf stays as it is
+static void hs_ysf_shut(radio_sm_t *sm)
+{
+	radio_hs_ysf_close();
+	hs_ysf_unkey(sm);
+	if (sm->hs_ysf_tx) {
+		sm->hs_ysf_tx = false;
+		radio_hs_ysf_done(false);
+	}
+}
+
+// RREQ_HS_YSF (ysf_session): on, the DMR keying released and the YSF air session opened in hotspot mode (during a CW
+// ID cw_restore opens it); off, the session closed and the DMR keying armed again. Counted as handled either way
+static void hs_ysf_session(radio_sm_t *sm, bool on)
+{
+	static const subtone_t none = { TONE_NONE, 0 };
+
+	if (on && sm->hotspot) {
+		if (!sm->hs_ysf) {
+			sm->hs_ysf = true;
+			sm->hs_power_due = false;
+			if (sm->dmr_keyed) {
+				sm->dmr_keyed = false;
+				board.radio->tx_off();
+			}
+		}
+		if (sm->cw_phase == 0 && !radio_hs_ysf_is_open()) {
+			if (sm->hs_rx_hz != 0) {
+				board.radio->rx(sm->hs_rx_hz, RADIO_BW_12K5, &none);	// receiving, not armed
+			}
+			(void)radio_hs_ysf_open();	// refused: counted, and ysf_ready stays false
+		}
+		outputs(sm);
+		changed(sm);
+	} else if (!on && sm->hs_ysf) {
+		hs_ysf_shut(sm);
+		sm->hs_ysf = false;
+		hotspot_arm(sm);	// the DMR keying again
+		changed(sm);
+	}
+	radio_hs_ysf_handled();
+}
+
+// RREQ_HS_YSF_KEY (ysf_key): the engine's frames primed, the transmitter keyed on the TX frequency at the hotspot's
+// power, the provider started. Refused (answered false at once) without a session ready to send
+static void hs_ysf_key(radio_sm_t *sm, uint32_t now_ms)
+{
+	static const subtone_t none = { TONE_NONE, 0 };
+
+	if (!sm->hs_ysf_tx && radio_hs_ysf_tx_state() == AIR_TX_DONE) {
+		radio_hs_ysf_tx_clear();	// a refused key's abort, done late: nothing to answer
+	}
+	if (!sm->hotspot || !sm->hs_ysf || !radio_hs_ysf_is_open() || sm->hs_ysf_tx ||
+	    radio_hs_ysf_tx_state() != AIR_TX_IDLE || sm->hs_tx_hz == 0 || tx_held(sm)) {
+		radio_hs_ysf_done(false);
+		return;
+	}
+	if (!radio_hs_ysf_prime() || !key_tx(sm, sm->hs_tx_hz, RADIO_BW_12K5, sm->hs_power, &none)) {
+		radio_hs_ysf_abort();	// what was primed is dropped; the provider's done for it comes unanswered
+		radio_hs_ysf_done(false);
+		return;
+	}
+	if (!radio_hs_ysf_go()) {
+		board.radio->tx_off();
+		radio_hs_ysf_tx_clear();	// the provider refused to begin: done already, nothing of it on air
+		radio_hs_ysf_done(false);
+		return;
+	}
+	sm->hs_ysf_keyed = true;
+	sm->hs_ysf_tx = true;
+	if (!sm->ptt) {
+		// Shown as the radio's own transmission, unless PTT is held: its refusal stays shown then, as PTT's release
+		// switches off a transmission in RS_TX (fm_tx_end)
+		sm->view.state = RS_TX;
+		sm->view.tx_auto = true;
+	}
+	sm->view.last_tx_ms = now_ms != 0 ? now_ms : 1;
+	sm->view.tx_elapsed_ms = 0;
+	sm->tx_start_ms = now_ms;
+	outputs(sm);
+	changed(sm);
+}
+
+// Every RADIO_TICK_MS in a YSF session: a transmission's end answered; a hold (TX inhibit, a critical battery) cuts
+// one at once, as it drops the DMR keying (hotspot_arm)
+static void hs_ysf_tick(radio_sm_t *sm)
+{
+	if (radio_hs_ysf_tx_state() == AIR_TX_DONE) {
+		// tx_failed's acquire orders the provider's fills before the answer. Unkeyed already: the radio cut it
+		bool sent = !radio_hs_ysf_tx_failed() && sm->hs_ysf_keyed;
+
+		radio_hs_ysf_tx_clear();
+		if (sm->hs_ysf_tx) {
+			hs_ysf_unkey(sm);
+			sm->hs_ysf_tx = false;
+			radio_hs_ysf_done(sent);
+		}
+		return;
+	}
+	if (sm->hs_ysf_keyed && tx_held(sm)) {
+		radio_hs_ysf_abort();
+		hs_ysf_unkey(sm);
+	}
+}
+#endif
 
 #if RADIO_SM_CW
 // --- CW IDs: the hotspot's (SEND_CWID, docs/spec/mmdvm-protocol.md 2.11; the hotspot is idle, mmdvm.c accepts it only
@@ -8238,6 +8393,11 @@ static void cw_restore(radio_sm_t *sm)
 	if (sm->hs_rx_hz != 0) {
 		board.radio->rx(sm->hs_rx_hz, RADIO_BW_12K5, &none);
 	}
+#if CONFIG_HOTSPOT_YSF
+	if (sm->hs_ysf) {
+		(void)radio_hs_ysf_open();	// the YSF session again, in the DMR keying's place (refused: counted, not ready)
+	}
+#endif
 	hotspot_arm(sm);
 	outputs(sm);
 }
@@ -8297,6 +8457,11 @@ static void cw_start(radio_sm_t *sm, uint32_t now_ms)
 		radio_hs_cw_ended(false, 0);
 		return;
 	}
+#if CONFIG_HOTSPOT_YSF
+	if (sm->hs_ysf) {
+		hs_ysf_shut(sm);	// FM next: the air session closed (a transmission cut, answered); cw_restore opens it
+	}
+#endif
 	uint8_t wpm = cw_begin(sm, sm->hs_tx_hz, sm->hs_power, text, n, now_ms);
 	if (wpm != 0) {
 		radio_hs_cw_started(wpm);
@@ -8417,6 +8582,19 @@ static void hotspot_freq(radio_sm_t *sm, uint32_t rx_hz, uint32_t tx_hz)
 #if CONFIG_HOTSPOT
 	cw_abort(sm);
 #endif
+#if CONFIG_HOTSPOT_YSF
+	if (sm->hs_ysf) {
+		// A transmission stopped and the transmitter off now (answered at its done); the session stays, retuned
+		radio_hs_ysf_abort();
+		hs_ysf_unkey(sm);
+		board.radio->rx(rx_hz, RADIO_BW_12K5, &none);
+		sm->hs_rx_hz = rx_hz;
+		sm->hs_tx_hz = tx_hz;
+		radio_hs_ysf_retuned();
+		changed(sm);
+		return;
+	}
+#endif
 	board.radio->rx(rx_hz, RADIO_BW_12K5, &none);	// disarms; armed again below
 	sm->dmr_keyed = false;
 	sm->hs_rx_hz = rx_hz;
@@ -8430,6 +8608,12 @@ static void hotspot_leave(radio_sm_t *sm, uint32_t now_ms)
 	if (!sm->hotspot) {
 		return;
 	}
+#if CONFIG_HOTSPOT_YSF
+	if (sm->hs_ysf) {
+		hs_ysf_shut(sm);	// first: the channel's set-up follows
+		sm->hs_ysf = false;
+	}
+#endif
 #if CONFIG_HOTSPOT
 	cw_abort(sm);
 #endif
@@ -9777,6 +9961,10 @@ static const uint8_t req_flags[RREQ_COUNT] = {
 	[RREQ_DMR_CALL_BACK] = RQ_SELECTED,
 	[RREQ_DMR_TARGET_CLEAR] = RQ_SELECTED,
 	[RREQ_DMR_HEAR_ALL] = RQ_SELECTED,
+#if CONFIG_HOTSPOT_YSF
+	[RREQ_HS_YSF_KEY] = RQ_ALERT,		// the hotspot's network traffic, not the user
+	[RREQ_HS_YSF_ABORT] = RQ_ALERT,
+#endif
 };
 
 // --- The requests' own work (radio_sm_request). busy: transmitting, a hotspot or the air bench has the radio ---
@@ -10600,6 +10788,11 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 	case RREQ_HS_LEAVE: hotspot_leave(sm, now_ms); break;
 #if CONFIG_HOTSPOT
 	case RREQ_HS_CWID: cw_start(sm, now_ms); break;
+#endif
+#if CONFIG_HOTSPOT_YSF
+	case RREQ_HS_YSF: hs_ysf_session(sm, req->arg != 0); break;
+	case RREQ_HS_YSF_KEY: hs_ysf_key(sm, now_ms); break;
+	case RREQ_HS_YSF_ABORT: radio_hs_ysf_abort(); break;	// answered at its done (hs_ysf_tick)
 #endif
 #endif
 #if CONFIG_DMR_ROAMING
@@ -11517,6 +11710,11 @@ void radio_sm_tick(radio_sm_t *sm, uint32_t now_ms)
 #endif
 #if RADIO_SM_CW
 	cw_service(sm, now_ms);
+#endif
+#if CONFIG_HOTSPOT_YSF
+	if (sm->hs_ysf) {
+		hs_ysf_tick(sm);
+	}
 #endif
 #if CONFIG_DMR
 	if (sm->dmr_running) {

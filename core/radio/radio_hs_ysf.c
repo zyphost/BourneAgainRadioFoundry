@@ -1,0 +1,206 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The RadioFoundry Authors
+// The YSF hotspot's air session (radio_hs_ysf.h)
+#include "config.h"
+#if CONFIG_HOTSPOT_YSF	// the whole file
+#include <stddef.h>
+#include <string.h>
+#include "board.h"
+#include "radio/radio_hs_ysf.h"
+#include "radio/radio_air.h"
+#include "air/air_session.h"
+#include "hotspot/hotspotYsf.h"
+#include "ysf/ysf.h"
+#include "ysf/ysf_engine.h"
+#if CONFIG_AIR_RX_ADAPT
+#include "air/air_softmodem.h"
+#endif
+
+typedef struct {
+	air_session_t session;
+	ysf_rx_t rx;				// the framer's context
+	uint8_t frame[YSF_FRAME_BYTES];		// the framer's frame buffer ...
+	int8_t soft[YSF_FRAME_SYMS];		// ... and its soft values
+	uint8_t tx_frame[YSF_FRAME_BYTES];	// the frame going out (the provider's task once it runs) ...
+	uint16_t tx_at;				// ... and its next symbol; YSF_FRAME_SYMS: the next frame is due
+#if CONFIG_AIR_RX_ADAPT
+	air_softmodem_adapt_t adapt;		// lent to a soft modem receiving the session, as the YSF engine lends its own
+#endif
+} hs_ysf_mem_t;
+
+// The YSF engine's memory (radio_air_engine_get), so no RAM of its own: the YSF engine never runs in hotspot mode.
+// hotspot_enter stops it (dmr_end, air_stop) before the hotspot has the radio, and a channel's engine starts only in
+// tune, which waits for hotspot mode to end
+_Static_assert(sizeof(hs_ysf_mem_t) <= sizeof(ysf_engine_t), "the hotspot's session fits the YSF engine's memory");
+
+static hs_ysf_mem_t *volatile m;	// while open
+static radio_hs_ysf_stats_t stats;
+
+// ── Receive (provider's task): every frame the framer cuts goes up as it is, and its loss ──
+static void on_frame(const ysf_rx_frame_t *f, void *ctx)
+{
+	(void)ctx;
+	hotspot_ysf_air_rx(f->hard, f->rssi_dbm);
+}
+
+static void on_lost(void *ctx)
+{
+	(void)ctx;
+	hotspot_ysf_air_lost();
+}
+
+// ── Transmit: the engine's frames into the provider's queue, in pieces as it has room ──
+// The radio task's while it primes, then the provider's. hotspot_ysf_air_tx_next is asked only here, and never after
+// the transmission's end: air_session calls tx_fill only while priming or AIR_TX_ON, and not at all once
+// air_session_tx_finish was called. The engine's answer (radio_hs_ysf_done) waits for AIR_TX_DONE or the close
+static void tx_fill(void *ctx)
+{
+	hs_ysf_mem_t *h = ctx;
+
+	for (;;) {
+		uint16_t n = air_session_tx_space(&h->session);
+
+		if (n == 0)
+			return;
+		if (h->tx_at >= YSF_FRAME_SYMS) {
+			if (hotspot_ysf_air_tx_next(h->tx_frame) == HS_YSF_TX_END) {
+				air_session_tx_finish(&h->session);
+				return;
+			}
+			h->tx_at = 0;
+		}
+		if (n > YSF_FRAME_SYMS - h->tx_at)
+			n = (uint16_t)(YSF_FRAME_SYMS - h->tx_at);
+		if (!air_session_tx(&h->session, h->tx_frame, h->tx_at, n))
+			return;
+		h->tx_at = (uint16_t)(h->tx_at + n);
+	}
+}
+
+static const air_session_ops_t ops = { tx_fill, NULL };
+
+bool radio_hs_ysf_can(void)
+{
+	uint32_t need = AIR_FIT_RX | AIR_FIT_TX;
+
+	return (air_session_fit(board.air, &ysf_air_mode) & need) == need;
+}
+
+bool radio_hs_ysf_open(void)
+{
+	hs_ysf_mem_t *h;
+
+	radio_hs_ysf_close();
+	h = radio_air_engine_get(sizeof(hs_ysf_mem_t));
+	if (h == NULL || !radio_hs_ysf_can()) {
+		stats.open_fails++;
+		return false;
+	}
+	memset(h, 0, sizeof(*h));
+	ysf_rx_init(&h->rx, on_frame, on_lost, h);
+	h->tx_at = YSF_FRAME_SYMS;
+#if CONFIG_AIR_RX_ADAPT
+	air_softmodem_lend(&h->adapt);	// before the open: a provider with a soft modem sets it up there
+#endif
+	if (!air_session_open(&h->session, board.air, &ysf_air_mode, &h->rx, h->frame, h->soft, YSF_FRAME_SYMS, &ops, h)) {
+#if CONFIG_AIR_RX_ADAPT
+		air_softmodem_lend(NULL);
+#endif
+		stats.open_fails++;
+		return false;
+	}
+	m = h;
+	return true;
+}
+
+void radio_hs_ysf_close(void)
+{
+	hs_ysf_mem_t *h = m;
+
+	if (h == NULL)
+		return;
+	air_session_close(&h->session);
+#if CONFIG_AIR_RX_ADAPT
+	air_softmodem_lend(NULL);
+#endif
+	m = NULL;
+}
+
+bool radio_hs_ysf_is_open(void)
+{
+	return m != NULL;
+}
+
+void radio_hs_ysf_retuned(void)
+{
+	hs_ysf_mem_t *h = m;
+
+	if (h != NULL)
+		air_session_retuned(&h->session);
+}
+
+bool radio_hs_ysf_prime(void)
+{
+	hs_ysf_mem_t *h = m;
+
+	if (h == NULL)
+		return false;
+	if (air_session_tx_state(&h->session) == AIR_TX_IDLE)
+		h->tx_at = YSF_FRAME_SYMS;	// the engine's first frame (its preamble) is asked for at once
+	return air_session_tx_prime(&h->session);
+}
+
+bool radio_hs_ysf_go(void)
+{
+	hs_ysf_mem_t *h = m;
+
+	return h != NULL && air_session_tx_go(&h->session);
+}
+
+void radio_hs_ysf_abort(void)
+{
+	hs_ysf_mem_t *h = m;
+
+	if (h != NULL)
+		air_session_tx_abort(&h->session);
+}
+
+uint8_t radio_hs_ysf_tx_state(void)
+{
+	hs_ysf_mem_t *h = m;
+
+	return h != NULL ? (uint8_t)air_session_tx_state(&h->session) : (uint8_t)AIR_TX_IDLE;
+}
+
+bool radio_hs_ysf_tx_failed(void)
+{
+	hs_ysf_mem_t *h = m;
+
+	return h != NULL && air_session_tx_failed(&h->session);
+}
+
+void radio_hs_ysf_tx_clear(void)
+{
+	hs_ysf_mem_t *h = m;
+
+	if (h != NULL)
+		air_session_tx_clear(&h->session);
+}
+
+// The radio task's, or the host link task's for a key whose post was lost: one key is outstanding at a time, and the
+// engine reads this answer (acquire) before it asks again, so the two never count at once
+void radio_hs_ysf_done(bool sent)
+{
+	if (sent)
+		stats.sent++;
+	else
+		stats.unsent++;
+	hotspot_ysf_air_tx_done(sent);
+}
+
+void radio_hs_ysf_get_stats(radio_hs_ysf_stats_t *out)
+{
+	*out = stats;
+}
+
+#endif	// CONFIG_HOTSPOT_YSF

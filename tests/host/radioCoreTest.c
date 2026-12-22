@@ -359,6 +359,11 @@ typedef struct {
 static fake_air_t fair[2];
 static bool air_nofit;			// board.air can't carry P25
 static uint32_t air_rng = 0x1234567;
+#if CONFIG_HOTSPOT_YSF
+#define AIR_CAP_SYMS	3840		// eight YSF frames
+static uint8_t air_cap[AIR_CAP_SYMS / 4];	// what board.air sent, in order, from air_cap_n = 0 (the YSF hotspot's tests)
+static uint32_t air_cap_n;
+#endif
 
 static void air_ev(fake_air_t *p, uint8_t kind, const air_chunk_t *c)
 {
@@ -495,6 +500,12 @@ static void air_step1(uint8_t i)
 	air_tx_chunk_t c = p->q[0];
 	memmove(p->q, p->q + 1, (size_t)(--p->qn) * sizeof(c));
 	p->sent += c.nsyms;
+#if CONFIG_HOTSPOT_YSF
+	if (i == 0 && air_cap_n + c.nsyms <= AIR_CAP_SYMS) {
+		air_syms_copy(air_cap, (uint16_t)air_cap_n, c.syms, 0, c.nsyms);
+		air_cap_n += c.nsyms;
+	}
+#endif
 #if CONFIG_P25_TRUNK
 	if (i == 0 && site.on && hw.tx_hz == site.cc_in_hz) {
 		site_inbound(c.syms, c.nsyms, (c.flags & AIR_TX_LAST) != 0);	// the site's receiver, not the far radio
@@ -3978,8 +3989,13 @@ static void test_hotspot(void)
 static radio_req_t hs_q[HS_Q];
 static int hs_qn;
 static bool radio_preempts = true;	// a post runs the radio task at once
+static bool hs_post_lost;		// the radio task's queue stays full: posts are lost
 static int mm_replies, mm_acks, mm_naks;
-static uint8_t mm_last[64];
+static uint8_t mm_last[256];
+#if CONFIG_HOTSPOT_YSF
+static int mm_ysf_up, mm_ysf_lost;	// YSF_DATA and YSF_LOST sent up
+static uint8_t mm_up[256];		// the last YSF_DATA
+#endif
 
 static void radio_pass(void)
 {
@@ -3991,15 +4007,17 @@ static void radio_pass(void)
 	radio_hs_publish(&sm);
 }
 
-static void hs_post(const radio_req_t *r, bool must)
+static bool hs_post(const radio_req_t *r, bool must)
 {
 	(void)must;
-	if (hs_qn < HS_Q) {
-		hs_q[hs_qn++] = *r;
+	if (hs_post_lost || hs_qn >= HS_Q) {
+		return false;
 	}
+	hs_q[hs_qn++] = *r;
 	if (radio_preempts) {
 		radio_pass();
 	}
+	return true;
 }
 
 static void mm_write(const uint8_t *buf, size_t len)
@@ -4011,6 +4029,15 @@ static void mm_write(const uint8_t *buf, size_t len)
 	if (len >= 3 && buf[2] == MMDVM_NAK) {
 		mm_naks++;
 	}
+#if CONFIG_HOTSPOT_YSF
+	if (len >= 3 && buf[2] == MMDVM_YSF_DATA) {
+		mm_ysf_up++;
+		memcpy(mm_up, buf, len < sizeof(mm_up) ? len : sizeof(mm_up));
+	}
+	if (len >= 3 && buf[2] == MMDVM_YSF_LOST) {
+		mm_ysf_lost++;
+	}
+#endif
 	memcpy(mm_last, buf, len < sizeof(mm_last) ? len : sizeof(mm_last));
 }
 
@@ -4018,7 +4045,7 @@ static const mmdvm_io_t mm_io = { .write = mm_write, .description = "RadioFoundr
 
 static void mm_cmd(uint8_t cmd, const uint8_t *p, uint8_t n)
 {
-	uint8_t f[64];
+	uint8_t f[256];
 	f[0] = MMDVM_FRAME_START;
 	f[1] = (uint8_t)(n + 3);
 	f[2] = cmd;
@@ -13703,6 +13730,485 @@ static void test_ysf_vw_modem_pcm(void)
 #endif
 #endif	// CONFIG_YSF
 
+#if CONFIG_HOTSPOT_YSF
+// ---- The YSF hotspot in the radio core (docs/spec/mmdvm-protocol.md 2.15): the host's SET_CONFIG starts a YSF session,
+// the radio task opens the YSF air session on board.air (fake provider 0) in the DMR keying's place and keys it for
+// the hotspot's engine. Run through the real state machine, the real MMDVM handler and the real engine ----
+#include "radio/radio_hs_ysf.h"
+#include "hotspot/hotspotYsf.h"
+
+#define HY_HZ		453650000	// the hotspot's frequency (simplex); the DMR channel underneath is on 453.625
+#define HY_HZ2		453675000	// a retune
+
+static radio_hs_ysf_stats_t hy_base;	// the radio core's answers before this session
+
+// SET_FREQ, simplex on hz, at this RF level (255: the radio's own power)
+static void hy_freq(uint32_t hz, uint8_t level)
+{
+	uint8_t fr[10] = { 0 };
+
+	for (int i = 0; i < 4; i++) {
+		fr[1 + i] = (uint8_t)(hz >> (8 * i));
+		fr[5 + i] = (uint8_t)(hz >> (8 * i));
+	}
+	fr[9] = level;
+	mm_cmd(MMDVM_SET_FREQ, fr, sizeof(fr));
+}
+
+// SET_CONFIG, simplex, with these modes (YSF alone: a YSF session)
+static void hy_config(uint8_t modes)
+{
+	uint8_t p[23] = { 0x80, modes, 0x0A, MMDVM_MODE_IDLE, 0x80, 0x80, 0x01, 0x00, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80,
+			  0x80, 0x80, 0x04, 0x80, 0x80, 0x05, 0x05, 0x00, 0x00 };
+
+	mm_cmd(MMDVM_SET_CONFIG, p, sizeof(p));
+}
+
+// A frame with the given FI; n makes each one differ from the next
+static void hy_make(uint8_t frame[YSF_FRAME_BYTES], uint8_t fi, unsigned n)
+{
+	ysf_fich_t f = { .fi = fi, .ft = YSF_FT_DN, .dt = YSF_DT_VD2 };
+
+	for (unsigned i = 0; i < YSF_FRAME_BYTES; i++)
+		frame[i] = (uint8_t)(n * 31 + i);
+	ysf_frame_begin(frame);
+	ysf_fich_put(frame, &f);
+}
+
+// YSF_DATA from the host
+static void hy_net(uint8_t fi, unsigned n)
+{
+	uint8_t p[1 + YSF_FRAME_BYTES] = { 0 };
+
+	hy_make(p + 1, fi, n);
+	mm_cmd(MMDVM_YSF_DATA, p, sizeof(p));
+}
+
+// The host link task and the radio task for ms, the fake provider sending or receiving a chunk every 30 ms
+static void hy_run(uint32_t ms)
+{
+	for (uint32_t t = 0; t < ms; t += 5) {
+		now += 5;
+		if (now % 30 == 0) {
+			sim_slot();
+			air_step1(0);
+		}
+		if (now % RADIO_TICK_MS == 0) {
+			radio_sm_tick(&sm, now);
+		}
+		if (now % RADIO_POLL_MS == 0) {
+			radio_sm_poll(&sm, now);
+			radio_pass();
+		}
+		mmdvm_poll(now);
+	}
+}
+
+// Keys taken by the engine and answers given by the radio core: one each
+static bool hy_answered(void)
+{
+	hotspot_ysf_stats_t es;
+	radio_hs_ysf_stats_t rs;
+
+	hotspot_ysf_get_stats(&es);
+	radio_hs_ysf_get_stats(&rs);
+	return es.tx_keys == (rs.sent - hy_base.sent) + (rs.unsent - hy_base.unsent);
+}
+
+// A DMR hotspot on HY_HZ (the DMR keying armed), then SET_CONFIG with YSF alone: the YSF session
+static void hy_session(void)
+{
+	hs_session_start();
+	radio_hs_ysf_get_stats(&hy_base);	// (the engine's count starts again with the hotspot)
+	radio_preempts = true;
+	hs_post_lost = false;
+	far_hz = 0;
+	air_nofit = air_rx_only4800 = false;
+	air_fit4800 = AIR_FIT_RX | AIR_FIT_TX | AIR_FIT_SOFT;
+	air_open_fails = 0;
+	tx_fail = false;
+	mm_cmd(MMDVM_GET_VERSION, NULL, 0);
+	hy_freq(HY_HZ, 255);
+	CHECK(hotspot_running() && !hotspot_ysf_session() && sm.dmr_keyed && hw.keyed && sim.started);
+	hy_config(MMDVM_MODE_BIT_YSF);
+	CHECK(mm_naks == 0 && hotspot_running() && hotspot_ysf_session());
+	mm_ysf_up = mm_ysf_lost = 0;
+	air_cap_n = 0;
+}
+
+// Header, n communications frames and, if term, the terminator, from the host
+static void hy_call(unsigned n, bool term)
+{
+	hy_net(YSF_FI_HEADER, 0);
+	for (unsigned i = 1; i <= n; i++)
+		hy_net(YSF_FI_COMMS, i);
+	if (term)
+		hy_net(YSF_FI_TERM, n + 1);
+}
+
+// The session closed and hotspot mode left, as the host's close does
+static void hy_end(void)
+{
+	mmdvm_end();
+	hy_run(100);
+	CHECK(!sm.hotspot && !sm.hs_ysf && !radio_hs_ysf_is_open() && !fair[0].open && !hw.keyed);
+	CHECK(hy_answered());
+}
+
+// SET_CONFIG with YSF alone: the DMR keying released, the air session open, ysf_ready and ysf_settled
+static void test_hs_ysf_open(void)
+{
+	hy_session();
+	CHECK(sm.hotspot && sm.hs_ysf && !sm.dmr_keyed && !hw.keyed && hw.rx_hz == HY_HZ);
+	CHECK(radio_hs_ysf_is_open() && fair[0].open && !fair[0].on && !sim.started);
+	CHECK(radio_hs_ops.ysf_can() && radio_hs_ops.ysf_ready() && radio_hs_ops.ysf_settled());
+	hy_run(200);
+	CHECK(!hw.keyed && sm.view.state == RS_IDLE && hw.tx_calls == 1);	// the DMR keying's, before the session
+	hy_end();
+}
+
+// ysf_settled: false from the post until the radio task has handled it, acted on or refused
+static void test_hs_ysf_settled(void)
+{
+	hy_session();
+	radio_preempts = false;
+	hy_config(MMDVM_MODE_BIT_DMR);		// the session closes: its request waits in the queue
+	CHECK(!radio_hs_ops.ysf_settled() && sm.hs_ysf && radio_hs_ysf_is_open());
+	CHECK(!hotspot_start(now));		// the DMR modem waits for it
+	radio_pass();
+	CHECK(radio_hs_ops.ysf_settled() && !sm.hs_ysf && !radio_hs_ysf_is_open() && !radio_hs_ops.ysf_ready());
+	CHECK(sm.dmr_keyed && hw.keyed && hw.tx_hz == HY_HZ);	// the DMR keying armed again
+	hy_config(MMDVM_MODE_BIT_YSF);
+	CHECK(!radio_hs_ops.ysf_settled() && !radio_hs_ops.ysf_ready());
+	radio_pass();
+	CHECK(radio_hs_ops.ysf_settled() && radio_hs_ops.ysf_ready() && !sm.dmr_keyed);
+	// Refused (not in hotspot mode) still counts as handled
+	radio_preempts = true;
+	radio_req_t r = { .type = RREQ_HS_LEAVE };
+	radio_sm_request(&sm, &r, now);
+	radio_hs_publish(&sm);
+	radio_preempts = false;
+	radio_hs_ops.ysf_session(true);
+	CHECK(!radio_hs_ops.ysf_settled());
+	radio_pass();
+	CHECK(radio_hs_ops.ysf_settled() && !sm.hs_ysf && !radio_hs_ysf_is_open());
+	// A lost post isn't waited for
+	hs_post_lost = true;
+	radio_hs_ops.ysf_session(false);
+	CHECK(radio_hs_ops.ysf_settled());
+	hs_post_lost = false;
+	radio_preempts = true;
+	hy_end();
+}
+
+// A call from the host: keyed on the TX frequency at the hotspot's power, the preamble's 480 idle symbols then the
+// frames as they came; at its done the transmitter off, the state idle and the engine told
+static void test_hs_ysf_key_cycle(void)
+{
+	uint8_t f[YSF_FRAME_BYTES];
+	radio_hs_ysf_stats_t r0, r;
+
+	hy_session();
+	radio_hs_ysf_get_stats(&r0);
+	int tx0 = hw.tx_calls, off0 = hw.tx_off_calls;
+	uint32_t begins = fair[0].begins;
+	hy_call(1, true);			// header, one frame, terminator: the terminator keys at once
+	hy_run(5);
+	CHECK(hw.keyed && hw.tx_calls == tx0 + 1 && hw.tx_hz == HY_HZ && hw.tx_power == sm.hs_power);
+	CHECK(fair[0].begins == begins + 1 && sm.view.state == RS_TX && sm.view.tx_auto && sm.hs_ysf_keyed);
+	CHECK(hotspot_ysf_transmitting() && hw.led[LED_RED]);
+	for (int i = 0; i < 100 && sm.view.state == RS_TX; i++)
+		hy_run(10);
+	hy_run(20);
+	CHECK(!hw.keyed && hw.tx_off_calls == off0 + 1 && sm.view.state == RS_IDLE && !sm.hs_ysf_tx && !hw.led[LED_RED]);
+	CHECK(!hotspot_ysf_transmitting() && fair[0].underruns == 0 && fair[0].keyed_violations == 0);
+	radio_hs_ysf_get_stats(&r);
+	CHECK(r.sent == r0.sent + 1 && r.unsent == r0.unsent && hy_answered());
+	// On air: the preamble, then the three frames byte for byte, then nothing
+	CHECK(air_cap_n == 4u * YSF_FRAME_SYMS);
+	bool idle = true;
+	for (unsigned i = 0; i < YSF_FRAME_BYTES; i++)
+		idle = idle && air_cap[i] == HS_YSF_IDLE_BYTE;
+	CHECK(idle);
+	hy_make(f, YSF_FI_HEADER, 0);
+	CHECK(memcmp(air_cap + YSF_FRAME_BYTES, f, YSF_FRAME_BYTES) == 0);
+	hy_make(f, YSF_FI_COMMS, 1);
+	CHECK(memcmp(air_cap + 2 * YSF_FRAME_BYTES, f, YSF_FRAME_BYTES) == 0);
+	hy_make(f, YSF_FI_TERM, 2);
+	CHECK(memcmp(air_cap + 3 * YSF_FRAME_BYTES, f, YSF_FRAME_BYTES) == 0);
+	// A new power level from the host keys the next one at it
+	hy_freq(HY_HZ, 0);
+	CHECK(!hw.keyed && sm.hs_power == 0);
+	hy_call(1, true);
+	hy_run(5);
+	CHECK(hw.keyed && hw.tx_power == 0);
+	for (int i = 0; i < 100 && sm.view.state == RS_TX; i++)
+		hy_run(10);
+	hy_run(20);
+	CHECK(!hw.keyed && hy_answered());
+	hy_end();
+}
+
+// TX inhibit: no keying, the key answered at once as not sent
+static void test_hs_ysf_refused_inhibit(void)
+{
+	hotspot_ysf_stats_t e0, e;
+	radio_hs_ysf_stats_t r0, r;
+
+	hy_session();
+	radio_settings_t set = sm.set;
+	set.tx_inhibit = true;
+	radio_sm_set_settings(&sm, &set, now);
+	hotspot_ysf_get_stats(&e0);
+	radio_hs_ysf_get_stats(&r0);
+	int tx0 = hw.tx_calls;
+	uint32_t begins = fair[0].begins;
+	hy_call(1, true);
+	hy_run(50);
+	hotspot_ysf_get_stats(&e);
+	radio_hs_ysf_get_stats(&r);
+	CHECK(hw.tx_calls == tx0 && !hw.keyed && fair[0].begins == begins && sm.view.state == RS_IDLE);
+	CHECK(e.tx_keys == e0.tx_keys + 1 && e.tx_refused == e0.tx_refused + 1);
+	CHECK(r.unsent == r0.unsent + 1 && r.sent == r0.sent && hy_answered() && !hotspot_ysf_transmitting());
+	set.tx_inhibit = false;
+	radio_sm_set_settings(&sm, &set, now);
+	hy_run(50);
+	CHECK(!hw.keyed && !sm.dmr_keyed);	// nothing armed in a YSF session
+	hy_end();
+}
+
+// SET_FREQ while transmitting: the transmitter off at once, the receiver on the new frequency, nothing armed; the key
+// answered once
+static void test_hs_ysf_freq(void)
+{
+	hy_session();
+	hy_call(3, false);			// no terminator: stays keyed
+	hy_run(100);
+	CHECK(hw.keyed && sm.view.state == RS_TX);
+	int tx0 = hw.tx_calls;
+	hy_freq(HY_HZ2, 255);
+	CHECK(mm_naks == 0 && !hw.keyed && hw.rx_hz == HY_HZ2 && sm.hs_rx_hz == HY_HZ2 && sm.hs_tx_hz == HY_HZ2);
+	CHECK(sm.view.state == RS_IDLE && !sm.dmr_keyed && sm.hs_ysf && radio_hs_ysf_is_open());
+	hy_run(100);
+	CHECK(hw.tx_calls == tx0 && !hw.keyed && !sm.hs_ysf_tx && hy_answered() && !hotspot_ysf_transmitting());
+	CHECK(radio_hs_ops.ysf_ready());
+	// The next call goes out on the new frequency
+	hy_call(1, true);
+	hy_run(5);
+	CHECK(hw.keyed && hw.tx_hz == HY_HZ2);
+	for (int i = 0; i < 100 && sm.view.state == RS_TX; i++)
+		hy_run(10);
+	hy_run(20);
+	CHECK(!hw.keyed && hy_answered());
+	hy_end();
+}
+
+// SET_CONFIG with DMR again: the air session closed, the DMR keying armed and the DMR modem started
+static void test_hs_ysf_off_rearms(void)
+{
+	radio_hs_ysf_stats_t r0, r;
+
+	hy_session();
+	hy_call(3, false);
+	hy_run(100);
+	CHECK(hw.keyed && sm.hs_ysf_tx);
+	radio_hs_ysf_get_stats(&r0);
+	hy_config(MMDVM_MODE_BIT_DMR);
+	radio_hs_ysf_get_stats(&r);
+	CHECK(!sm.hs_ysf && !sm.hs_ysf_tx && !radio_hs_ysf_is_open() && !fair[0].open);
+	CHECK(r.unsent == r0.unsent + 1 && hy_answered());	// the cut transmission answered once
+	CHECK(sm.dmr_keyed && hw.keyed && hw.tx_hz == HY_HZ && sm.view.state == RS_IDLE);	// the DMR keying armed
+	hy_run(50);
+	CHECK(hotspot_running() && !hotspot_ysf_session() && sim.started && hy_answered());
+	mmdvm_end();
+	hy_run(100);
+	CHECK(!sm.hotspot && !hw.keyed);
+}
+
+// RREQ_HS_LEAVE while a transmission runs (the orphan watch's): answered once, the session closed, the channel back
+static void test_hs_ysf_leave(void)
+{
+	radio_hs_ysf_stats_t r0, r;
+
+	hy_session();
+	hy_call(3, false);
+	hy_run(100);
+	CHECK(hw.keyed);
+	radio_hs_ysf_get_stats(&r0);
+	radio_req_t q = { .type = RREQ_HS_LEAVE };
+	radio_sm_request(&sm, &q, now);
+	radio_hs_publish(&sm);
+	radio_hs_ysf_get_stats(&r);
+	CHECK(r.unsent == r0.unsent + 1 && !sm.hotspot && !sm.hs_ysf && !radio_hs_ysf_is_open() && !fair[0].open);
+	CHECK(!hw.keyed && sm.view.state == RS_IDLE && hw.rx_hz == 453625000 && sm.view.dmr.active);
+	CHECK(!radio_hs_ops.ysf_ready());
+	hy_run(50);
+	CHECK(hy_answered() && !hotspot_ysf_transmitting());
+	mmdvm_end();
+	hy_run(100);
+	CHECK(!sm.hotspot && hy_answered());
+}
+
+// What the provider hears goes up as YSF_DATA, byte for byte
+static void test_hs_ysf_rx_up(void)
+{
+	uint8_t f[YSF_FRAME_BYTES], pre[YSF_FRAME_BYTES];
+
+	hy_session();
+	hy_make(f, YSF_FI_HEADER, 7);
+	memset(pre, HS_YSF_IDLE_BYTE, sizeof(pre));
+	for (uint16_t at = 0; at < YSF_FRAME_SYMS; at += 120) {
+		uint8_t c[30];
+
+		air_syms_copy(c, 0, pre, at, 120);
+		air_deliver(&fair[0], c, 120);
+	}
+	for (uint16_t at = 0; at < YSF_FRAME_SYMS; at += 120) {
+		uint8_t c[30];
+
+		air_syms_copy(c, 0, f, at, 120);
+		air_deliver(&fair[0], c, 120);
+	}
+	CHECK(mm_ysf_up == 0);
+	now += 5;
+	mmdvm_poll(now);
+	CHECK(mm_ysf_up == 1 && mm_up[1] == 3 + 1 + YSF_FRAME_BYTES + 2 && mm_up[3] == 0x01);
+	CHECK(memcmp(mm_up + 4, f, YSF_FRAME_BYTES) == 0);
+	hy_end();
+}
+
+// SEND_CWID in a YSF session: the air session closed for the FM carrier, opened again after it, nothing armed
+static void test_hs_ysf_cwid(void)
+{
+	hy_session();
+	radio_hs_cw_stats_t c0, c;
+	radio_hs_cw_get_stats(&c0);
+	uint32_t closes = fair[0].closes, opens = fair[0].opens;
+	mm_cmd(MMDVM_SEND_CWID, (const uint8_t *)"AB", 2);
+	CHECK(mm_last[2] == MMDVM_ACK && sm.cw_phase != 0 && hw_mode == RADIO_MODE_FM && hw.tx_hz == HY_HZ);
+	CHECK(!radio_hs_ysf_is_open() && !fair[0].open && fair[0].closes == closes + 1 && sm.hs_ysf);
+	CHECK(!radio_hs_ops.ysf_ready() && !sm.dmr_keyed);
+	hy_run(1500);
+	radio_hs_cw_get_stats(&c);
+	CHECK(c.sent == c0.sent + 1 && sm.cw_phase == 0 && hw_mode == RADIO_MODE_DMR && hw.rx_hz == HY_HZ);
+	CHECK(radio_hs_ysf_is_open() && fair[0].open && fair[0].opens == opens + 1 && radio_hs_ops.ysf_ready());
+	CHECK(!sm.dmr_keyed && !hw.keyed);
+	// A call afterwards goes out as before
+	hy_call(1, true);
+	hy_run(5);
+	CHECK(hw.keyed && hw.tx_hz == HY_HZ);
+	for (int i = 0; i < 100 && sm.view.state == RS_TX; i++)
+		hy_run(10);
+	hy_run(20);
+	CHECK(!hw.keyed && hy_answered());
+	hy_end();
+}
+
+// Every key answered exactly once, whatever ends it
+static void test_hs_ysf_answers(void)
+{
+	radio_hs_ysf_stats_t r0, r;
+
+	// The engine's abort: answered at the provider's done
+	hy_session();
+	hy_call(3, false);
+	hy_run(100);
+	CHECK(hw.keyed && sm.hs_ysf_tx);
+	radio_hs_ysf_get_stats(&r0);
+	radio_hs_ops.ysf_abort();
+	radio_hs_ysf_get_stats(&r);
+	CHECK(r.sent + r.unsent == r0.sent + r0.unsent && hw.keyed);	// not yet: at the done
+	hy_run(20);
+	radio_hs_ysf_get_stats(&r);
+	CHECK(r.sent + r.unsent == r0.sent + r0.unsent + 1 && !hw.keyed && sm.view.state == RS_IDLE && hy_answered());
+	hy_run(1600);				// the rest of the call goes out or stale
+	CHECK(hy_answered() && !hotspot_ysf_transmitting());
+
+	// A hold while keyed (TX inhibit): cut at once, answered as not sent
+	hy_call(3, false);
+	hy_run(100);
+	CHECK(hw.keyed);
+	radio_hs_ysf_get_stats(&r0);
+	radio_settings_t set = sm.set;
+	set.tx_inhibit = true;
+	radio_sm_set_settings(&sm, &set, now);
+	hy_run(20);
+	radio_hs_ysf_get_stats(&r);
+	CHECK(!hw.keyed && r.unsent == r0.unsent + 1 && r.sent == r0.sent && hy_answered());
+	set.tx_inhibit = false;
+	radio_sm_set_settings(&sm, &set, now);
+	hy_run(1600);
+	CHECK(hy_answered() && !hotspot_ysf_transmitting() && !hw.keyed);
+
+	// The board refuses to key: the primed frames dropped, answered at once; the next call keys
+	tx_fail = true;
+	radio_hs_ysf_get_stats(&r0);
+	hy_call(1, true);
+	hy_run(20);
+	radio_hs_ysf_get_stats(&r);
+	CHECK(!hw.keyed && r.unsent == r0.unsent + 1 && hy_answered() && radio_hs_ysf_tx_state() == AIR_TX_IDLE);
+	tx_fail = false;
+	hy_run(1200);
+	hy_call(1, true);
+	hy_run(5);
+	CHECK(hw.keyed);
+	for (int i = 0; i < 100 && sm.view.state == RS_TX; i++)
+		hy_run(10);
+	hy_run(20);
+	CHECK(!hw.keyed && hy_answered());
+
+	// A key whose post is lost: answered at once by the op
+	radio_hs_ysf_get_stats(&r0);
+	hs_post_lost = true;
+	hy_call(1, true);
+	hy_run(10);
+	hs_post_lost = false;
+	radio_hs_ysf_get_stats(&r);
+	CHECK(!hw.keyed && r.unsent == r0.unsent + 1 && hy_answered() && !hotspot_ysf_transmitting());
+
+	// A CW ID that comes in the middle (the op, past mmdvm.c's own refusal): the transmission cut and answered first
+	hy_call(3, false);
+	hy_run(100);
+	CHECK(hw.keyed && sm.hs_ysf_tx);
+	radio_hs_ysf_get_stats(&r0);
+	CHECK(radio_hs_ops.cw_id("AB", 2));
+	radio_hs_ysf_get_stats(&r);
+	CHECK(r.unsent == r0.unsent + 1 && !sm.hs_ysf_tx && !radio_hs_ysf_is_open() && sm.cw_phase != 0);
+	CHECK(hw_mode == RADIO_MODE_FM && hw.keyed);	// the CW carrier
+	hy_run(1500);
+	CHECK(sm.cw_phase == 0 && radio_hs_ysf_is_open() && !hw.keyed && hy_answered());
+	hy_run(1600);
+	CHECK(hy_answered() && !hotspot_ysf_transmitting());
+
+	// A key from the engine with no session open on the radio's side: refused at once
+	radio_hs_ysf_get_stats(&r0);
+	radio_req_t k = { .type = RREQ_HS_YSF_KEY };
+	radio_hs_ysf_close();
+	radio_sm_request(&sm, &k, now);
+	radio_hs_ysf_get_stats(&r);
+	CHECK(r.unsent == r0.unsent + 1 && !hw.keyed);
+	hy_base.unsent++;			// (no engine key behind that answer)
+	hy_end();
+}
+
+static void test_hs_ysf(void)
+{
+	uint32_t far0 = far_hz;
+
+	test_hs_ysf_open();
+	test_hs_ysf_settled();
+	test_hs_ysf_key_cycle();
+	test_hs_ysf_refused_inhibit();
+	test_hs_ysf_freq();
+	test_hs_ysf_off_rearms();
+	test_hs_ysf_leave();
+	test_hs_ysf_rx_up();
+	test_hs_ysf_cwid();
+	test_hs_ysf_answers();
+	far_hz = far0;
+}
+#endif
+
 #if CONFIG_SCAN && CONFIG_DUAL_WATCH && CONFIG_DMR && (CONFIG_P25 || CONFIG_NXDN)
 // The air modes with DMR in a watch, without YSF in it: P25 + DMR and NXDN + DMR take turns the same way
 static void test_air_dmr_dual(void)
@@ -16431,6 +16937,9 @@ int main(void)
 #endif
 	test_ysf_temp_dgid();
 	test_ysf_no_vw();
+#if CONFIG_HOTSPOT_YSF
+	test_hs_ysf();
+#endif
 #if CONFIG_SCAN && CONFIG_DUAL_WATCH
 	test_ysf_wx_dual();
 #endif
