@@ -11,6 +11,7 @@
 #include "ui/fmt.h"
 #include "ui/ui_screens.h"
 #include "ui/ui_svc.h"
+#include "ui/ui_nav.h"
 #include "ui/i18n.h"
 #include "ui/cjk_font.h"
 
@@ -42,6 +43,10 @@ static hal_display_t disp = { .width = 160, .height = 120, .bpp = 16, .init = d_
 
 static const band_t bands[] = { { 136000000, 174000000, true }, { 400000000, 480000000, true } };
 static const char *const power_names[] = { "50mW", "250mW", "500mW", "750mW", "1W", "2W", "3W", "4W", "5W" };
+// Recent is the app's (ui_app.c, not linked here): empty, so Home has no call history to list
+uint8_t ui_recent_count(void) { return 0; }
+const ui_recent_t *ui_recent_get(uint8_t i) { return NULL; }
+
 const board_t board = {
 	.name = "Test radio", .bands = bands, .band_count = 2, .power_count = 9, .power_names = power_names,
 	.power_default = 4, .display = &disp,
