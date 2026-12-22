@@ -971,3 +971,18 @@ def test_brightness_override(radio):
     if stored is not None:
         radio.wait_for(lambda v: as_int(v.get("ui.backlight")) == as_int(stored), sections=("link",),
                        what="the stored brightness back")
+
+
+@pytest.mark.feature("big_caller")
+def test_frame_draw_time(home):
+    """The link section's frame time (this fork's ui.draw_us, ui.draw_max_us): after keys redraw Home, the last frame
+    took more than 0 us, no longer than the longest of the window, and the longest stays under 100 ms."""
+    r = home
+    if "ui.draw_us" not in ui(r):
+        skip("not_built", "a build without ui.draw_us in the link section")
+    r.press("down")
+    r.press("up")
+    v = r.wait_for(lambda x: as_int(x.get("ui.draw_us"), 0) > 0, sections=("link",), what="a timed frame")
+    last, most = as_int(v.get("ui.draw_us")), as_int(v.get("ui.draw_max_us"))
+    assert 0 < last <= most, f"ui.draw_us {last}, ui.draw_max_us {most}"
+    assert most < 100000, f"a frame took {most} us"

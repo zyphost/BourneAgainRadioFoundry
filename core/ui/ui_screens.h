@@ -72,6 +72,9 @@ typedef struct {
 	uint32_t age_ms;
 #endif
 	char caller[48];	// the call coming in: "Joe Smith TG 91" (with a shorter alternate, font.h)
+#if CONFIG_BIG_CALLER
+	bool named;		// caller says who calls (a DMR ID or name, a YSF callsign), not only the kind of signal
+#endif
 #if CONFIG_YSF
 	bool range;		// a YSF caller's distance and direction are known (its short form is in caller)
 	uint16_t bearing;
@@ -227,6 +230,9 @@ typedef struct {
 	color_t caller_live;		// the caller under the signal meter during a call (YSF, P25, NXDN)
 } ui_colors_t;
 extern ui_colors_t ui_col;
+// Dual watch keeps every pane in its colors, none stepping back to dim while another receives (a code theme). Apart
+// from ui_col, which holds colors only
+extern bool ui_dual_full;
 // Color theme on color displays (Settings > Display), the values of settings_t.theme. Night is shades of pure red
 // on black, for eyes adapted to the dark: it has no highlight color of its own choosing
 enum { UI_THEME_DARK, UI_THEME_LIGHT, UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT, UI_THEME_COUNT };
@@ -267,6 +273,27 @@ static inline uint8_t ui_theme_fallback(uint8_t theme)
 // channel number, and whether the status strip is filled with it. Both re-apply the theme's colors
 void ui_accent_set(uint8_t accent);
 void ui_strip_set(bool filled);
+// Caller ID size (this fork's, Settings > Display; CONFIG_BIG_CALLER): at Large, a played call's callsign is drawn in
+// the channel name's font where the screen has room. Always Small, the usual caller lines, without the switch
+void ui_big_caller_set(bool large);	// UI_SET_BIG_CALLER
+bool ui_big_caller_on(void);
+// YSF call screen (this fork's, Settings > Display; CONFIG_YSF_CALL_SCREEN): a played YSF voice call takes over the
+// single-channel view as a DMR call does. Always off without the switch
+void ui_ysf_call_set(bool on);
+bool ui_ysf_call_on(void);
+#if CONFIG_HOME_HISTORY
+// Call history (this fork's, Settings > Display): while no call comes in, Home lists the callers before the last one
+void ui_home_history_set(bool on);
+bool ui_home_history_on(void);
+#endif
+// The text drawn large for a caller as shown (its last text alternate: the caller without where the call goes): its
+// first word when that has a digit (a callsign, or an ID), else all of it. False when there is none
+bool ui_big_caller_text(const char *name, char *out, size_t len);
+// The font for text in a w x h room, after the box for tag (NULL for none): the layout's large font, else its medium
+// one. NULL when neither fits or is larger than today_h, the height of the font the screen draws the caller in at Small
+const font_t *ui_big_caller_font(const char *tag, const char *text, int w, int h, int today_h);
+// text in font f and color c at the left edge from y, after tag in a small box centered on it
+void ui_big_caller_draw(int y, const char *tag, const char *text, const font_t *f, color_t c);
 
 // Pick fonts and place the regions; call after gfx_init
 void ui_layout_init(void);
@@ -343,8 +370,15 @@ const char *ui_dual_tag(const ui_dual_t *d, int i);
 void ui_dual_name(const ui_state_t *s, int i, char *buf, size_t len);
 void ui_dual_arrow(int x, int y, int ah, int aw, color_t c);
 void ui_dual_call(int y, const char *tag, const char *caller, uint32_t age_ms, color_t c);
-int ui_dual_right(const font_t *rf, int x_end, int y, int row_h, int min_x, const char *text, color_t c);
+#if CONFIG_BIG_CALLER
+// Caller ID size Large under the panes or the slot list, in the h px from y: the heard slot's callsign after its tag's
+// box, and the newest call heard on one line under it where there is room. False when it isn't drawn (Small, no call,
+// its caller not known yet, transmitting, too little room): the usual lines then
+bool ui_dual_big_caller(const radio_view_t *v, const ui_state_t *s, int y, int h);
 #endif
+#endif
+// Text at the right end of a row, for dual watch and Call history: its left edge, x_end when it doesn't fit
+int ui_dual_right(const font_t *rf, int x_end, int y, int row_h, int min_x, const char *text, color_t c);
 // On the air without PTT: the DMR stack sends data (ARS, SMS, a position, the IP gateway, a roaming probe)
 bool ui_sending_data(const radio_view_t *v);
 void ui_draw_quick(const radio_view_t *v, const ui_state_t *s);

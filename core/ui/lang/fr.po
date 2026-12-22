@@ -4568,6 +4568,16 @@ msgid "Idle steps"
 msgstr "Étapes de repos"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_CALLER_SMALL"
+msgid "Small"
+msgstr "Petit"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_CALLER_LARGE"
+msgid "Large"
+msgstr "Grand"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_SAVER_RAIN"
 msgid "Rain"
 msgstr "Pluie"
@@ -4656,6 +4666,21 @@ msgstr "Texte grand"
 msgctxt "SET_LABEL_HINT_ROW"
 msgid "Hint row"
 msgstr "Ligne d'aide"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_CALL_HISTORY"
+msgid "Call history"
+msgstr "Historique des appels"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_CALLER_ID_SIZE"
+msgid "Caller ID size"
+msgstr "Taille de l'appelant"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_YSF_CALL_SCREEN"
+msgid "YSF call screen"
+msgstr "Écran d'appel YSF"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_DIM_DURING_RECEIVE"

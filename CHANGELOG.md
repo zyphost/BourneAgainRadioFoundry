@@ -29,8 +29,52 @@ repeated here.
 - Settings: no fork byte moved, so settings carry over unchanged. Upstream gave its spare byte 407 to Bluetooth
   options; a record this fork wrote before 2026-12-09 had Dim during receive there, which only a radio with a
   Bluetooth module reads.
-- Sizes: the image of the radio with 720 KB of code space has 156 bytes free (about 8 KB before the sync), so its
-  next feature needs a cut first. The other radio's amateur image has about 58 KB free of 880 KB.
+- Sizes, with #37: the image of the radio with 720 KB of code space has about 1.8 KB free, so its next feature needs a
+  cut first. The other radio's amateur image has about 55 KB free of 880 KB.
+- Three radios keep fewer features in their default images so that these still fit
+  ([feature matrix](docs/feature-matrix.md), [FORK.md](FORK.md#fork-only-changes)): audio linking (USRP) is off on all
+  three, SNMP on one, and Caller ID size and the YSF call screen on another.
+- CI builds that no longer fit after the sync: one radio's maximal build leaves Italian out, and three radios' maximal
+  builds and both Chinese images leave P25 trunking out. The default images keep it.
+
+### Caller ID size, the YSF call screen and Call history (#37)
+
+2026-12-21. Every radio, except where a radio short of flash builds without them by default
+([feature matrix](docs/feature-matrix.md)).
+
+- Settings > Display > Caller ID size: Small (the default) or Large. While a call is heard, Large shows the caller's
+  callsign in the channel name's font wherever the screen has room: on Home under the signal meter for YSF, P25 and
+  NXDN calls, and in dual watch under the channels or the list of slots, after the channel's letter or the slot's
+  number. There, the last call heard keeps one line if there is room. The DMR call screen already shows a short name in
+  large letters. With Large, a longer name shows the callsign in large letters and the rest of the name under the
+  callsign. The option does nothing while transmitting, and with Large text on only the DMR call screen follows it.
+  Build switch `CONFIG_BIG_CALLER`.
+- Settings > Display > YSF call screen, off by default, on radios with YSF. While a YSF voice call plays, the screen
+  shows the call the way a DMR call screen does: the callsign large, then DN or VW with the DG-ID, the caller's
+  distance when sent, and the signal. When the call ends, Home comes back with the call in its last-heard lines. Data
+  calls and calls on another DG-ID stay on Home. Build switch `CONFIG_YSF_CALL_SCREEN`, on by default wherever YSF is
+  unless the radio is short of flash.
+- Settings > Display > Call history, off by default. While no call comes in on a DMR or YSF channel, Home lists the
+  callers heard before the last one, newest first, with how long ago: as many as fit on a tall screen, and the last two
+  or three callers on a small one. Build switch `CONFIG_HOME_HISTORY`.
+- One radio now leaves out audio linking (USRP) by default, to make room for this fork's features
+  ([feature matrix](docs/feature-matrix.md)). Audio linking connects a radio to an AllStarLink or DVSwitch node on a
+  computer over USB. A build with `CONFIG_NET_USRP=y` still has it.
+- Drawing on 16-color screens is faster: a fill writes two pixels a byte.
+- The debug link's `link` section reports how long the last frame took to draw (`ui.draw_us`) and the longest of the
+  last few seconds (`ui.draw_max_us`).
+
+### Dual watch in color, Mono signal boxes (#36)
+
+2026-12-20. Every radio with a color display.
+
+- In a code theme, dual watch uses the theme's colors as the single-channel view does. Each channel's talk group or
+  frequency has the same color as on Home, and the frequency, timeslot and color code line has the color of Home's
+  power and color code line. While a call comes in on one channel, the other channels keep their colors instead of
+  turning gray, and the receiving one is still marked by its green box, the RX pill and the signal meter.
+- In a Mono theme, the signal bars in the list of watch slots are empty boxes that fill as a signal comes in, instead
+  of a flat line under each bar. Where each slot has a single line, the bars are too narrow for a box and keep the
+  line.
 
 ### Code themes (#35)
 

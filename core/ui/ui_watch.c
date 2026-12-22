@@ -49,13 +49,16 @@ typedef struct {
 } watch_form_t;
 
 // The six bars: lit ones in the RX color, the others dim. Where a dim bar would look lit (one bit a pixel, a theme
-// whose line color is its RX color), an unlit bar is its base line
-static void bars(int x, int y, int seg, int pitch, int h, uint8_t lit)
+// whose line color is its RX color), an unlit bar is the empty box a lit one fills, as the RX meter's segments, or
+// its base line where it is too narrow to show a box empty (under 3 px)
+void ui_watch_draw_bars(int x, int y, int seg, int pitch, int h, uint8_t lit)
 {
 	bool flat = gfx_bpp() == 1 || ui_col.line == ui_col.rx;
 	for (int k = 0; k < BARS; k++, x += pitch) {
 		if (k < lit)
 			gfx_fill(x, y, seg, h, ui_col.rx);
+		else if (flat && seg >= 3)
+			gfx_rect(x, y, seg, h, ui_col.line);
 		else if (flat)
 			gfx_hline(x, y + h - 1, seg, ui_col.dim);
 		else
@@ -123,8 +126,8 @@ static color_t row_name(const ui_state_t *s, int i, bool tx, bool rx)
 		return ui_col.name;
 	if (rx)
 		return ui_col.rx;
-	// Another slot has a call: this one steps back
-	return d->rx != UI_DUAL_NONE && d->rx != i && d->pane[d->rx].rx ? ui_col.dim : ui_col.name;
+	// Another slot has a call: this one steps back (not in a theme that keeps every pane in color)
+	return d->rx != UI_DUAL_NONE && d->rx != i && d->pane[d->rx].rx && !ui_dual_full ? ui_col.dim : ui_col.name;
 }
 
 // The slot's tag: its number in a box. Filled for the selected slot (red while it transmits), green while a call
@@ -220,7 +223,7 @@ static void row_two(const radio_view_t *v, const ui_state_t *s, int i, int y, in
 
 	// Line 2
 	int y2 = ty + md->h;
-	bars(fm->bx, y2 + sm->h / 4, fm->seg, fm->pitch, fm->bh, lit);
+	ui_watch_draw_bars(fm->bx, y2 + sm->h / 4, fm->seg, fm->pitch, fm->bh, lit);
 	row_state(s, i, rx, y2, sm->h, fm->sx, true);
 	sb_init(&b, wb, sizeof wb);
 	if (rx)
@@ -230,7 +233,8 @@ static void row_two(const radio_view_t *v, const ui_state_t *s, int i, int y, in
 	else
 		sb_mhz(&b, tx && p->vfo ? v->ch.tx_hz : p->rx_hz);
 	gfx_text_fit(sm, wb, fm->bx - sm->w / 2 - 1 - x0, wf, sizeof wf);
-	gfx_text(sm, x0, y2, wf, rx ? ui_col.caller_live : ui_col.dim);
+	// What PTT talks to in a code theme's talk color, as a pane's second row
+	gfx_text(sm, x0, y2, wf, rx ? ui_col.caller_live : ui_dual_full ? ui_col.talk : ui_col.dim);
 }
 
 // One line a slot: the arrow on the selected slot, the tag, the name, the bars and the state
@@ -267,7 +271,7 @@ static void row_one(const radio_view_t *v, const ui_state_t *s, int i, int y, co
 	gfx_text_fit(nf, wb, room, wf, sizeof wf);
 	gfx_text(nf, fm->nx, y + (rh - rf->h) / 2 + rf->ascent - nf->ascent, wf, nc);
 
-	bars(bx, y + (rh - fm->bh) / 2, fm->seg, fm->pitch, fm->bh, lit);
+	ui_watch_draw_bars(bx, y + (rh - fm->bh) / 2, fm->seg, fm->pitch, fm->bh, lit);
 }
 
 // Under the rows: what is going on (a transmission, talk back, a call coming in; under one-line rows while idle, the
@@ -281,6 +285,8 @@ static void under(const radio_view_t *v, const ui_state_t *s, int y, int lines, 
 	int w = gfx_width();
 	sbuf_t b;
 	color_t c = ui_col.dim;
+	char more[sizeof d->pane[0].detail];	// a code theme's second color: the frequency or the chips
+	more[0] = '\0';
 	if (lines <= 0)
 		return;
 	sb_init(&b, wb, sizeof wb);
@@ -341,20 +347,31 @@ static void under(const radio_view_t *v, const ui_state_t *s, int y, int lines, 
 			sb_str(&b, d->pane[d->rx].caller);
 		}
 	} else if (!two && (lines > 1 || d->calls == 0)) {
+		// The selected slot. In a code theme what PTT talks to takes the talk color and the rest the chip color, as a
+		// pane's second and third rows
 		const ui_dual_pane_t *p = &d->pane[d->sel];
+		sbuf_t mb;
+		sb_init(&mb, more, sizeof more);
+		sbuf_t *rest = ui_dual_full ? &mb : &b;
 		if (p->mode == RADIO_MODE_DMR && !p->vfo) {
 			sb_str(&b, p->target[0] ? p->target : "DMR");
 			sb_str(&b, "  ");
-			sb_mhz(&b, p->rx_hz);
+			sb_mhz(rest, p->rx_hz);
 		} else {
 			sb_mhz(&b, p->rx_hz);
 			sb_str(&b, "  ");
-			sb_str(&b, p->detail);
+			sb_str(rest, p->detail);
 		}
+		if (ui_dual_full)
+			c = ui_col.talk;
 	}
 	if (wb[0]) {
 		gfx_text_fit(sm, wb, w, wf, sizeof wf);
-		gfx_text(sm, 0, y, wf, c);
+		int x = gfx_text(sm, 0, y, wf, c);
+		if (more[0] && x < w) {
+			gfx_text_fit(sm, more, w - x, wf, sizeof wf);
+			gfx_text(sm, x, y, wf, ui_col.chip);
+		}
 		y += sm->h;
 		lines--;
 	}
@@ -429,6 +446,10 @@ __attribute__((noinline)) void ui_draw_home_watch(const radio_view_t *v, const u
 	if (fm.rf == sm)
 		return;
 	y += two ? 2 : 1;
+#if CONFIG_BIG_CALLER
+	if (ui_dual_big_caller(v, s, y, L->hint_y - y))
+		return;		// the caller at Caller ID size Large in the room of the lines under the rows
+#endif
 	int lines = (L->hint_y - y) / sm->h;
 	under(v, s, y, two && lines > 4 ? 4 : lines, two);
 }

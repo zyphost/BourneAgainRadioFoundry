@@ -342,5 +342,30 @@ class Catalogs(unittest.TestCase):
             self.assertGreaterEqual(ids[key], translated)
 
 
+class Distinct(unittest.TestCase):
+    """This fork's: translations that must stay apart, so a bulk edit that catches more entries than meant fails"""
+    def entries(self, *rows):
+        return [(k, en, tr, False) for k, en, tr in rows]
+
+    def test_settings_labels_stay_apart(self):
+        e = self.entries(("SET_LABEL_A", "Send in calls", "X"), ("SET_LABEL_B", "Call screen", "X"))
+        self.assertEqual(len(i18n.check_distinct("xx.po", e)), 1)
+
+    def test_one_english_may_share(self):
+        e = self.entries(("SET_LABEL_A", "Volume", "X"), ("SET_LABEL_B", "Volume", "X"), ("OTHER", "Other", "X"))
+        self.assertEqual(i18n.check_distinct("xx.po", e), [])
+
+    def test_on_and_off_stay_apart(self):
+        e = self.entries(("TOAST_GPS_ON", "GPS on", "X"), ("TOAST_GPS_OFF", "GPS off", "X"))
+        self.assertEqual(len(i18n.check_distinct("xx.po", e)), 1)
+        e = self.entries(("TOAST_GPS_ON", "GPS on", "X"), ("TOAST_GPS_OFF", "GPS off", "Y"))
+        self.assertEqual(i18n.check_distinct("xx.po", e), [])
+
+    def test_untranslated_and_fuzzy_are_skipped(self):
+        e = [("SET_LABEL_A", "A", "", False), ("SET_LABEL_B", "B", "", False), ("X_ON", "x on", "X", True),
+             ("X_OFF", "x off", "X", False)]
+        self.assertEqual(i18n.check_distinct("xx.po", e), [])
+
+
 if __name__ == "__main__":
     unittest.main()

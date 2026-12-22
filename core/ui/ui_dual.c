@@ -1761,6 +1761,18 @@ __attribute__((noinline)) bool ui_dual_tick(const radio_view_t *v, uint32_t now)
 				strcpy(p->caller, caller_buf);
 				dirty = true;
 			}
+#if CONFIG_BIG_CALLER
+			// As caller_text and caller_ysf: a DMR caller by ID or name, a YSF voice call's callsign
+			bool named = x->dmr && (x->src != 0 || x->src_name[0] != '\0');
+#if CONFIG_YSF
+			if (x->ysf)
+				named = x->src_name[0] != '\0' && x->ysf_sub != RADIO_YSF_SUB_DATA;
+#endif
+			if (named != p->named) {
+				p->named = named;
+				dirty = true;
+			}
+#endif
 			if (x->heard || heard == UI_DUAL_NONE)
 				heard = i;
 		}

@@ -151,9 +151,30 @@ uint8_t ui_backlight(void)
 	return (backlight_now > 100u) ? 100u : backlight_now;	// 0xFF: not set yet, full at start-up
 }
 
+// How long drawing a frame takes (this fork's, for the debug link): the last one, and the longest in this window and
+// the one before it, so a read sees the longest of the last 5 to 10 s
+#define DRAW_WINDOW_MS	5000u
+static uint32_t draw_us, draw_max_us, draw_max_prev, draw_win_ms;
+
+static void draw_timed(uint32_t now)
+{
+	uint32_t t0 = hal_micros();
+	ui_app_draw();
+	draw_us = hal_micros() - t0;
+	if (now - draw_win_ms >= DRAW_WINDOW_MS) {
+		draw_max_prev = draw_max_us;
+		draw_max_us = 0;
+		draw_win_ms = now;
+	}
+	if (draw_us > draw_max_us)
+		draw_max_us = draw_us;
+}
+
 void ui_get_status(ui_app_status_t *st)
 {
 	*st = status;
+	st->draw_us = draw_us;
+	st->draw_max_us = draw_max_us > draw_max_prev ? draw_max_us : draw_max_prev;
 	// Before the first frame nothing is filled in
 	if (st->screen == NULL)
 		st->screen = "home";
@@ -262,7 +283,7 @@ static void ui_task(void *arg)
 			dirty = false;
 			last_draw = now;
 			gfx_frame_begin();
-			ui_app_draw();
+			draw_timed(now);
 			gfx_flush();
 		} else if (!have_fb) {
 			dirty = false;

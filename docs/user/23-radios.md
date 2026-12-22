@@ -237,13 +237,13 @@ manual are this size.
 ### DM-1701 languages
 
 The default image is English and Spanish. Chinese builds beside it: the app region is sectors 3-9, 720 KB, and the
-two languages leave room with the debug link on once satellite tracking, NXDN, SNMP and the screensaver are left out
-([the feature matrix](../feature-matrix.md#whole-images)). Pick Chinese as the Radio language when you install with the
+two languages leave room with the debug link on once satellite tracking, NXDN, SNMP, P25 trunking and the screensaver
+are left out ([the feature matrix](../feature-matrix.md#whole-images)). Pick Chinese as the Radio language when you install with the
 web flasher ([Installing](02-installing.md)), or build it:
 
 ```
 make BOARD=dm1701 CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y CONFIG_SATELLITE_TLE=n CONFIG_NXDN=n CONFIG_SNMP=n \
-    CONFIG_SCREENSAVER=n
+    CONFIG_SCREENSAVER=n CONFIG_P25_TRUNK=n
 ```
 
 The CI build (`board.toml [ci] extra`) builds the same image. A Chinese line is 16 pixels high, so while the radio is
@@ -275,6 +275,9 @@ Everything else in the default image stays, including YSF, P25, NXDN and the IP 
 - No APRS iGate (passing heard packets to APRS-IS) in the default image: `CONFIG_APRS_IGATE` is off by default.
 - No vibration motor: **Settings > Sound > Vibrate** isn't in the image.
 - No SNMP, split duplex repeater or rig control over the network in the default image ([DM-1701 SNMP, split duplex and rig control](#dm-1701-snmp-split-duplex-and-rig-control)).
+- No audio linking (USRP, [USB network](15-usb-network.md#linking-audio-allstarlink-and-dvswitch)) in the default image.
+  To add it, build with `CONFIG_NET_USRP=y` and leave another feature out to make room.
+- No **Caller ID size** or **YSF call screen** in the default image (`CONFIG_BIG_CALLER`, `CONFIG_YSF_CALL_SCREEN`).
 
 ### Verified on the DM-1701
 
@@ -462,6 +465,8 @@ Everything else in the default image stays, including YSF, P25, NXDN and the IP 
   nothing; then the module is switched off again. Once heard, the module is powered only while **Settings > Location >
   GPS** is on, which takes effect at once.
 - No SNMP, split duplex repeater or rig control over the network in the default image ([MD-UV380 SNMP, split duplex and rig control](#md-uv380-snmp-split-duplex-and-rig-control)).
+- No audio linking (USRP, [USB network](15-usb-network.md#linking-audio-allstarlink-and-dvswitch)) in the default image.
+  To add it, build with `CONFIG_NET_USRP=y`.
 - Nothing is checked on a radio yet: treat every function as untested.
 
 ## Baofeng DM-32UV
@@ -1079,6 +1084,7 @@ A 128 x 64 monochrome screen.
 
 ### What the MD-9600 lacks today
 
+- No SNMP or audio linking (USRP) in the default image (`CONFIG_SNMP`, `CONFIG_NET_USRP`).
 - No transmit, FM or DMR: it stays refused until a radio confirms the transmit sequence.
 - No CTCSS or DCS: the sub-audio path isn't written.
 - No hotspot, DTMF, USB network or IP services: they all need the transmitter.

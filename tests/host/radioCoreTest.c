@@ -7437,6 +7437,59 @@ static void test_ui_settings(void)
 	packed = sav->rx_audio == 0;		// bits 6-7 are written 0
 	settings_end(0);
 	CHECK(packed);
+
+	// Caller ID size (this fork's): byte 416 bit 1 (Large), beside Dim during receive's bit 0, off in an older record
+	CHECK(ui_svc_setting_get(UI_SET_BIG_CALLER) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_RX_DIM, 1) && ui_svc_setting_set(UI_SET_BIG_CALLER, 1));
+	sav = settings_begin();
+	packed = sav->disp_flags == (SETTINGS_DISP_RX_DIM | SETTINGS_DISP_BIG_CALLER) && SETTINGS_DISP_BIG_CALLER == 0x02u;
+	settings_end(0);
+	CHECK(packed);
+	CHECK(ui_svc_setting_get(UI_SET_BIG_CALLER) == 1 && ui_svc_setting_get(UI_SET_RX_DIM) == 1);
+	CHECK(ui_svc_setting_set(UI_SET_BIG_CALLER, 0) && ui_svc_setting_get(UI_SET_RX_DIM) == 1);	// other bit kept
+	CHECK(ui_svc_setting_set(UI_SET_RX_DIM, 0));
+	sav = settings_begin();
+	packed = sav->disp_flags == 0;
+	settings_end(0);
+	CHECK(packed);
+
+	// YSF call screen (this fork's): bit 2, off in an older record, the other bits kept
+	CHECK(ui_svc_setting_get(UI_SET_YSF_CALL_SCREEN) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_BIG_CALLER, 1) && ui_svc_setting_set(UI_SET_YSF_CALL_SCREEN, 1));
+	sav = settings_begin();
+	packed = sav->disp_flags == (SETTINGS_DISP_BIG_CALLER | SETTINGS_DISP_YSF_CALL) && SETTINGS_DISP_YSF_CALL == 0x04u;
+	settings_end(0);
+	CHECK(packed);
+	CHECK(ui_svc_setting_get(UI_SET_YSF_CALL_SCREEN) == 1);
+	CHECK(ui_svc_setting_set(UI_SET_YSF_CALL_SCREEN, 0) && ui_svc_setting_get(UI_SET_BIG_CALLER) == 1);
+	CHECK(ui_svc_setting_set(UI_SET_BIG_CALLER, 0));
+	sav = settings_begin();
+	packed = sav->disp_flags == 0;
+	settings_end(0);
+	CHECK(packed);
+
+	// Call history (this fork's): bit 5, off in an older record, the other bits kept
+	CHECK(ui_svc_setting_get(UI_SET_HOME_HISTORY) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_BIG_CALLER, 1) && ui_svc_setting_set(UI_SET_HOME_HISTORY, 1));
+	sav = settings_begin();
+	packed = sav->disp_flags == (SETTINGS_DISP_BIG_CALLER | SETTINGS_DISP_HISTORY) && SETTINGS_DISP_HISTORY == 0x20u;
+	settings_end(0);
+	CHECK(packed);
+	CHECK(ui_svc_setting_set(UI_SET_BIG_CALLER, 0) && ui_svc_setting_get(UI_SET_HOME_HISTORY) == 1);
+	CHECK(ui_svc_setting_set(UI_SET_HOME_HISTORY, 0) && ui_svc_setting_get(UI_SET_HOME_HISTORY) == 0);
+
+	// A record from the builds that had more sizes (bits 3-4) reads Large
+	CHECK(ui_svc_setting_set(UI_SET_YSF_CALL_SCREEN, 1));
+	sav = settings_begin();
+	sav->disp_flags = SETTINGS_DISP_BIG_CALLER | SETTINGS_DISP_YSF_CALL | 0x10u;
+	settings_end(0);
+	CHECK(ui_svc_setting_get(UI_SET_BIG_CALLER) == 1);
+	CHECK(ui_svc_setting_set(UI_SET_BIG_CALLER, 0) && ui_svc_setting_get(UI_SET_BIG_CALLER) == 0);
+	sav = settings_begin();
+	packed = sav->disp_flags == SETTINGS_DISP_YSF_CALL;	// the old size is cleared with it
+	settings_end(0);
+	CHECK(packed);
+	CHECK(ui_svc_setting_set(UI_SET_YSF_CALL_SCREEN, 0));
 }
 
 // ---- The DMR data service on the radio core (radio_sm.c's data glue): what it lets out, keyed like PTT, and the
