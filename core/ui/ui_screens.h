@@ -375,8 +375,9 @@ void ui_dual_call(int y, const char *tag, const char *caller, uint32_t age_ms, c
 // its caller not known yet, transmitting, too little room): the usual lines then
 bool ui_dual_big_caller(const radio_view_t *v, const ui_state_t *s, int y, int h);
 #endif
-int ui_dual_right(const font_t *rf, int x_end, int y, int row_h, int min_x, const char *text, color_t c);
 #endif
+// Text at the right end of a row, for dual watch and Call history: its left edge, x_end when it doesn't fit
+int ui_dual_right(const font_t *rf, int x_end, int y, int row_h, int min_x, const char *text, color_t c);
 // On the air without PTT: the DMR stack sends data (ARS, SMS, a position, the IP gateway, a roaming probe)
 bool ui_sending_data(const radio_view_t *v);
 void ui_draw_quick(const radio_view_t *v, const ui_state_t *s);

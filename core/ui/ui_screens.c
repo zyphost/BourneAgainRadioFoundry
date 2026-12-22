@@ -2281,6 +2281,26 @@ static void draw_t3_other(const radio_view_t *v, int y)
 }
 #endif
 
+// Text right-aligned at x_end on a row of font rf that starts at y with height row_h, whole (or one of its
+// alternates) or not at all: returns its left edge, or x_end when it doesn't fit right of min_x
+int ui_dual_right(const font_t *rf, int x_end, int y, int row_h, int min_x, const char *text, color_t c)
+{
+	char fit[48];
+	int room = x_end - min_x;
+	bool more = true;
+	int tw = 0;
+	for (int level = 0; more; level++) {	// the longest alternate that fits
+		gfx_text_alt(text, level, fit, sizeof fit, &more);
+		tw = gfx_text_width(rf, fit);	// pixels: a CJK character is not one cell wide
+		if (tw <= room)
+			break;
+	}
+	if (tw > room || fit[0] == 0)
+		return x_end;
+	gfx_text(rf, x_end - tw, y + (row_h - rf->h + 1) / 2, fit, c);
+	return x_end - tw;
+}
+
 #if CONFIG_HOME_HISTORY
 // A caller in font f and how long ago at the right, on one row; more (NULL: none), with text alternates, goes before the
 // age where it fits: "Joe Smith   TG 91 2m ago"
@@ -3292,26 +3312,6 @@ static int dual_pane_h(const dual_fit_t *ft)
 	if (ft->detail != NULL)
 		h += ft->detail->h * (ft->zone ? 2 : 1);
 	return h;
-}
-
-// Text right-aligned at x_end on a row of font rf that starts at y with height row_h, whole (or one of its
-// alternates) or not at all: returns its left edge, or x_end when it doesn't fit right of min_x
-int ui_dual_right(const font_t *rf, int x_end, int y, int row_h, int min_x, const char *text, color_t c)
-{
-	char fit[48];
-	int room = x_end - min_x;
-	bool more = true;
-	int tw = 0;
-	for (int level = 0; more; level++) {	// the longest alternate that fits
-		gfx_text_alt(text, level, fit, sizeof fit, &more);
-		tw = gfx_text_width(rf, fit);	// pixels: a CJK character is not one cell wide
-		if (tw <= room)
-			break;
-	}
-	if (tw > room || fit[0] == 0)
-		return x_end;
-	gfx_text(rf, x_end - tw, y + (row_h - rf->h + 1) / 2, fit, c);
-	return x_end - tw;
 }
 
 // Where a pane's text starts: right of its tag, which is sized from the layout's name font
