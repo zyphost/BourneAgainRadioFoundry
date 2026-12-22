@@ -3335,6 +3335,11 @@ msgid "Altitude "
 msgstr "海拔 "
 
 #: core/ui/ui_menus.c
+msgctxt "HOTSPOT_BODY_STOPPED"
+msgid "The hotspot is stopped until you select Start hotspot."
+msgstr "热点保持停止，直到你选择“启动热点”。"
+
+#: core/ui/ui_menus.c
 msgctxt "HOTSPOT_BODY_HOW_TO_START"
 msgid "Start MMDVMHost or Pi-Star on a computer on USB: hotspot mode starts by itself."
 msgstr "在 USB 电脑上启动 MMDVMHost 或 Pi-Star：热点模式会自动开始。"
@@ -3490,6 +3495,11 @@ msgid "Switch USB to network"
 msgstr "USB 切到网络"
 
 #: core/ui/ui_menus.c
+msgctxt "HOTSPOT_ROW_START"
+msgid "Start hotspot"
+msgstr "启动热点"
+
+#: core/ui/ui_menus.c
 msgctxt "HOTSPOT_ROW_STOP"
 msgid "Stop hotspot"
 msgstr "停止热点"
@@ -3513,6 +3523,11 @@ msgstr "USB 现为网卡"
 msgctxt "USBNET_TOAST_SERIAL_AGAIN"
 msgid "USB is a serial port again"
 msgstr "USB 已恢复为串口"
+
+#: core/ui/ui_menus.c
+msgctxt "HOTSPOT_TOAST_HOST_CAN_START"
+msgid "The computer can start the hotspot now"
+msgstr "电脑现在可启动热点"
 
 #: core/ui/ui_menus.c
 msgctxt "MYID_LABEL_DMR_ID"

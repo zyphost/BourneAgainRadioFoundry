@@ -1132,6 +1132,21 @@ static const flow_t flows[] = {
 	  "toast=The_SFR_role_sets_the_timeslot ts=1 temporary=0", 2, false },
 #endif
 	{ "15 stop hotspot", "hotspot:on", "ok", "hotspot=0", 2, false },
+	// The stop holds while the host keeps asking (MMDVMHost polls every 250 ms, and a UART port can't tell that it
+	// closed): hotspot mode stays off until Tools > Hotspot > Start hotspot, Hotspot allowed off and on, or a
+	// restart
+	{ "15 stopped hotspot stays stopped", "hotspot:on", "ok hotspot:host wait:1000 hotspot:host",
+	  "hotspot=0 hsheld=1 screen=home", 1, false },
+	{ "15 long Back stops it the same way", "hotspot:on", "long:back hotspot:host", "hotspot=0 hsheld=1", 1, false },
+	{ "15 the hotspot page offers Start hotspot", "hotspot:on ok hotspot:host", "ok 6 3",
+	  "screen=info count=1 focus=Start_hotspot shows=until", 3, false },
+	{ "15 Start hotspot", "hotspot:on ok hotspot:host ok 6 3", "ok",
+	  "hsheld=0 hotspot=0 count=0 toast=The_computer_can_start_the_hotspot_now", 1, false },
+	{ "15 then the host's next request starts it", "hotspot:on ok hotspot:host ok 6 3 ok", "hotspot:host",
+	  "hotspot=1 screen=hotspot", 0, false },
+	{ "15 Hotspot allowed off and on ends the hold", "hotspot:on ok", "ok 7 6 ok ok long:back hotspot:host",
+	  "hotspot=1 hsheld=0", 6, false },
+	{ "15 a restart ends the hold", "hotspot:on ok", "reboot hotspot:host", "hotspot=1", 0, false },
 #if CONFIG_HOTSPOT_YSF
 	// A YSF session: the mode in place of the color code, and the last call's callsign with where it came from
 	{ "15 YSF hotspot screen: a network call", "", "hotspot:ysf", "screen=hotspot shows=YSF shows=Q0TEST shows=Net hides=CC1 hides=DMR",
@@ -1141,6 +1156,7 @@ static const flow_t flows[] = {
 	{ "15 YSF hotspot screen: no call yet", "", "hotspot:ysfidle", "screen=hotspot shows=YSF shows=No_calls_yet hides=DMR", 0,
 	  false },
 	{ "15 stop YSF hotspot", "hotspot:ysf", "ok", "hotspot=0", 2, false },
+	{ "15 stopped YSF hotspot stays stopped", "hotspot:ysf", "ok hotspot:host", "hotspot=0 hsheld=1", 1, false },
 #endif
 	// Tile 4 on a channel copies it to the VFO (docs/spec/dmr-voice.md 2.2); the VFO's own tile 4 stays Mode
 	// The VFO's TX freq tile (5 on FM, 6 on DMR, where a channel has Monitor / Privacy): Up / Down walk the band's

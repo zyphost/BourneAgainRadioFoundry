@@ -4893,7 +4893,8 @@ static const char *info_body(void)
 	}
 	case INFO_HOTSPOT:
 #if CONFIG_HOTSPOT
-		sb_str(&b,
+		sb_str(&b, hostlink_hotspot_held() ?
+			TR(HOTSPOT_BODY_STOPPED, "The hotspot is stopped until you select Start hotspot.") :
 			TR(HOTSPOT_BODY_HOW_TO_START,
 				"Start MMDVMHost or Pi-Star on a computer on USB: hotspot mode starts by itself."));
 #else
@@ -4994,7 +4995,8 @@ static uint16_t info_count(void)
 	if (SFR_VFO_UI)
 		return 2;
 #if CONFIG_HOTSPOT
-	if (ui_frame()->arg == INFO_HOTSPOT && hostlink_mode() == HOSTLINK_HOTSPOT)
+	// Stop hotspot while it runs; Start hotspot while the user's stop holds it off
+	if (ui_frame()->arg == INFO_HOTSPOT && (hostlink_mode() == HOSTLINK_HOTSPOT || hostlink_hotspot_held()))
 		return 1;
 #endif
 #if USB_NET_UI
@@ -5023,6 +5025,12 @@ static void info_item(uint16_t i, ui_item_t *it)
 		str_copy(it->label, sizeof it->label, hostlink_network_mode() ?
 			TR(USBNET_ROW_SWITCH_TO_SERIAL, "Switch USB to serial") :
 			 TR(USBNET_ROW_SWITCH_TO_NETWORK, "Switch USB to network"));
+		return;
+	}
+#endif
+#if CONFIG_HOTSPOT
+	if (hostlink_hotspot_held()) {
+		str_copy(it->label, sizeof it->label, TR(HOTSPOT_ROW_START, "Start hotspot"));
 		return;
 	}
 #endif
@@ -5062,8 +5070,11 @@ static void info_select(uint16_t i, bool hold)
 	}
 #endif
 #if CONFIG_HOTSPOT
-	if (ui_frame()->arg == INFO_HOTSPOT) {
-		hostlink_hotspot_exit();
+	if (ui_frame()->arg == INFO_HOTSPOT && hostlink_hotspot_held()) {
+		hostlink_hotspot_resume();	// hotspot mode starts at the host's next request
+		ui_toast(TR(HOTSPOT_TOAST_HOST_CAN_START, "The computer can start the hotspot now"));
+	} else if (ui_frame()->arg == INFO_HOTSPOT) {
+		hostlink_hotspot_stop();
 		ui_toast(TR(HOTSPOT_TOAST_STOPPED, "Hotspot stopped"));
 	}
 #endif
