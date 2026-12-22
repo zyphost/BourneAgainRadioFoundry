@@ -72,6 +72,9 @@ MAXIMAL_SKIP += RX_AGC VOICE_EQ
 # since the 2026-12-17 sync, the image ran 6,960 bytes over the app region with them
 CONFIG_WATCH_SLOTS ?= n
 MAXIMAL_SKIP += WATCH_SLOTS
+# The large caller ID too (about 2.4 KB): with it the image ran 1,280 bytes over the app region. The maximal build,
+# without satellite tracking, has room for it
+CONFIG_BIG_CALLER ?= n
 # English only (the owner's choice, 2026-11-03)
 CONFIG_LANG_ES ?= n
 # The maximal configuration leaves the other languages and their fonts (about 110 KB) out of its flash check.
