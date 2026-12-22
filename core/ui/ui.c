@@ -172,7 +172,6 @@ void ui_get_status(ui_app_status_t *st)
 	*st = status;
 	st->draw_us = draw_us;
 	st->draw_max_us = draw_max_us > draw_max_prev ? draw_max_us : draw_max_prev;
-	st->big_scaled = ui_big_caller_scaled();
 	// Before the first frame nothing is filled in
 	if (st->screen == NULL)
 		st->screen = "home";

@@ -962,9 +962,7 @@ def test_brightness_override(radio):
 @pytest.mark.feature("big_caller")
 def test_frame_draw_time(home):
     """The link section's frame time (this fork's ui.draw_us, ui.draw_max_us): after keys redraw Home, the last frame
-    took more than 0 us, no longer than the longest of the window, and the longest stays under 100 ms. The large
-    caller ID's own budget (10 ms a frame during a call) is checked by hand with a call on the air (docs/spec/ui.md
-    2.7)."""
+    took more than 0 us, no longer than the longest of the window, and the longest stays under 100 ms."""
     r = home
     if "ui.draw_us" not in ui(r):
         skip("not_built", "a build without ui.draw_us in the link section")

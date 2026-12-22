@@ -61,7 +61,6 @@ typedef struct {
 	// This fork's: the last frame's drawing time and the longest of the last 5 to 10 s, in us (ui.c; 0 before a frame
 	// and in host builds)
 	uint32_t draw_us, draw_max_us;
-	uint32_t big_scaled;	// this fork's: the times the large callsign was scaled from the font (ui_big_caller_scaled)
 	bool strip_drawn;	// the last frame drew the status strip with the state pill or a merged title (P2)
 	bool dual;		// the UI runs dual watch: it has taken over a watch the debug link started
 	int8_t volbar;		// the knob's volume bar shows this step, -1 = not shown

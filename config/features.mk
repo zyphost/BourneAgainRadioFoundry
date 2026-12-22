@@ -171,9 +171,8 @@ CONFIG_FONT_BIG ?= n
 # colors, in place of upstream's mark (core/ui/ui_splash_barf.c, docs/superpowers/specs/2026-11-27-barf-splash-design.md). Off:
 # upstream's splash
 CONFIG_BARF_SPLASH ?= y
-# the fork's large caller ID (Settings > Display, off by default): while a call is played the caller's callsign takes
-# the room the screen can spare, scaled smoothly from the largest font (core/ui/gfx_scale.c, shared with the splash;
-# docs/superpowers/specs/2026-12-20-big-caller-design.md)
+# the fork's Caller ID size (Settings > Display, Small by default): at Large a played call's callsign is drawn in the
+# channel name's font (docs/superpowers/specs/2026-12-20-big-caller-design.md)
 CONFIG_BIG_CALLER ?= y
 # Spanish on the radio (Settings > Display > Language; core/ui/lang/es.po, docs/dev/translating.md). About 28 KB with
 # the lookup and the accented letters of every font (7.5 KB), which the first language brings; each further one adds

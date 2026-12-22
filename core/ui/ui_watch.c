@@ -448,7 +448,7 @@ __attribute__((noinline)) void ui_draw_home_watch(const radio_view_t *v, const u
 	y += two ? 2 : 1;
 #if CONFIG_BIG_CALLER
 	if (ui_dual_big_caller(v, s, y, L->hint_y - y))
-		return;		// the large caller ID in the room of the lines under the rows
+		return;		// the caller at Caller ID size Large in the room of the lines under the rows
 #endif
 	int lines = (L->hint_y - y) / sm->h;
 	under(v, s, y, two && lines > 4 ? 4 : lines, two);

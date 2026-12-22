@@ -6,6 +6,13 @@
 2026-12-20. A new display option the owner asked for after using the code themes. Mockups of the dual watch screens
 were made with the radio's own drawing code (a throwaway build) and shown to the owner, who chose from them.
 
+**Changed 2026-12-21 (the owner's decision).** The callsign scaled to fill the screen, with its sizes Small, Medium and
+Max and a stored copy to draw it fast enough, was built and measured, then dropped: it made a call's frames about 80 ms
+longer on one of the radios and cost 3 KB of flash and up to 8.6 KB of RAM. What ships instead is one setting, Caller
+ID size: Small is the usual caller line, Large the channel name's font, already in the firmware. The screens and the
+rules for when it applies are the ones below, except that the size is a font's (`docs/spec/ui.md` 2.7 is the
+specification); nothing is scaled and the scaler stays the splash's own.
+
 ## Intent
 
 The owner wants to read who is calling from across a room. Today the caller is drawn in the small or large font,

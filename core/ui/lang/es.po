@@ -4223,14 +4223,9 @@ msgid "Small"
 msgstr "Pequeño"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_VALUE_CALLER_MEDIUM"
-msgid "Medium"
-msgstr "Mediano"
-
-#: core/ui/ui_menus.c
-msgctxt "SET_VALUE_CALLER_MAX"
-msgid "Max"
-msgstr "Máx."
+msgctxt "SET_VALUE_CALLER_LARGE"
+msgid "Large"
+msgstr "Grande"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_SAVER_RAIN"
@@ -4323,9 +4318,9 @@ msgid "Hint row"
 msgstr "Ayuda de comandos"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_LABEL_LARGE_CALLER_ID"
-msgid "Large caller ID"
-msgstr "Indicativo grande"
+msgctxt "SET_LABEL_CALLER_ID_SIZE"
+msgid "Caller ID size"
+msgstr "Tamaño del indicativo"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_YSF_CALL_SCREEN"

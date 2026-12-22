@@ -845,21 +845,7 @@ static void test_splash_footer(void)
 }
 
 #if CONFIG_BIG_CALLER
-// The large caller ID (ui_screens.h): which text is drawn large, how large it comes out in a room, and that a
-// one-color theme gets the caller color alone while Dark gets smoothed edges
-static int big_caller_pixels(int x0, int y0, int x1, int y1, int *other)
-{
-	int ink = 0;
-	*other = 0;
-	for (int y = y0; y < y1; y++)
-		for (int x = x0; x < x1; x++) {
-			color_t c = gfx_get_pixel(x, y);
-			ink += c == ui_col.caller_live;
-			*other += c != ui_col.bg && c != ui_col.caller_live;
-		}
-	return ink;
-}
-
+// Caller ID size Large (ui_screens.h): which text is drawn large, and in which font for the room there is
 static void test_big_caller(void)
 {
 	char t[32];
@@ -870,7 +856,6 @@ static void test_big_caller(void)
 	CHECK(ui_big_caller_text(TEXT_ALT_OPEN "Q1ABC Joe TG 91" TEXT_ALT_NEXT "Q1ABC Joe" TEXT_ALT_CLOSE, t, sizeof t) &&
 	      strcmp(t, "Q1ABC") == 0);
 	CHECK(!ui_big_caller_text("", t, sizeof t));
-	CHECK(!ui_big_caller_text("Jos\xe9 net", t, sizeof t));	// a letter the scaler doesn't draw: today's layout
 
 	hal_display_t d = disp;
 	d.width = 240; d.height = 320; d.bpp = 4;
@@ -879,237 +864,15 @@ static void test_big_caller(void)
 	if (!gfx_init(&d))
 		return;		// a build with fewer rows than the panel
 	ui_layout_init();
-	const font_t *f = FONT_AA_LARGEST;
-	int sm = ui_layout.small->h, want = 230 * f->h / (f->w * 5);
-	CHECK(ui_big_caller_size(NULL, "Q1ABC", 230, 100, sm) == (want < 100 ? want : 100));
-	CHECK(ui_big_caller_size(NULL, "Q1ABC", 230, 40, sm) == 40);
-	int nine = ui_big_caller_size(NULL, "VE3/Q1ABC", 230, 100, sm);
-	CHECK(nine > 0 && nine < want && 9 * (f->w * nine / f->h) <= 230);
-	CHECK(ui_big_caller_size("B", "Q1ABC", 230, 100, sm) < want);
-	CHECK(ui_big_caller_size(NULL, "Q1ABC", 230, (3 * sm + 1) / 2 - 1, sm) == 0);	// under 1.5x today's caller
-
-	int other;
-	ui_theme_set(UI_THEME_MONO);
-	gfx_clear(ui_col.bg);
-	ui_big_caller_draw(5, 10, NULL, "Q1ABC", 60, ui_col.caller_live);
-	CHECK(big_caller_pixels(0, 0, 240, 100, &other) > 200 && other == 0);
-	ui_theme_set(UI_THEME_DARK);
-	gfx_clear(ui_col.bg);
-	ui_big_caller_draw(5, 10, "B", "Q1ABC", 60, ui_col.caller_live);
-	CHECK(big_caller_pixels(40, 0, 240, 100, &other) > 200 && other > 0);
-	gfx_clear(ui_col.bg);
-}
-#endif
-
-#if CONFIG_BARF_SPLASH || CONFIG_BIG_CALLER
-// gfx_text_scaled: every pixel it reports lies in the scaled cells, solid inside and partial on the edges
-struct scaled_acc { int x0, y0, x1, y1, n, full, part; };
-
-static void scaled_plot(int x, int y, int c, void *ctx)
-{
-	struct scaled_acc *a = ctx;
-	a->n++;
-	a->full += c == 256;
-	a->part += c > 0 && c < 256;
-	if (x < a->x0 || x >= a->x1 || y < a->y0 || y >= a->y1 || c <= 0 || c > 256)
-		a->x0 = -1000;	// out of the cells or out of range: fails below
-}
-
-static void test_text_scaled(void)
-{
-	const font_t *f = FONT_AA_LARGEST;
-	int cw = f->w * 48 / f->h;
-	struct scaled_acc a = { 10, 20, 10 + 2 * cw, 20 + 48, 0, 0, 0 };
-	CHECK(gfx_text_scaled(f, 10, 20, "Q1", 48, scaled_plot, &a) == 10 + 2 * cw);
-	CHECK(a.x0 == 10);
-	CHECK(a.n > 0 && a.full > 0 && a.part > 0);
-}
-
-// The scaler's math written plainly, a pixel at a time: gfx_text_scaled must report exactly these pixels, so a faster
-// loop can't change what the splash or the large caller ID look like
-static int ref_coverage(const font_t *f, const uint8_t *g, int top, int rows, int cx, int cy)
-{
-	if (g == NULL || cx < 0 || cx >= f->w || cy < top || cy >= top + rows)
-		return 0;
-	const uint8_t *row = g + (cy - top) * ((f->w * f->bpp + 7) / 8);
-	if (f->bpp == 1)
-		return ((row[cx / 8] >> (7 - cx % 8)) & 1) * 255;
-	return ((row[cx / 4] >> (6 - 2 * (cx % 4))) & 3) * 85;
-}
-
-struct scaled_log { int n, bad; int x[4096], y[4096], c[4096]; };
-
-static void ref_text_scaled(const font_t *f, int x, int y, const char *t, int ch, struct scaled_log *l)
-{
-	int cw = f->w * ch / f->h;
-	for (; *t != '\0'; t++, x += cw) {
-		int top, rows;
-		const uint8_t *g = font_glyph(f, (uint8_t)*t, &top, &rows);
-		for (int py = 0; py < ch; py++)
-			for (int px = 0; px < cw; px++) {
-				int u = (2 * px + 1) * f->h * 128 / ch - 128, v = (2 * py + 1) * f->h * 128 / ch - 128;
-				int x0 = u >> 8, y0 = v >> 8, fx = u & 255, fy = v & 255;
-				int a = ref_coverage(f, g, top, rows, x0, y0) * (256 - fx) + ref_coverage(f, g, top, rows, x0 + 1, y0) * fx;
-				int b = ref_coverage(f, g, top, rows, x0, y0 + 1) * (256 - fx) +
-					ref_coverage(f, g, top, rows, x0 + 1, y0 + 1) * fx;
-				int c = (int)(((int64_t)a * (256 - fy) + (int64_t)b * fy) >> 16);
-				c = (c - 128) * 2 + 128;
-				if (c > 0 && l->n < 4096) {
-					l->x[l->n] = x + px;
-					l->y[l->n] = y + py;
-					l->c[l->n++] = c > 255 ? 256 : c;
-				}
-			}
-	}
-}
-
-static struct scaled_log ref_log;
-static int got_i;
-
-static void scaled_compare(int x, int y, int c, void *ctx)
-{
-	struct scaled_log *l = ctx;
-	if (got_i >= l->n || l->x[got_i] != x || l->y[got_i] != y || l->c[got_i] != c)
-		l->bad++;
-	got_i++;
-}
-
-static void test_text_scaled_exact(void)
-{
-	const font_t *fonts[] = { &font_12x24, &font_6x12, FONT_AA_LARGEST, &font_aa_8x16 };
-	const char *texts[] = { "Q1", "/3", "W ", "g~" };
-	int checked = 0;
-	for (size_t i = 0; i < sizeof fonts / sizeof fonts[0]; i++)
-		for (size_t j = 0; j < sizeof texts / sizeof texts[0]; j++)
-			for (int ch = 5; ch <= 61; ch += 4) {
-				ref_log.n = ref_log.bad = 0;
-				ref_text_scaled(fonts[i], -3, 7, texts[j], ch, &ref_log);
-				if (ref_log.n >= 4096)
-					continue;	// too many pixels for the log: a smaller size covers the same math
-				got_i = 0;
-				gfx_text_scaled(fonts[i], -3, 7, texts[j], ch, scaled_compare, &ref_log);
-				CHECK(ref_log.bad == 0 && got_i == ref_log.n);
-				checked++;
-			}
-	CHECK(checked > 150);
-}
-#endif
-
-#if CONFIG_BIG_CALLER
-// gfx_text_scaled_draw (the large caller ID's stored copy): exactly the pixels the plain scaler draws with the large
-// caller's ink (thirds of coverage when smoothed, else ink from half coverage), on the first draw and from the copy
-// after it, over a background with something under part of the text. The font is scaled again only when the text,
-// font, height or smoothing change; a copy too small draws straight from the font each time
-static bool store_smooth;
-
-static void store_ref_plot(int x, int y, int c, void *ctx)
-{
-	color_t fg = *(const color_t *)ctx;
-#if CONFIG_FONT_AA
-	if (store_smooth) {
-		unsigned a = (unsigned)(c * 3 + 128) / 256;
-		if (a >= 3)
-			gfx_pixel(x, y, fg);
-		else if (a > 0)
-			gfx_pixel_edge(x, y, fg, a);
-		return;
-	}
-#endif
-	if (c >= 128)
-		gfx_pixel(x, y, fg);
-}
-
-static color_t store_a[160 * 120], store_b[160 * 120];
-
-static void store_scene(void)
-{
-	gfx_clear(RGB565(0, 0, 40));
-	gfx_fill(30, 40, 50, 20, RGB565(200, 120, 0));
-}
-
-static void store_grab(color_t *out)
-{
-	for (int y = 0; y < gfx_height(); y++)
-		for (int x = 0; x < gfx_width(); x++)
-			out[y * gfx_width() + x] = gfx_get_pixel(x, y);
-}
-
-static bool store_same(void)
-{
-	return memcmp(store_a, store_b, sizeof(color_t) * (size_t)(gfx_width() * gfx_height())) == 0;
-}
-
-// The text drawn plainly into store_a, then from k into store_b; true when both frames match
-static bool store_draw(gfx_scaled_t *k, const font_t *f, int x, int y, const char *t, int ch, color_t fg)
-{
-	store_scene();
-	CHECK(gfx_text_scaled(f, x, y, t, ch, store_ref_plot, &fg) == x + f->w * ch / f->h * (int)strlen(t));
-	store_grab(store_a);
-	store_scene();
-	CHECK(gfx_text_scaled_draw(k, f, x, y, t, ch, store_smooth, fg) == x + f->w * ch / f->h * (int)strlen(t));
-	store_grab(store_b);
-	return store_same();
-}
-
-static void test_scaled_store(void)
-{
-	static uint8_t buf[4096];
-	const font_t *fonts[] = { &font_12x24, FONT_AA_LARGEST };
-	const char *texts[] = { "Q1ABC", "VE3/Q1ABC", "W" };
-	const int sizes[] = { 20, 37, 64 };
-	const color_t fg = RGB565(40, 220, 90), fg2 = RGB565(250, 250, 250);
-	int stored = 0, direct = 0;
-	for (int bpp = 4; bpp <= 16; bpp += 12) {
-		hal_display_t d = disp;
-		d.width = 160; d.height = 120; d.bpp = (uint8_t)bpp;
-		d.inset_top = d.inset_bottom = d.inset_left = d.inset_right = 0;
-		d.flush_indexed = d_flush_indexed;
-		CHECK(gfx_init(&d));
-		for (int smooth = 0; smooth <= CONFIG_FONT_AA; smooth++) {
-			store_smooth = smooth != 0;
-			for (size_t i = 0; i < sizeof fonts / sizeof fonts[0]; i++)
-				for (size_t j = 0; j < sizeof texts / sizeof texts[0]; j++)
-					for (size_t s = 0; s < sizeof sizes / sizeof sizes[0]; s++) {
-						gfx_scaled_t k = { .buf = buf, .cap = sizeof buf };
-						const font_t *f = fonts[i];
-						const char *t = texts[j];
-						int ch = sizes[s];
-						CHECK(store_draw(&k, f, 3, 30, t, ch, fg) && k.scaled == 1);
-						bool fits = k.valid != 0;
-						stored += fits;
-						direct += !fits;
-						// Again, then in another place and color: from the copy when it fits
-						CHECK(store_draw(&k, f, 3, 30, t, ch, fg) && k.scaled == (fits ? 1u : 2u));
-						CHECK(store_draw(&k, f, -7, 51, t, ch, fg2) && k.scaled == (fits ? 1u : 3u));
-						// Another text, height, font or smoothing: scaled again
-						uint32_t n = k.scaled;
-						CHECK(store_draw(&k, f, 3, 30, "K0EHT", ch, fg) && k.scaled == n + 1);
-						CHECK(store_draw(&k, f, 3, 30, t, ch, fg) && k.scaled == n + 2);
-						CHECK(store_draw(&k, f, 3, 30, t, ch + 1, fg) && k.scaled == n + 3);
-						CHECK(store_draw(&k, fonts[1 - i], 3, 30, t, ch + 1, fg) && k.scaled == n + 4);
-#if CONFIG_FONT_AA
-						store_smooth = !store_smooth;
-						CHECK(store_draw(&k, fonts[1 - i], 3, 30, t, ch + 1, fg) && k.scaled == n + 5);
-						store_smooth = smooth != 0;
-#endif
-					}
-			// A copy too small: straight from the font every time, the same pixels
-			gfx_scaled_t tiny = { .buf = buf, .cap = 8 };
-			CHECK(store_draw(&tiny, &font_12x24, 3, 30, "Q1ABC", 24, fg) && tiny.valid == 0 && tiny.scaled == 1);
-			CHECK(store_draw(&tiny, &font_12x24, 3, 30, "Q1ABC", 24, fg) && tiny.scaled == 2);
-			// No buffer (a board with no RAM for it): straight from the font every time
-			gfx_scaled_t none = { 0 };
-			CHECK(store_draw(&none, &font_12x24, 3, 30, "Q1ABC", 24, fg) && none.valid == 0 && none.scaled == 1);
-			CHECK(store_draw(&none, &font_12x24, 3, 30, "", 24, fg) && none.valid == 0 && none.scaled == 2);
-			// Longer than the key holds: drawn, never matched
-			gfx_scaled_t k = { .buf = buf, .cap = sizeof buf };
-			const char *lng = "Q1ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-			CHECK(store_draw(&k, &font_6x12, 0, 0, lng, 6, fg) && k.valid == 0 && k.scaled == 1);
-			CHECK(store_draw(&k, &font_6x12, 0, 0, lng, 6, fg) && k.scaled == 2);
-		}
-	}
-	CHECK(stored > 20 && direct > 2);
-	gfx_init(&disp);
+	const font_t *sm = ui_layout.small, *md = ui_layout.medium, *lg = ui_layout.large;
+	int wl = gfx_text_width(lg, "Q1ABC"), wm = gfx_text_width(md, "Q1ABC");
+	CHECK(ui_big_caller_font(NULL, "Q1ABC", wl, lg->h, sm->h) == lg);
+	CHECK(ui_big_caller_font(NULL, "Q1ABC", wl - 1, lg->h, sm->h) == md);	// too wide for the large font
+	CHECK(ui_big_caller_font(NULL, "Q1ABC", wl, lg->h - 1, sm->h) == md);	// too tall
+	CHECK(ui_big_caller_font("B", "Q1ABC", wl, lg->h, sm->h) == md);	// the tag takes some of the width
+	CHECK(ui_big_caller_font(NULL, "Q1ABC", wl - 1, lg->h, md->h) == NULL);	// no larger than the usual caller
+	CHECK(ui_big_caller_font(NULL, "Q1ABC", wm - 1, lg->h, sm->h) == NULL);
+	CHECK(ui_big_caller_font(NULL, "Q1ABC", wl, md->h - 1, sm->h) == NULL);
 }
 #endif
 
@@ -1142,79 +905,6 @@ static void test_fill_nibbles(void)
 	CHECK(bad == 0);
 	gfx_init(&disp);
 }
-
-#if CONFIG_BIG_CALLER
-// gfx_pixels: the same pixels as one gfx_pixel each, clipped to the screen and to gfx_clip
-static void test_pixel_runs(void)
-{
-	static color_t one[40 * 6];
-	const color_t bg = RGB565(0, 0, 80), c = RGB565(250, 200, 0);
-	int bad = 0;
-	for (int bpp = 4; bpp <= 16; bpp += 12) {
-		small_panel(40, 6, bpp);
-		for (int clip = 0; clip <= 1; clip++)
-			for (int y = -1; y <= 6; y++)
-				for (int x0 = -6; x0 < 42; x0 += 3)
-					for (int n = 0; n < 13; n++) {
-						for (int pass = 0; pass < 2; pass++) {
-							gfx_clear(bg);
-							if (clip)
-								gfx_clip(5, 1, 27, 4);
-							if (pass == 0)
-								for (int i = 0; i < n; i++)
-									gfx_pixel(x0 + i, y, c);
-							else
-								gfx_pixels(x0, y, n, c);
-							gfx_clip_off();
-							for (int py = 0; py < 6; py++)
-								for (int px = 0; px < 40; px++) {
-									if (pass == 0)
-										one[py * 40 + px] = gfx_get_pixel(px, py);
-									else
-										bad += gfx_get_pixel(px, py) != one[py * 40 + px];
-								}
-						}
-					}
-	}
-	CHECK(bad == 0);
-	gfx_init(&disp);
-}
-#endif
-
-#if CONFIG_FONT_AA
-static color_t blend3(color_t fg, color_t bg, unsigned a)
-{
-	unsigned r = ((fg >> 11) * a + (bg >> 11) * (3u - a) + 1u) / 3u;
-	unsigned g = (((fg >> 5) & 0x3Fu) * a + ((bg >> 5) & 0x3Fu) * (3u - a) + 1u) / 3u;
-	unsigned b = ((fg & 0x1Fu) * a + (bg & 0x1Fu) * (3u - a) + 1u) / 3u;
-	return (color_t)(r << 11 | g << 5 | b);
-}
-
-// An edge pixel on a 16-color panel with room in its palette is the blend over what is under it: over two backgrounds
-// in one frame, and after a clear that starts the palette over and gives other colors the first entries
-static void test_edge_shades(void)
-{
-	const color_t fg = RGB565(40, 220, 90), bg1 = RGB565(0, 0, 0), bg2 = RGB565(0, 0, 160);
-	small_panel(40, 4, 4);
-	for (unsigned a = 1; a <= 2; a++) {
-		gfx_clear(bg1);
-		gfx_fill(20, 0, 20, 4, bg2);
-		gfx_pixel_edge(5, 1, fg, a);
-		gfx_pixel_edge(25, 1, fg, a);
-		gfx_pixel_edge(6, 2, fg, a);
-		CHECK(gfx_get_pixel(5, 1) == blend3(fg, bg1, a));
-		CHECK(gfx_get_pixel(25, 1) == blend3(fg, bg2, a));
-		CHECK(gfx_get_pixel(6, 2) == blend3(fg, bg1, a));
-		gfx_clear(bg1);
-		gfx_fill(0, 3, 10, 1, RGB565(250, 0, 0));
-		gfx_fill(10, 3, 10, 1, RGB565(250, 250, 250));
-		gfx_pixel_edge(5, 1, fg, a);
-		CHECK(gfx_get_pixel(5, 1) == blend3(fg, bg1, a));
-		CHECK(gfx_get_pixel(5, 3) == RGB565(250, 0, 0) && gfx_get_pixel(15, 3) == RGB565(250, 250, 250));
-	}
-	gfx_init(&disp);
-}
-#endif
 
 static void test_aa_text(void)
 {
@@ -1612,19 +1302,6 @@ int main(void)
 	test_safe_area();
 	test_aa_text();
 	test_fill_nibbles();
-#if CONFIG_BIG_CALLER
-	test_pixel_runs();
-#endif
-#if CONFIG_FONT_AA
-	test_edge_shades();
-#endif
-#if CONFIG_BARF_SPLASH || CONFIG_BIG_CALLER
-	test_text_scaled();
-	test_text_scaled_exact();
-#if CONFIG_BIG_CALLER
-	test_scaled_store();
-#endif
-#endif
 	test_splash_footer();
 	test_pass_wait();
 	test_flush_bands();

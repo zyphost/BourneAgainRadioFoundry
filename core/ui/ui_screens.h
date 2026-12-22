@@ -272,33 +272,22 @@ static inline uint8_t ui_theme_fallback(uint8_t theme)
 // channel number, and whether the status strip is filled with it. Both re-apply the theme's colors
 void ui_accent_set(uint8_t accent);
 void ui_strip_set(bool filled);
-// Large caller ID (this fork's, Settings > Display; CONFIG_BIG_CALLER): while a call is played the caller's callsign
-// takes the room the screen can spare. Always off without the switch
-void ui_big_caller_set(uint8_t level);	// 0 off, 1 Small, 2 Medium, 3 Max (UI_SET_BIG_CALLER)
-uint8_t ui_big_caller_level_get(void);
+// Caller ID size (this fork's, Settings > Display; CONFIG_BIG_CALLER): at Large, a played call's callsign is drawn in
+// the channel name's font where the screen has room. Always Small, the usual caller lines, without the switch
+void ui_big_caller_set(bool large);	// UI_SET_BIG_CALLER
 bool ui_big_caller_on(void);
 // YSF call screen (this fork's, Settings > Display; CONFIG_YSF_CALL_SCREEN): a played YSF voice call takes over the
 // single-channel view as a DMR call does. Always off without the switch
 void ui_ysf_call_set(bool on);
 bool ui_ysf_call_on(void);
 // The text drawn large for a caller as shown (its last text alternate: the caller without where the call goes): its
-// first word when that has a digit (a callsign, or an ID), else all of it. False when there is none, or when it has a
-// character the scaler doesn't draw (outside printable ASCII): the screen keeps its usual layout
+// first word when that has a digit (a callsign, or an ID), else all of it. False when there is none
 bool ui_big_caller_text(const char *name, char *out, size_t len);
-// The cell height text gets in a w x h room, after the box for tag (NULL for none): the largest whose width fits,
-// at most h. 0 when that is under 1.5 times today_h, the height of the font the screen draws the caller in today
-int ui_big_caller_size(const char *tag, const char *text, int w, int h, int today_h);
-// The height to draw for the size the screen found (ui_big_caller_size, its Max): half of it at Small, three quarters at
-// Medium, all of it at Max, never under 1.5 times today_h (the large callsign's floor). The screen decides its layout
-// on Max and centers the smaller callsign in the same room
-int ui_big_caller_level(int ch, int today_h);
-// text at cell height ch in color c from x, y, after tag in a small box centered on it. Two colors on a one-color
-// theme and where the layout's fonts aren't smoothed; smoothed edges elsewhere. Scaled once and copied after that
-// while text, ch and the theme's smoothing stay the same (gfx_text_scaled_draw)
-void ui_big_caller_draw(int x, int y, const char *tag, const char *text, int ch, color_t c);
-// The times the large callsign was scaled from the font (the debug link's ui.big_scaled): it grows once a caller or
-// size, not once a frame. 0 without CONFIG_BIG_CALLER
-uint32_t ui_big_caller_scaled(void);
+// The font for text in a w x h room, after the box for tag (NULL for none): the layout's large font, else its medium
+// one. NULL when neither fits or is larger than today_h, the height of the font the screen draws the caller in at Small
+const font_t *ui_big_caller_font(const char *tag, const char *text, int w, int h, int today_h);
+// text in font f and color c at the left edge from y, after tag in a small box centered on it
+void ui_big_caller_draw(int y, const char *tag, const char *text, const font_t *f, color_t c);
 
 // Pick fonts and place the regions; call after gfx_init
 void ui_layout_init(void);
@@ -376,9 +365,9 @@ void ui_dual_name(const ui_state_t *s, int i, char *buf, size_t len);
 void ui_dual_arrow(int x, int y, int ah, int aw, color_t c);
 void ui_dual_call(int y, const char *tag, const char *caller, uint32_t age_ms, color_t c);
 #if CONFIG_BIG_CALLER
-// Large caller ID under the panes or the slot list, in the h px from y: the heard slot's callsign in its tag's box, and
-// the newest call heard on one line under it while the callsign keeps 3 small lines' height. False when it isn't
-// drawn (the option off, no call, its caller not known yet, transmitting, too little room): the usual lines then
+// Caller ID size Large under the panes or the slot list, in the h px from y: the heard slot's callsign after its tag's
+// box, and the newest call heard on one line under it where there is room. False when it isn't drawn (Small, no call,
+// its caller not known yet, transmitting, too little room): the usual lines then
 bool ui_dual_big_caller(const radio_view_t *v, const ui_state_t *s, int y, int h);
 #endif
 int ui_dual_right(const font_t *rf, int x_end, int y, int row_h, int min_x, const char *text, color_t c);

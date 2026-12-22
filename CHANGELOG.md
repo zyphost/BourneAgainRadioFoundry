@@ -14,34 +14,26 @@ repeated here.
 
 ## Unreleased
 
-### Large caller ID (#37)
+### Caller ID size and the YSF call screen (#37)
 
-2026-12-20. Every radio.
+2026-12-21. Every radio, except where a radio short of flash builds without them by default
+([feature matrix](docs/feature-matrix.md)).
 
-- Settings > Display > Large caller ID: Off (the default), Small, Medium or Max. While a call is heard, the caller's
-  callsign fills the room the screen can spare, readable from across a room. Max draws the callsign as large as fits,
-  Medium at three quarters of that size and Small at half, always clearly larger than the usual text. On the DMR call
-  screen the callsign goes above the details, with the rest of the name under the callsign; on Home, under the signal
-  meter for YSF, P25 and NXDN calls; in dual watch, under the channels or the list of slots, after the channel's
-  letter or the slot's number. There, the last call heard keeps one line when the callsign is still large with that
-  line. A long callsign is drawn smaller, never cut, and a screen with no room for a larger callsign keeps its usual
-  layout. The screen goes back to normal when the call ends. The option does nothing while transmitting, and with
-  Large text on only the DMR and YSF call screens show the larger callsign.
-- The callsign is drawn smoothly from the largest font, in the caller's color, and in a Mono or Night theme in its two
-  colors only. An emergency call keeps the warning color.
-- On a call's later frames the large callsign is copied, not scaled again, so a call's frames take about as long as
-  without it. Radios without the RAM for the copy scale the callsign on every frame, and one radio short of flash
-  builds without the option by default ([feature matrix](docs/feature-matrix.md)).
-- Drawing on 16-color screens is faster: a fill writes two pixels a byte, and smoothed text reuses its edge shades.
-- The debug link's `link` section reports how long the last frame took to draw (`ui.draw_us`), the longest of the
-  last few seconds (`ui.draw_max_us`) and how many times the large callsign was scaled (`ui.big_scaled`).
-- Build switch `CONFIG_BIG_CALLER`, on by default. The splash's scaler is now shared code, so the two switches don't
-  pay for it twice.
+- Settings > Display > Caller ID size: Small (the default) or Large. While a call is heard, Large shows the caller's
+  callsign in the channel name's font wherever the screen has room: on Home under the signal meter for YSF, P25 and
+  NXDN calls, and in dual watch under the channels or the list of slots, after the channel's letter or the slot's
+  number. There, the last call heard keeps one line if there is room. The DMR call screen already shows a short name in
+  large letters. With Large, a longer name shows the callsign in large letters and the rest of the name under the
+  callsign. The option does nothing while transmitting, and with Large text on only the DMR call screen follows it.
+  Build switch `CONFIG_BIG_CALLER`.
 - Settings > Display > YSF call screen, off by default, on radios with YSF. While a YSF voice call plays, the screen
   shows the call the way a DMR call screen does: the callsign large, then DN or VW with the DG-ID, the caller's
-  distance when sent, and the signal. When the call ends, Home comes back with the call in its last-heard lines. With
-  Large caller ID set to a size, the callsign is drawn at that size. Data calls and calls on another DG-ID stay on
-  Home. Build switch `CONFIG_YSF_CALL_SCREEN`, on wherever YSF is.
+  distance when sent, and the signal. When the call ends, Home comes back with the call in its last-heard lines. Data
+  calls and calls on another DG-ID stay on Home. Build switch `CONFIG_YSF_CALL_SCREEN`, on by default wherever YSF is
+  unless the radio is short of flash.
+- Drawing on 16-color screens is faster: a fill writes two pixels a byte.
+- The debug link's `link` section reports how long the last frame took to draw (`ui.draw_us`) and the longest of the
+  last few seconds (`ui.draw_max_us`).
 
 ### Dual watch in color, Mono signal boxes (#36)
 

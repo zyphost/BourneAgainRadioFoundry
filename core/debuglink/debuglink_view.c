@@ -413,8 +413,8 @@ static void link_section(dl_text_t *t)
 		(unsigned)u.depth, (unsigned)u.focus, (unsigned)u.count, (unsigned)u.locked, u.unlock_key, u.ab_key, (unsigned)u.gps);
 	dl_text(t, "ui.banner=%s\nui.toast=%s\nui.query=%s\nui.draws=%u\nui.dual=%u\n", u.banner, u.toast, u.query,
 		(unsigned)u.draws, u.dual);
-	dl_text(t, "ui.draw_us=%u\nui.draw_max_us=%u\nui.big_scaled=%u\n", (unsigned)u.draw_us,	// this fork's
-		(unsigned)u.draw_max_us, (unsigned)u.big_scaled);
+	dl_text(t, "ui.draw_us=%u\nui.draw_max_us=%u\n", (unsigned)u.draw_us,	// this fork's
+		(unsigned)u.draw_max_us);
 	dl_text(t, "input.idle_ms=%u\nui.backlight=%u\n", (unsigned)input_idle_ms(), ui_backlight());
 #if CONFIG_SCREENSAVER
 	dl_text(t, "ui.saver_left_s=%u\n", (unsigned)u.saver_left_s);	// this fork's: Screensaver time's seconds left

@@ -128,16 +128,15 @@ and both names in one font (the largest both fit, never smaller than row 2; a lo
 
 Every screen in every class is in the gallery (`docs/ux/screens/*/home_dual*.png`, `dual_*.png`).
 
-### 3.3 Large caller ID
+### 3.3 Caller ID size Large
 
-With Settings › Display › Large caller ID set to a size, while the heard pane receives a call whose caller is known (a DMR ID or
-name, a YSF voice call's callsign), the lines under the panes give way to the callsign: the pane's letter in a small
-box, then the callsign as large as fits the width and the room at Max, half or three quarters of that at Small or
-Medium ([ui.md](../spec/ui.md) 2.7). The newest call heard keeps one line at the bottom while the callsign at Max stays
-at least 3 times the small font's height with that line taken. A room
-that gives under 1.5 times the font the caller is drawn in today (the 160x128 class's single line) keeps the usual
-lines. When the call ends the lines come back. Never while transmitting or with Large text on. The slot list does the
-same under its rows, after the slot's number (section 8). Gallery: `home_dual_big`, `home_watch4_big`.
+With Settings › Display › Caller ID size set to Large, while the heard pane receives a call whose caller is known (a DMR
+ID or name, a YSF voice call's callsign), the lines under the panes give way to the callsign: the pane's letter in a
+small box, then the callsign in the channel name's font, or the medium font where that one doesn't fit
+([ui.md](../spec/ui.md) 2.7). The newest call heard keeps one line at the bottom where there is room. Where no larger
+font fits (the 160x128 class's single line) the usual lines stay. When the call ends the lines come back. Never while
+transmitting or with Large text on. The slot list does the same under its rows, after the slot's number (section 8).
+Gallery: `home_dual_big`, `home_watch4_big`.
 
 ## 4. Keys while it runs
 

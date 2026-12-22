@@ -7174,10 +7174,9 @@ static const int16_t v_blink[] = { 0, 2, 5, 10 };
 static const tr_id_t n_blink[] = { TRN(VALUE_OFF, "Off"), TRX(VALUE_2_S, "2 s"), TRX(VALUE_5_S, "5 s"), TRX(VALUE_10_S, "10 s") };
 #endif
 #if CONFIG_BIG_CALLER
-// Large caller ID's sizes: half, three quarters and all of the size that fits (this fork's)
-static const int16_t v_big_caller[] = { 0, 1, 2, 3 };
-static const tr_id_t n_big_caller[] = { TRN(VALUE_OFF, "Off"), TRN(SET_VALUE_CALLER_SMALL, "Small"),
-	TRN(SET_VALUE_CALLER_MEDIUM, "Medium"), TRN(SET_VALUE_CALLER_MAX, "Max") };
+// Caller ID size (this fork's)
+static const int16_t v_big_caller[] = { 0, 1 };
+static const tr_id_t n_big_caller[] = { TRN(SET_VALUE_CALLER_SMALL, "Small"), TRN(SET_VALUE_CALLER_LARGE, "Large") };
 #endif
 // The screensaver (the backlight's off step as falling characters): its mode, color, speed and density. A value past
 // these, set over the debug link, shows as its number
@@ -7219,11 +7218,11 @@ static const set_item_t s_display[] = {
 #endif
 #if CONFIG_BIG_CALLER
 	// This fork's, above Dim during receive so the rows from Language up keep their places
-	LIST(TRN(SET_LABEL_LARGE_CALLER_ID, "Large caller ID"), "callsign caller call big distance read size",
+	LIST(TRN(SET_LABEL_CALLER_ID_SIZE, "Caller ID size"), "callsign caller call big large distance read",
 		UI_SET_BIG_CALLER, v_big_caller, n_big_caller),
 #endif
 #if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
-	// This fork's, under Large caller ID: a played YSF call takes over the screen as a DMR call does
+	// This fork's, under Caller ID size: a played YSF call takes over the screen as a DMR call does
 	TOGGLE(TRN(SET_LABEL_YSF_CALL_SCREEN, "YSF call screen"), "callsign caller call C4FM fusion", UI_SET_YSF_CALL_SCREEN),
 #endif
 	// This fork's, above Standby blink so the rows from Language up keep their places: hidden where the display

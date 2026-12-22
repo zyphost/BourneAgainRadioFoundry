@@ -330,31 +330,25 @@ void ui_strip_set(bool filled)
 }
 
 #if CONFIG_BIG_CALLER
-static uint8_t big_caller;	// 0 off, 1 Small, 2 Medium, 3 Max
-static bool big_aa;	// the layout's fonts are smoothed (ui_layout_init): the large caller's edges are too
+static bool big_caller;
 #endif
 
-void ui_big_caller_set(uint8_t level)
+void ui_big_caller_set(bool large)
 {
 #if CONFIG_BIG_CALLER
-	big_caller = level <= 3 ? level : 0;
+	big_caller = large;
 #else
-	(void)level;
-#endif
-}
-
-uint8_t ui_big_caller_level_get(void)
-{
-#if CONFIG_BIG_CALLER
-	return big_caller;
-#else
-	return 0;
+	(void)large;
 #endif
 }
 
 bool ui_big_caller_on(void)
 {
-	return ui_big_caller_level_get() != 0;
+#if CONFIG_BIG_CALLER
+	return big_caller;
+#else
+	return false;
+#endif
 }
 
 #if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
@@ -398,9 +392,6 @@ bool ui_big_caller_text(const char *name, char *out, size_t len)
 		n--;
 	if (n == 0 || n >= len)
 		return false;
-	for (size_t i = 0; i < n; i++)
-		if ((uint8_t)t[i] < 0x20 || (uint8_t)t[i] > 0x7e)
-			return false;
 	memcpy(out, t, n);
 	out[n] = '\0';
 	return true;
@@ -413,74 +404,24 @@ static int big_tag_w(const char *tag)
 	return tag != NULL ? gfx_text_width(sm, tag) + 4 + sm->w / 2 : 0;
 }
 
-int ui_big_caller_size(const char *tag, const char *text, int w, int h, int today_h)
+const font_t *ui_big_caller_font(const char *tag, const char *text, int w, int h, int today_h)
 {
-	const font_t *f = font_largest;
-	int n = (int)strlen(text), room = w - big_tag_w(tag);
-	if (n == 0 || room <= 0)
-		return 0;
-	int ch = room * f->h / (n * f->w);	// cells f->w * ch / f->h wide (gfx_text_scaled)
-	if (ch > h)
-		ch = h;
-	return 2 * ch >= 3 * today_h ? ch : 0;
+	const font_t *fonts[] = { ui_layout.large, ui_layout.medium };
+	for (size_t i = 0; i < sizeof fonts / sizeof fonts[0]; i++)
+		if (fonts[i]->h > today_h && fonts[i]->h <= h && big_tag_w(tag) + gfx_text_width(fonts[i], text) <= w)
+			return fonts[i];
+	return NULL;
 }
 
-int ui_big_caller_level(int ch, int today_h)
-{
-	static const uint8_t quarters[] = { 4, 2, 3, 4 };	// by level: Small half, Medium three quarters, Max all of it
-	int h = ch * quarters[ui_big_caller_level_get() & 3u] / 4, floor = (3 * today_h + 1) / 2;
-	if (h < floor)
-		h = floor < ch ? floor : ch;
-	return h;
-}
-
-// The large callsign as last scaled, copied on a call's later frames (gfx_text_scaled_draw): scaling it on every frame
-// made a call's frames several times slower on the radio. By default an eighth of a byte a pixel of a 16-color screen,
-// enough for a callsign at Max: 1 bit a pixel of the whole screen, or with smoothed fonts 2 of half a portrait one
-// (a landscape panel's is taller than that). None on a 1-bit panel, whose callsign is small. A board short of RAM sets
-// 0: the callsign is then scaled every frame, as is one whose copy doesn't fit
-#ifndef BIG_CALLER_STORE_BYTES
-#define BIG_CALLER_STORE_BYTES	(GFX_FB_BYTES >= 4096u ? GFX_FB_BYTES / 4u : 0u)
-#endif
-#if BIG_CALLER_STORE_BYTES > 0
-static uint8_t big_store_buf[BIG_CALLER_STORE_BYTES];
-static gfx_scaled_t big_store = { .buf = big_store_buf, .cap = sizeof big_store_buf };
-#else
-static gfx_scaled_t big_store;
-#endif
-
-uint32_t ui_big_caller_scaled(void)
-{
-	return big_store.scaled;
-}
-
-void ui_big_caller_draw(int x, int y, const char *tag, const char *text, int ch, color_t c)
+void ui_big_caller_draw(int y, const char *tag, const char *text, const font_t *f, color_t c)
 {
 	const font_t *sm = ui_layout.small;
 	if (tag != NULL) {
-		int tw = gfx_text_width(sm, tag) + 4, ty = y + (ch - sm->h) / 2;
-		gfx_rect(x, ty, tw, sm->h, ui_col.line);
-		gfx_text(sm, x + 2, ty, tag, c);
-		x += big_tag_w(tag);
+		int ty = y + (f->h - sm->h) / 2;
+		gfx_rect(0, ty, gfx_text_width(sm, tag) + 4, sm->h, ui_col.line);
+		gfx_text(sm, 2, ty, tag, c);
 	}
-	bool smooth = big_aa && !ui_theme_one_color(ui_theme);
-#if BIG_CALLER_STORE_BYTES > 0
-	// What a board with this panel reserves by default: an eighth of a byte a pixel. On a board's own panel that is the
-	// whole buffer; the host's tests, which draw every panel size, get each panel's
-	uint32_t panel = (uint32_t)gfx_width() * (uint32_t)gfx_height() / 8u;
-	big_store.cap = panel < sizeof big_store_buf ? panel : sizeof big_store_buf;
-#endif
-	int x1 = gfx_text_scaled_draw(&big_store, font_largest, x, y, text, ch, smooth, c);
-#ifdef GFX_FIT_TRACE
-	gfx_trace_text(x, y, x1 - x, ch, text);
-#else
-	(void)x1;
-#endif
-}
-#else
-uint32_t ui_big_caller_scaled(void)
-{
-	return 0;
+	gfx_text(f, big_tag_w(tag), y, text, c);
 }
 #endif
 
@@ -510,9 +451,6 @@ void ui_layout_init(void)
 	const font_t *f6 = aa ? &font_aa_6x12 : &font_6x12, *f8 = aa ? &font_aa_8x16 : &font_8x16;
 	const font_t *f12 = aa ? &font_aa_12x24 : &font_12x24;
 	font_largest = aa ? FONT_AA_LARGEST : FONT_LARGEST;
-#if CONFIG_BIG_CALLER
-	big_aa = aa;
-#endif
 	bool wide = w >= 220 && h >= UI_TALL_PX;
 	if (wide) {
 		L->tiny = f6; L->small = f8; L->medium = f12; L->large = font_largest;
@@ -2485,62 +2423,30 @@ static void call_signal(int y, int16_t dbm)
 }
 
 #if CONFIG_BIG_CALLER
-// A call screen's caller drawn large (Large caller ID): the callsign as large as fits between *y and the `below` small
-// lines that stay under it, then the rest of the name in the large font while there is room for it, in c and rest_c.
-// False: the usual caller line. today_h: that line's font height
-static bool call_big_caller(const char *caller, int below, int today_h, color_t c, color_t rest_c, int *y)
+// The DMR call screen's caller at Caller ID size Large, when all of it doesn't fit in the large font: the callsign in
+// that font and the rest of the name under it, if every line under them still fits. False: the usual caller line
+static bool dmr_big_caller(const radio_dmr_view_t *d, const char *caller, int *y)
 {
 	const ui_layout_t *L = &ui_layout;
-	int w = gfx_width();
-	char t[32], rest[48], fit[48];
-	bool more;
-	if (!ui_big_caller_on() || !ui_big_caller_text(caller, t, sizeof t))
+	const font_t *lg = L->large, *md = L->medium;
+	char t[32], fit[48];
+	// The ID and slot, one line of the alias, the position, the talkgroup, the signal
+	int below = 3 + (d->alias[0] != '\0' ? 1 : 0) + (d->call.gps_valid ? 1 : 0);
+	if (!ui_big_caller_on() || !ui_big_caller_text(caller, t, sizeof t) || gfx_text_width(lg, t) > gfx_width() ||
+	    *y + lg->h + md->h + below * L->small->h > L->hint_y)
 		return false;
-	gfx_text_alt(caller, 99, rest, sizeof rest, &more);
-	const char *r = rest;
-	while (*r == ' ')
-		r++;
+	const char *r = strstr(caller, t);
+	if (r == NULL)
+		return false;
 	r += strlen(t);
 	while (*r == ' ')
 		r++;
-	int room = L->hint_y - *y - below * L->small->h, rest_h = *r != '\0' ? L->large->h : 0;
-	int ch = ui_big_caller_size(NULL, t, w, room - rest_h, today_h);
-	if (ch == 0 && rest_h != 0) {	// no room for the rest of the name: the callsign alone
-		rest_h = 0;
-		ch = ui_big_caller_size(NULL, t, w, room, today_h);
-	}
-	if (ch == 0)
-		return false;
-	ch = ui_big_caller_level(ch, today_h);
-	// The callsign and the rest of the name together in the middle of their room, the lines that stay at the bottom
-	int top = *y + (room - rest_h - ch) / 2;
-	ui_big_caller_draw(0, top, NULL, t, ch, c);
-	if (rest_h != 0) {
-		gfx_text_fit(L->large, r, w, fit, sizeof fit);
-		gfx_text(L->large, 0, top + ch, fit, rest_c);
-	}
-	*y += room;
+	bool warn = d->call.emergency;
+	ui_big_caller_draw(*y, NULL, t, lg, warn ? ui_col.warn : ui_col.caller_live);
+	gfx_text_fit(md, r, gfx_width(), fit, sizeof fit);
+	gfx_text(md, 0, *y + lg->h, fit, warn ? ui_col.warn : ui_col.caller);
+	*y += lg->h + md->h;
 	return true;
-}
-
-// The DMR call screen's: the lines that stay are the ID and slot, the alias, the position, the talkgroup, the signal
-static bool dmr_big_caller(const radio_view_t *v, const ui_state_t *s, const char *caller, int today_h, int *y)
-{
-	const radio_dmr_view_t *d = &v->dmr;
-	char lines[2][64], buf[72];
-	sbuf_t b;
-	// As many lines as the usual layout draws: ID and slot, the alias (two lines at most), the position, the talkgroup
-	// or why not played, the signal
-	int below = 3 + (d->call.gps_valid ? 1 : 0);
-	if (d->alias[0] != '\0' && s->alias_show && strcmp(d->alias, d->call.src_name) != 0) {
-		sb_init(&b, buf, sizeof buf);
-		sb_chr(&b, '"');
-		sb_str(&b, d->alias);
-		sb_chr(&b, '"');
-		below += wrap_lines(ui_layout.small, buf, gfx_width(), 2, lines, false);
-	}
-	return call_big_caller(caller, below, today_h, d->call.emergency ? ui_col.warn : ui_col.caller_live,
-			       d->call.emergency ? ui_col.warn : ui_col.caller, y);
 }
 #endif
 
@@ -2624,8 +2530,8 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s)
 	const font_t *big = gfx_text_width(L->large, buf) <= w ? L->large : L->medium;
 	bool drawn = false;
 #if CONFIG_BIG_CALLER
-	// A call played: the callsign as large as fits (with Large text too: this screen is none of its views)
-	drawn = d->state == RDMR_RX && dmr_big_caller(v, s, buf, big->h, &y);
+	// With Large text too: this screen is none of its views
+	drawn = d->state == RDMR_RX && big != L->large && dmr_big_caller(d, buf, &y);
 #endif
 	if (!drawn) {
 		char fit[40];
@@ -2719,17 +2625,10 @@ static void draw_ysf_call(const radio_view_t *v, const ui_state_t *s)
 	sb_init(&b, buf, sizeof buf);
 	sb_ysf_callsign(&b, sub, ysf->src);
 	const font_t *big = gfx_text_width(L->large, buf) <= w ? L->large : L->medium;
-	bool drawn = false;
-#if CONFIG_BIG_CALLER
-	// As large as fits over the lines that stay: what the call is, the position, the signal
-	drawn = call_big_caller(ysf->src, 2 + (ysf->gps_valid ? 1 : 0), big->h, ui_col.caller_live, ui_col.caller, &y);
-#endif
-	if (!drawn) {
-		char fit[40];
-		gfx_text_fit(big, buf, w, fit, sizeof fit);
-		gfx_text(big, 0, y, fit, ui_col.caller);
-		y += big->h;
-	}
+	char fit[40];
+	gfx_text_fit(big, buf, w, fit, sizeof fit);
+	gfx_text(big, 0, y, fit, ui_col.caller);
+	y += big->h;
 	sb_init(&b, buf, sizeof buf);
 	sb_str(&b, sub == RADIO_YSF_SUB_VW ? "VW DG-ID " : "DN DG-ID ");
 	sb_u32(&b, ysf->dgid, 2);
@@ -2883,7 +2782,7 @@ static void air_call_line(const air_call_t *c, const font_t *f, int y)
 #endif
 
 #if CONFIG_AIR && CONFIG_BIG_CALLER
-// Home's caller drawn large (Large caller ID) in the h px from y: a YSF voice call's callsign, a P25 or NXDN caller's
+// Home's caller at Caller ID size Large in the h px from y: a YSF voice call's callsign, a P25 or NXDN caller's
 // ID, with a line under it for what the large text leaves out: a YSF caller's distance, a P25 or NXDN call's
 // encryption and where the call goes. False: the usual caller line. today_h: that line's font height
 static bool air_big_caller(const air_call_t *c, int y, int h, int today_h)
@@ -2920,11 +2819,10 @@ static bool air_big_caller(const air_call_t *c, int y, int h, int today_h)
 	if (!ui_big_caller_text(name, t, sizeof t))
 		return false;
 	int room = range || dst[0] != '\0' ? h - sm->h : h;
-	int ch = ui_big_caller_size(NULL, t, gfx_width(), room, today_h);
-	if (ch == 0)
+	const font_t *f = ui_big_caller_font(NULL, t, gfx_width(), room, today_h);
+	if (f == NULL)
 		return false;
-	ch = ui_big_caller_level(ch, today_h);
-	ui_big_caller_draw(0, y + (room - ch) / 2, NULL, t, ch, ui_col.caller_live);
+	ui_big_caller_draw(y + (room - f->h) / 2, NULL, t, f, ui_col.caller_live);
 #if CONFIG_YSF
 	if (range)
 		ysf_range(sm, y + room, gfx_width(), c->dist_m, c->bearing, ui_col.caller_live);
@@ -3695,16 +3593,12 @@ bool ui_dual_big_caller(const radio_view_t *v, const ui_state_t *s, int y, int h
 	if (!p->rx || !p->named || !ui_big_caller_text(p->caller, t, sizeof t))
 		return false;
 	const char *tag = ui_dual_tag(d, d->rx);
-	int w = gfx_width();
-	int ch = d->calls > 0 ? ui_big_caller_size(tag, t, w, h - sm->h, sm->h) : 0;
-	bool hist = ch >= 3 * sm->h;
-	if (!hist)
-		ch = ui_big_caller_size(tag, t, w, h, sm->h);
-	if (ch == 0)
+	const font_t *f = ui_big_caller_font(tag, t, gfx_width(), h, sm->h);
+	if (f == NULL)
 		return false;
-	ch = ui_big_caller_level(ch, sm->h);	// the history line decided on Max: a smaller size keeps it as it is
+	bool hist = d->calls > 0 && h >= f->h + sm->h;	// room for the newest call too
 	int room = hist ? h - sm->h : h;
-	ui_big_caller_draw(0, y + (room - ch) / 2, tag, t, ch, ui_col.caller_live);
+	ui_big_caller_draw(y + (room - f->h) / 2, tag, t, f, ui_col.caller_live);
 	if (hist)
 		ui_dual_call(y + room, ui_dual_tag(d, d->hist[0].pane), d->hist[0].caller, s->now_ms - d->hist[0].ms,
 			     ui_col.caller);
@@ -3865,7 +3759,7 @@ void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
 		int lines = ft->act ? (bottom - ay) / sm->h : 0;
 #if CONFIG_BIG_CALLER
 		if (lines > 0 && ui_dual_big_caller(v, s, ay, bottom - ay))
-			lines = 0;	// the large caller ID in their room
+			lines = 0;	// the caller at Caller ID size Large in their room
 #endif
 		dual_activity(v, s, ay, lines);
 	}

@@ -464,9 +464,8 @@ static inline void settings_set_tones_off(settings_t *s, uint8_t off)
 #define SETTINGS_UI_DUAL_TALK_BACK	0x80u	// dual watch: after a call on the other channel, PTT talks there a while
 // settings_t.disp_flags (this fork's, FORK.md):
 #define SETTINGS_DISP_RX_DIM		0x01u	// Dim during receive: the backlight keeps its brightness (hal_display_t.set_backlight_rx_dim)
-#define SETTINGS_DISP_BIG_CALLER	0x02u	// Large caller ID: the caller drawn as large as fits during a call (CONFIG_BIG_CALLER)
-#define SETTINGS_DISP_BIG_SIZE_SHIFT	3	// ... its size, bits 3-4: 0 Max (a record from before the sizes), 1 Small,
-#define SETTINGS_DISP_BIG_SIZE_MASK	0x18u	// 2 Medium (3 reads Max)
+#define SETTINGS_DISP_BIG_CALLER	0x02u	// Caller ID size Large (CONFIG_BIG_CALLER)
+#define SETTINGS_DISP_OLD_SIZE_MASK	0x18u	// more sizes in test builds, never released: cleared when the size is set
 #define SETTINGS_DISP_YSF_CALL		0x04u	// YSF call screen: a played YSF call takes over the screen (CONFIG_YSF_CALL_SCREEN)
 // settings_t.saver (this fork's): the screensaver's style and its three two-bit codes
 #define SETTINGS_SAVER_RAIN		0x01u	// digital rain in place of the backlight's off step

@@ -25,7 +25,6 @@ the code is laid out, who owns the data behind each screen, and how the UI is te
 | `ui_svc.h`, `ui_svc_stub.c` | the thin interface to data other packages own, with weak "not in this build" stubs (section 4) |
 | `ui_svc_radio.c`, `ui_svc_data.c`, `ui_svc_storage.c` | the strong implementations on the radio core, the DMR data service and the settings store / codeplug editing |
 | `ui.c` | the UI task: splash (the mark, beside the name on a panel too short to stack them (128x64), the name, the two CPS boot text lines from the codeplug, board and version; `ui_draw_splash` in ui_screens.c; held while `board_t.boot_busy` says a chip is still starting), 50 ms frame pacing, backlight, status copy for the debug link |
-| `gfx_scale.c` | text at any cell height (`gfx_text_scaled`): each pixel's coverage sampled bilinearly from a font's glyph and steepened, handed to a callback. This fork's, shared by the splash and the large caller ID (2.7); built with `CONFIG_BARF_SPLASH` or `CONFIG_BIG_CALLER` |
 | `ui_splash_barf.c` | this fork's splash with `CONFIG_BARF_SPLASH` (`ui_draw_splash` calls it first): a box holding a radio, "BARF" and a cursor in the theme's two colors, background and text, for a one-color theme (`ui_theme_one_color()`), a code theme's background and signature color (`ui_theme_signature()`), else Night (green)'s black and green (an ink box on 1 bpp panels), the name, a rule, the boot text, board and version. `ui_task` puts the saved theme in force before it (`ui_splash_barf_theme`). The tallest prompt cell, any height, whose stack fits above the footer; the name and rule go first, the boot text never. BARF is drawn smooth at that size from the smallest layout font at least as tall (bilinear coverage, steepened), and the radio from its shapes sampled 4 x 4 a pixel: blends of the two colors on a color panel, half coverage as ink on a 1 bpp one |
 
 `ui_app.c` and `ui_menus.c` never call the RTOS. The firmware drives them from `ui.c`; the host simulator
@@ -530,53 +529,32 @@ a frame happens to draw first would otherwise take the entries in a different or
 pixel by pixel from the font's bitmap, which is how they are mirrored, and any coverage of an anti-aliased glyph counts
 as ink, so its edges add no colors.
 
-### 2.7 Large caller ID
+### 2.7 Caller ID size
 
-With `CONFIG_BIG_CALLER` and Settings > Display > Large caller ID set to Small, Medium or Max (`UI_SET_BIG_CALLER`
-1..3; `disp_flags` bit 1 and the size in bits 3-4), the caller of a call being played takes the room the screen can
-spare, so it can be read from across a room. Off (the default), every screen draws as without the switch. The usual
-layout comes back when the call ends.
+With `CONFIG_BIG_CALLER`, Settings > Display > Caller ID size (`UI_SET_BIG_CALLER`; `disp_flags` bit 1) is Small or
+Large. Small (the default) draws every screen as without the switch. At Large, the callsign of a call being played is
+drawn in a larger font of the layout where the screen has room, so it can be read from farther away. The usual layout
+comes back when the call ends.
 
-| Screen | When | The large text and the room it takes |
+| Screen | When | What Large does |
 |---|---|---|
-| DMR call screen | `RDMR_RX` (not `RDMR_RX_OTHER`) | between the title and the lines that stay: the ID and slot, the alias (two lines at most), the position, the talkgroup, the signal. The rest of the name goes under it in the large font while there is room. Emergency calls keep the warning color |
-| YSF call screen (2.8) | its callsign known | the same, over the lines that stay there: what the call is, the position, the signal |
-| Home, YSF | a voice call played, its callsign known | under the meter row to the end of the activity area; a known distance stays on a line under it |
+| DMR call screen | `RDMR_RX` (not `RDMR_RX_OTHER`), and the whole caller doesn't fit in the large font | the callsign in the large font and the rest of the name under it in the medium one, in place of all of it in the medium font, while the lines below still fit. A caller that fits is in the large font at both sizes. Emergency calls keep the warning color |
+| YSF call screen (2.8) | | nothing: the callsign is in the large font at both sizes |
+| Home, YSF | a voice call played, its callsign known | the callsign under the meter row, in the rest of the activity area; a known distance stays on a line under it |
 | Home, P25 and NXDN | a call played, its source ID read | the same room: the ID, with a line under it for the rest of the usual caller line ("ENC", "TG 7", "Private to 5678") |
-| Dual watch, two panes | the heard pane receives and its caller is known (`ui_dual_pane_t.named`: a DMR ID or name, a YSF voice call's callsign) | the lines under the panes, after the pane's letter in a small box. The "Receiving on" lines and their meter give way |
-| Dual watch, slot list | the same | the lines under the rows, after the slot's number |
-
-Under a dual watch view the newest call heard (`hist[0]`) keeps one line at the bottom while the callsign stays at
-least 3 times the small font's height with that line taken; otherwise the callsign takes the whole room.
+| Dual watch, two panes | the heard pane receives and its caller is known (`ui_dual_pane_t.named`: a DMR ID or name, a YSF voice call's callsign) | the callsign in place of the lines under the panes, after the pane's letter in a small box. The newest call heard (`hist[0]`) keeps one line at the bottom where there is room |
+| Dual watch, slot list | the same | the same under the rows, after the slot's number |
 
 - **The text** (`ui_big_caller_text`): the caller as shown, its last text alternate (without where the call goes); its
   first word when that has a digit (a callsign, or an ID with no name), else all of it (a contact named "Club net").
-  Text outside printable ASCII keeps the usual layout, since the scaler draws byte glyphs.
-- **The size** (`ui_big_caller_size`): the largest cell height whose width fits the screen (after the tag's box) and
-  whose height fits the room. It is drawn whole, never cut: `VE3/Q1ABC` comes out smaller than `Q1ABC`. Where that
-  is under 1.5 times the font the screen draws the caller in today, the screen keeps its usual layout (a 160x128
-  panel's pair has one line under the panes).
-- **The sizes** (`ui_big_caller_level`): that height is Max. Small draws half of it and Medium three quarters, never
-  under 1.5 times the caller's usual font, so a size never turns the large callsign off where Max shows it. The screen
-  decides its layout on Max (whether the large callsign shows, dual watch's history line, the DMR call screen's rest
-  of the name) and centers the smaller callsign in the same room.
-- **Drawing** (`ui_big_caller_draw`): the layout's largest font scaled by `gfx_text_scaled` (`gfx_scale.c`, shared
-  with the splash) in `ui_col.caller_live`. Where the layout's fonts are smoothed and the theme isn't one-color, the
-  edges are drawn in thirds as the fonts' own (`gfx_pixel_edge`, the palette's edge shades on a 16-color panel);
-  otherwise ink from half coverage, two colors only.
-- **Stored copy** (`gfx_text_scaled_draw`, `gfx_scaled_t`): the scaled callsign is kept as ink levels, 2 bits a pixel
-  when smoothed (else 1), and copied on the call's later frames while the text, height, font and smoothing stay the
-  same. The copy takes an eighth of a byte for each pixel of the panel in use, enough for a callsign at Max: the whole
-  screen at 1 bit, half of a portrait one at 2. Its buffer is `BIG_CALLER_STORE_BYTES`, by default `GFX_FB_BYTES / 4`
-  (none with a 1-bit panel's frame buffer, under 4 KB). A board short of RAM sets 0 and scales every frame, as does a
-  callsign whose copy doesn't fit (on a landscape panel, a callsign at Max). The copy is drawn cell by cell in the
-  scaler's order, a run of full ink as one `gfx_pixels`, so the pixels and a 16-color panel's edge shades are the same
-  as scaling directly. Scaling every frame made a call's frames about 100 ms longer on a 168 MHz radio.
-- Never while transmitting. With Large text on, its views (Home, dual watch) stay as they are; the DMR and YSF call
-  screens are none of them and draw the large callsign as without it.
-- The debug link's `ui.draw_us` and `ui.draw_max_us` (section 6) give the frame time; drawing the large text must
-  stay under 10 ms a frame on the slowest radio. `ui.big_scaled` counts the scalings: once a caller or size, not once a
-  frame.
+- **The font** (`ui_big_caller_font`): the layout's large font, the channel name's, else its medium one: the first that
+  fits the width (after the tag's box) and the room and is larger than the font the screen uses at Small. When there is
+  none, the screen keeps its usual layout (a 160x128 panel's pair has one line under the panes). No font is scaled, so
+  the option costs no more to draw than any other text.
+- Never while transmitting. With Large text on, its views (Home, dual watch) stay as they are; the DMR call screen is
+  none of them.
+
+The debug link's `ui.draw_us` and `ui.draw_max_us` (section 6) give the time a frame takes to draw.
 
 ### 2.8 YSF call screen
 
@@ -592,8 +570,6 @@ as it is during the call.
   it the callsign in the large font ("DN: ?" until the callsign is heard), then a small line with what the call is
   and its DG-ID ("DN DG-ID 12", "VW DG-ID 12", " late" for a call entered without its header), the caller's position
   when sent (how far and which way, else where), the signal row when it fits, and the hint "PTT replies".
-- With Large caller ID set to a size (2.7), the callsign is drawn at that size over those lines, as on the DMR call
-  screen.
 - Large text doesn't change the call screen: it is none of Large text's views.
 
 ## 3. Key meanings
@@ -805,7 +781,7 @@ A zone share offer's banner has no timer (`ui_banner_t.hold`): it stays over eve
 | `CONFIG_LANG_ES` | y | Spanish is listed dimmed in Settings > Display > Language (2.5); without any language the lookup and the fonts' Latin-1 glyphs are left out |
 | `CONFIG_UI_COLOR` | y (n on a board with a monochrome panel) | Settings > Display has no Theme, Highlight color or Filled status bar row and the screen keeps the dark theme's colors (about 600 B). For radios whose only screen is monochrome |
 | `CONFIG_SCREENSAVER` | y | this fork's screensaver (2.6) is left out: no Display rows, no `saver` screen, and the backlight goes off at its off time. The settings stay stored, so a choice survives a reflash |
-| `CONFIG_BIG_CALLER` | y | this fork's large caller ID (2.7) is left out: no Display row, the callers as without the option. The setting stays stored |
+| `CONFIG_BIG_CALLER` | y | this fork's Caller ID size (2.7) is left out: no Display row, the callers as at Small. The setting stays stored |
 | `CONFIG_YSF_CALL_SCREEN` | = YSF | this fork's YSF call screen (2.8) is left out: no Display row, Home during YSF calls. The setting stays stored |
 
 Screens for features that are off (`CONFIG_DMR`, `CONFIG_HOTSPOT`, `CONFIG_VFO`, `CONFIG_SCAN`, data features) are

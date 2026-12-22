@@ -603,7 +603,8 @@ source = ["core/ui/ui_splash_barf.c"]
 [feature.big_caller]
 switch = "BIG_CALLER"
 spec = "docs/spec/ui.md"
-source = ["core/ui/gfx_scale.c"]
+source = ["core/ui/ui_screens.c"]
+manual = ["Receive a call with Caller ID size at Large on Home and in dual watch: check the callsign in the larger font, and that the usual lines come back when the call ends."]
 
 [feature.lang_es]
 switch = "LANG_ES"
@@ -706,4 +707,4 @@ manual = ["Receive digital voice with each Voice EQ preset and listen for distor
 switch = "YSF_CALL_SCREEN"
 spec = "docs/spec/ui.md"
 source = ["core/ui/ui_screens.c"]
-manual = ["Receive a YSF voice call with YSF call screen on, once with Large caller ID off and once on: check the callsign, DN or VW with the DG-ID, the distance when the caller sends a position, and that Home comes back with the call in its last-heard lines when the call ends."]
+manual = ["Receive a YSF voice call with YSF call screen on: check the callsign, DN or VW with the DG-ID, the distance when the caller sends a position, and that Home comes back with the call in its last-heard lines when the call ends."]

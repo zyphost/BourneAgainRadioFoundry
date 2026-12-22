@@ -19,9 +19,6 @@ BOARD_CORE_DIRS := core/rx2
 BOARD_NAND_DIRS := drivers/flash/nand_sectors drivers/flash/nand_blocks
 # The 320x240 panel at full resolution in 16 colors (display_gd88.c): the frame buffer is 37.5 KB with 240 rows
 MCU_DEFS   += -DGFX_INDEXED=1 -DGFX_FB_BYTES=38400u -DGFX_MAX_ROWS=240u
-# The large caller ID's stored copy (BIG_CALLER_STORE_BYTES, core/ui/ui_screens.c): none, for RAM (4.4 KB free without
-# the switch). The callsign is scaled every frame of a call
-MCU_DEFS   += -DBIG_CALLER_STORE_BYTES=0u
 # Radio task: a TFTP write of the ID database over DMR IP down to a NAND page move, 2948 bytes; with make stack-check's
 # overhead and margin (196 bytes), 788 words
 MCU_DEFS   += -DRADIO_TASK_STACK=788

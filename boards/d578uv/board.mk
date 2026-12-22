@@ -21,9 +21,6 @@ MCU_DEFS   += -DRADIO_TASK_STACK=668 -DHOSTLINK_TASK_STACK=612 -DUI_TASK_STACK_W
 MCU_DEFS   += -DINPUT_TASK_STACK=180 -DUSB_TASK_STACK=216
 # The debug log ring (core/debuglink/dlog.h): 768 B, about 11 lines, for RAM
 MCU_DEFS   += -DDLOG_RING_BYTES=768
-# The large caller ID's stored copy (BIG_CALLER_STORE_BYTES, core/ui/ui_screens.c): none, for RAM. The callsign is
-# scaled every frame of a call, as before the copy
-MCU_DEFS   += -DBIG_CALLER_STORE_BYTES=0u
 # NXDN's receive filter in the soft modem (core/air/air_softmodem.h), on here first
 MCU_DEFS   += -DAIR_SOFTMODEM_NXDN_RX=1
 BOARD_DIRS := boards/d578uv drivers/display/st7735 drivers/flash/spi_nand drivers/input/quadrature drivers/modem/sct drivers/audio/sample_tap \

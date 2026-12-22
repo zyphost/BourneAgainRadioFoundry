@@ -44,10 +44,6 @@ void gfx_clip(int x, int y, int w, int h);
 void gfx_clip_off(void);
 
 void gfx_pixel(int x, int y, color_t c);
-#if CONFIG_BIG_CALLER
-// n pixels of row y from x in c, as n gfx_pixel calls: text ink, which the layout check doesn't take for a fill
-void gfx_pixels(int x, int y, int n, color_t c);
-#endif
 color_t gfx_get_pixel(int x, int y);	// RGB565, or 0 / 1 on a 1 bpp panel
 // n bytes of the frame as RGB565 (little endian, rows of width * 2 bytes) from byte off: screen captures of a bpp 4
 // panel. At bpp 16 the frame buffer itself. Always the whole panel: a safe-area frame buffer (hal_display_t
@@ -100,34 +96,6 @@ void gfx_round_fill(int x, int y, int w, int h, color_t c);	// corners cut by on
 int gfx_text(const font_t *f, int x, int y, const char *s, color_t fg);
 // The same with each glyph cell filled with bg first
 int gfx_text_bg(const font_t *f, int x, int y, const char *s, color_t fg, color_t bg);
-
-// Text at cell height ch from font f, scaled smoothly (gfx_scale.c; the fork's splash and large caller ID): plot gets
-// each pixel's ink coverage c, 1..256 (256 solid). Cells are f->w * ch / f->h wide. Returns the x after the text
-typedef void gfx_cover_fn(int x, int y, int c, void *ctx);
-int gfx_text_scaled(const font_t *f, int x, int y, const char *t, int ch, gfx_cover_fn *plot, void *ctx);
-#if CONFIG_BIG_CALLER
-// A scaled text kept for the next frames (gfx_scale.c; the fork's large caller ID, which scaling every frame made a
-// call's frames several times slower on the radio): its ink in the caller's buffer, in thirds of coverage at 2 bits a
-// pixel when smoothed (as the smoothed fonts draw edges), else ink from half coverage at 1 bit. Drawing the same text,
-// font, height and smoothing again copies it; place and color may change, and edges blend with what is on the screen
-// then. A text whose ink doesn't fit buf, or longer than t holds, is scaled straight to the screen each time
-typedef struct {
-	uint8_t *buf;
-	uint32_t cap;		// buf's bytes
-	const font_t *f;	// the copy's key: f, t, ch, smooth
-	char t[32];
-	int16_t ch, w;		// w: the text's width in pixels
-	uint8_t smooth, valid;
-	uint32_t scaled;	// times the font was scaled (into buf or to the screen), for the tests and the debug link
-} gfx_scaled_t;
-// gfx_text_scaled drawn in color c (smooth: with smoothed edges, on a CONFIG_FONT_AA build). Returns the x after the text
-int gfx_text_scaled_draw(gfx_scaled_t *k, const font_t *f, int x, int y, const char *t, int ch, bool smooth, color_t c);
-#endif
-#if CONFIG_FONT_AA
-// A text edge pixel as the smoothed fonts draw it: a (1 or 2) thirds of fg over what is there, from the palette's edge
-// shades on a 16-color panel; on a 1 bpp panel fg from 2 up
-void gfx_pixel_edge(int x, int y, color_t fg, unsigned a);
-#endif
 int gfx_text_width(const font_t *f, const char *s);
 // Text alternates (font.h): s with every group at its alternative number level (or its last one) into out; *more says
 // whether a higher level would give something different. Returns the length
@@ -153,8 +121,6 @@ void gfx_pal_trace(color_t want, color_t got);
 // before clipping) and the clip rectangle in force (x0, y0 inclusive, x1, y1 exclusive), for the layout check
 typedef enum { GFX_TRACE_TEXT, GFX_TRACE_FILL, GFX_TRACE_CLEAR } gfx_trace_kind_t;
 void gfx_draw_trace(gfx_trace_kind_t kind, int x, int y, int w, int h, const int clip[4], const char *s);
-// A text drawn by other means (gfx_text_scaled) in a w x h box, traced as gfx_text traces its own
-void gfx_trace_text(int x, int y, int w, int h, const char *s);
 #endif
 
 // Icons drawn from primitives

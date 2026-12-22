@@ -6,6 +6,9 @@
 A short design, approved by the owner on 2026-12-21. It extends the Large caller ID work
 (`2026-12-20-big-caller-design.md`) in the same pull request.
 
+Later the same day Large caller ID became Caller ID size, Small or Large, without scaling (that design's note). The
+callsign on this screen is in the layout's large font at both sizes.
+
 ## Intent
 
 The owner uses YSF most. During a DMR call the screen turns into a call screen: the caller large, then the ID and slot,

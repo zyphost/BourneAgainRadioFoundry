@@ -47,25 +47,12 @@ static inline void put4(uint8_t *row, int x, uint8_t i)
 	*b = (x & 1) ? (uint8_t)((*b & 0xF0u) | i) : (uint8_t)((*b & 0x0Fu) | (i << 4));
 }
 
-#if CONFIG_FONT_AA
-// The last edge shade of each coverage (1, 2), as it went in: text over one background takes the same ones pixel after
-// pixel. Kept only for an entry of exactly that color, which nothing takes over before the palette starts over
-static struct {
-	color_t fg, bg, c;
-	uint8_t i;
-	bool ok;
-} edge_memo[3];
-#endif
-
 static void pal_reset(color_t c)
 {
 	pal[0] = c;
 	pal_n = 1;
 	pal_used = 1;
 	last_index = 0xFFu;
-#if CONFIG_FONT_AA
-	memset(edge_memo, 0, sizeof edge_memo);
-#endif
 }
 
 // Squared distance, each channel scaled to 6 bits and weighted for the eye (green most, blue least)
@@ -235,7 +222,7 @@ static void span(int x0, int x1, int y, color_t c)
 		int x = x0;
 		if ((x & 1) && x < x1)
 			put4(row, x++, i);
-		int pairs = (x1 - x) >> 1;	// whole bytes, two pixels each: a clear's or a large text's rows
+		int pairs = (x1 - x) >> 1;	// whole bytes, two pixels each: a clear's rows
 		if (pairs > 0) {
 			memset(row + (x >> 1), i * 0x11, (size_t)pairs);
 			x += pairs * 2;
@@ -276,30 +263,14 @@ static void edge_pixel(int x, int y, color_t fg, unsigned a)
 			span(x, x + 1, y, fg);
 		return;
 	}
-	color_t bg = raw_pixel(x, y);
+	color_t c = blend(fg, raw_pixel(x, y), a);
 #if GFX_INDEXED
 	if (bpp == 4) {
-		if (!edge_memo[a].ok || edge_memo[a].fg != fg || edge_memo[a].bg != bg) {
-			color_t c = blend(fg, bg, a);
-			uint8_t i = pal_index_blend(c);
-			edge_memo[a].fg = fg;
-			edge_memo[a].bg = bg;
-			edge_memo[a].i = i;
-			edge_memo[a].ok = pal[i] == c;	// not the nearest of a full palette, which a later entry can beat
-		}
-		put4((uint8_t *)fb_words + y * stride, x, edge_memo[a].i);
+		put4((uint8_t *)fb_words + y * stride, x, pal_index_blend(c));
 		return;
 	}
 #endif
-	span(x, x + 1, y, blend(fg, bg, a));
-}
-
-void gfx_pixel_edge(int x, int y, color_t fg, unsigned a)
-{
-	x += ox;
-	y += oy;
-	if (x >= clip_x0 && x < clip_x1 && y >= clip_y0 && y < clip_y1)
-		edge_pixel(x, y, fg, a);
+	span(x, x + 1, y, c);
 }
 #endif
 
@@ -308,11 +279,6 @@ static void trace(gfx_trace_kind_t kind, int x, int y, int w, int h, const char 
 {
 	const int clip[4] = { clip_x0 - ox, clip_y0 - oy, clip_x1 - ox, clip_y1 - oy };
 	gfx_draw_trace(kind, x, y, w, h, clip, s);
-}
-
-void gfx_trace_text(int x, int y, int w, int h, const char *s)
-{
-	trace(GFX_TRACE_TEXT, x, y, w, h, s);
 }
 #endif
 
@@ -339,19 +305,6 @@ void gfx_pixel(int x, int y, color_t c)
 	if (x >= clip_x0 && x < clip_x1 && y >= clip_y0 && y < clip_y1)
 		span(x, x + 1, y, c);
 }
-
-#if CONFIG_BIG_CALLER
-void gfx_pixels(int x, int y, int n, color_t c)
-{
-	x += ox;
-	y += oy;
-	if (y < clip_y0 || y >= clip_y1)
-		return;
-	int x0 = x < clip_x0 ? clip_x0 : x, x1 = x + n > clip_x1 ? clip_x1 : x + n;
-	if (x0 < x1)
-		span(x0, x1, y, c);
-}
-#endif
 
 color_t gfx_get_pixel(int x, int y)
 {

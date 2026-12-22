@@ -87,22 +87,38 @@ static void draw_radio(int x, int y, int w, int h, color_t ink, color_t paper, b
 		}
 }
 
-// Text drawn at cell height ch, any size (gfx_text_scaled), in ink over paper. Returns the x after it
-struct inks {
-	color_t ink, paper;
-	bool mono;
-};
-
-static void put_cover(int x, int y, int c, void *ctx)
+// A glyph's coverage 0..255 at its pixel (cx, cy), 0 outside it
+static int coverage(const font_t *f, const uint8_t *g, int top, int rows, int cx, int cy)
 {
-	const struct inks *k = ctx;
-	put(x, y, c, k->ink, k->paper, k->mono);
+	if (g == NULL || cx < 0 || cx >= f->w || cy < top || cy >= top + rows)
+		return 0;
+	const uint8_t *row = g + (cy - top) * ((f->w * f->bpp + 7) / 8);
+	if (f->bpp == 1)
+		return ((row[cx / 8] >> (7 - cx % 8)) & 1) * 255;
+	return ((row[cx / 4] >> (6 - 2 * (cx % 4))) & 3) * 85;
 }
 
+// Text drawn at cell height ch, any size: each pixel samples the glyph's coverage bilinearly (in 1/256 pixels) and
+// steepens it around the middle, so a large size keeps crisp, smooth edges instead of blocks. Returns the x after it
 static int text_smooth(const font_t *f, int x, int y, const char *t, int ch, color_t ink, color_t paper, bool mono)
 {
-	struct inks k = { ink, paper, mono };
-	return gfx_text_scaled(f, x, y, t, ch, put_cover, &k);
+	int cw = f->w * ch / f->h;
+	for (; *t != '\0'; t++, x += cw) {
+		int top, rows;
+		const uint8_t *g = font_glyph(f, (uint8_t)*t, &top, &rows);
+		for (int py = 0; py < ch; py++)
+			for (int px = 0; px < cw; px++) {
+				int u = (2 * px + 1) * f->h * 128 / ch - 128, v = (2 * py + 1) * f->h * 128 / ch - 128;
+				int x0 = u >> 8, y0 = v >> 8, fx = u & 255, fy = v & 255;
+				int top_row = coverage(f, g, top, rows, x0, y0) * (256 - fx) + coverage(f, g, top, rows, x0 + 1, y0) * fx;
+				int low_row = coverage(f, g, top, rows, x0, y0 + 1) * (256 - fx) +
+					      coverage(f, g, top, rows, x0 + 1, y0 + 1) * fx;
+				int c = (int)(((int64_t)top_row * (256 - fy) + (int64_t)low_row * fy) >> 16);	// 0..255
+				c = (c - 128) * 2 + 128;	// steeper: about a pixel of edge at any size
+				put(x + px, y + py, c < 0 ? 0 : c > 255 ? 256 : c, ink, paper, mono);
+			}
+	}
+	return x;
 }
 
 int ui_splash_barf_bottom(void)

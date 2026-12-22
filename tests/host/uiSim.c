@@ -59,8 +59,8 @@ static const struct { const char *name, *script; } gallery[] = {
 #endif
 	{ "rx_group", "rx:9991234,91,g,Q1ABC_Joe_-_Boston,_MA" },
 #if CONFIG_BIG_CALLER
-	// Large caller ID (Settings > Display): the callsign as large as fits above the lines that stay
-	{ "rx_group_big", "bigcaller:on rx:9991234,91,g,Q1ABC_Joe_-_Boston,_MA" },
+	// Caller ID size Large (Settings > Display): the callsign in the large font, the rest of the name under it
+	{ "rx_group_big", "bigcaller:large rx:9991239,91,g,=Q1ABC_Christophe" },
 #endif
 	{ "rx_private", "rx:9995678,0,p" },
 	{ "tx", "pttdown" },
@@ -219,8 +219,8 @@ static const struct { const char *name, *script; } gallery[] = {
 	// Talking on B while a call arrives on A
 	{ "home_dual_tx_b", "receivers:2 quick 7 ctx 3 5 ok wait:3000 ctx 1 wait:500 rxa:9991234,3100,g wait:1000 pttdown" },
 #if CONFIG_BIG_CALLER
-	// Large caller ID (Settings > Display): the callsign in the room under the panes during a call
-	{ "home_dual_big", "bigcaller:on quick 7 ctx 3 5 ok wait:3000 tune:b call:9995678,3100,g tune:a call:9997777,91,g "
+	// Caller ID size Large (Settings > Display): the callsign in the room under the panes during a call
+	{ "home_dual_big", "bigcaller:large quick 7 ctx 3 5 ok wait:3000 tune:b call:9995678,3100,g tune:a call:9997777,91,g "
 	  "wait:3000 tune:b rx:9991234,91,g wait:2500" },
 #endif
 	{ "home_dual_two_rx_large_text", "ok 7 2 down down down down down ok long:back receivers:2 quick 7 ctx 3 5 ok wait:3000 rxa:9991234,3100,g rxb:9997777,91,g wait:1000" },
@@ -247,8 +247,8 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "home_watch5_large_text", "ok 7 2 down down down down down ok long:back quick 7 ctx 6 ctx 6 ctx 6 abkey abkey "
 	  "wait:3000 rxa:9991234,91,g" },
 #if CONFIG_BIG_CALLER
-	// Large caller ID: the callsign under the rows, the newest call heard on a line under it where there is room
-	{ "home_watch4_big", "bigcaller:on quick 7 ctx 6 ctx 6 abkey wait:3000 tune:b call:9995678,3100,g wait:3000 "
+	// Caller ID size Large: the callsign under the rows, the newest call heard on a line under it where there is room
+	{ "home_watch4_big", "bigcaller:large quick 7 ctx 6 ctx 6 abkey wait:3000 tune:b call:9995678,3100,g wait:3000 "
 	  "tune:a call:9997777,91,g wait:3000 rxa:9991234,91,g wait:500" },
 #endif
 	{ "dual_actions_watch", "quick 7 ctx 6 wait:3000 tune:c call:9997777,91,g wait:3000 ctx" },

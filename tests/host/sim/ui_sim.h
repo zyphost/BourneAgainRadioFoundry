@@ -86,7 +86,6 @@ bool sim_text_drawn(const char *text);	// a text on the screen containing this o
 // Solid colors drawn as the nearest one on the screen since the last clear (a 16-color panel's palette full)
 int sim_pal_nearest(void);
 bool sim_text_bounds(const char *text, int *x, int *y, int *w, int *h);
-bool sim_text_bounds_in(const char *text, int *x, int *y, int *w, int *h);	// the first text containing this one
 
 // State for checks
 typedef struct {
