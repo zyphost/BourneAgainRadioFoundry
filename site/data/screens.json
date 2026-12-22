@@ -834,6 +834,12 @@
     "HOTSPOT_YSF"
    ]
   },
+  "hotspot_stopped": {
+   "group": "tools",
+   "needs": [
+    "HOTSPOT"
+   ]
+  },
   "roaming": {
    "group": "tools",
    "needs": [
