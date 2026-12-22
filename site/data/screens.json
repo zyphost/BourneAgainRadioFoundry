@@ -828,6 +828,12 @@
     "HOTSPOT"
    ]
   },
+  "hotspot_ysf": {
+   "group": "tools",
+   "needs": [
+    "HOTSPOT_YSF"
+   ]
+  },
   "roaming": {
    "group": "tools",
    "needs": [
