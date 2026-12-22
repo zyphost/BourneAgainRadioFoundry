@@ -1015,6 +1015,8 @@ UI      := $(CORE)/app/image_stamp.c $(CORE)/ui/gfx.c $(CORE)/ui/fonts.c $(CORE)
 # The list Home of three to five watch slots (CONFIG_WATCH_SLOTS): Home's drawing hands it three or more
 UI      += $(CORE)/ui/ui_watch.c
 UI      += $(CORE)/ui/ui_clock.c
+# The hotspot screen's recent callers (CONFIG_HOTSPOT_HISTORY): the list the hotspot screen draws
+UI      += $(CORE)/ui/hs_history.c
 TESTS   += gfxTest
 
 gfxTest: gfxTest.c $(UI) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc)

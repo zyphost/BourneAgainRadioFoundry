@@ -2280,6 +2280,31 @@ static const flow_t ysf_dual_flows[] = {
 	  "dual=1 shows=N1ABC hides=VW: hides=87.6_km", 0, false },
 };
 #endif
+#if CONFIG_HOTSPOT_HISTORY
+// The hotspot screen's recent callers (docs/spec/ui.md 2.10), on displays with room for several rows. Order, the rows
+// that fit and the single line of a small display: hotspot_history_checks
+#define HS_ALF_BRV	"hotspot:ysfidle hscall:Q0ALF:net wait:2000 hscall:end wait:3000 hscall:Q0BRV:rf wait:2000 hscall:end " \
+			"wait:3000 "
+static const flow_t hs_history_flows[] = {
+#if CONFIG_HOTSPOT_YSF
+	{ "15 YSF hotspot list: three callers", "", HS_ALF_BRV "hscall:Q0CHL:net wait:2000 hscall:end wait:1000",
+	  "screen=hotspot shows=Net_Q0ALF shows=RF_Q0BRV shows=Net_Q0CHL hides=No_calls_yet hides=now", 0, false },
+	// Heard again from RF: one row, with the new source (a second row would keep "Net Q0ALF")
+	{ "15 YSF hotspot list: a caller again moves up", "", HS_ALF_BRV "hscall:Q0ALF:rf wait:2000 hscall:end wait:1000",
+	  "shows=RF_Q0ALF hides=Net_Q0ALF shows=RF_Q0BRV", 0, false },
+	{ "15 YSF hotspot list: now while talking", "", HS_ALF_BRV "hscall:Q0CHL:net wait:1000",
+	  "shows=Net_Q0CHL atright=now shows=Net_Q0ALF shows=RF_Q0BRV", 0, false },
+	{ "15 YSF hotspot list: kept when the hotspot stops", HS_ALF_BRV, "hotspot:off wait:1000 hotspot:ysfidle",
+	  "screen=hotspot shows=Net_Q0ALF shows=RF_Q0BRV", 0, false },
+	{ "15 YSF hotspot list: cleared at power off", HS_ALF_BRV, "reboot hotspot:ysfidle wait:1000",
+	  "screen=hotspot hides=Net_Q0ALF shows=RF_Q0BRV", 0, false },
+#endif
+	// A DMR session: the newest with its talkgroup, the others by ID (the sim's last call 9991234 first)
+	{ "15 hotspot list: DMR callers", "", "hotspot:on hscall:3100001:rf wait:2000 hscall:end wait:2000 "
+	  "hscall:3100002:net wait:1000", "shows=Net_3100002 shows=TG_91 atright=now shows=RF_3100001 shows=Net_9991234", 0,
+	  false },
+};
+#endif
 #if CONFIG_P25_TRUNK
 // #1744: the radio refuses to watch a trunked channel or one that can't be read, so a start never offers one as B: not
 // the next channel, not the last B, not the last A. Each setup checks where it leaves the radio
@@ -4133,6 +4158,118 @@ static void home_history_checks(void)
 }
 #endif
 
+#if CONFIG_HOTSPOT_HISTORY
+// The hotspot screen's recent callers (docs/spec/ui.md 2.10): newest first, a caller once, how long ago at the right
+// ("now" on the air), as many rows as fit above the hint row; a display with room for one row keeps the single line.
+// Each run also gets the layout check
+static bool hs_run(const char *geom, const char *script)
+{
+	char err[300], found[SIM_LAYOUT_MAX][160];
+	sim_reset(sim_geom_find(geom), SIM_MAP_K);
+	if (!sim_run(script, err, sizeof err)) {
+		printf("FAIL hotspot history [%s] \"%.60s\": %s\n", geom, script, err);
+		fails++;
+		return false;
+	}
+	int k = sim_layout_issues(found, SIM_LAYOUT_MAX);
+	if (k > 0) {
+		printf("FAIL hotspot history [%s] \"%.60s\": %d layout problems, first: %s\n", geom, script, k, found[0]);
+		fails++;
+	}
+	return true;
+}
+
+static void hs_expect(bool ok, const char *geom, const char *what)
+{
+	if (!ok) {
+		printf("FAIL hotspot history [%s] %s\n", geom, what);
+		fails++;
+	}
+}
+
+static int hs_y(const char *text, int *h)	// where the text is, -1 when it isn't drawn
+{
+	int x, y, w;
+	return sim_text_bounds(text, &x, &y, &w, h) ? y : -1;
+}
+
+// The text ends at the display's right edge on the row of height h at y
+static bool hs_at_right(const char *text, int y, int h)
+{
+	int tx, ty, tw, th;
+	return sim_text_bounds(text, &tx, &ty, &tw, &th) && tx + tw == gfx_width() && ty >= y && ty + th <= y + h;
+}
+
+#define HS_DMR		"hotspot:on hscall:3100001:rf wait:2000 hscall:end wait:2000 hscall:3100002:net wait:1000"
+static void hotspot_history_checks(void)
+{
+	const char *tall = "240x320";
+	int h, h1;
+#if CONFIG_HOTSPOT_YSF
+	const char *small = "128x64";
+	const font_t *sm;
+	const char *three = HS_ALF_BRV "hscall:Q0CHL:net wait:2000 hscall:end wait:1000";
+	if (hs_run(tall, three)) {
+		sm = ui_layout.small;
+		int c = hs_y("Net Q0CHL", &h), b = hs_y("RF Q0BRV", &h1), a = hs_y("Net Q0ALF", &h1);
+		hs_expect(c >= 0 && h == sm->h && b == c + sm->h && a == b + sm->h, tall, "a row each, newest first");
+		hs_expect(hs_at_right("1s ago", c, h) && hs_at_right("6s ago", b, h) && hs_at_right("12s ago", a, h), tall,
+			  "each row's age at the right");
+	}
+	if (hs_run(tall, HS_ALF_BRV "hscall:Q0ALF:rf wait:2000 hscall:end wait:1000"))
+		hs_expect(sim_text_count("Q0ALF") == 1 && hs_y("RF Q0BRV", &h1) == hs_y("RF Q0ALF", &h) + h, tall,
+			  "a caller heard again: one row, at the top");
+	if (hs_run(tall, HS_ALF_BRV "hscall:Q0CHL:net wait:1000")) {
+		int c = hs_y("Net Q0CHL", &h);
+		hs_expect(c >= 0 && hs_at_right("now", c, h) && sim_text_count("now") == 1, tall, "now on the air, once");
+	}
+	// More callers than fit: the newest, as many as fit, down to the hint row
+	char many[1200];
+	sbuf_t b;
+	sb_init(&b, many, sizeof many);
+	sb_str(&b, "hotspot:ysfidle");
+	for (int i = 1; i <= 12; i++) {
+		sb_str(&b, " hscall:Q0K");
+		sb_u32(&b, (uint32_t)i, 2);
+		sb_str(&b, ":net wait:500 hscall:end wait:500");
+	}
+	for (int g = 0; g < sim_geom_count; g++) {
+		const char *gm = sim_geoms[g].name;
+		if (!hs_run(gm, many))
+			continue;
+		sm = ui_layout.small;
+		int top = hs_y("Net Q0K12", &h), rows = sim_text_count("Q0K"), last = top + (rows - 1) * sm->h;
+		char want[16];
+		sb_init(&b, want, sizeof want);
+		sb_str(&b, "Net Q0K");
+		sb_u32(&b, (uint32_t)(13 - rows), 2);
+		hs_expect(top >= 0 && hs_y(want, &h1) == last && last + sm->h <= ui_layout.hint_y &&
+			  (rows == 10 || last + 2 * sm->h > ui_layout.hint_y) && (rows > 1 || !sim_text_drawn("ago")), gm,
+			  "the newest callers, a row each down to the hint row");
+	}
+	// Room for one row: the single line, without an age
+	if (hs_run(small, three))
+		hs_expect(sim_text_count("Q0") == 1 && hs_y("Net Q0CHL", &h) >= 0 && !sim_text_drawn("1s"), small,
+			  "one row: the last call's line");
+	for (int g = 0; g < sim_geom_count; g++)	// the layout check on every display
+		(void)hs_run(sim_geoms[g].name, three);
+#endif
+	if (hs_run(tall, HS_DMR)) {
+		int a = hs_y("Net 3100002 " GLYPH_ARROW " TG 91", &h);
+		hs_expect(a >= 0 && hs_at_right("now", a, h) && hs_y("RF 3100001", &h1) == a + h &&
+			  hs_y("Net 9991234", &h1) == a + 2 * h, tall, "DMR: the talkgroup on the newest row, IDs under it");
+	}
+	// A narrow display: the newest call whole, its talkgroup kept by the age's short form
+	if (hs_run("160x120i5", "hotspot:on wait:1500")) {
+		int a = hs_y("Net 9991234 " GLYPH_ARROW " TG 91", &h);
+		hs_expect(a >= 0 && hs_at_right("1s", a, h), "160x120i5", "the newest call whole, its age short");
+	}
+	for (int g = 0; g < sim_geom_count; g++)
+		(void)hs_run(sim_geoms[g].name, HS_DMR);
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+#endif
+
 #if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN && CONFIG_BIG_CALLER
 // YSF call screen (ysf-call-screen design): with the option on, a played YSF voice call takes over Home as a DMR call
 // does: the callsign in the large font (at either Caller ID size), "DN DG-ID 12", the position, the
@@ -4453,6 +4590,12 @@ int main(void)
 	for (size_t i = 0; i < sizeof ysf_dual_flows / sizeof ysf_dual_flows[0]; i++)
 		run_flow(&ysf_dual_flows[i], sim_geom_find("240x320"), SIM_MAP_K, "K 240x320");
 #endif
+#if CONFIG_HOTSPOT_HISTORY
+	static const char *const hs_geoms[] = { "240x320", "160x128", "320x240" };
+	for (size_t g = 0; g < sizeof hs_geoms / sizeof hs_geoms[0]; g++)
+		for (size_t i = 0; i < sizeof hs_history_flows / sizeof hs_history_flows[0]; i++)
+			run_flow(&hs_history_flows[i], sim_geom_find(hs_geoms[g]), SIM_MAP_K, hs_geoms[g]);
+#endif
 #if CONFIG_P25_TRUNK
 	for (size_t i = 0; i < sizeof trunked_dual_flows / sizeof trunked_dual_flows[0]; i++)
 		run_flow(&trunked_dual_flows[i], sim_geom_find("240x320"), SIM_MAP_K, "K 240x320");
@@ -4528,6 +4671,9 @@ int main(void)
 	rx_dim_checks();
 #if CONFIG_HOME_HISTORY
 	home_history_checks();
+#endif
+#if CONFIG_HOTSPOT_HISTORY
+	hotspot_history_checks();
 #endif
 #if CONFIG_BIG_CALLER
 	big_caller_setting_checks();

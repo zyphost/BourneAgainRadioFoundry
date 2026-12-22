@@ -377,14 +377,17 @@ void ui_dual_call(int y, const char *tag, const char *caller, uint32_t age_ms, c
 bool ui_dual_big_caller(const radio_view_t *v, const ui_state_t *s, int y, int h);
 #endif
 #endif
-// Text at the right end of a row, for dual watch and Call history: its left edge, x_end when it doesn't fit
+// Text at the right end of a row, for dual watch, Call history and the hotspot's callers: its left edge, x_end when it
+// doesn't fit
 int ui_dual_right(const font_t *rf, int x_end, int y, int row_h, int min_x, const char *text, color_t c);
 // On the air without PTT: the DMR stack sends data (ARS, SMS, a position, the IP gateway, a roaming probe)
 bool ui_sending_data(const radio_view_t *v);
 void ui_draw_quick(const radio_view_t *v, const ui_state_t *s);
 #if CONFIG_HOTSPOT
-// Hotspot mode (hostlink in MMDVM mode): frequencies, color code, TX / RX, last call, how to leave
-void ui_draw_hotspot(const radio_view_t *v, const hotspot_view_t *h, const ui_state_t *s);
+struct hs_history;	// hs_history.h (CONFIG_HOTSPOT_HISTORY)
+// Hotspot mode (hostlink in MMDVM mode): frequencies, color code, TX / RX, the recent callers (calls; NULL: the last
+// call only), how to leave
+void ui_draw_hotspot(const radio_view_t *v, const hotspot_view_t *h, const struct hs_history *calls, const ui_state_t *s);
 #endif
 #if CONFIG_DMR_TRUNK
 // Incoming private call: the caller and how to answer.

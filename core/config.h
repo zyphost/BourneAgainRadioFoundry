@@ -143,8 +143,10 @@
 #ifndef CONFIG_HOTSPOT_YSF
 #define CONFIG_HOTSPOT_YSF		0
 #endif
+// The hotspot screen's recent callers (core/ui/hs_history.c): on with the hotspot, as in the firmware, so the host's UI
+// builds draw them
 #ifndef CONFIG_HOTSPOT_HISTORY
-#define CONFIG_HOTSPOT_HISTORY		0
+#define CONFIG_HOTSPOT_HISTORY		CONFIG_HOTSPOT
 #endif
 #ifndef CONFIG_DEBUGLINK
 #define CONFIG_DEBUGLINK		CONFIG_HOSTLINK

@@ -60,6 +60,8 @@
 //   chhz:<n>,<hz>       stored channel n is an FM channel on hz (the air band with "am": received in AM)
 //   hotspot:on|off      the host link enters / leaves hotspot mode
 //   hotspot:ysf|ysfrf|ysfidle  enters it as a YSF session: the last call from the network, from RF, none yet
+//   hscall:<who>:net|rf a call through the hotspot, on the air from here, in place of the last call above: <who> is a
+//                       YSF callsign in a YSF session, else a DMR ID (to TG 91); hscall:end ends it (the view keeps it)
 //   usbnet:off|on|up    USB a serial port, a network adapter, or a network adapter the computer has brought up
 //   fota:<pct>|verify|install|none   a FOTA update (CONFIG_FOTA builds): pct received, verifying, restarting to install
 //   timeout             the TX timeout cuts the transmission off while PTT is still held (shows the timeout deny)
@@ -232,6 +234,14 @@ bool sim_text_drawn(const char *text)
 		if (strstr(live[i].s, text) != NULL)
 			return true;
 	return false;
+}
+
+int sim_text_count(const char *text)
+{
+	int n = 0;
+	for (int i = 0; i < live_n; i++)
+		n += strstr(live[i].s, text) != NULL;
+	return n;
 }
 
 bool sim_text_bounds(const char *text, int *x, int *y, int *w, int *h)
@@ -582,6 +592,11 @@ static bool hotspot_on;
 #if CONFIG_HOTSPOT_YSF
 static uint8_t hotspot_ysf;	// 0 a DMR session; a YSF one whose last call is 1 from the network, 2 from RF, 3 none yet
 #endif
+static struct {
+	bool set;		// an hscall: its caller in place of the fixed last call
+	bool live, net;
+	char who[16];		// a YSF callsign, or a DMR ID in digits
+} hs_call;
 hostlink_mode_t hostlink_mode(void) { return hotspot_on ? HOSTLINK_HOTSPOT : HOSTLINK_IDLE; }
 void hostlink_hotspot_exit(void) { hotspot_on = false; }
 static bool usb_net;	// the USB personality (Tools > USB network)
@@ -731,6 +746,18 @@ void hotspot_get_view(hotspot_view_t *v)
 		str_copy(v->ysf_call, sizeof v->ysf_call, "Q0TEST");
 	v->from_net = hotspot_ysf != 2;
 #endif
+	if (!hs_call.set)
+		return;
+	v->from_net = hs_call.net;
+	v->transmitting = hs_call.live && hs_call.net;
+	v->receiving = hs_call.live && !hs_call.net;
+#if CONFIG_HOTSPOT_YSF
+	if (v->ysf) {
+		str_copy(v->ysf_call, sizeof v->ysf_call, hs_call.who);
+		return;
+	}
+#endif
+	v->src = (uint32_t)strtoul(hs_call.who, NULL, 10);
 }
 uint32_t input_raw_keys(void) { return 0; }
 int32_t input_encoder_total(void) { return 0; }
@@ -3397,6 +3424,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	n_inbox = 0;
 	last_msg_id = 0;
 	hotspot_on = rx_on = usb_net = usb_up = false;
+	memset(&hs_call, 0, sizeof hs_call);
 #if CONFIG_FOTA
 	fota_sim = fota_pct = 0;
 	fota_step = 0;
@@ -4695,6 +4723,24 @@ static bool run_token(char *t, char *err, size_t len)
 #endif
 		if (hotspot_on && view.scan != 0)
 			view.scan = 0;	// as the radio core: hotspot mode ends any scan, dual watch too
+		advance(300);
+		return true;
+	}
+	if (strcmp(t, "hscall") == 0 && arg != NULL) {
+		if (strcmp(arg, "end") == 0) {
+			hs_call.live = false;
+		} else {
+			char *how = strchr(arg, ':');
+			if (how == NULL || (strcmp(how + 1, "net") != 0 && strcmp(how + 1, "rf") != 0) ||
+					how - arg >= (long)sizeof hs_call.who) {
+				snprintf(err, len, "bad hscall %s", arg);
+				return false;
+			}
+			memcpy(hs_call.who, arg, (size_t)(how - arg));
+			hs_call.who[how - arg] = 0;
+			hs_call.net = strcmp(how + 1, "net") == 0;
+			hs_call.set = hs_call.live = true;
+		}
 		advance(300);
 		return true;
 	}

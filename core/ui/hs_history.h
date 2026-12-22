@@ -28,7 +28,7 @@ typedef struct {
 	uint32_t ms;			// last heard: the last note while live, else when added
 } hs_history_entry_t;
 
-typedef struct {
+typedef struct hs_history {
 	hs_history_entry_t e[HS_HISTORY_MAX];
 	uint8_t n;
 } hs_history_t;			// all zero is an empty list
