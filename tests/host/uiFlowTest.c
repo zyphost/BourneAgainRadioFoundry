@@ -1138,6 +1138,9 @@ static const flow_t flows[] = {
 	{ "15 stopped hotspot stays stopped", "hotspot:on", "ok hotspot:host wait:1000 hotspot:host",
 	  "hotspot=0 hsheld=1 screen=home", 1, false },
 	{ "15 long Back stops it the same way", "hotspot:on", "long:back hotspot:host", "hotspot=0 hsheld=1", 1, false },
+	// Stopped with the hotspot page underneath: the radio goes Home, so a second OK can't press Start hotspot
+	{ "15 stop goes Home from under the hotspot page", "ok 6 3 hotspot:on", "ok", "hotspot=0 hsheld=1 screen=home", 1,
+	  false },
 	{ "15 the hotspot page offers Start hotspot", "hotspot:on ok hotspot:host", "ok 6 3",
 	  "screen=info count=1 focus=Start_hotspot shows=until", 3, false },
 	{ "15 Start hotspot", "hotspot:on ok hotspot:host ok 6 3", "ok",

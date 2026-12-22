@@ -3334,7 +3334,7 @@ msgstr "Altitudine "
 
 #: core/ui/ui_menus.c
 msgctxt "HOTSPOT_BODY_STOPPED"
-msgid "The hotspot is stopped until you select Start hotspot."
+msgid "The hotspot stays stopped until you select Start hotspot."
 msgstr "L'hotspot resta fermato finché non selezioni Avvia hotspot."
 
 #: core/ui/ui_menus.c

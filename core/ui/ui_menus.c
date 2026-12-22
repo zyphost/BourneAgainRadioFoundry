@@ -4894,7 +4894,7 @@ static const char *info_body(void)
 	case INFO_HOTSPOT:
 #if CONFIG_HOTSPOT
 		sb_str(&b, hostlink_hotspot_held() ?
-			TR(HOTSPOT_BODY_STOPPED, "The hotspot is stopped until you select Start hotspot.") :
+			TR(HOTSPOT_BODY_STOPPED, "The hotspot stays stopped until you select Start hotspot.") :
 			TR(HOTSPOT_BODY_HOW_TO_START,
 				"Start MMDVMHost or Pi-Star on a computer on USB: hotspot mode starts by itself."));
 #else

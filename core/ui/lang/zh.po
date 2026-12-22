@@ -3336,7 +3336,7 @@ msgstr "海拔 "
 
 #: core/ui/ui_menus.c
 msgctxt "HOTSPOT_BODY_STOPPED"
-msgid "The hotspot is stopped until you select Start hotspot."
+msgid "The hotspot stays stopped until you select Start hotspot."
 msgstr "热点保持停止，直到你选择“启动热点”。"
 
 #: core/ui/ui_menus.c
