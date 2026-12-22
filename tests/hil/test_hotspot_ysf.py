@@ -7,9 +7,10 @@ the debug link's hs_ysf view.
 test_hotspot_ysf_session: nothing is sent on air. The status shows modes 04 and 14 frames of YSF space, and the view
 hs.ysf=1.
 
-test_hotspot_ysf_call (opt-in: --allow-rf --ysf-mhz MHz; the radio transmits at the lowest power): a 2 s call of
-ysftool.py's frames, written at their air pace while the status has room. One keying (hs.ysf_tx_keys), every frame
-taken (hs.ysf_net_frames), and the TX flag set during the call and clear after it. What is on air isn't received here."""
+test_hotspot_ysf_call (opt-in: --allow-rf --ysf-mhz MHz --callsign CALL; the radio transmits at the lowest power): a
+2 s call of ysftool.py's frames with CALL as the caller, written at their air pace while the status has room. One
+keying (hs.ysf_tx_keys), every frame taken (hs.ysf_net_frames), no gap or time-out (hs.ysf_tx_gaps,
+hs.ysf_tx_timeouts), and the TX flag set during the call and clear after it. What is on air isn't received here."""
 import contextlib
 import time
 
@@ -97,8 +98,9 @@ def test_hotspot_ysf_call(radio, pytestconfig, tmp_path):
     import mmdvm_hotspot
     import ysftool
     hz = round(rig(pytestconfig, "ysf-mhz") * 1e6)
+    call = rig(pytestconfig, "callsign").upper()
     path = str(tmp_path / "call.dibits")
-    ysftool.gen(path, "N0CALL", 0, CALL_VOICE_FRAMES)
+    ysftool.gen(path, call, 0, CALL_VOICE_FRAMES)
     frames = mmdvm_hotspot.ysf_frames(path)
     radio.go_home()
     radio.lowest_power()
@@ -129,5 +131,6 @@ def test_hotspot_ysf_call(radio, pytestconfig, tmp_path):
             return int(v[key]) - int(before[key])
         assert counted("hs.ysf_tx_keys") == 1, v
         assert counted("hs.ysf_net_frames") == len(frames), v
+        assert counted("hs.ysf_tx_gaps") == 0 and counted("hs.ysf_tx_timeouts") == 0, v
     finally:
         leave_hotspot(radio)

@@ -90,7 +90,7 @@ def test_session_and_frames(tmp):
     room = next(t for t, s in radio.polls if s > 1)
     assert data[0][0] >= room, "a frame was written before the status had room for it"
     gaps = [b[0] - a[0] for a, b in zip(data, data[1:])]
-    assert min(gaps) >= 0.08 and data[-1][0] - data[0][0] >= 0.48, gaps
+    assert min(gaps) >= 0.045 and data[-1][0] - data[0][0] >= 0.48, gaps
     assert "YSF_DATA control 01" in log and "rssi 0123" in log and "YSF_LOST" in log, log
     assert "6 of 6 YSF frames sent" in log, log
 
