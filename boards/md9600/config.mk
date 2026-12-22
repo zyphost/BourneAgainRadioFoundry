@@ -75,6 +75,10 @@ MAXIMAL_SKIP += WATCH_SLOTS
 # Caller ID size too: with it the image ran 180 bytes over the app region. The maximal build, without satellite
 # tracking, has room for it
 CONFIG_BIG_CALLER ?= n
+# Audio linking (USRP, about 3.3 KB) and SNMP (about 7 KB) too: with them the image ran 7,488 bytes over the app region
+# after the 2026-12-21 sync. The maximal build still has both
+CONFIG_NET_USRP ?= n
+CONFIG_SNMP ?= n
 # English only (the owner's choice, 2026-11-03)
 CONFIG_LANG_ES ?= n
 # The maximal configuration leaves the other languages and their fonts (about 110 KB) out of its flash check.

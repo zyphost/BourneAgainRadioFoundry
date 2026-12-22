@@ -45,7 +45,10 @@ CPU_RAM_SECTION :=
 MCU_DEFS += -DHRC_STUB_BASE=0x00030000u -DHRC_STUB_SIZE=0x00020000u
 endif
 # ci's maximal configuration (CONFIG_DMR on) builds the DMR transmitter too
-MAXIMAL_VARS := DB25D_DMR_TX=1
+# This fork (FORK.md): P25 trunking is on by default but out of the maximal build, which ran 11,428 bytes past the app
+# region with it after the 2026-12-21 sync. MAXIMAL_SKIP alone only keeps the build from forcing it on
+MAXIMAL_VARS := DB25D_DMR_TX=1 CONFIG_P25_TRUNK=n
+MAXIMAL_SKIP += P25_TRUNK P25_PHASE2
 # Bench sweep of the reference trim: make BOARD=db25d DB25D_TX_CENTER=116 replaces the page's TX center byte (the bias the C7000
 # modem drives into the TCXO, hardware-db25d.md 4.6). Unset: the page's value
 DB25D_TX_CENTER ?=

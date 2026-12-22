@@ -127,6 +127,16 @@ Branding is kept small so upstream merges stay clean:
 - `boards/mduv380/config.mk`: audio linking (USRP, the radio as the RF side of an AllStarLink or DVSwitch node on a
   computer) is off by default. With it, the 2026-12-21 sync and Call history together ran 1,368 bytes over the app
   region; without it the default image keeps about 1.8 KB free. The maximal build still has it.
+- `boards/dm1701/config.mk`: audio linking, Caller ID size and the YSF call screen are off by default. With them the
+  image ran 3,540 bytes over the app region after the 2026-12-21 sync; without them it keeps about 1.7 KB free.
+- `boards/md9600/config.mk`: audio linking and SNMP are off by default. With them the image ran 7,488 bytes over the app
+  region after the 2026-12-21 sync; without them it keeps about 4.5 KB free. The maximal build still has both.
+- `boards/db25d/config.mk`, `boards/dm1701/config.mk`, `boards/mduv380/config.mk`, `boards/dm1701/board.toml`,
+  `boards/mduv380/board.toml`: P25 trunking is out of these maximal builds, the Chinese images and the
+  `debuglink-dmrip` CI extra since the 2026-12-21 sync. It is on by default, so `MAXIMAL_VARS` sets
+  `CONFIG_P25_TRUNK=n`: `MAXIMAL_SKIP` alone only keeps the build from forcing it on.
+- `boards/d578uv/modem_d578uv.c`: the modem task gets 542 words of stack with YSF, not upstream's 534. Its deepest chain
+  is 16 bytes deeper after the 2026-12-21 sync and ran 4 bytes over in the AT32 build.
 - Voice leveling and Voice EQ (`CONFIG_RX_AGC`, `CONFIG_VOICE_EQ`, both on with DMR): the two together cost 3,928 B of
   flash and 456 B of RAM on the radio with 880 KB of code space (its amateur variant), and 3,444 B and 464 B on the one
   with 720 KB (GCC 13.3). Per switch, in `docs/feature-matrix.md`.

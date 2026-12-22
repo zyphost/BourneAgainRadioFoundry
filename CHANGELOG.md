@@ -31,8 +31,11 @@ repeated here.
   Bluetooth module reads.
 - Sizes, with #37: the image of the radio with 720 KB of code space has about 1.8 KB free, so its next feature needs a
   cut first. The other radio's amateur image has about 55 KB free of 880 KB.
-- CI builds that no longer fit after the sync: the 880 KB radio's maximal build leaves Italian out; the 720 KB radio's
-  maximal build and its Chinese image leave P25 trunking out (the default images keep it).
+- Three radios keep fewer features in their default images so that these still fit
+  ([feature matrix](docs/feature-matrix.md), [FORK.md](FORK.md#fork-only-changes)): audio linking (USRP) is off on all
+  three, SNMP on one, and Caller ID size and the YSF call screen on another.
+- CI builds that no longer fit after the sync: one radio's maximal build leaves Italian out, and three radios' maximal
+  builds and both Chinese images leave P25 trunking out. The default images keep it.
 
 ### Caller ID size, the YSF call screen and Call history (#37)
 

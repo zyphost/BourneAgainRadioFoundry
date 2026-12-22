@@ -146,14 +146,14 @@ is `tools/bringup.py list --radio <id>`.
 | `net_http` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | partial, needs re-run | off | off | not recorded |
 | `net_webctl` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | off | off | not recorded |
 | `net_rigctl` | not recorded | off | not recorded | not recorded | not recorded | off | pass, needs re-run | partial, needs re-run | off | off | not recorded |
-| `net_usrp` | off | not recorded | off | off | not recorded | off | pass, needs re-run | off | not written | off | off |
+| `net_usrp` | off | off | off | off | not recorded | off | off | off | not written | off | off |
 | `net_aprsis` | not recorded | not recorded | not recorded | not recorded | off | not recorded | pass, needs re-run | partial, needs re-run | off | off | not recorded |
 | `mdns` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | partial, needs re-run | off | off | not recorded |
 | `tftp` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | partial, needs re-run | off | off | not recorded |
 | `tftp_iddb` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | off | off | not recorded |
 | `dmr_iddb` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass | pass | pass | ✕ | not recorded |
 | `iddb_compact` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | pass, needs re-run | fail | pass, needs re-run | not recorded |
-| `snmp` | not recorded | off | not recorded | not recorded | not recorded | off | pass, needs re-run | partial, needs re-run | off | off | not recorded |
+| `snmp` | not recorded | off | not recorded | not recorded | not recorded | off | off | partial, needs re-run | off | off | not recorded |
 | `net_ppp` | not recorded | off | pass (seed) | pass (seed) | off | off | off | pass, needs re-run | off | off | not recorded |
 | `ui_navigation` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | pass, needs re-run | pass, needs re-run | pass, needs re-run | not recorded |
 | `key_lock` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | pass, needs re-run | pass, needs re-run | ✕ | not recorded |
@@ -168,7 +168,7 @@ is `tools/bringup.py list --radio <id>`.
 | `font_aa` | not recorded | off | off | off | off | off | ✕ | not recorded | off | ✕ | not recorded |
 | `font_big` | not recorded | ✕ | ✕ | ✕ | ✕ | ✕ | ✕ | not recorded | ✕ | ✕ | not recorded |
 | `barf_splash` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
-| `big_caller` | not recorded | not recorded | not recorded | not recorded | not recorded | off | off | not recorded | not recorded | not recorded | not recorded |
+| `big_caller` | not recorded | off | not recorded | not recorded | not recorded | off | off | not recorded | not recorded | not recorded | not recorded |
 | `lang_es` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | off | not recorded | not recorded | ✕ | not recorded |
 | `lang_it` | off | off | off | off | off | off | off | off | off | ✕ | off |
 | `lang_fr` | off | off | off | off | off | off | off | off | off | off | off |
@@ -192,7 +192,7 @@ is `tools/bringup.py list --radio <id>`.
 | `audio_probe` | off | off | off | off | off | off | off | off | off | off | off |
 | `rx_audio` | not recorded | off | not recorded | not recorded | not recorded | not recorded | off | not recorded | off | not recorded | not recorded |
 | `voice_eq` | not recorded | off | not recorded | not recorded | not recorded | not recorded | off | not recorded | off | not recorded | not recorded |
-| `ysf_call_screen` | not recorded | not recorded | not recorded | not recorded | not written | off | not recorded | off | not recorded | not recorded | not recorded |
+| `ysf_call_screen` | not recorded | off | not recorded | not recorded | not written | off | not recorded | off | not recorded | not recorded | not recorded |
 | `home_history` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
 <!-- end generated -->
 
@@ -252,19 +252,19 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `NET_WEBCTL` | ● | ● | ● | ● | ● | ● | ● | ● | ○ | ○ | ● |
 | `NET_RIGCTL` | ● | ○ | ● | ● | ● | ○ | ● | ● | ○ | ○ | ● |
 | `NET_APRSIS` | ● | ● | ● | ● | ○ | ● | ● | ● | ○ | ○ | ● |
-| `NET_USRP` | ○ | ● | ○ | ○ | ● | ○ | ● | ○ | … | ○ | ○ |
+| `NET_USRP` | ○ | ○ | ○ | ○ | ● | ○ | ○ | ○ | … | ○ | ○ |
 | `MDNS` | ● | ● | ● | ● | ● | ● | ● | ● | ○ | ○ | ● |
 | `TFTP` | ● | ● | ● | ● | ● | ● | ● | ● | ○ | ○ | ● |
 | `TFTP_IDDB` | ● | ● | ● | ● | ● | ● | ● | ● | ○ | ○ | ● |
 | `IDDB_COMPACT` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | `DMR_CONTROL_STATION` | ● | ● | ● | ● | ● | ● | ● | ● | ○ | ○ | ✕ |
-| `SNMP` | ● | ○ | ● | ● | ● | ○ | ● | ● | ○ | ○ | ● |
+| `SNMP` | ● | ○ | ● | ● | ● | ○ | ○ | ● | ○ | ○ | ● |
 | `SFR` | ● | ● | ● | ● | ✕ | ● | ● | ● | … | ● | ● |
 | `TASK_STACKS` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | `BARF_SPLASH` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
-| `BIG_CALLER` | ● | ● | ● | ● | ● | ○ | ○ | ● | ● | ● | ● |
+| `BIG_CALLER` | ● | ○ | ● | ● | ● | ○ | ○ | ● | ● | ● | ● |
 | `HOME_HISTORY` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
-| `YSF_CALL_SCREEN` | ● | ● | ● | ● | … | ○ | ● | ○ | ● | ● | ● |
+| `YSF_CALL_SCREEN` | ● | ○ | ● | ● | … | ○ | ● | ○ | ● | ● | ● |
 | `USB` | ✕ | ● | ✕ | ✕ | ● | ● | ● | ✕ | ● | ✕ | ✕ |
 | `HOSTLINK` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | `USB_NETWORK` | ✕ | ● | ✕ | ✕ | ● | ● | ● | ✕ | ○ | ✕ | ✕ |
