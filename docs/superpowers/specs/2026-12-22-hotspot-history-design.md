@@ -22,6 +22,10 @@ Self Only setting lets only the owner's own callsign through from the air.
   builder").
 - The list survives stopping and starting the hotspot and clears when the radio restarts. It is RAM only: nothing is
   stored.
+- **The screen wakes for a hotspot call** (the owner, added during the design): while a call is on the air through the
+  hotspot (RF going up or a room call coming down), the backlight stays on, as it does for a call the radio receives
+  on a channel. The Backlight Dim and Off timers run from the end of the call. Today `radio_view_wakes()` returns
+  false in hotspot mode on purpose ("the host's traffic"); the owner wants to see an active caller.
 
 ## Non-goals
 
@@ -33,6 +37,7 @@ Self Only setting lets only the owner's own callsign through from the air.
 
 - Flash creep on radios that are short of flash. The list goes behind a build switch that is off where it doesn't
   fit.
+- A screen that never sleeps on a quiet hotspot, or that ignores the Backlight Dim and Off settings.
 - Any load on the hotspot path. The list is UI-only: no change to the hotspot engine, the host link task or the radio
   core, and no flash reads while the screen draws.
 
