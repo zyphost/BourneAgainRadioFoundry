@@ -14,7 +14,7 @@ repeated here.
 
 ## Unreleased
 
-### A hotspot stopped on the radio stays stopped
+### A hotspot stopped on the radio stays stopped (#40)
 
 2026-12-22. Radios with hotspot mode.
 
