@@ -143,7 +143,7 @@ is `tools/bringup.py list --radio <id>`.
 | `net_http` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | partial, needs re-run | off | off | not recorded |
 | `net_webctl` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | off | off | not recorded |
 | `net_rigctl` | not recorded | off | not recorded | not recorded | not recorded | off | pass, needs re-run | partial, needs re-run | off | off | not recorded |
-| `net_usrp` | not written | not recorded | not written | not written | not recorded | not recorded | pass, needs re-run | not written | not written | not written | not written |
+| `net_usrp` | not written | not recorded | not written | not written | not recorded | off | pass, needs re-run | not written | not written | not written | not written |
 | `net_aprsis` | not recorded | not recorded | not recorded | not recorded | off | not recorded | pass, needs re-run | partial, needs re-run | off | off | not recorded |
 | `mdns` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | partial, needs re-run | off | off | not recorded |
 | `tftp` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | partial, needs re-run | off | off | not recorded |
@@ -247,7 +247,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `NET_WEBCTL` | ● | ● | ● | ● | ● | ● | ● | ● | ○ | ○ | ● |
 | `NET_RIGCTL` | ● | ○ | ● | ● | ● | ○ | ● | ● | ○ | ○ | ● |
 | `NET_APRSIS` | ● | ● | ● | ● | ○ | ● | ● | ● | ○ | ○ | ● |
-| `NET_USRP` | … | ● | … | … | ● | ● | ● | … | … | … | … |
+| `NET_USRP` | … | ● | … | … | ● | ○ | ● | … | … | … | … |
 | `MDNS` | ● | ● | ● | ● | ● | ● | ● | ● | ○ | ○ | ● |
 | `TFTP` | ● | ● | ● | ● | ● | ● | ● | ● | ○ | ○ | ● |
 | `TFTP_IDDB` | ● | ● | ● | ● | ● | ● | ● | ● | ○ | ○ | ● |

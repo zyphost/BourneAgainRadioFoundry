@@ -462,6 +462,8 @@ Everything else in the default image stays, including YSF, P25, NXDN and the IP 
   nothing; then the module is switched off again. Once heard, the module is powered only while **Settings > Location >
   GPS** is on, which takes effect at once.
 - No SNMP, split duplex repeater or rig control over the network in the default image ([MD-UV380 SNMP, split duplex and rig control](#md-uv380-snmp-split-duplex-and-rig-control)).
+- No audio linking (USRP, [USB network](15-usb-network.md#linking-audio-allstarlink-and-dvswitch)) in the default image.
+  To add it, build with `CONFIG_NET_USRP=y`.
 - Nothing is checked on a radio yet: treat every function as untested.
 
 ## Baofeng DM-32UV

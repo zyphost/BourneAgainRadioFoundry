@@ -34,6 +34,9 @@ repeated here.
 - Settings > Display > Call history, off by default. While no call comes in on a DMR or YSF channel, Home lists the
   callers heard before the last one, newest first, with how long ago: as many as fit on a tall screen, and the last two
   or three callers on a small one. Build switch `CONFIG_HOME_HISTORY`.
+- One radio now leaves out audio linking (USRP) by default, to make room for this fork's features
+  ([feature matrix](docs/feature-matrix.md)). Audio linking connects a radio to an AllStarLink or DVSwitch node on a
+  computer over USB. A build with `CONFIG_NET_USRP=y` still has it.
 - Drawing on 16-color screens is faster: a fill writes two pixels a byte.
 - The debug link's `link` section reports how long the last frame took to draw (`ui.draw_us`) and the longest of the
   last few seconds (`ui.draw_max_us`).

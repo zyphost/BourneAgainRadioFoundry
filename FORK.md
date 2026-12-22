@@ -124,6 +124,10 @@ Branding is kept small so upstream merges stay clean:
   maximal build, to make room for YSF. The owner's hotspot has a modem of its own. It frees 35,240 B of flash and
   6,888 B of RAM. With hotspot mode the maximal build overflowed the 720 KB app region (by 236 bytes after #23, which
   left out the backlight tests for it). Since the 2026-12-17 sync (GCC 15) the default image keeps about 9 KB free.
+- `boards/mduv380/config.mk`: audio linking (USRP, the radio as the RF side of an AllStarLink or DVSwitch node on a
+  computer) is off by default. With it, the 2026-12-21 sync and Call history together ran 1,368 bytes over the app
+  region; without it the default image keeps about 1.9 KB free. The maximal build still
+  has it.
 - Voice leveling and Voice EQ (`CONFIG_RX_AGC`, `CONFIG_VOICE_EQ`, both on with DMR): the two together cost 3,928 B of
   flash and 456 B of RAM on the radio with 880 KB of code space (its amateur variant), and 3,444 B and 464 B on the one
   with 720 KB (GCC 13.3). Per switch, in `docs/feature-matrix.md`.
