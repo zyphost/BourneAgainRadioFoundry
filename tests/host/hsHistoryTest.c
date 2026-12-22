@@ -114,6 +114,39 @@ static void no_caller_ends_live(void)
 	CHECK(hs_history_get(&h, 0)->ms == 1000);
 }
 
+// The view keeps a call's ID long after the call: an idle view naming an earlier caller leaves the order and the times
+static void stale_caller_stays(void)
+{
+	hs_history_t h = { 0 };
+
+	note(&h, dmr(3100001, false, true), 1000);
+	note(&h, dmr(3100001, false, false), 2000);
+	note(&h, dmr(3100002, false, true), 3000);
+	note(&h, dmr(3100002, false, false), 4000);
+	note(&h, dmr(3100001, true, false), 9000);
+	CHECK(hs_history_count(&h) == 2);
+	CHECK(hs_history_get(&h, 0)->id == 3100002);
+	CHECK(hs_history_get(&h, 1)->id == 3100001);
+	CHECK(hs_history_get(&h, 1)->ms == 1000);
+	CHECK(!hs_history_get(&h, 1)->net && !hs_history_get(&h, 1)->live);
+}
+
+// live follows the call's direction: a network call is on the air while sending, an RF one while receiving
+static void live_follows_direction(void)
+{
+	hs_history_t h = { 0 };
+	hotspot_view_t v = dmr(3100001, false, false);
+
+	v.transmitting = true;
+	note(&h, v, 1000);
+	CHECK(!hs_history_get(&h, 0)->live);
+	v = dmr(3100001, true, false);
+	v.receiving = true;
+	note(&h, v, 2000);
+	CHECK(!hs_history_get(&h, 0)->live);
+	CHECK(hs_history_get(&h, 0)->ms == 1000);
+}
+
 #if CONFIG_HOTSPOT_YSF
 // A YSF call joined late has no callsign until a header is heard
 static void ysf_late_entry(void)
@@ -161,6 +194,21 @@ static void dmr_and_ysf_apart(void)
 	CHECK(hs_history_get(&h, 0)->id == 3100001);
 	CHECK(strcmp(hs_history_get(&h, 1)->call, "Q0TEST") == 0);
 }
+// Back from a YSF session, the view still has the DMR session's last ID
+static void stale_dmr_after_ysf(void)
+{
+	hs_history_t h = { 0 };
+
+	note(&h, dmr(3100001, false, true), 1000);
+	note(&h, dmr(3100001, false, false), 2000);
+	note(&h, ysf("Q0TEST", false, true), 3000);
+	note(&h, ysf("Q0TEST", false, false), 4000);
+	note(&h, dmr(3100001, false, false), 9000);
+	CHECK(hs_history_count(&h) == 2);
+	CHECK(strcmp(hs_history_get(&h, 0)->call, "Q0TEST") == 0);
+	CHECK(hs_history_get(&h, 1)->id == 3100001);
+	CHECK(hs_history_get(&h, 1)->ms == 1000);
+}
 #endif
 
 int main(void)
@@ -171,10 +219,13 @@ int main(void)
 	capacity();
 	wrap();
 	no_caller_ends_live();
+	stale_caller_stays();
+	live_follows_direction();
 #if CONFIG_HOTSPOT_YSF
 	ysf_late_entry();
 	repeat_moves_to_top();
 	dmr_and_ysf_apart();
+	stale_dmr_after_ysf();
 #endif
 	printf("%s\n", failures ? "hsHistoryTest FAILED" : "hsHistoryTest OK");
 	return failures ? 1 : 0;

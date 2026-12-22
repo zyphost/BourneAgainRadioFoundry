@@ -36,6 +36,7 @@ void hs_history_note(hs_history_t *h, const hotspot_view_t *v, uint32_t now_ms)
 {
 	hs_history_entry_t c;
 	uint8_t i;
+	bool live;
 
 	for (i = 0; i < h->n; i++) {
 		h->e[i].live = false;
@@ -43,7 +44,12 @@ void hs_history_note(hs_history_t *h, const hotspot_view_t *v, uint32_t now_ms)
 	if (!caller(v, &c)) {
 		return;
 	}
+	live = v->from_net ? v->transmitting : v->receiving;
 	for (i = 0; i < h->n && !same(&h->e[i], &c); i++) {
+	}
+	// The view keeps a call's IDs after it (also across a session switch): only a call on the air moves an entry up
+	if (i > 0 && i < h->n && !live) {
+		return;
 	}
 	if (i < h->n) {
 		c = h->e[i];
@@ -57,7 +63,7 @@ void hs_history_note(hs_history_t *h, const hotspot_view_t *v, uint32_t now_ms)
 	}
 	memmove(&h->e[1], &h->e[0], i * sizeof(h->e[0]));
 	c.net = v->from_net;
-	c.live = v->from_net ? v->transmitting : v->receiving;
+	c.live = live;
 	if (c.live) {
 		c.ms = now_ms;
 	}

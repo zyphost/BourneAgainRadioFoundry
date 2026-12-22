@@ -33,7 +33,8 @@ typedef struct {
 	uint8_t n;
 } hs_history_t;			// all zero is an empty list
 
-// Adds the view's caller, or moves it to the top. A view that names no caller only takes the others off the air.
+// Adds the view's caller at the top, or moves an earlier entry there while its call is on the air. Every other entry
+// is taken off the air.
 void hs_history_note(hs_history_t *h, const hotspot_view_t *v, uint32_t now_ms);
 uint8_t hs_history_count(const hs_history_t *h);
 const hs_history_entry_t *hs_history_get(const hs_history_t *h, uint8_t i);	// 0 = newest; NULL past the end
