@@ -3992,6 +3992,49 @@ static void store_expect(const char *gm, const char *call, const char *next, con
 	big_expect(h > 0 && n >= 1 && kept == 0 && caller && m > n && size && resized >= 1, gm, label, h);
 }
 
+// A short callsign at Max is the widest and tallest the copy holds: it must fit the copy a board of that panel has
+static void fit_expect(const char *gm, const char *script, const char *text, const char *what)
+{
+	char buf[300];
+	int h, x, y, w;
+	snprintf(buf, sizeof buf, "bigcaller:max %s wait:500", script);
+	if (!big_run(gm, true, buf, &h))
+		return;
+	if (!sim_text_bounds(text, &x, &y, &w, &h))
+		h = 0;
+	uint32_t n = ui_big_caller_scaled();
+	for (int i = 0; i < 20; i++)
+		ui_app_draw();
+	uint32_t again = ui_big_caller_scaled() - n;
+	char label[200];
+	snprintf(label, sizeof label, "%s at Max, %d px high: scaled %u times in 20 frames after the first (the copy too small)",
+		 what, h, (unsigned)again);
+	big_expect(h > 0 && again == 0, gm, label, h);
+}
+
+static void big_caller_fit_checks(void)
+{
+	// DMR: an ID with no name shows as its number, the shortest text there
+	const char *ids[] = { "123", "1234", "12345" };
+	const char *calls[] = { "W1A", "W1AW", "Q1ABC" };
+	char script[120], what[80];
+	for (int g = 0; g < sim_geom_count; g++) {
+		if (sim_geoms[g].bpp == 1 || sim_geoms[g].w > sim_geoms[g].h)
+			continue;	// no copy on a 1-bit panel; the landscape board's RAM has none (boards/gd88/board.mk)
+		for (size_t c = 0; c < sizeof calls / sizeof calls[0]; c++) {
+			snprintf(script, sizeof script, "rx:%s,91,g", ids[c]);
+			snprintf(what, sizeof what, "DMR call screen, ID %s", ids[c]);
+			fit_expect(sim_geoms[g].name, script, ids[c], what);
+#if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
+			snprintf(script, sizeof script, "ysfcall:on dlmode:ysf ysfrx:%s,12", calls[c]);
+			snprintf(what, sizeof what, "YSF call screen, %s", calls[c]);
+			fit_expect(sim_geoms[g].name, script, calls[c], what);
+#endif
+		}
+	}
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+
 static void big_caller_store_checks(void)
 {
 	const char *geoms[] = { "160x128", "240x320i10x5" };
@@ -4428,6 +4471,7 @@ int main(void)
 	big_caller_single_checks();
 	big_caller_level_checks();
 	big_caller_store_checks();
+	big_caller_fit_checks();
 #endif
 #if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
 	ysf_call_setting_checks();

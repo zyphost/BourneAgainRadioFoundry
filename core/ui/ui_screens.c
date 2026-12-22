@@ -435,11 +435,12 @@ int ui_big_caller_level(int ch, int today_h)
 }
 
 // The large callsign as last scaled, copied on a call's later frames (gfx_text_scaled_draw): scaling it on every frame
-// made a call's frames several times slower on the radio. By default a copy of half a 16-color screen, 2 bits a pixel
-// with smoothed fonts, else 1. A board short of RAM sets 0: the callsign is then scaled every frame, as is one whose
-// copy doesn't fit
+// made a call's frames several times slower on the radio. By default an eighth of a byte a pixel of a 16-color screen,
+// enough for a callsign at Max: 1 bit a pixel of the whole screen, or with smoothed fonts 2 of half a portrait one
+// (a landscape panel's is taller than that). None on a 1-bit panel, whose callsign is small. A board short of RAM sets
+// 0: the callsign is then scaled every frame, as is one whose copy doesn't fit
 #ifndef BIG_CALLER_STORE_BYTES
-#define BIG_CALLER_STORE_BYTES	(CONFIG_FONT_AA ? GFX_FB_BYTES / 4u : GFX_FB_BYTES / 8u)
+#define BIG_CALLER_STORE_BYTES	(GFX_FB_BYTES >= 4096u ? GFX_FB_BYTES / 4u : 0u)
 #endif
 #if BIG_CALLER_STORE_BYTES > 0
 static uint8_t big_store_buf[BIG_CALLER_STORE_BYTES];
@@ -463,6 +464,12 @@ void ui_big_caller_draw(int x, int y, const char *tag, const char *text, int ch,
 		x += big_tag_w(tag);
 	}
 	bool smooth = big_aa && !ui_theme_one_color(ui_theme);
+#if BIG_CALLER_STORE_BYTES > 0
+	// What a board with this panel reserves by default: an eighth of a byte a pixel. On a board's own panel that is the
+	// whole buffer; the host's tests, which draw every panel size, get each panel's
+	uint32_t panel = (uint32_t)gfx_width() * (uint32_t)gfx_height() / 8u;
+	big_store.cap = panel < sizeof big_store_buf ? panel : sizeof big_store_buf;
+#endif
 	int x1 = gfx_text_scaled_draw(&big_store, font_largest, x, y, text, ch, smooth, c);
 #ifdef GFX_FIT_TRACE
 	gfx_trace_text(x, y, x1 - x, ch, text);
