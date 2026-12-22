@@ -14137,7 +14137,10 @@ static void test_hs_ysf_view(void)
 {
 	CHECK(DL_VIEW_HS_YSF == 51);	// the host tool's VIEW_SECTIONS counts them in every build
 	hy_session();	// one call already sent: the counters run since boot
-	CHECK(hy_view("hs.ysf") == 1 && hy_view("hs.ysf_space") > 0);
+	// The space is the one GET_STATUS gave the host, not worked out again for the view
+	mm_cmd(MMDVM_GET_STATUS, NULL, 0);
+	CHECK(mm_last[2] == MMDVM_GET_STATUS && mm_last[9] > 0);
+	CHECK(hy_view("hs.ysf") == 1 && hy_view("hs.ysf_space") == mm_last[9]);
 	unsigned keys = hy_view("hs.ysf_tx_keys"), frames = hy_view("hs.ysf_net_frames");
 	unsigned calls = hy_view("hs.ysf_net_calls");
 	hy_call(1, true);
@@ -14147,6 +14150,18 @@ static void test_hs_ysf_view(void)
 	hy_run(20);
 	CHECK(hy_view("hs.ysf_tx_keys") == keys + 1 && hy_view("hs.ysf_net_calls") == calls + 1);
 	CHECK(hy_view("hs.ysf_net_frames") > frames);
+
+	// The view is read by other tasks too (the network's HTTP): reading it posts nothing, a lost request included
+	radio_preempts = false;
+	hs_post_fails = 1;
+	radio_hs_ops.ysf_session(true);		// lost: it waits
+	int tries = hs_post_tries;
+	(void)hy_view("hs.ysf_space");
+	CHECK(hs_post_tries == tries && hs_qn == 0);
+	CHECK(!radio_hs_ops.ysf_settled() && hs_qn == 1);	// still waiting until the host link task asks
+	radio_pass();
+	CHECK(radio_hs_ops.ysf_settled());
+	radio_preempts = true;
 	hy_end();
 }
 

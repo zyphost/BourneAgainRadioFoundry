@@ -403,10 +403,13 @@ static void layout_fit_hook(const char *src, const char *out)
 	}
 }
 
-// uiSimYsf (tests/host/Makefile) renders and checks the *_ysf screens only, and writes no contact sheets over uiSim's
+// uiSimYsf (tests/host/Makefile), the one build with the YSF hotspot, renders and checks the *_ysf screens only, and
+// writes no contact sheets over uiSim's
+#define GALLERY_YSF_ONLY CONFIG_HOTSPOT_YSF
+
 static bool gallery_skip(size_t i)
 {
-#if CONFIG_HOTSPOT_YSF
+#if GALLERY_YSF_ONLY
 	return strstr(gallery[i].name, "_ysf") == NULL;
 #else
 	return false;
@@ -438,7 +441,7 @@ static int run_layout(const char *only)
 				sizeof audit_extra / sizeof audit_extra[0] : sizeof worst_screens / sizeof worst_screens[0];
 			for (size_t i = 0; i < n; i++) {
 				// uiSimYsf: uiSim checks the other screens
-				if (pass < 2 ? gallery_skip(i) : CONFIG_HOTSPOT_YSF)
+				if (pass < 2 ? gallery_skip(i) : GALLERY_YSF_ONLY)
 					continue;
 				char name[96], script[1024];
 				snprintf(name, sizeof name, "%s%s%s", th ? sim_themes[th] : "", th ? " " : "",
@@ -701,7 +704,7 @@ static int render_geom(const sim_geom_t *g, const char *dir, bool shots, const c
 		}
 	}
 	snprintf(path, sizeof path, "%s/%s.png", sheet_dir, g->name);
-	if (!(CONFIG_HOTSPOT_YSF && shots) && !sim_sheet_save(path)) {
+	if (!(GALLERY_YSF_ONLY && shots) && !sim_sheet_save(path)) {
 		printf("FAIL can't write %s\n", path);
 		fails++;
 	}

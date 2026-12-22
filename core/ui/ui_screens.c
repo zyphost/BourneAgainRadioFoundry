@@ -670,7 +670,9 @@ static bool strip_fits(const font_t *f, int lx, int rx, const char *word)
 
 // The pill shows st instead of v->state: the hotspot screen shows what the hotspot does without a copy of the whole
 // view on the UI task's stack (the UI task's deepest path, stack check)
-static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t *s, const char *prefix, const char *name)
+// mode: the word in the mode's place, for a screen whose mode isn't the channel's; NULL: the channel's
+static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t *s, const char *prefix, const char *name,
+	const char *mode)
 {
 	ui_strip_draws++;
 	const ui_layout_t *L = &ui_layout;
@@ -815,6 +817,8 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 #endif
 	if (v->aprs_tx)
 		mw = "FM";
+	if (mode != NULL)
+		mw = mode;
 	int lx = gfx_text(f, x, ty, mw, sfg);
 #if CONFIG_DUAL_WATCH
 	const char *dw = TR(TOP_CHIP_DUAL, "DUAL");
@@ -877,7 +881,7 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 
 int ui_draw_top(const radio_view_t *v, const ui_state_t *s, const char *prefix, const char *name)
 {
-	return draw_top_as(v, v->state, s, prefix, name);
+	return draw_top_as(v, v->state, s, prefix, name, NULL);
 }
 
 // The prefix (dim when a name follows) and the name, centered on the screen and moved as little as needed to stay
@@ -4519,9 +4523,14 @@ void ui_draw_hotspot(const radio_view_t *v, const hotspot_view_t *h, const ui_st
 	sbuf_t b;
 
 	gfx_clear(ui_col.bg);
+	const char *mode = NULL;
+#if CONFIG_HOTSPOT_YSF
+	if (h->ysf)
+		mode = ui_mode_name(RADIO_MODE_YSF);	// a YSF session, whatever the channel's mode
+#endif
 	// the strip's pill shows what the hotspot does
 	int y = draw_top_as(v, h->transmitting ? RS_TX : h->receiving ? RS_RX : RS_IDLE, s,
-		TR(TITLE_HOTSPOT, "Hotspot"), NULL) + 1;
+		TR(TITLE_HOTSPOT, "Hotspot"), NULL, mode) + 1;
 	const char *word = !h->running ? TR(HOTSPOT_STATE_STARTING, "STARTING") : h->transmitting ?
 		TR(HOTSPOT_STATE_TX_NET, "TX NET") : h->receiving ? TR(HOTSPOT_STATE_RX_RF, "RX RF") :
 		TR(HOTSPOT_STATE_READY, "READY");

@@ -47,6 +47,7 @@ static struct {
 	uint32_t overflow_seen;	// up_overflow as of the last hotspot_ysf_rx_overflow()
 	char last_cs[YSF_CS_LEN + 1];
 	bool last_from_net;
+	uint8_t space_shown;	// what hotspot_ysf_space() last answered, for readers in other tasks
 
 	// Set by one side for the other
 	volatile bool abort;	// host link: end the transmission
@@ -236,6 +237,7 @@ void hotspot_ysf_begin(void)
 	drop_up();
 	hs.tx_overflow = false;
 	hs.overflow_seen = hs.stats.up_overflow;
+	hs.space_shown = 0;	// nothing given in this session yet
 }
 
 void hotspot_ysf_end(void)
@@ -298,10 +300,17 @@ uint8_t hotspot_ysf_net_frame(const uint8_t frame[YSF_FRAME_BYTES], uint32_t now
 uint8_t hotspot_ysf_space(void)
 {
 	uint32_t used = queued() + HS_YSF_MARGIN;
+	uint8_t space = 0;
 
-	if (!ready() || hs.receiving || used >= HS_YSF_QUEUE)
-		return 0;
-	return (uint8_t)(HS_YSF_QUEUE - used);
+	if (ready() && !hs.receiving && used < HS_YSF_QUEUE)
+		space = (uint8_t)(HS_YSF_QUEUE - used);
+	__atomic_store_n(&hs.space_shown, space, __ATOMIC_RELAXED);
+	return space;
+}
+
+uint8_t hotspot_ysf_space_shown(void)
+{
+	return __atomic_load_n(&hs.space_shown, __ATOMIC_RELAXED);
 }
 
 bool hotspot_ysf_transmitting(void)

@@ -30,11 +30,11 @@
 #include "dmr/sfr.h"
 #include "input/input.h"
 #include "ui/ui.h"
-#if CONFIG_KEY_ASSIGN
-#include "input/keyassign.h"
 #if CONFIG_HOTSPOT_YSF
 #include "hotspot/hotspotYsf.h"
 #endif
+#if CONFIG_KEY_ASSIGN
+#include "input/keyassign.h"
 #include "codeplug/codeplug.h"
 #endif
 #if CONFIG_DMR
@@ -214,7 +214,7 @@ void debuglink_view_hs_ysf(dl_text_t *t)
 
 	hotspot_get_view(&h);
 	hotspot_ysf_get_stats(&s);
-	dl_text(t, "hs.ysf=%u\nhs.ysf_space=%u\n", h.ysf, h.running && h.ysf ? hotspot_ysf_space() : 0u);
+	dl_text(t, "hs.ysf=%u\nhs.ysf_space=%u\n", h.ysf, h.running && h.ysf ? hotspot_ysf_space_shown() : 0u);
 	dl_text(t, "hs.ysf_net_frames=%u\nhs.ysf_net_calls=%u\nhs.ysf_net_full=%u\n", (unsigned)s.net_frames,
 		(unsigned)s.net_calls, (unsigned)s.net_full);
 	dl_text(t, "hs.ysf_rx_drops=%u\nhs.ysf_stale=%u\n", (unsigned)s.rx_drops, (unsigned)s.stale_drops);

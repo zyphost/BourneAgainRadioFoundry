@@ -1134,11 +1134,11 @@ static const flow_t flows[] = {
 	{ "15 stop hotspot", "hotspot:on", "ok", "hotspot=0", 2, false },
 #if CONFIG_HOTSPOT_YSF
 	// A YSF session: the mode in place of the color code, and the last call's callsign with where it came from
-	{ "15 YSF hotspot screen: a network call", "", "hotspot:ysf", "screen=hotspot shows=YSF shows=Q0TEST shows=Net hides=CC1",
+	{ "15 YSF hotspot screen: a network call", "", "hotspot:ysf", "screen=hotspot shows=YSF shows=Q0TEST shows=Net hides=CC1 hides=DMR",
 	  0, false },
-	{ "15 YSF hotspot screen: an RF call", "", "hotspot:ysfrf", "screen=hotspot shows=YSF shows=Q0TEST hides=Net", 0,
+	{ "15 YSF hotspot screen: an RF call", "", "hotspot:ysfrf", "screen=hotspot shows=YSF shows=Q0TEST hides=Net hides=DMR", 0,
 	  false },
-	{ "15 YSF hotspot screen: no call yet", "", "hotspot:ysfidle", "screen=hotspot shows=YSF shows=No_calls_yet", 0,
+	{ "15 YSF hotspot screen: no call yet", "", "hotspot:ysfidle", "screen=hotspot shows=YSF shows=No_calls_yet hides=DMR", 0,
 	  false },
 	{ "15 stop YSF hotspot", "hotspot:ysf", "ok", "hotspot=0", 2, false },
 #endif

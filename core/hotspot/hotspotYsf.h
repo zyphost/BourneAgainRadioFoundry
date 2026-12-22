@@ -39,7 +39,10 @@ void hotspot_ysf_end(void);		// session end: transmission aborted, everything dr
 // A YSF_DATA frame from the host. 0 if taken (or dropped as the rest of a call that can't go out), else
 // MMDVM_NAK_FULL
 uint8_t hotspot_ysf_net_frame(const uint8_t frame[YSF_FRAME_BYTES], uint32_t now_ms);
-uint8_t hotspot_ysf_space(void);	// GET_STATUS: 0 until ysf_ready, 0 while receiving, else free - 2
+// GET_STATUS: 0 until ysf_ready, 0 while receiving, else free - 2. Host link task only: asking ysf_ready may post a
+// lost session request
+uint8_t hotspot_ysf_space(void);
+uint8_t hotspot_ysf_space_shown(void);	// the space GET_STATUS last gave; only reads, so any task may call it
 bool hotspot_ysf_transmitting(void);	// from the first frame queued until the transmission's tx_done
 void hotspot_ysf_idle(void);		// SET_MODE 00: transmission ends at once, queue dropped
 void hotspot_ysf_retune(void);		// SET_FREQ: as idle, and a call being heard gets its YSF_LOST first
