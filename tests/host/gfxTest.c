@@ -602,6 +602,7 @@ static void test_color_roles(void)
 				CHECK(ui_col.zone == ui_col.fg && ui_col.name == ui_col.fg && ui_col.talk == ui_col.fg);
 				CHECK(ui_col.chip == ui_col.fg && ui_col.caller == ui_col.fg && ui_col.dbm == ui_col.fg);
 				CHECK(ui_col.caller_live == ui_col.rx);
+				CHECK(!ui_dual_full);	// dual watch steps a pane back to dim
 			}
 	ui_accent_set(UI_ACCENT_DEFAULT);
 	ui_strip_set(true);
@@ -622,6 +623,7 @@ static void test_color_roles(void)
 	ui_strip_set(false);
 	CHECK(ui_col.zone == 1 && ui_col.name == 1 && ui_col.talk == 1 && ui_col.chip == 1);
 	CHECK(ui_col.caller == 1 && ui_col.caller_live == 1 && ui_col.dbm == 1);
+	CHECK(!ui_dual_full);
 	ui_accent_set(UI_ACCENT_DEFAULT);
 	ui_strip_set(true);
 	ui_theme_set(UI_THEME_DARK);
@@ -757,6 +759,7 @@ static void test_code_themes(void)
 		CHECK(ui_col.line == HEX(pal[i].line) && ui_col.hint_bg == HEX(pal[i].hint));
 		CHECK(ui_col.tx == HEX(pal[i].tx) && ui_col.rx == HEX(pal[i].rx) && ui_col.warn == HEX(pal[i].warn));
 		CHECK(ui_col.focus == HEX(pal[i].focus) && ui_col.focus_fg == HEX(pal[i].sig));	// the selected row's text
+		CHECK(ui_dual_full);	// dual watch keeps every pane in color
 		CHECK(ui_col.idle == ui_col.dim && ui_col.zone == ui_col.dim && ui_col.priv == HEX(pal[i].name));
 		CHECK(ui_col.name == HEX(pal[i].name) && ui_col.talk == HEX(pal[i].talk) && ui_col.chip == HEX(pal[i].chip));
 		CHECK(ui_col.caller == HEX(pal[i].caller) && ui_col.caller_live == ui_col.caller);
@@ -778,6 +781,7 @@ static void test_code_themes(void)
 		CHECK(ui_col.focus == RGB565(240, 112, 112) && ui_col.strip_bg == ui_col.focus && ui_col.chnum == ui_col.focus);
 		CHECK(ui_col.focus_fg == 0 && ui_col.strip_warn == RGB565(0, 32, 120));
 		CHECK(ui_col.dbm == HEX(pal[i].num) && ui_col.hint_bg == HEX(pal[i].hint) && ui_col.bg == HEX(pal[i].bg));
+		CHECK(ui_dual_full);
 	}
 	// A code theme keeps 9 palette entries for solid colors, every other theme 4
 	ui_accent_set(UI_ACCENT_DEFAULT);

@@ -24,6 +24,7 @@ static const font_t *font_largest;	// the large text setting's font (large_font)
 // Colors carry meaning only (P5); every color cue also has a word. On 1 bpp panels everything is ink on paper
 // and pills are inverse video
 ui_colors_t ui_col;
+bool ui_dual_full;
 static uint8_t ui_theme;
 
 static uint8_t ui_accent;	// UI_ACCENT_*
@@ -86,6 +87,7 @@ static void accent_apply(void)
 	ui_col.chnum = ui_col.dim;
 	ui_col.zone = ui_col.name = ui_col.talk = ui_col.chip = ui_col.caller = ui_col.dbm = ui_col.fg;
 	ui_col.caller_live = ui_col.rx;
+	ui_dual_full = false;
 	if (!CONFIG_UI_COLOR)
 		return;
 	if (ui_theme_one_color(ui_theme)) {
@@ -104,6 +106,8 @@ static void accent_apply(void)
 		ui_col.chip = p->chip;
 		ui_col.caller = ui_col.caller_live = p->caller;
 		ui_col.dbm = ui_col.chnum = p->num;
+		// Every pane keeps its colors in dual watch: a pane that steps back would lose the scheme's colors to gray
+		ui_dual_full = true;
 		if (ui_accent == UI_ACCENT_DEFAULT || ui_accent >= UI_ACCENT_COUNT) {
 			// The scheme's selection color is close to its background (Solarized's 1.15:1), so the selected row's
 			// text takes the signature color: the row stands out by its text
@@ -3033,7 +3037,7 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 	int w = gfx_width();
 	bool tx = v->state == RS_TX && d->sel == i, rx = !tx && p->rx, sel = d->sel == i;
 	bool entry = s->entry && sel && p->vfo;
-	bool quiet = !rx && d->pane[!i].rx;	// the other pane has a call: this one steps back
+	bool quiet = !rx && d->pane[!i].rx && !ui_dual_full;	// the other pane has a call: this one steps back
 	char buf[48], fit[48];
 	sbuf_t b;
 
@@ -3176,7 +3180,7 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 			sb_str(&rb, p->detail);
 	}
 	// No list of calls under the panes (the smallest displays): the last call's pane says how long ago instead
-	color_t rc = rx ? ui_col.fg : ui_col.dim;
+	color_t rc = rx ? ui_col.fg : ui_dual_full ? ui_col.chip : ui_col.dim;	// the frequency or the chips
 	if (ft->act == 0 && d->last == i && !rx && !tx && !aged) {
 		sb_init(&rb, right, sizeof right);
 		sb_str(&rb, TEXT_ALT_OPEN);
@@ -3218,7 +3222,7 @@ static void dual_pane(const radio_view_t *v, const ui_state_t *s, int i, int y, 
 			r3 -= sm->w / 2 + 1;
 		}
 		dual_row3(p, dual_r3, sizeof dual_r3);
-		color_t c3 = ui_col.dim;
+		color_t c3 = ui_dual_full ? ui_col.chip : ui_col.dim;	// as Home's chip line
 #if CONFIG_YSF
 		// A YSF caller's distance that had no room in row 2 (fit: the caller as drawn there)
 		if (rx && p->range) {

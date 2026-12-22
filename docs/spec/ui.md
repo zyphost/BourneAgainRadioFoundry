@@ -898,7 +898,8 @@ HIL: `tests/hil/test_ui.py` (`tests/hil/README.md`) replays the main sequences o
   112/255 and 56/255, used for the same roles. A Mono theme is one background and one text color (`mono_colors`):
   the focus row, the filled strip and the pills are reverse video, and the hint row is the background so its text
   shows. Each background is at least 5:1 against white text, so yellow and cyan are dark gold and teal. What other
-  themes tell by shade, a Mono theme draws as a 1 bpp panel does: the RX signal meter's unlit segments are outlines, the status strip
+  themes tell by shade, a Mono theme draws as a 1 bpp panel does: the RX signal meter's unlit segments are outlines, so
+  are a watch slot's unlit bars where they are at least 3 px wide (narrower ones are a base line), the status strip
   leaves unlit signal bars out, and a dimmed row is white like the rest. Every one-color theme locks Highlight color
   (the row is dimmed; OK says "This theme uses one color", Night (red) keeps "Night theme: red only") and draws the
   GPS systems in the text color. The numbers are stored in `settings_t.theme_x` (0 is an upstream theme);
@@ -929,6 +930,13 @@ HIL: `tests/hil/test_ui.py` (`tests/hil/README.md`) replays the main sequences o
   call screens (the target line `talk` while transmitting too), dual watch (two panes or the list of slots), a
   trunked channel's detail line and large-text Home use the same roles. No role is the TX, RX or warning color. Under every
   other theme each role is the text color (`caller_live` the RX color), so those themes are unchanged.
+
+  Dual watch keeps every pane in color in a code theme (`ui_dual_full`): no pane or slot steps back to the dim color
+  while another receives. A pane's frequency row (or the frequency or chips at the right of its second row) takes
+  `chip`. In the list of slots, what PTT talks to (the talk target, or an FM channel's frequency) takes `talk`, as a
+  pane's second row; where a slot has one line, the line under the rows gives the selected slot's talk target or
+  frequency in `talk` and the rest in `chip`. The large-text view's other channel stays dim, which marks the
+  selection. Every other theme steps a pane back as before.
 
   With Highlight color Default the filled strip is the signature color with warnings on it in the background color,
   the focus row is the scheme's selection color with its text in the signature color (`focus_fg`: the selection color
