@@ -12,7 +12,21 @@ repeated here.
 - An upstream sync adds one line: "Synced with upstream at `<commit>`".
 - Entries stay under **Unreleased** until the fork tags a release.
 
-## Unreleased
+## v26.12.1
+
+Released 2026-12-23. It is based on upstream `main` at `d31a1335` (the last sync, #38).
+
+**Highlights**
+
+- **YSF hotspot** (#39, #41): a radio with hotspot mode can be the modem of a YSF hotspot. The hotspot screen lists the
+  recent callers, and can light up for each call.
+- **Call history** (#37): the home screen lists the last callers and how long ago each was heard.
+- **Caller ID size** and the **YSF call screen** (#37): a larger callsign, and a full screen for a YSF call.
+- **Code editor themes** (#35, #36): Monokai, Sunburst, Xcode Midnight, Dracula, Solarized Dark, Nord, Gruvbox and One
+  Dark, in the single channel view and in dual watch.
+- **Fixed** (#40): a hotspot you stop on the radio stays stopped.
+
+Each change in full:
 
 ### Recent callers on the hotspot screen, and waking for them (#41)
 
