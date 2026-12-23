@@ -599,7 +599,8 @@ color code and power line, in place of the last call's line. No setting turns it
   notes its caller (`hs_history_note`), and the screen draws that same view. A caller is a YSF callsign or a DMR ID,
   with where it was last heard from (RF or the network) and when. A new caller goes to the top. A caller already in
   the list moves to the top while its call is on the air, so a view that only still names an old call changes
-  nothing. Up to `HS_HISTORY_MAX` (10) callers, the oldest dropped first. The list is RAM only: it stays while the
+  nothing. A call is on the air while it goes out from the network or comes in from RF (`hotspot_view_on_air`). The
+  host's CW ID keys the transmitter too, but the view marks it (`cw`), so it is not a call. Up to `HS_HISTORY_MAX` (10) callers, the oldest dropped first. The list is RAM only: it stays while the
   hotspot stops and starts, and `ui_app_init` clears it at start-up.
 - **Where two small rows or more fit** above the hint row: a row per caller, newest first, down to the hint row (about
   ten on a 240x320 display). Each row reads "Net " or "RF ", then the callsign or the ID, with how long ago at the
@@ -618,9 +619,9 @@ color code and power line, in place of the last call's line. No setting turns it
 
 With `CONFIG_HOTSPOT_WAKE` and Settings > Display > Wake on hotspot call on (`UI_SET_HOTSPOT_WAKE`, `disp_flags`
 bit 6, off by default), a call through the hotspot lights the screen. `radio_view_wakes` stays false in hotspot mode
-(the host's traffic), so the UI does it: while `ui_app_tick`'s view of the hotspot shows a call on the air
-(`receiving` from RF or `transmitting` from the network), the UI asks for the light as a banner does
-(`ui_app_take_wake`). The Backlight Dim and Off times count from the end of the call, and a setting that never turns
+(the host's traffic), so the UI does it: while `ui_app_tick`'s view of the hotspot names a caller whose call is on the
+air (`hotspot_view_on_air`, 2.10), the UI asks for the light as a banner does (`ui_app_take_wake`). The host's CW ID
+neither wakes the screen nor counts as a call. The Backlight Dim and Off times count from the end of the call, and a setting that never turns
 the light off is unchanged. Off, or built without the switch, the screen lights for a key, not for a hotspot call.
 
 ## 3. Key meanings

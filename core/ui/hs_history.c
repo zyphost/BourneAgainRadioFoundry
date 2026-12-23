@@ -44,7 +44,7 @@ void hs_history_note(hs_history_t *h, const hotspot_view_t *v, uint32_t now_ms)
 	if (!caller(v, &c)) {
 		return;
 	}
-	live = v->from_net ? v->transmitting : v->receiving;
+	live = hotspot_view_on_air(v);
 	for (i = 0; i < h->n && !same(&h->e[i], &c); i++) {
 	}
 	// The view keeps a call's IDs after it (also across a session switch): only a call on the air moves an entry up

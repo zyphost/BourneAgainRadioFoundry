@@ -147,6 +147,22 @@ static void live_follows_direction(void)
 	CHECK(hs_history_get(&h, 0)->ms == 1000);
 }
 
+// The host's CW ID keys the transmitter after a network call: the caller is not on the air again
+static void cw_id_is_no_call(void)
+{
+	hs_history_t h = { 0 };
+	hotspot_view_t v = dmr(3100001, true, false);
+
+	note(&h, dmr(3100001, true, true), 1000);
+	note(&h, v, 2000);
+	v.transmitting = true;
+	v.cw = true;
+	note(&h, v, 600000);
+	CHECK(hs_history_count(&h) == 1);
+	CHECK(!hs_history_get(&h, 0)->live);
+	CHECK(hs_history_get(&h, 0)->ms == 1000);
+}
+
 #if CONFIG_HOTSPOT_YSF
 // A YSF call joined late has no callsign until a header is heard
 static void ysf_late_entry(void)
@@ -221,6 +237,7 @@ int main(void)
 	no_caller_ends_live();
 	stale_caller_stays();
 	live_follows_direction();
+	cw_id_is_no_call();
 #if CONFIG_HOTSPOT_YSF
 	ysf_late_entry();
 	repeat_moves_to_top();

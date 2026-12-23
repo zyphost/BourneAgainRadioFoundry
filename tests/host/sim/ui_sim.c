@@ -63,6 +63,7 @@
 //   hscall:<who>:net|rf a call through the hotspot, on the air from here, in place of the last call above: <who> is a
 //                       YSF callsign in a YSF session, else a DMR ID to TG 91 or "<id>,<tg>"; hscall:end ends it (the
 //                       view keeps it)
+//   hscw:on|off         the hotspot sends the host's CW ID: the view reads transmitting with cw set, its last caller kept
 //   usbnet:off|on|up    USB a serial port, a network adapter, or a network adapter the computer has brought up
 //   fota:<pct>|verify|install|none   a FOTA update (CONFIG_FOTA builds): pct received, verifying, restarting to install
 //   timeout             the TX timeout cuts the transmission off while PTT is still held (shows the timeout deny)
@@ -599,6 +600,7 @@ static struct {
 	bool live, net;
 	char who[24];		// a YSF callsign, or a DMR ID in digits (",<tg>": its talkgroup)
 } hs_call;
+static bool hs_cw;	// an hscw: the CW ID is on the air
 hostlink_mode_t hostlink_mode(void) { return hotspot_on ? HOSTLINK_HOTSPOT : HOSTLINK_IDLE; }
 void hostlink_hotspot_exit(void) { hotspot_on = false; }
 static bool usb_net;	// the USB personality (Tools > USB network)
@@ -748,10 +750,12 @@ void hotspot_get_view(hotspot_view_t *v)
 		str_copy(v->ysf_call, sizeof v->ysf_call, "Q0TEST");
 	v->from_net = hotspot_ysf != 2;
 #endif
+	v->cw = hs_cw;
+	v->transmitting = hs_cw;
 	if (!hs_call.set)
 		return;
 	v->from_net = hs_call.net;
-	v->transmitting = hs_call.live && hs_call.net;
+	v->transmitting = (hs_call.live && hs_call.net) || hs_cw;
 	v->receiving = hs_call.live && !hs_call.net;
 #if CONFIG_HOTSPOT_YSF
 	if (v->ysf) {
@@ -3432,6 +3436,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	last_msg_id = 0;
 	hotspot_on = rx_on = usb_net = usb_up = false;
 	memset(&hs_call, 0, sizeof hs_call);
+	hs_cw = false;
 #if CONFIG_FOTA
 	fota_sim = fota_pct = 0;
 	fota_step = 0;
@@ -4731,6 +4736,15 @@ static bool run_token(char *t, char *err, size_t len)
 #endif
 		if (hotspot_on && view.scan != 0)
 			view.scan = 0;	// as the radio core: hotspot mode ends any scan, dual watch too
+		advance(300);
+		return true;
+	}
+	if (strcmp(t, "hscw") == 0 && arg != NULL) {
+		if (strcmp(arg, "on") != 0 && strcmp(arg, "off") != 0) {
+			snprintf(err, len, "hscw: expected on or off, got %s", arg);
+			return false;
+		}
+		hs_cw = strcmp(arg, "on") == 0;
 		advance(300);
 		return true;
 	}

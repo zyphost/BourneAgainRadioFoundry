@@ -2302,6 +2302,11 @@ static const flow_t hs_wake_flows[] = {
 	{ "S wake for hotspot calls to the setting", WAKE_ROW " ok", "wait:100", "shows=Wake_on_hotspot_call set184=1", 0,
 	  false },
 	{ "S wake for hotspot calls off again", WAKE_ROW " ok ok", "wait:100", "set184=0", 0, false },
+	// A DMR session: a call wakes the screen, the host's CW ID does not, though the view still names the last caller
+	{ "15 hotspot: a DMR call wakes the screen (setting on)", "backlight:5 " WAKE_ROW " ok hotspot:on",
+	  "wait:20500 expect:backlight=0 hscall:3100001:rf", "screen=hotspot backlight=100", 0, false },
+	{ "15 hotspot: the CW ID leaves the screen dark (setting on)", "backlight:5 " WAKE_ROW " ok hotspot:on",
+	  "wait:20500 expect:backlight=0 hscw:on wait:2000", "screen=hotspot backlight=0", 0, false },
 #if CONFIG_HOTSPOT_YSF
 	// Dark before the call; on for as long as it is on the air, past the off time; then Dim and Off from its end
 	{ "15 YSF hotspot: a call wakes the screen (setting on)", "backlight:5 " WAKE_ROW " ok hotspot:ysfidle",
@@ -2311,6 +2316,9 @@ static const flow_t hs_wake_flows[] = {
 	  "wait:20500 expect:backlight=0 hscall:Q0BRV:rf", "backlight=100", 0, false },
 	{ "15 YSF hotspot: dark again after the call", "backlight:5 " WAKE_ROW " ok hotspot:ysfidle",
 	  "wait:20500 hscall:Q0ALF:net wait:1000 hscall:end wait:20500", "backlight=0", 0, false },
+	{ "15 YSF hotspot: the CW ID after a call neither wakes nor counts", "backlight:5 " WAKE_ROW " ok hotspot:ysfidle "
+	  "hscall:Q0ALF:net wait:2000 hscall:end", "wait:20500 expect:backlight=0 hscw:on wait:2000",
+	  "screen=hotspot shows=Net_Q0ALF hides=now backlight=0", 0, false },
 	{ "15 YSF hotspot: a call leaves the screen dark (setting off, the default)", "backlight:5 hotspot:ysfidle",
 	  "wait:20500 expect:backlight=0 hscall:Q0ALF:net", "screen=hotspot shows=Q0ALF backlight=0", 0, false },
 #endif

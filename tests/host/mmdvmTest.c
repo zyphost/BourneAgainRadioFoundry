@@ -1301,10 +1301,18 @@ static void test_cwid(void)
 	host(MMDVM_SEND_CWID, CALL, 5);
 	CHECK(ack_for(MMDVM_SEND_CWID) && r.cw_calls == 1 && strcmp(r.cw, "TEST1") == 0);
 	CHECK(status()[5] & MMDVM_STATUS_TX);
+	// The UI's view tells the CW ID from a call
+	hotspot_view_t v;
+	hotspot_poll(now);
+	hotspot_get_view(&v);
+	CHECK(v.cw && v.transmitting);
 	host(MMDVM_SEND_CWID, CALL, 5);		// still keying: not idle
 	CHECK(nak_for(MMDVM_SEND_CWID, MMDVM_NAK_FULL) && r.cw_calls == 1);
 	r.cw_keyed = false;
 	CHECK(!(status()[5] & MMDVM_STATUS_TX));
+	hotspot_poll(now);
+	hotspot_get_view(&v);
+	CHECK(!v.cw && !v.transmitting);
 	hotspot_get_stats(&st);
 	CHECK(st.cwid_requests == 1 && st.cwid_unsent == 0);
 }

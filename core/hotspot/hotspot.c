@@ -646,6 +646,9 @@ void hotspot_stop(void)
 	reset_all();
 	view.running = false;
 	view.transmitting = false;
+#if CONFIG_HOTSPOT_HISTORY || CONFIG_HOTSPOT_WAKE
+	view.cw = false;
+#endif
 	view.receiving = false;
 	radio->leave();
 	changed();
@@ -703,6 +706,9 @@ void hotspot_set_ysf(bool on)
 		stats.stops++;
 	}
 	view.transmitting = false;
+#if CONFIG_HOTSPOT_HISTORY || CONFIG_HOTSPOT_WAKE
+	view.cw = false;
+#endif
 	view.receiving = false;
 	changed();
 }
@@ -1284,6 +1290,28 @@ static void handle_event(const queued_event_t *e, uint32_t now_ms)
 	}
 }
 
+#if CONFIG_HOTSPOT_HISTORY || CONFIG_HOTSPOT_WAKE
+// The view's transmitting and cw. The CW ID ends on the radio's own task, so it is asked before and after, and the
+// stores are ordered so that a snapshot never reads transmitting without cw for the CW ID alone
+static void view_tx(void)
+{
+	bool cw = (radio->cw_busy != NULL) && radio->cw_busy();
+	bool tx = hotspot_transmitting();
+
+	cw = cw || ((radio->cw_busy != NULL) && radio->cw_busy());
+	if (cw) {
+		view.cw = true;
+		__sync_synchronize();
+	}
+	view.transmitting = tx;
+	__sync_synchronize();
+	view.cw = cw;
+}
+#else
+// Nothing tells the CW ID from a call here. A macro: a function costs code in the fullest image
+#define view_tx()	(view.transmitting = hotspot_transmitting())
+#endif
+
 void hotspot_poll(uint32_t now_ms)
 {
 	poll_ms = now_ms;
@@ -1295,7 +1323,7 @@ void hotspot_poll(uint32_t now_ms)
 	if (ysf_mode) {
 		ev_out = ev_in;		// a late event of the stopped modem never goes up
 		hotspot_ysf_poll(now_ms);
-		view.transmitting = hotspot_transmitting();
+		view_tx();
 		view.receiving = hotspot_carrier();
 		return;
 	}
@@ -1312,7 +1340,7 @@ void hotspot_poll(uint32_t now_ms)
 			if ((alt != NULL) && alt->active()) {
 				alt->stopped();		// a split role keeps the SFR off (split-duplex.md 4.1)
 			}
-			view.transmitting = hotspot_transmitting();
+			view_tx();
 			view.receiving = hotspot_carrier();
 			return;
 		}
@@ -1321,7 +1349,7 @@ void hotspot_poll(uint32_t now_ms)
 	if (alt != NULL) {
 		alt->poll(now_ms);
 		if (alt_on()) {
-			view.transmitting = hotspot_transmitting();
+			view_tx();
 			view.receiving = hotspot_carrier();
 			return;
 		}
@@ -1335,7 +1363,7 @@ void hotspot_poll(uint32_t now_ms)
 		send_lost();
 	}
 
-	view.transmitting = hotspot_transmitting();
+	view_tx();
 	view.receiving = hotspot_carrier();
 }
 

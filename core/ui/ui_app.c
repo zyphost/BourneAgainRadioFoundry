@@ -1988,7 +1988,13 @@ static __attribute__((noinline)) void hotspot_tick(uint32_t now_ms)
 {
 	hotspot_get_view(&hs_view);
 #if CONFIG_HOTSPOT_WAKE
-	if (hs_wake && (hs_view.receiving || hs_view.transmitting))
+	// A call of a caller the view names, not the host's CW ID
+	bool named = hs_view.src != 0;
+#if CONFIG_HOTSPOT_YSF
+	if (hs_view.ysf)
+		named = hs_view.ysf_call[0] != '\0';
+#endif
+	if (hs_wake && named && hotspot_view_on_air(&hs_view))
 		wake_req = true;	// each tick of the call, so Backlight Dim/Off count from its end
 #endif
 #if CONFIG_HOTSPOT_HISTORY
