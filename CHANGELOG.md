@@ -14,7 +14,7 @@ repeated here.
 
 ## Unreleased
 
-### Recent callers on the hotspot screen, and waking for them
+### Recent callers on the hotspot screen, and waking for them (#41)
 
 2026-12-22. Radios with hotspot mode, except where a radio short of flash builds without the list by default
 ([feature matrix](docs/feature-matrix.md)).
