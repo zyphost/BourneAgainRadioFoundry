@@ -30,9 +30,9 @@ repeated here.
 - Build switch `CONFIG_HOTSPOT_HISTORY`, on with the hotspot. It costs about 750 B of code space and 250 B of RAM on
   the radio with 880 KB of code space.
 - Settings > Display > **Wake on hotspot call** (off by default): the screen stays lit while a call is on the air
-  through the hotspot, and Backlight Dim/Off count from the end of the call. Build switch `CONFIG_HOTSPOT_WAKE`, on with
-  the hotspot unless the radio is short of flash. It costs about 190 B of code space and 8 B of RAM. See
-  [Starting](docs/user/14-hotspot.md#starting).
+  through the hotspot, and Backlight Dim/Off count from the end of the call. The host's CW ID and noise on the frequency
+  are not calls. Build switch `CONFIG_HOTSPOT_WAKE`, on with the hotspot unless the radio is short of flash. It costs
+  about 190 B of code space and 8 B of RAM. See [Starting](docs/user/14-hotspot.md#starting).
 
 ### The YSF hotspot (#39)
 

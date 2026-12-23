@@ -4675,7 +4675,7 @@ msgstr "Historique des appels"
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_WAKE_HOTSPOT_CALLS"
 msgid "Wake on hotspot call"
-msgstr "Allumer si appel"
+msgstr "Réveil appel hotspot"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_CALLER_ID_SIZE"
