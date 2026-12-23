@@ -194,6 +194,7 @@ typedef struct {
 	bool receiving;		// a call or data heard on RF is going up
 #if CONFIG_HOTSPOT_HISTORY || CONFIG_HOTSPOT_WAKE
 	bool cw;		// the CW ID is being sent (transmitting is set for it too)
+	bool rf_call;		// receiving a decoded call or data, not bare carrier (which sets receiving in a DMR session)
 #endif
 	uint32_t rx_hz, tx_hz;
 	uint8_t cc;
@@ -209,10 +210,10 @@ void hotspot_get_view(hotspot_view_t *v);
 #if CONFIG_HOTSPOT_HISTORY || CONFIG_HOTSPOT_WAKE
 
 // A call, or data, of the view's last caller is on the air: going out from the network (the CW ID is no call) or
-// coming in from RF. The caller may still be unnamed (a YSF call joined late)
+// decoded from RF (bare carrier is no call). The caller may still be unnamed (a YSF call joined late)
 static inline bool hotspot_view_on_air(const hotspot_view_t *v)
 {
-	return v->from_net ? v->transmitting && !v->cw : v->receiving;
+	return v->from_net ? v->transmitting && !v->cw : v->rf_call;
 }
 #endif
 

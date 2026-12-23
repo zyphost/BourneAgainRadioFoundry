@@ -64,6 +64,7 @@
 //                       YSF callsign in a YSF session, else a DMR ID to TG 91 or "<id>,<tg>"; hscall:end ends it (the
 //                       view keeps it)
 //   hscw:on|off         the hotspot sends the host's CW ID: the view reads transmitting with cw set, its last caller kept
+//   hscarrier:on|off    bare carrier on a DMR hotspot's frequency: the view reads receiving without rf_call
 //   usbnet:off|on|up    USB a serial port, a network adapter, or a network adapter the computer has brought up
 //   fota:<pct>|verify|install|none   a FOTA update (CONFIG_FOTA builds): pct received, verifying, restarting to install
 //   timeout             the TX timeout cuts the transmission off while PTT is still held (shows the timeout deny)
@@ -601,6 +602,7 @@ static struct {
 	char who[24];		// a YSF callsign, or a DMR ID in digits (",<tg>": its talkgroup)
 } hs_call;
 static bool hs_cw;	// an hscw: the CW ID is on the air
+static bool hs_carrier;	// an hscarrier
 hostlink_mode_t hostlink_mode(void) { return hotspot_on ? HOSTLINK_HOTSPOT : HOSTLINK_IDLE; }
 void hostlink_hotspot_exit(void) { hotspot_on = false; }
 static bool usb_net;	// the USB personality (Tools > USB network)
@@ -750,13 +752,19 @@ void hotspot_get_view(hotspot_view_t *v)
 		str_copy(v->ysf_call, sizeof v->ysf_call, "Q0TEST");
 	v->from_net = hotspot_ysf != 2;
 #endif
+#if CONFIG_HOTSPOT_HISTORY || CONFIG_HOTSPOT_WAKE
 	v->cw = hs_cw;
+#endif
 	v->transmitting = hs_cw;
+	v->receiving = hs_carrier;
 	if (!hs_call.set)
 		return;
 	v->from_net = hs_call.net;
 	v->transmitting = (hs_call.live && hs_call.net) || hs_cw;
-	v->receiving = hs_call.live && !hs_call.net;
+	v->receiving = (hs_call.live && !hs_call.net) || hs_carrier;
+#if CONFIG_HOTSPOT_HISTORY || CONFIG_HOTSPOT_WAKE
+	v->rf_call = hs_call.live && !hs_call.net;
+#endif
 #if CONFIG_HOTSPOT_YSF
 	if (v->ysf) {
 		str_copy(v->ysf_call, sizeof v->ysf_call, hs_call.who);
@@ -3437,6 +3445,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	hotspot_on = rx_on = usb_net = usb_up = false;
 	memset(&hs_call, 0, sizeof hs_call);
 	hs_cw = false;
+	hs_carrier = false;
 #if CONFIG_FOTA
 	fota_sim = fota_pct = 0;
 	fota_step = 0;
@@ -4745,6 +4754,15 @@ static bool run_token(char *t, char *err, size_t len)
 			return false;
 		}
 		hs_cw = strcmp(arg, "on") == 0;
+		advance(300);
+		return true;
+	}
+	if (strcmp(t, "hscarrier") == 0 && arg != NULL) {
+		if (strcmp(arg, "on") != 0 && strcmp(arg, "off") != 0) {
+			snprintf(err, len, "hscarrier: expected on or off, got %s", arg);
+			return false;
+		}
+		hs_carrier = strcmp(arg, "on") == 0;
 		advance(300);
 		return true;
 	}

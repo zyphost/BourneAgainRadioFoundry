@@ -55,6 +55,7 @@ void hs_history_note(hs_history_t *h, const hotspot_view_t *v, uint32_t now_ms)
 		c = h->e[i];
 	} else {
 		c.ms = now_ms;
+		c.net = v->from_net;
 		if (h->n < HS_HISTORY_MAX) {
 			h->n++;
 		} else {
@@ -62,9 +63,9 @@ void hs_history_note(hs_history_t *h, const hotspot_view_t *v, uint32_t now_ms)
 		}
 	}
 	memmove(&h->e[1], &h->e[0], i * sizeof(h->e[0]));
-	c.net = v->from_net;
 	c.live = live;
 	if (c.live) {
+		c.net = v->from_net;	// only a call on the air says where the caller is heard
 		c.ms = now_ms;
 	}
 	h->e[0] = c;

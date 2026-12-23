@@ -2305,6 +2305,9 @@ static const flow_t hs_wake_flows[] = {
 	// A DMR session: a call wakes the screen, the host's CW ID does not, though the view still names the last caller
 	{ "15 hotspot: a DMR call wakes the screen (setting on)", "backlight:5 " WAKE_ROW " ok hotspot:on",
 	  "wait:20500 expect:backlight=0 hscall:3100001:rf", "screen=hotspot backlight=100", 0, false },
+	{ "15 hotspot: bare carrier after an RF call neither wakes nor counts", "backlight:5 " WAKE_ROW " ok hotspot:on "
+	  "hscall:3100001:rf wait:2000 hscall:end", "wait:20500 expect:backlight=0 hscarrier:on wait:2000",
+	  "screen=hotspot hides=now backlight=0", 0, false },
 	{ "15 hotspot: the CW ID leaves the screen dark (setting on)", "backlight:5 " WAKE_ROW " ok hotspot:on",
 	  "wait:20500 expect:backlight=0 hscw:on wait:2000", "screen=hotspot backlight=0", 0, false },
 #if CONFIG_HOTSPOT_YSF

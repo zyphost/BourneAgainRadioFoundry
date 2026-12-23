@@ -15,6 +15,7 @@ static hotspot_view_t dmr(uint32_t src, bool net, bool live)
 
 	v.transmitting = net && live;
 	v.receiving = !net && live;
+	v.rf_call = v.receiving;
 	return v;
 }
 
@@ -163,6 +164,32 @@ static void cw_id_is_no_call(void)
 	CHECK(hs_history_get(&h, 0)->ms == 1000);
 }
 
+// Bare carrier (noise, another station) after an RF call: receiving, but the caller is not on the air again
+static void carrier_is_no_call(void)
+{
+	hs_history_t h = { 0 };
+	hotspot_view_t v = dmr(3100001, false, false);
+
+	note(&h, dmr(3100001, false, true), 1000);
+	note(&h, v, 2000);
+	v.receiving = true;
+	note(&h, v, 600000);
+	CHECK(!hs_history_get(&h, 0)->live);
+	CHECK(hs_history_get(&h, 0)->ms == 1000);
+}
+
+// A view that only still names the call keeps the source it was last heard from
+static void stale_view_keeps_source(void)
+{
+	hs_history_t h = { 0 };
+
+	note(&h, dmr(3100001, true, true), 1000);
+	note(&h, dmr(3100001, false, false), 2000);
+	CHECK(hs_history_get(&h, 0)->net);
+	note(&h, dmr(3100001, false, true), 3000);
+	CHECK(!hs_history_get(&h, 0)->net);
+}
+
 #if CONFIG_HOTSPOT_YSF
 // A YSF call joined late has no callsign until a header is heard
 static void ysf_late_entry(void)
@@ -238,6 +265,8 @@ int main(void)
 	stale_caller_stays();
 	live_follows_direction();
 	cw_id_is_no_call();
+	carrier_is_no_call();
+	stale_view_keeps_source();
 #if CONFIG_HOTSPOT_YSF
 	ysf_late_entry();
 	repeat_moves_to_top();
