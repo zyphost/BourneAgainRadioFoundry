@@ -834,6 +834,13 @@
     "HOTSPOT_YSF"
    ]
   },
+  "hotspot_ysf_history": {
+   "group": "tools",
+   "needs": [
+    "HOTSPOT_YSF",
+    "HOTSPOT_HISTORY"
+    ]
+   },
   "hotspot_stopped": {
    "group": "tools",
    "needs": [

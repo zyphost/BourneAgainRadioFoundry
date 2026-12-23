@@ -143,6 +143,15 @@
 #ifndef CONFIG_HOTSPOT_YSF
 #define CONFIG_HOTSPOT_YSF		0
 #endif
+// The hotspot screen's recent callers (core/ui/hs_history.c): on with the hotspot, as in the firmware, so the host's UI
+// builds draw them
+#ifndef CONFIG_HOTSPOT_HISTORY
+#define CONFIG_HOTSPOT_HISTORY		CONFIG_HOTSPOT
+#endif
+// This fork's Wake on hotspot call (Settings > Display): needs HOTSPOT
+#ifndef CONFIG_HOTSPOT_WAKE
+#define CONFIG_HOTSPOT_WAKE		CONFIG_HOTSPOT
+#endif
 #ifndef CONFIG_DEBUGLINK
 #define CONFIG_DEBUGLINK		CONFIG_HOSTLINK
 #endif
@@ -597,6 +606,12 @@
 #endif
 #if CONFIG_HOTSPOT_YSF && !(CONFIG_HOTSPOT && CONFIG_YSF)
 #error "CONFIG_HOTSPOT_YSF needs CONFIG_HOTSPOT and CONFIG_YSF"
+#endif
+#if CONFIG_HOTSPOT_HISTORY && !CONFIG_HOTSPOT
+#error "CONFIG_HOTSPOT_HISTORY needs CONFIG_HOTSPOT"
+#endif
+#if CONFIG_HOTSPOT_WAKE && !CONFIG_HOTSPOT
+#error "CONFIG_HOTSPOT_WAKE needs CONFIG_HOTSPOT"
 #endif
 #if CONFIG_DEBUGLINK && !CONFIG_HOSTLINK
 #error "CONFIG_DEBUGLINK needs CONFIG_HOSTLINK"

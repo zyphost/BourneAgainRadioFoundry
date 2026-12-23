@@ -36,6 +36,7 @@
 #endif
 #if CONFIG_HOTSPOT
 #include "hotspot/hotspot.h"
+#include "hs_history.h"		// the hotspot screen's recent callers (CONFIG_HOTSPOT_HISTORY)
 #endif
 #if CONFIG_SFR
 #include "dmr/sfr.h"
@@ -1967,11 +1968,40 @@ bool ui_emergency_key(const input_event_t *ev)
 
 // --- hotspot mode (the host link drives the radio; a screen of its own replaces the others) ---
 #if CONFIG_HOTSPOT
-static hotspot_view_t hs_view;
+static hotspot_view_t hs_view;	// the tick's, which the screen draws
+#if CONFIG_HOTSPOT_HISTORY
+static hs_history_t hs_calls;	// RAM only: kept while the hotspot stops and starts, gone at a restart (ui_app_init)
+#endif
+#if CONFIG_HOTSPOT_WAKE
+static bool hs_wake;		// Settings > Display > Wake on hotspot call
+#endif
 
 static bool in_hotspot(void)
 {
 	return hostlink_mode() == HOSTLINK_HOTSPOT || view->hotspot;
+}
+
+// Each tick in hotspot mode: the view the screen draws, and the list noted from it, so a short call is not missed
+// between frames. noinline: inlined into ui_app_tick, the list's locals land in ui_task's deepest path, which has no
+// bytes to spare on the boards with the tightest UI stack (make stack-check)
+static __attribute__((noinline)) void hotspot_tick(uint32_t now_ms)
+{
+	hotspot_get_view(&hs_view);
+#if CONFIG_HOTSPOT_WAKE
+	// A call of a caller the view names, not the host's CW ID
+	bool named = hs_view.src != 0;
+#if CONFIG_HOTSPOT_YSF
+	if (hs_view.ysf)
+		named = hs_view.ysf_call[0] != '\0';
+#endif
+	if (hs_wake && named && hotspot_view_on_air(&hs_view))
+		wake_req = true;	// each tick of the call, so Backlight Dim/Off count from its end
+#endif
+#if CONFIG_HOTSPOT_HISTORY
+	hs_history_note(&hs_calls, &hs_view, now_ms);
+#else
+	(void)now_ms;
+#endif
 }
 
 static void hotspot_key(const input_event_t *ev)
@@ -2158,6 +2188,9 @@ void ui_app_init(void)
 	ui_dual_reset();
 #endif
 	recent_n = 0;
+#if CONFIG_HOTSPOT_HISTORY
+	memset(&hs_calls, 0, sizeof hs_calls);
+#endif
 #if CONFIG_DMR
 	recent_seen_ms = 0;
 	recent_tx = false;
@@ -2185,6 +2218,9 @@ void ui_app_init(void)
 #endif
 #if CONFIG_HOME_HISTORY
 	ui_apply_setting(UI_SET_HOME_HISTORY, ui_svc_setting_get(UI_SET_HOME_HISTORY));	// this fork's
+#endif
+#if CONFIG_HOTSPOT_WAKE
+	ui_apply_setting(UI_SET_HOTSPOT_WAKE, ui_svc_setting_get(UI_SET_HOTSPOT_WAKE));	// this fork's
 #endif
 #if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
 	ui_apply_setting(UI_SET_YSF_CALL_SCREEN, ui_svc_setting_get(UI_SET_YSF_CALL_SCREEN));	// this fork's
@@ -2316,6 +2352,11 @@ void ui_apply_setting(uint8_t id, int32_t v)
 #if CONFIG_HOME_HISTORY
 	case UI_SET_HOME_HISTORY:
 		ui_home_history_set(v != 0);
+		break;
+#endif
+#if CONFIG_HOTSPOT_WAKE
+	case UI_SET_HOTSPOT_WAKE:
+		hs_wake = v != 0;
 		break;
 #endif
 #if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
@@ -3155,6 +3196,8 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 	fast = fast || in_hotspot();
 	if (!in_hotspot())
 		hs_diag = false;
+	else
+		hotspot_tick(now_ms);
 #endif
 	if (now - last_refresh >= (fast ? REFRESH_FAST_MS : REFRESH_MS)) {
 		last_refresh = now;
@@ -3195,8 +3238,12 @@ static void draw_screen(void)
 #endif
 #if CONFIG_HOTSPOT
 	if (in_hotspot() && !(CONFIG_DIAG && hs_diag)) {
-		hotspot_get_view(&hs_view);
-		ui_draw_hotspot(view, &hs_view, &ui_st);
+		// The view the tick took (and noted the list from), so the state and the list agree
+#if CONFIG_HOTSPOT_HISTORY
+		ui_draw_hotspot(view, &hs_view, &hs_calls, &ui_st);
+#else
+		ui_draw_hotspot(view, &hs_view, NULL, &ui_st);
+#endif
 		return;
 	}
 	if (in_hotspot()) {

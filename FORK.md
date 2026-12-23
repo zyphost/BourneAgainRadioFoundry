@@ -117,10 +117,18 @@ Branding is kept small so upstream merges stay clean:
   build. With leveling and the EQ the default image ran 2,596 bytes over the app region (272 bytes with the EQ alone);
   with the watch slots and upstream's YSF, 6,960 bytes over. It keeps about 2.5 KB free.
 - `boards/dm1701/config.mk`: the YSF hotspot (`CONFIG_HOTSPOT_YSF`) is off by default. With it the default image ran
-  3,120 bytes over the app region; without it the image keeps about 1.6 KB free. The maximal build still has it.
+  3,120 bytes over the app region; without it the image keeps about 1.7 KB free (with the two hotspot screen features
+  below off too). The maximal build still has it.
+- `boards/dm1701/config.mk`: the hotspot screen's list of recent callers (`CONFIG_HOTSPOT_HISTORY`) and Wake on hotspot
+  call (`CONFIG_HOTSPOT_WAKE`) are off by default. With them the `bench-diag` CI extra ran 356 bytes over the app
+  region (188 bytes without the wake alone). The maximal build still has both.
 - `boards/md9600`: the default image keeps the YSF hotspot on. To make room for the hotspot's stop hold, the YSF call
-  screen is off by default (`boards/md9600/config.mk`): with it the image ran 192 bytes over the app region. The default
-  image keeps about 350 bytes free; the maximal build still has the YSF call screen.
+  screen is off by default (`boards/md9600/config.mk`): with it the image ran 192 bytes over the app region. The maximal
+  build still has the YSF call screen.
+- `boards/md9600/config.mk`: the hotspot screen's list of recent callers (`CONFIG_HOTSPOT_HISTORY`) is off by default.
+  With it the default image ran 656 bytes over the app region. The maximal build still has it.
+- `boards/md9600/config.mk`: Wake on hotspot call (`CONFIG_HOTSPOT_WAKE`) is off by default too. With it the default
+  image ran 120 bytes over the app region. The maximal build still has it.
 - `boards/dm32/config.mk`: the YSF hotspot is out of the maximal build, which ran 2,476 bytes over the app region with
   it. It is on by default, so `MAXIMAL_VARS` sets `CONFIG_HOTSPOT_YSF=n` as well. The default images keep it.
 - `boards/md9600/board.mk`: the start task gets 656 words of stack, not upstream's 648. The fork's features put its
@@ -188,6 +196,7 @@ at an upstream sync and must be renumbered then.
 | `UI_SET_BIG_CALLER` | `core/ui/ui_svc.h` | Settings > Display > Caller ID size (0 Small, 1 Large), after `UI_SET_VOICE_EQ` (181) |
 | `UI_SET_YSF_CALL_SCREEN` | `core/ui/ui_svc.h` | Settings > Display > YSF call screen (0, 1), after `UI_SET_BIG_CALLER` (182) |
 | `UI_SET_HOME_HISTORY` | `core/ui/ui_svc.h` | Settings > Display > Call history (0, 1), after `UI_SET_YSF_CALL_SCREEN` (183) |
+| `UI_SET_HOTSPOT_WAKE` | `core/ui/ui_svc.h` | Settings > Display > Wake on hotspot call (0, 1), after `UI_SET_HOME_HISTORY` (184) |
 | View section 50, `rxaudio` | debug link view sections (`DL_VIEW_TABLE` in `core/debuglink/debuglink.h`), after `watch` | the stored choices and, per mode, the leveler's levels and gain (`docs/spec/rx-agc.md` 4). It is 50 in every build (`built=0` without both switches); it was 47 until the 2026-12-21 sync. A new upstream section takes 50 and moves it, with `VIEW_SECTIONS` in `tools/rfoundry_debug.py` and `PINNED` in `tests/hil/test_view_sections.py` |
 | View section 51, `hs_ysf` | debug link view sections (`DL_VIEW_TABLE` in `core/debuglink/debuglink.h`), after `rxaudio` | the YSF hotspot's counters (`docs/spec/debuglink.md`). It is 51 in every build (`built=0` without `CONFIG_HOTSPOT_YSF`). A new upstream section moves it with the other fork sections, with `VIEW_SECTIONS` in `tools/rfoundry_debug.py` and `PINNED` in `tests/hil/test_view_sections.py` |
 | `SF_BODY_LINE` | `core/ui/ui_nav.h`, screen flag 0x80 | a one-line list body drawn without the separator (the Hub's clock line). 0x80 is the last bit of `ui_scr_def_t.flags` (`uint8_t`): if upstream takes it, widen `flags` to `uint16_t` and move this flag to 0x100 |
@@ -215,6 +224,8 @@ resolve a conflict in these against `docs/ux/dual-watch.md` section 8 and `docs/
 | Frame draw time and faster fills (2026-12-21) | `core/ui/ui.c` (`draw_timed` around `ui_app_draw`), `core/ui/ui_app.h` (`ui_app_status_t.draw_us`, `draw_max_us`), `core/debuglink/debuglink_view.c` (`ui.draw_us`, `ui.draw_max_us` after `ui.dual`), `core/ui/gfx.c` (`span` filling whole bytes at bpp 4) | how long a frame takes to draw, on the debug link; fills on 16-color panels two pixels a byte |
 | YSF call screen (`CONFIG_YSF_CALL_SCREEN`, 2026-12-21) | `core/ui/ui_screens.{c,h}` (`ui_ysf_call_*`, `ysf_call_screen` and `draw_ysf_call` after `draw_dmr_call`, the check in `ui_draw_home` after the DMR call screen's; `call_signal` split out of `draw_dmr_call`), `core/ui/ui_app.c` (the setting applied), `ui_menus.c`, `ui_svc.h`, `ui_svc_storage.c`, `core/settings/settings.h`, `config/features.mk`, `core/config.h` | a played YSF voice call on a call screen of its own (`docs/spec/ui.md` 2.8) |
 | Call history (`CONFIG_HOME_HISTORY`, 2026-12-21) | `core/ui/ui_screens.{c,h}` (`ui_home_history_*`, `draw_history*` before `draw_last_heard`, their calls in `draw_last_heard` and `draw_last_heard_ysf`), `core/ui/ui_app.c` (the setting applied), `ui_menus.c`, `ui_svc.h`, `ui_svc_storage.c`, `core/settings/settings.h`, `config/features.mk`, `core/config.h` | the callers before the last one on Home (`docs/spec/ui.md` 2.9) |
+| Hotspot callers (`CONFIG_HOTSPOT_HISTORY`, 2026-12-22) | `core/ui/ui_screens.{c,h}` (`ui_draw_hotspot`'s `calls` parameter and `noinline`, `draw_hotspot_last` split out of it, `draw_hotspot_row` and `draw_hotspot_calls` before it, `ui_dual_right`'s guard), `core/ui/ui_app.c` (`hotspot_tick`: the view taken each tick and the list noted from it; the draw uses that view), `config/features.mk`, `core/config.h`, `boards/md9600/config.mk` and `boards/dm1701/config.mk` (off by default), `tests/host/gfxTest.c` | the hotspot's recent callers (`docs/spec/ui.md` 2.10); `core/ui/hs_history.c` is the fork's own |
+| Wake on hotspot call (`CONFIG_HOTSPOT_WAKE`, 2026-12-22) | `core/ui/ui_app.c` (`hs_wake`, the check in `hotspot_tick`, the setting applied), `ui_menus.c`, `ui_svc.h`, `ui_svc_storage.c`, `core/settings/settings.h`, `core/radio/radio_sm.c` (a comment in `radio_view_wakes`), `core/hotspot/hotspot.{c,h}` (the view's `cw` and `rf_call`, `view_state`, `hotspot_view_on_air`; also read by the recent callers), `config/features.mk`, `core/config.h`, `boards/md9600/config.mk` and `boards/dm1701/config.mk` (off by default) | a hotspot call lights the screen (`docs/spec/ui.md` 2.11) |
 | Hotspot stop holds (2026-12-22) | `core/hostlink/hostlink.{c,h}`, `hostlink_policy.c` (`hostlink_gate_t` in place of `hotspot_allowed`; `hostlink_hotspot_stop`, `_resume`, `_held`), `core/ui/ui_app.c` (`hotspot_key`), `ui_menus.c` (Tools > Hotspot's Start hotspot row and body), `core/debuglink/debuglink_view.c` (`hostlink.held` after `hostlink.left`), `tests/host/sim/ui_sim.c` (`hotspot:host`, `hsheld`), `docs/spec/{debuglink,mmdvm-protocol,open-firmware-cps,ui}.md` | a stop on the radio holds the hotspot off until Start hotspot, Hotspot allowed off, or a restart; the debug link's exit (op 14) still lets the next session start it |
 | Tests and docs | `tests/host/*`, `tests/hil/*`, `docs/spec/{radio-features,debuglink,settings-store}.md`, `docs/ux/dual-watch.md`, `docs/user/12-scan.md`, `docs/build-config.md`, `docs/feature-matrix.md`, the translation catalogs | flows, HIL, the gallery |
 

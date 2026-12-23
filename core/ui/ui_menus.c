@@ -7253,6 +7253,11 @@ static const set_item_t s_display[] = {
 	// This fork's: the callers before the last one on Home (Recent, which DMR radios keep)
 	TOGGLE(TRN(SET_LABEL_CALL_HISTORY, "Call history"), "callers last heard net recent home", UI_SET_HOME_HISTORY),
 #endif
+#if CONFIG_HOTSPOT_WAKE
+	// This fork's: a call through the hotspot keeps the screen lit (ui_app.c's hotspot_tick)
+	TOGGLE(TRN(SET_LABEL_WAKE_HOTSPOT_CALLS, "Wake on hotspot call"), "screen backlight light for caller calls YSF DMR",
+	       UI_SET_HOTSPOT_WAKE),
+#endif
 #if CONFIG_BIG_CALLER
 	// This fork's, above Dim during receive so the rows from Language up keep their places
 	LIST(TRN(SET_LABEL_CALLER_ID_SIZE, "Caller ID size"), "callsign caller call big large distance read",

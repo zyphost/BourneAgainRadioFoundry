@@ -60,6 +60,11 @@
 //   chhz:<n>,<hz>       stored channel n is an FM channel on hz (the air band with "am": received in AM)
 //   hotspot:on|off      the host link enters / leaves hotspot mode
 //   hotspot:ysf|ysfrf|ysfidle  enters it as a YSF session: the last call from the network, from RF, none yet
+//   hscall:<who>:net|rf a call through the hotspot, on the air from here, in place of the last call above: <who> is a
+//                       YSF callsign in a YSF session, else a DMR ID to TG 91 or "<id>,<tg>"; hscall:end ends it (the
+//                       view keeps it)
+//   hscw:on|off         the hotspot sends the host's CW ID: the view reads transmitting with cw set, its last caller kept
+//   hscarrier:on|off    bare carrier on a DMR hotspot's frequency: the view reads receiving without rf_call
 //   usbnet:off|on|up    USB a serial port, a network adapter, or a network adapter the computer has brought up
 //   fota:<pct>|verify|install|none   a FOTA update (CONFIG_FOTA builds): pct received, verifying, restarting to install
 //   timeout             the TX timeout cuts the transmission off while PTT is still held (shows the timeout deny)
@@ -77,6 +82,7 @@
 //                       (ui_svc.h UI_SET_SAVER..UI_SET_SAVER_DENSITY)
 //   bigcaller:small|large  Settings > Display > Caller ID size, as stored
 //   history:on|off      Settings > Display > Call history, as stored (CONFIG_HOME_HISTORY builds)
+//   hswake:on|off       Settings > Display > Wake on hotspot call, as stored (CONFIG_HOTSPOT_WAKE builds)
 //   ysfcall:on|off      Settings > Display > YSF call screen, as stored (CONFIG_YSF_CALL_SCREEN builds)
 //   savertime:<code>    Settings > Display > Screensaver time, as stored: 0 no limit, 1 5 min, 2 15 min, 3 30 min
 //   clock:DDMMYY,HHMMSS|none   the UTC date and time the GPS gives (CONFIG_GPS_CLOCK), none by default
@@ -232,6 +238,14 @@ bool sim_text_drawn(const char *text)
 		if (strstr(live[i].s, text) != NULL)
 			return true;
 	return false;
+}
+
+int sim_text_count(const char *text)
+{
+	int n = 0;
+	for (int i = 0; i < live_n; i++)
+		n += strstr(live[i].s, text) != NULL;
+	return n;
 }
 
 bool sim_text_bounds(const char *text, int *x, int *y, int *w, int *h)
@@ -582,6 +596,13 @@ static bool hotspot_on;
 #if CONFIG_HOTSPOT_YSF
 static uint8_t hotspot_ysf;	// 0 a DMR session; a YSF one whose last call is 1 from the network, 2 from RF, 3 none yet
 #endif
+static struct {
+	bool set;		// an hscall: its caller in place of the fixed last call
+	bool live, net;
+	char who[24];		// a YSF callsign, or a DMR ID in digits (",<tg>": its talkgroup)
+} hs_call;
+static bool hs_cw;	// an hscw: the CW ID is on the air
+static bool hs_carrier;	// an hscarrier
 // The host link's hotspot gate, on the firmware's own rule (hostlink_policy.c): "hotspot:host" starts hotspot mode
 // only when it is open
 static hostlink_gate_t hs_gate = { .allowed = true };
@@ -740,6 +761,31 @@ void hotspot_get_view(hotspot_view_t *v)
 		str_copy(v->ysf_call, sizeof v->ysf_call, "Q0TEST");
 	v->from_net = hotspot_ysf != 2;
 #endif
+#if CONFIG_HOTSPOT_HISTORY || CONFIG_HOTSPOT_WAKE
+	v->cw = hs_cw;
+#endif
+	v->transmitting = hs_cw;
+	v->receiving = hs_carrier;
+	if (!hs_call.set)
+		return;
+	v->from_net = hs_call.net;
+	v->transmitting = (hs_call.live && hs_call.net) || hs_cw;
+	v->receiving = (hs_call.live && !hs_call.net) || hs_carrier;
+#if CONFIG_HOTSPOT_HISTORY || CONFIG_HOTSPOT_WAKE
+	v->rf_call = hs_call.live && !hs_call.net;
+#endif
+#if CONFIG_HOTSPOT_YSF
+	if (v->ysf) {
+		str_copy(v->ysf_call, sizeof v->ysf_call, hs_call.who);
+		return;
+	}
+#endif
+	char *tg;
+	v->src = (uint32_t)strtoul(hs_call.who, &tg, 10);
+	if (*tg == ',') {	// "<id>,<tg>": a group call to that talkgroup
+		v->dst = (uint32_t)strtoul(tg + 1, NULL, 10);
+		v->group = true;
+	}
 }
 uint32_t input_raw_keys(void) { return 0; }
 int32_t input_encoder_total(void) { return 0; }
@@ -3410,6 +3456,9 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	n_inbox = 0;
 	last_msg_id = 0;
 	hotspot_on = rx_on = usb_net = usb_up = false;
+	memset(&hs_call, 0, sizeof hs_call);
+	hs_cw = false;
+	hs_carrier = false;
 	hostlink_gate_hold(&hs_gate, false);
 #if CONFIG_FOTA
 	fota_sim = fota_pct = 0;
@@ -3490,6 +3539,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	ui_svc_setting_set(UI_SET_BIG_CALLER, 0);
 	ui_svc_setting_set(UI_SET_YSF_CALL_SCREEN, 0);
 	ui_svc_setting_set(UI_SET_HOME_HISTORY, 0);
+	ui_svc_setting_set(UI_SET_HOTSPOT_WAKE, 0);
 	for (int id = UI_SET_SAVER; id <= UI_SET_SAVER_DENSITY; id++)
 		ui_svc_setting_set((ui_setting_t)id, 0);
 	ui_svc_setting_set(UI_SET_SAVER_TIME, 0);
@@ -4725,6 +4775,42 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(300);
 		return true;
 	}
+	if (strcmp(t, "hscw") == 0 && arg != NULL) {
+		if (strcmp(arg, "on") != 0 && strcmp(arg, "off") != 0) {
+			snprintf(err, len, "hscw: expected on or off, got %s", arg);
+			return false;
+		}
+		hs_cw = strcmp(arg, "on") == 0;
+		advance(300);
+		return true;
+	}
+	if (strcmp(t, "hscarrier") == 0 && arg != NULL) {
+		if (strcmp(arg, "on") != 0 && strcmp(arg, "off") != 0) {
+			snprintf(err, len, "hscarrier: expected on or off, got %s", arg);
+			return false;
+		}
+		hs_carrier = strcmp(arg, "on") == 0;
+		advance(300);
+		return true;
+	}
+	if (strcmp(t, "hscall") == 0 && arg != NULL) {
+		if (strcmp(arg, "end") == 0) {
+			hs_call.live = false;
+		} else {
+			char *how = strchr(arg, ':');
+			if (how == NULL || (strcmp(how + 1, "net") != 0 && strcmp(how + 1, "rf") != 0) ||
+					how - arg >= (long)sizeof hs_call.who) {
+				snprintf(err, len, "bad hscall %s", arg);
+				return false;
+			}
+			memcpy(hs_call.who, arg, (size_t)(how - arg));
+			hs_call.who[how - arg] = 0;
+			hs_call.net = strcmp(how + 1, "net") == 0;
+			hs_call.set = hs_call.live = true;
+		}
+		advance(300);
+		return true;
+	}
 	if (strcmp(t, "reboot") == 0) {		// power off and on: the screens start over, the settings stay
 		to_selected();	// the saved position is the selected channel's (radio-features.md 2.1)
 		view.scan = 0;
@@ -4848,6 +4934,17 @@ static bool run_token(char *t, char *err, size_t len)
 		}
 		ui_svc_setting_set(UI_SET_HOME_HISTORY, v);
 		ui_apply_setting(UI_SET_HOME_HISTORY, v);
+		advance(200);
+		return true;
+	}
+	if (strcmp(t, "hswake") == 0 && arg != NULL) {	// Wake on hotspot call on or off, stored, then applied
+		int v = strcmp(arg, "on") == 0 ? 1 : strcmp(arg, "off") == 0 ? 0 : -1;
+		if (v < 0) {
+			snprintf(err, len, "hswake: expected on or off, got %s", arg);
+			return false;
+		}
+		ui_svc_setting_set(UI_SET_HOTSPOT_WAKE, v);
+		ui_apply_setting(UI_SET_HOTSPOT_WAKE, v);
 		advance(200);
 		return true;
 	}

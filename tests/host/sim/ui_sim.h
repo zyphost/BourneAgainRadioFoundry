@@ -83,6 +83,7 @@ void sim_star_space(bool on);
 int sim_layout_issues(char out[][160], int max);
 bool sim_text_has_color(const char *text, uint16_t color);
 bool sim_text_drawn(const char *text);	// a text on the screen containing this one
+int sim_text_count(const char *text);	// how many texts on the screen contain this one
 // Solid colors drawn as the nearest one on the screen since the last clear (a 16-color panel's palette full)
 int sim_pal_nearest(void);
 bool sim_text_bounds(const char *text, int *x, int *y, int *w, int *h);

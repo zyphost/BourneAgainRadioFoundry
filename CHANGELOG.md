@@ -14,6 +14,26 @@ repeated here.
 
 ## Unreleased
 
+### Recent callers on the hotspot screen, and waking for them (#41)
+
+2026-12-22. Radios with hotspot mode, except where a radio short of flash builds without the list by default
+([feature matrix](docs/feature-matrix.md)).
+
+- The hotspot screen lists the recent callers under the frequency and power lines, newest first: "RF" or "Net", the
+  YSF callsign or the DMR ID, and how long ago, or "now" while the call is on the air. The newest line keeps the
+  talkgroup of a DMR call, and leaves out the time or "now" where the line is too narrow for both. A caller heard again
+  moves to the top instead of taking a second line.
+- The screen shows as many callers as fit, up to 10. The list stays while the hotspot stops and starts, and clears
+  when the radio turns off. A screen with room for one line shows the last call as before. See
+  [Starting](docs/user/14-hotspot.md#starting).
+- DMR callers show their ID, not a name from the ID database: nothing reads flash while the screen draws.
+- Build switch `CONFIG_HOTSPOT_HISTORY`, on with the hotspot unless the radio is short of flash. It costs about 750 B
+  of code space and 250 B of RAM on the radio with 880 KB of code space.
+- Settings > Display > **Wake on hotspot call** (off by default): the screen stays lit while a call is on the air
+  through the hotspot, and Backlight Dim/Off count from the end of the call. The host's CW ID and noise on the frequency
+  are not calls. Build switch `CONFIG_HOTSPOT_WAKE`, on with the hotspot unless the radio is short of flash. It costs
+  about 190 B of code space and 8 B of RAM. See [Starting](docs/user/14-hotspot.md#starting).
+
 ### A hotspot stopped on the radio stays stopped (#40)
 
 2026-12-22. Radios with hotspot mode.

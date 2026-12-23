@@ -131,6 +131,7 @@ static struct {
 	int cw_calls;
 	char cw[64];
 	bool cw_ok, cw_keyed;
+	bool carrier;		// bare carrier on the frequency
 	bool active;		// r_active: the radio has finished a handover enter returned false for
 #if CONFIG_HOTSPOT_YSF
 	bool ysf_can, ysf_ready, ysf_on;	// ysf_on: the last ysf_session()
@@ -153,6 +154,7 @@ static bool r_cw_id(const char *c, uint8_t len)
 	return r.cw_ok;
 }
 static bool r_cw_busy(void) { return r.cw_keyed; }
+static bool r_carrier(void) { return r.carrier; }
 static bool r_active(void) { return r.active; }
 #if CONFIG_HOTSPOT_YSF
 static bool r_ysf_can(void) { return r.ysf_can; }
@@ -177,7 +179,7 @@ static const hotspot_radio_ops_t radio_ops_active = {
 // The same with the optional RSSI and CW ID ops
 static const hotspot_radio_ops_t radio_ops_full = {
 	.enter = r_enter, .set_freq = r_set_freq, .set_power = r_set_power, .leave = r_leave,
-	.rssi_dbm = r_rssi, .cw_id = r_cw_id, .cw_busy = r_cw_busy, YSF_OPS
+	.rssi_dbm = r_rssi, .cw_id = r_cw_id, .cw_busy = r_cw_busy, .carrier = r_carrier, YSF_OPS
 };
 
 // ---- Helpers ----
@@ -1127,6 +1129,31 @@ static void test_uplink_wrapped_gap(void)
 }
 
 // A-9: RSSI bytes 00, raw (AT1846S scale) after bursts heard, when known; none on bursts we made
+// The UI's view: bare carrier is receiving but no call; a decoded call is both, until the carrier hold after it ends
+static void test_view_rf_call(void)
+{
+	hotspot_view_t v;
+
+	reset_world();
+	hotspot_set_radio(&radio_ops_full);
+	configure(2);
+	set_freq(438800000, 438800000, 255);
+	r.carrier = true;
+	poll_for(10);
+	hotspot_get_view(&v);
+	CHECK(v.receiving && !v.rf_call);
+	r.carrier = false;
+	rf_lc(DMR_BURST_VOICE_LC_HEADER, LC1);
+	poll_for(10);
+	hotspot_get_view(&v);
+	CHECK(v.receiving && v.rf_call);
+	poll_for(1000);		// lost: the call is closed
+	r.carrier = true;
+	poll_for(10);
+	hotspot_get_view(&v);
+	CHECK(v.receiving && !v.rf_call);
+}
+
 static void test_uplink_rssi(void)
 {
 	reset_world();
@@ -1301,10 +1328,18 @@ static void test_cwid(void)
 	host(MMDVM_SEND_CWID, CALL, 5);
 	CHECK(ack_for(MMDVM_SEND_CWID) && r.cw_calls == 1 && strcmp(r.cw, "TEST1") == 0);
 	CHECK(status()[5] & MMDVM_STATUS_TX);
+	// The UI's view tells the CW ID from a call
+	hotspot_view_t v;
+	hotspot_poll(now);
+	hotspot_get_view(&v);
+	CHECK(v.cw && v.transmitting);
 	host(MMDVM_SEND_CWID, CALL, 5);		// still keying: not idle
 	CHECK(nak_for(MMDVM_SEND_CWID, MMDVM_NAK_FULL) && r.cw_calls == 1);
 	r.cw_keyed = false;
 	CHECK(!(status()[5] & MMDVM_STATUS_TX));
+	hotspot_poll(now);
+	hotspot_get_view(&v);
+	CHECK(!v.cw && !v.transmitting);
 	hotspot_get_stats(&st);
 	CHECK(st.cwid_requests == 1 && st.cwid_unsent == 0);
 }
@@ -2161,6 +2196,7 @@ int main(void)
 	test_uplink_emb();
 	test_uplink_wrapped_gap();
 	test_uplink_rssi();
+	test_view_rf_call();
 	test_retune_lost();
 	test_mode_idle();
 	test_pocsag();

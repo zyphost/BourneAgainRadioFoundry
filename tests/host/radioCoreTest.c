@@ -7484,6 +7484,17 @@ static void test_ui_settings(void)
 	CHECK(ui_svc_setting_set(UI_SET_BIG_CALLER, 0) && ui_svc_setting_get(UI_SET_HOME_HISTORY) == 1);
 	CHECK(ui_svc_setting_set(UI_SET_HOME_HISTORY, 0) && ui_svc_setting_get(UI_SET_HOME_HISTORY) == 0);
 
+	// Wake on hotspot call (this fork's): bit 6, off in an older record, the other bits kept
+	CHECK(ui_svc_setting_get(UI_SET_HOTSPOT_WAKE) == 0);
+	CHECK(ui_svc_setting_set(UI_SET_HOME_HISTORY, 1) && ui_svc_setting_set(UI_SET_HOTSPOT_WAKE, 1));
+	sav = settings_begin();
+	packed = (sav->disp_flags & (SETTINGS_DISP_HISTORY | SETTINGS_DISP_HS_WAKE)) ==
+			(SETTINGS_DISP_HISTORY | SETTINGS_DISP_HS_WAKE) && SETTINGS_DISP_HS_WAKE == 0x40u;
+	settings_end(0);
+	CHECK(packed);
+	CHECK(ui_svc_setting_set(UI_SET_HOME_HISTORY, 0) && ui_svc_setting_get(UI_SET_HOTSPOT_WAKE) == 1);
+	CHECK(ui_svc_setting_set(UI_SET_HOTSPOT_WAKE, 0) && ui_svc_setting_get(UI_SET_HOTSPOT_WAKE) == 0);
+
 	// A record from the builds that had more sizes (bits 3-4) reads Large
 	CHECK(ui_svc_setting_set(UI_SET_YSF_CALL_SCREEN, 1));
 	sav = settings_begin();

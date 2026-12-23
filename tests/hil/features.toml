@@ -416,6 +416,18 @@ switch = "HOTSPOT"
 spec = "docs/spec/mmdvm-protocol.md"
 source = ["core/hotspot", "core/hostlink", "docs/spec/mmdvm-protocol.md"]
 
+[feature.hotspot_history]
+switch = "HOTSPOT_HISTORY"
+spec = "docs/spec/ui.md"
+source = ["core/ui/hs_history.c", "core/ui/ui_screens.c"]
+manual = ["Run the hotspot and have calls from two or more callers: check that the hotspot screen lists them, newest first, with how long ago."]
+
+[feature.hotspot_wake]
+switch = "HOTSPOT_WAKE"
+spec = "docs/spec/ui.md"
+source = ["core/ui/ui_app.c"]
+manual = ["Turn Wake on hotspot call on, start the hotspot and let the screen go dark: check that a call from the network and one from RF light the screen, and that it dims and goes off after the call ends."]
+
 [feature.hotspot_ysf]
 switch = "HOTSPOT_YSF"
 spec = "docs/spec/mmdvm-protocol.md"

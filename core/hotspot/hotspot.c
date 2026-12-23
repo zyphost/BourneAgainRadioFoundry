@@ -646,6 +646,10 @@ void hotspot_stop(void)
 	reset_all();
 	view.running = false;
 	view.transmitting = false;
+#if CONFIG_HOTSPOT_HISTORY || CONFIG_HOTSPOT_WAKE
+	view.cw = false;
+	view.rf_call = false;
+#endif
 	view.receiving = false;
 	radio->leave();
 	changed();
@@ -703,6 +707,10 @@ void hotspot_set_ysf(bool on)
 		stats.stops++;
 	}
 	view.transmitting = false;
+#if CONFIG_HOTSPOT_HISTORY || CONFIG_HOTSPOT_WAKE
+	view.cw = false;
+	view.rf_call = false;
+#endif
 	view.receiving = false;
 	changed();
 }
@@ -1284,6 +1292,25 @@ static void handle_event(const queued_event_t *e, uint32_t now_ms)
 	}
 }
 
+#if CONFIG_HOTSPOT_HISTORY || CONFIG_HOTSPOT_WAKE
+// The view's on-air flags. plain_dmr: the simplex DMR path, where receiving includes bare carrier and rf_call doesn't.
+// The CW ID ends on the radio's own task, so it is asked before and after the transmit state. A UI snapshot can still
+// mix two polls (its task is preempted mid-copy), which its next tick puts right
+static void view_state(bool plain_dmr)
+{
+	bool cw = (radio->cw_busy != NULL) && radio->cw_busy();
+
+	view.transmitting = hotspot_transmitting();
+	view.cw = cw || ((radio->cw_busy != NULL) && radio->cw_busy());
+	view.receiving = hotspot_carrier();
+	view.rf_call = view.receiving && (!plain_dmr || hotspotUplinkCallOpen(&up) ||
+					  (heard_any && ((poll_ms - last_rx_ms) < CARRIER_HOLD_MS)));
+}
+#else
+// Nothing tells a call from the CW ID or bare carrier here. A macro: a function costs code in the fullest image
+#define view_state(plain_dmr)	(view.transmitting = hotspot_transmitting(), view.receiving = hotspot_carrier())
+#endif
+
 void hotspot_poll(uint32_t now_ms)
 {
 	poll_ms = now_ms;
@@ -1295,8 +1322,7 @@ void hotspot_poll(uint32_t now_ms)
 	if (ysf_mode) {
 		ev_out = ev_in;		// a late event of the stopped modem never goes up
 		hotspot_ysf_poll(now_ms);
-		view.transmitting = hotspot_transmitting();
-		view.receiving = hotspot_carrier();
+		view_state(false);
 		return;
 	}
 #endif
@@ -1312,8 +1338,7 @@ void hotspot_poll(uint32_t now_ms)
 			if ((alt != NULL) && alt->active()) {
 				alt->stopped();		// a split role keeps the SFR off (split-duplex.md 4.1)
 			}
-			view.transmitting = hotspot_transmitting();
-			view.receiving = hotspot_carrier();
+			view_state(false);
 			return;
 		}
 	}
@@ -1321,8 +1346,7 @@ void hotspot_poll(uint32_t now_ms)
 	if (alt != NULL) {
 		alt->poll(now_ms);
 		if (alt_on()) {
-			view.transmitting = hotspot_transmitting();
-			view.receiving = hotspot_carrier();
+			view_state(false);
 			return;
 		}
 	}
@@ -1335,8 +1359,7 @@ void hotspot_poll(uint32_t now_ms)
 		send_lost();
 	}
 
-	view.transmitting = hotspot_transmitting();
-	view.receiving = hotspot_carrier();
+	view_state(true);
 }
 
 // ---- Status ----

@@ -378,6 +378,7 @@
  "screen.hotspot_info": "Dettagli hotspot",
  "screen.hotspot": "Modo hotspot",
  "screen.hotspot_ysf": "Modo hotspot YSF",
+ "screen.hotspot_ysf_history": "Modo hotspot YSF con gli ultimi chiamanti",
  "screen.hotspot_stopped": "Dettagli hotspot, fermato sulla radio",
  "screen.hub": "Menu",
  "screen.hub_clock": "Menu OK: data e ora del GPS in UTC",

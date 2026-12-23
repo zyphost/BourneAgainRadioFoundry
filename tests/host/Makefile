@@ -1015,6 +1015,8 @@ UI      := $(CORE)/app/image_stamp.c $(CORE)/ui/gfx.c $(CORE)/ui/fonts.c $(CORE)
 # The list Home of three to five watch slots (CONFIG_WATCH_SLOTS): Home's drawing hands it three or more
 UI      += $(CORE)/ui/ui_watch.c
 UI      += $(CORE)/ui/ui_clock.c
+# The hotspot screen's recent callers (CONFIG_HOTSPOT_HISTORY): the list the hotspot screen draws
+UI      += $(CORE)/ui/hs_history.c
 TESTS   += gfxTest
 
 gfxTest: gfxTest.c $(UI) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc)
@@ -2688,3 +2690,17 @@ run: run-hrc-pcm
 run-hrc-pcm: hrc7000PcmTest
 	./hrc7000PcmTest
 .PHONY: run-hrc-pcm
+
+# The hotspot screen's list of recent callers (core/ui/hs_history.c), with the YSF hotspot and without it
+TESTS += hsHistoryTest hsHistoryTestNoYsf
+HSHIST := hsHistoryTest.c $(CORE)/ui/hs_history.c
+HSHIST_DEPS := $(HSHIST) $(CORE)/ui/hs_history.h $(CORE)/hotspot/hotspot.h
+hsHistoryTest: $(HSHIST_DEPS)
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -DCONFIG_HOTSPOT_HISTORY=1 -DCONFIG_HOTSPOT_YSF=1 -DCONFIG_YSF=1 -o $@ $(HSHIST)
+hsHistoryTestNoYsf: $(HSHIST_DEPS)
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -DCONFIG_HOTSPOT_HISTORY=1 -o $@ $(HSHIST)
+run: run-hs-history
+run-hs-history: hsHistoryTest hsHistoryTestNoYsf
+	./hsHistoryTest
+	./hsHistoryTestNoYsf
+.PHONY: run-hs-history

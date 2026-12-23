@@ -4688,6 +4688,11 @@ msgid "Call history"
 msgstr "Historique des appels"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_WAKE_HOTSPOT_CALLS"
+msgid "Wake on hotspot call"
+msgstr "Réveil appel hotspot"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_CALLER_ID_SIZE"
 msgid "Caller ID size"
 msgstr "Taille de l'appelant"
@@ -6493,6 +6498,21 @@ msgid "Up Down change  OK done"
 msgstr "Ht/Bas modif OK ok"
 
 #: core/ui/ui_screens.c
+msgctxt "HOTSPOT_BODY_FROM_NET"
+msgid "Net "
+msgstr "Réseau "
+
+#: core/ui/ui_screens.c
+msgctxt "HOTSPOT_EMPTY_NO_CALLS"
+msgid "No calls yet"
+msgstr "Aucun appel"
+
+#: core/ui/ui_screens.c
+msgctxt "HOTSPOT_STATE_NOW"
+msgid "now"
+msgstr "en cours"
+
+#: core/ui/ui_screens.c
 msgctxt "HOTSPOT_STATE_STARTING"
 msgid "STARTING"
 msgstr "DÉMARRAGE"
@@ -6516,16 +6536,6 @@ msgstr "PRÊT"
 msgctxt "HOTSPOT_BODY_NO_FREQUENCY"
 msgid "No frequency yet"
 msgstr "Aucune fréquence"
-
-#: core/ui/ui_screens.c
-msgctxt "HOTSPOT_BODY_FROM_NET"
-msgid "Net "
-msgstr "Réseau "
-
-#: core/ui/ui_screens.c
-msgctxt "HOTSPOT_EMPTY_NO_CALLS"
-msgid "No calls yet"
-msgstr "Aucun appel"
 
 #: core/ui/ui_screens.c
 msgctxt "QUICK_LABEL_POWER"

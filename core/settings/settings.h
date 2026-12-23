@@ -469,6 +469,7 @@ static inline void settings_set_tones_off(settings_t *s, uint8_t off)
 #define SETTINGS_DISP_OLD_SIZE_MASK	0x18u	// more sizes in test builds, never released: cleared when the size is set
 #define SETTINGS_DISP_YSF_CALL		0x04u	// YSF call screen: a played YSF call takes over the screen (CONFIG_YSF_CALL_SCREEN)
 #define SETTINGS_DISP_HISTORY		0x20u	// Call history: Home lists the callers before the last one (CONFIG_HOME_HISTORY)
+#define SETTINGS_DISP_HS_WAKE		0x40u	// Wake on hotspot call: a call through the hotspot lights the screen (CONFIG_HOTSPOT_WAKE)
 // settings_t.saver (this fork's): the screensaver's style and its three two-bit codes
 #define SETTINGS_SAVER_RAIN		0x01u	// digital rain in place of the backlight's off step
 #define SETTINGS_SAVER_SPEED_SHIFT	1	// 0 medium, 1 slow, 2 fast (3 reads as 0)
