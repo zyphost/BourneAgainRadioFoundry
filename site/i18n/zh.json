@@ -378,6 +378,7 @@
  "screen.hotspot_info": "热点详情",
  "screen.hotspot": "热点模式",
  "screen.hotspot_ysf": "YSF 热点模式",
+ "screen.hotspot_stopped": "热点详情（已在电台上停止）",
  "screen.hub": "菜单",
  "screen.hub_clock": "OK菜单：UTC的GPS日期和时间",
  "screen.hub_clock_offset": "OK菜单：按时差的GPS日期和时间",

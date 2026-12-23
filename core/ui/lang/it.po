@@ -3333,6 +3333,11 @@ msgid "Altitude "
 msgstr "Altitudine "
 
 #: core/ui/ui_menus.c
+msgctxt "HOTSPOT_BODY_STOPPED"
+msgid "The hotspot stays stopped until you select Start hotspot."
+msgstr "L'hotspot resta fermato finché non selezioni Avvia hotspot."
+
+#: core/ui/ui_menus.c
 msgctxt "HOTSPOT_BODY_HOW_TO_START"
 msgid "Start MMDVMHost or Pi-Star on a computer on USB: hotspot mode starts by itself."
 msgstr "Avvia MMDVMHost o Pi-Star su un computer via USB: l'hotspot parte da solo."
@@ -3488,6 +3493,11 @@ msgid "Switch USB to network"
 msgstr "Passa USB a rete"
 
 #: core/ui/ui_menus.c
+msgctxt "HOTSPOT_ROW_START"
+msgid "Start hotspot"
+msgstr "Avvia hotspot"
+
+#: core/ui/ui_menus.c
 msgctxt "HOTSPOT_ROW_STOP"
 msgid "Stop hotspot"
 msgstr "Ferma hotspot"
@@ -3511,6 +3521,11 @@ msgstr "Ora USB è una scheda di rete"
 msgctxt "USBNET_TOAST_SERIAL_AGAIN"
 msgid "USB is a serial port again"
 msgstr "USB è di nuovo una porta seriale"
+
+#: core/ui/ui_menus.c
+msgctxt "HOTSPOT_TOAST_HOST_CAN_START"
+msgid "The computer can start the hotspot now"
+msgstr "Ora il computer può avviare l'hotspot"
 
 #: core/ui/ui_menus.c
 msgctxt "MYID_LABEL_DMR_ID"

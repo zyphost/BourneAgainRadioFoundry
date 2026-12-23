@@ -1978,7 +1978,8 @@ static void hotspot_key(const input_event_t *ev)
 {
 	bool press = ev->gesture == GESTURE_PRESS;
 	if ((ev->action == ACT_SELECT && press) || (ev->action == ACT_BACK && ev->gesture == GESTURE_LONG)) {
-		hostlink_hotspot_exit();
+		hostlink_hotspot_stop();	// held off until Tools > Hotspot > Start hotspot: the host keeps asking
+		ui_go_home();		// not back to the page below, where OK is now Start hotspot
 		hs_diag = false;
 		ui_toast(TR(HOTSPOT_TOAST_STOPPED, "Hotspot stopped"));
 	} else if (ev->action == ACT_QUICK && press) {

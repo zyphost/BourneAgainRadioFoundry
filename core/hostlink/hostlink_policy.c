@@ -119,3 +119,22 @@ bool hostlink_trial_failed(bool open, bool dropped, bool junk, uint32_t since_en
 {
 	return !open && (dropped || junk || (since_entry_ms > HOSTLINK_HOTSPOT_OPEN_MS));
 }
+
+void hostlink_gate_allow(hostlink_gate_t *g, bool allowed)
+{
+	g->allowed = allowed;
+	if (!allowed) {
+		g->held = false;	// only off ends it: the setting applied again while on keeps the user's stop
+	}
+}
+
+void hostlink_gate_hold(hostlink_gate_t *g, bool held)
+{
+	g->held = held;
+}
+
+// A stopped hotspot ignores the host however long it polls: on a UART port, the host's close can't be seen
+bool hostlink_gate_open(const hostlink_gate_t *g)
+{
+	return g->allowed && !g->held;
+}
