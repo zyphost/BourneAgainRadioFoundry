@@ -4,23 +4,53 @@
 
 **Bourne Again RadioFoundry (BARF)** is a fork of [RadioFoundry](https://github.com/radiofoundry/radiofoundry), the
 free, MIT-licensed multi-mode firmware for affordable digital radios. It keeps everything RadioFoundry does and adds
-features for everyday listening: voice leveling and EQ for digital calls, a dual watch of up to five channels, a GPS
-clock, new themes and a screensaver. It is built, flashed and used daily on two handhelds, the **Baofeng DM-32UV** and
-the **Retevis RT3S**.
+features for everyday use: a YSF hotspot, a call history on the home screen, a larger caller ID, code editor themes,
+voice leveling and EQ for digital calls, a dual watch of up to five channels, a GPS clock and a screensaver. It is
+built, flashed and used daily on two handhelds, the **Baofeng DM-32UV** and the **Retevis RT3S**.
 
 **[Install](#install)** · **[What's new in this fork](#whats-new-in-this-fork)** · **[Changelog](CHANGELOG.md)** ·
 **[User manual](docs/user/README.md)** · **[Credits](#acknowledgements)**
 
-<p>
-<img src="docs/ux/screens/240x320i10x5/boot.png" width="180" alt="The BARF boot screen in the Night (green) theme">
-<img src="docs/ux/screens/240x320i10x5/home_watch5_heard.png" width="180" alt="Dual watch with five channels, two of them heard recently">
-<img src="docs/ux/screens/240x320i10x5/saver.png" width="180" alt="The digital rain screensaver">
-<img src="docs/ux/screens/240x320i10x5/channels__mono.png" width="180" alt="The channel list in the Mono Blue theme">
-<img src="docs/ux/screens/240x320i10x5/hub_clock.png" width="180" alt="The OK menu with the GPS date and time at the top">
-</p>
+## Screenshots
+
+These features are this fork's additions to RadioFoundry.
+
+<table>
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/ux/screens/240x320i10x5/hotspot_ysf_history.png" width="180" alt="The YSF hotspot screen on the air, with the last five callers and how long ago each was heard"><br><sub><b>YSF hotspot</b> with its recent callers</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/ux/screens/240x320i10x5/home_history.png" width="180" alt="The home screen with the last four callers and how long ago each was heard"><br><sub><b>Call history</b> on the home screen</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/ux/screens/240x320i10x5/rx_group_big.png" width="180" alt="A received call with the callsign in the large font"><br><sub><b>Caller ID size</b>: Large</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/ux/screens/240x320i10x5/home_watch5_heard.png" width="180" alt="Dual watch with five channels, two of them heard recently"><br><sub><b>Dual watch</b> with five channels</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/ux/screens/240x320i10x5/saver.png" width="180" alt="The digital rain screensaver"><br><sub><b>Rain</b> screensaver</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/ux/screens/240x320i10x5/hub_clock.png" width="180" alt="The OK menu with the GPS date and time at the top"><br><sub><b>GPS clock</b> in the OK menu</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/ux/screens/240x320i10x5/boot.png" width="180" alt="The BARF boot screen in the Night (green) theme"><br><sub><b>Boot screen</b> in your theme's colors</sub></td>
+</tr>
+</table>
+
+### Code editor themes
+
+Eight color schemes from code editors, in **Settings > Display > Theme**. Channel names, talkgroups, frequencies and
+callers each have their own color, as syntax highlighting does for code.
+
+<table>
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/ux/screens/240x320i10x5/home_dual_two_rx__monokai.png" width="180" alt="Dual watch receiving on both channels, in the Monokai theme"><br><sub>Monokai</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/ux/screens/240x320i10x5/home_dmr__dracula.png" width="180" alt="The home screen in the Dracula theme"><br><sub>Dracula</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/ux/screens/240x320i10x5/home_dual_rx_b__nord.png" width="180" alt="Dual watch receiving on channel B, in the Nord theme"><br><sub>Nord</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/ux/screens/240x320i10x5/rx_group__solarized.png" width="180" alt="A received call in the Solarized Dark theme"><br><sub>Solarized Dark</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="25%"><img src="docs/ux/screens/240x320i10x5/rx_group__gruvbox.png" width="180" alt="A received call in the Gruvbox theme"><br><sub>Gruvbox</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/ux/screens/240x320i10x5/tx__one_dark.png" width="180" alt="Transmitting, in the One Dark theme"><br><sub>One Dark</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/ux/screens/240x320i10x5/channels__sunburst.png" width="180" alt="The channel list in the Sunburst theme"><br><sub>Sunburst</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/ux/screens/240x320i10x5/channels__midnight.png" width="180" alt="The channel list in the Xcode Midnight theme"><br><sub>Xcode Midnight</sub></td>
+</tr>
+</table>
 
 <sub>DM-32UV screens, rendered by the UI simulator (`make -C tests/host ui-gallery`). The RT3S shows the same features on
-its 160x128 screen.</sub>
+its 160x128 screen, except where [the table below](#whats-new-in-this-fork) says otherwise.</sub>
 
 ## Built on RadioFoundry
 
@@ -37,6 +67,18 @@ follows RadioFoundry's `main` branch, merges it regularly and carries a small se
 
 ## What's new in this fork
 
+New in v26.12.1:
+
+| Area | What it adds | Where to find it |
+|---|---|---|
+| **YSF hotspot** | The radio is the modem of a YSF (System Fusion) hotspot, with a computer running MMDVMHost or Pi-Star. The hotspot screen lists the recent callers, and a hotspot you stop on the radio stays stopped until you start it again. DM-32UV | [YSF hotspot](docs/user/14-hotspot.md#ysf-hotspot) in the user manual; Settings > Display > Wake on hotspot call |
+| **Call history** | The home screen lists the last callers and how long ago each was heard. Off by default | Settings > Display > Call history |
+| **Caller ID size** | Large shows the callsign in the channel name's large font, so you can read it from farther away. DM-32UV | Settings > Display > Caller ID size |
+| **YSF call screen** | A received YSF call fills the screen, as a DMR call does. Off by default. DM-32UV | Settings > Display > YSF call screen |
+| **Code editor themes** | Monokai, Sunburst, Xcode Midnight, Dracula, Solarized Dark, Nord, Gruvbox and One Dark. Dual watch keeps the theme's colors too | Settings > Display > Theme |
+
+Also in this fork:
+
 | Area | What it adds | Where to find it |
 |---|---|---|
 | **Voice leveling** | Brings quiet and loud digital callers (DMR, YSF, P25, NXDN) to about the same loudness. The radio remembers the last ten callers, so a known caller starts at the right volume. FM is not changed. From RadioFoundry pull request #1008 | Settings > Sound > Voice leveling: Off, Quiet, Normal, Loud, Very loud |
@@ -44,7 +86,7 @@ follows RadioFoundry's `main` branch, merges it regularly and carries a small se
 | **Dual watch with five slots** | Watch up to five channels instead of two. With three or more, Home is a list with signal bars, the last caller and when they were heard | **#** then **6** (Add slot) on Home |
 | **GPS clock** | The date and time from the GPS at the top of the OK menu, with your own offset from UTC | Settings > Location > Time offset |
 | **BARF boot screen** | The fork's boot screen, drawn in the colors of your theme | At power-on |
-| **More themes** | Seven Night colors, eight two-color Mono themes, and eight code editor color schemes (Monokai, Sunburst, Xcode Midnight, Dracula, Solarized Dark, Nord, Gruvbox, One Dark) | Settings > Display > Theme |
+| **More themes** | Seven Night colors and eight two-color Mono themes | Settings > Display > Theme |
 | **Screensaver** | Digital rain when the backlight would turn off, in a color you choose. Screensaver time stops it after 5, 15 or 30 minutes and turns the screen off | Settings > Display > Screensaver, Screensaver time |
 | **Standby blink** | The green LED blinks every 2, 5 or 10 seconds while the radio is on and idle, so you can see it is on | Settings > Display > Standby blink |
 | **Dim during receive** | Keeps the screen at its Brightness setting during a call, instead of going to full brightness (RT3S), as asked in RadioFoundry issue #1122 | Settings > Display > Dim during receive |
