@@ -1,0 +1,2800 @@
+{
+  "pr": 35,
+  "base_sha": "b8db09df20c18f64bf3d8943cffafa4d988b42ee",
+  "head_sha": "fb3cb08c4e3bbcb41780688b9428b807eb7bd8b0",
+  "generated": "2026-12-20T10:41:22Z",
+  "counts": {
+    "changed": 0,
+    "added": 384,
+    "removed": 0,
+    "unchanged": 2026
+  },
+  "images": [
+    {
+      "geometry": "160x128",
+      "color": "color",
+      "image": "compare/160x128-1.png",
+      "rows": 4,
+      "screens": [
+        "channels__dracula",
+        "channels__gruvbox",
+        "channels__midnight",
+        "channels__monokai",
+        "channels__nord",
+        "channels__one_dark",
+        "channels__solarized",
+        "channels__sunburst",
+        "home_dmr__dracula",
+        "home_dmr__gruvbox",
+        "home_dmr__midnight",
+        "home_dmr__monokai",
+        "home_dmr__nord",
+        "home_dmr__one_dark",
+        "home_dmr__solarized",
+        "home_dmr__sunburst",
+        "home_dual_rx_b__dracula",
+        "home_dual_rx_b__gruvbox",
+        "home_dual_rx_b__midnight",
+        "home_dual_rx_b__monokai",
+        "home_dual_rx_b__nord",
+        "home_dual_rx_b__one_dark",
+        "home_dual_rx_b__solarized",
+        "home_dual_rx_b__sunburst",
+        "home_dual_two_rx__dracula",
+        "home_dual_two_rx__gruvbox",
+        "home_dual_two_rx__midnight",
+        "home_dual_two_rx__monokai",
+        "home_dual_two_rx__nord",
+        "home_dual_two_rx__one_dark",
+        "home_dual_two_rx__solarized",
+        "home_dual_two_rx__sunburst"
+      ]
+    },
+    {
+      "geometry": "160x128",
+      "color": "color",
+      "image": "compare/160x128-2.png",
+      "rows": 4,
+      "screens": [
+        "home_plain__dracula",
+        "home_plain__gruvbox",
+        "home_plain__midnight",
+        "home_plain__monokai",
+        "home_plain__nord",
+        "home_plain__one_dark",
+        "home_plain__solarized",
+        "home_plain__sunburst",
+        "rx_group__dracula",
+        "rx_group__gruvbox",
+        "rx_group__midnight",
+        "rx_group__monokai",
+        "rx_group__nord",
+        "rx_group__one_dark",
+        "rx_group__solarized",
+        "rx_group__sunburst",
+        "settings_display__dracula",
+        "settings_display__gruvbox",
+        "settings_display__midnight",
+        "settings_display__monokai",
+        "settings_display__nord",
+        "settings_display__one_dark",
+        "settings_display__solarized",
+        "settings_display__sunburst",
+        "tx__dracula",
+        "tx__gruvbox",
+        "tx__midnight",
+        "tx__monokai",
+        "tx__nord",
+        "tx__one_dark",
+        "tx__solarized",
+        "tx__sunburst"
+      ]
+    },
+    {
+      "geometry": "160x120i5",
+      "color": "color",
+      "image": "compare/160x120i5-1.png",
+      "rows": 4,
+      "screens": [
+        "channels__dracula",
+        "channels__gruvbox",
+        "channels__midnight",
+        "channels__monokai",
+        "channels__nord",
+        "channels__one_dark",
+        "channels__solarized",
+        "channels__sunburst",
+        "home_dmr__dracula",
+        "home_dmr__gruvbox",
+        "home_dmr__midnight",
+        "home_dmr__monokai",
+        "home_dmr__nord",
+        "home_dmr__one_dark",
+        "home_dmr__solarized",
+        "home_dmr__sunburst",
+        "home_dual_rx_b__dracula",
+        "home_dual_rx_b__gruvbox",
+        "home_dual_rx_b__midnight",
+        "home_dual_rx_b__monokai",
+        "home_dual_rx_b__nord",
+        "home_dual_rx_b__one_dark",
+        "home_dual_rx_b__solarized",
+        "home_dual_rx_b__sunburst",
+        "home_dual_two_rx__dracula",
+        "home_dual_two_rx__gruvbox",
+        "home_dual_two_rx__midnight",
+        "home_dual_two_rx__monokai",
+        "home_dual_two_rx__nord",
+        "home_dual_two_rx__one_dark",
+        "home_dual_two_rx__solarized",
+        "home_dual_two_rx__sunburst"
+      ]
+    },
+    {
+      "geometry": "160x120i5",
+      "color": "color",
+      "image": "compare/160x120i5-2.png",
+      "rows": 4,
+      "screens": [
+        "home_plain__dracula",
+        "home_plain__gruvbox",
+        "home_plain__midnight",
+        "home_plain__monokai",
+        "home_plain__nord",
+        "home_plain__one_dark",
+        "home_plain__solarized",
+        "home_plain__sunburst",
+        "rx_group__dracula",
+        "rx_group__gruvbox",
+        "rx_group__midnight",
+        "rx_group__monokai",
+        "rx_group__nord",
+        "rx_group__one_dark",
+        "rx_group__solarized",
+        "rx_group__sunburst",
+        "settings_display__dracula",
+        "settings_display__gruvbox",
+        "settings_display__midnight",
+        "settings_display__monokai",
+        "settings_display__nord",
+        "settings_display__one_dark",
+        "settings_display__solarized",
+        "settings_display__sunburst",
+        "tx__dracula",
+        "tx__gruvbox",
+        "tx__midnight",
+        "tx__monokai",
+        "tx__nord",
+        "tx__one_dark",
+        "tx__solarized",
+        "tx__sunburst"
+      ]
+    },
+    {
+      "geometry": "220x176",
+      "color": "color",
+      "image": "compare/220x176-1.png",
+      "rows": 4,
+      "screens": [
+        "channels__dracula",
+        "channels__gruvbox",
+        "channels__midnight",
+        "channels__monokai",
+        "channels__nord",
+        "channels__one_dark",
+        "channels__solarized",
+        "channels__sunburst",
+        "home_dmr__dracula",
+        "home_dmr__gruvbox",
+        "home_dmr__midnight",
+        "home_dmr__monokai",
+        "home_dmr__nord",
+        "home_dmr__one_dark",
+        "home_dmr__solarized",
+        "home_dmr__sunburst",
+        "home_dual_rx_b__dracula",
+        "home_dual_rx_b__gruvbox",
+        "home_dual_rx_b__midnight",
+        "home_dual_rx_b__monokai",
+        "home_dual_rx_b__nord",
+        "home_dual_rx_b__one_dark",
+        "home_dual_rx_b__solarized",
+        "home_dual_rx_b__sunburst",
+        "home_dual_two_rx__dracula",
+        "home_dual_two_rx__gruvbox",
+        "home_dual_two_rx__midnight",
+        "home_dual_two_rx__monokai",
+        "home_dual_two_rx__nord",
+        "home_dual_two_rx__one_dark",
+        "home_dual_two_rx__solarized",
+        "home_dual_two_rx__sunburst"
+      ]
+    },
+    {
+      "geometry": "220x176",
+      "color": "color",
+      "image": "compare/220x176-2.png",
+      "rows": 4,
+      "screens": [
+        "home_plain__dracula",
+        "home_plain__gruvbox",
+        "home_plain__midnight",
+        "home_plain__monokai",
+        "home_plain__nord",
+        "home_plain__one_dark",
+        "home_plain__solarized",
+        "home_plain__sunburst",
+        "rx_group__dracula",
+        "rx_group__gruvbox",
+        "rx_group__midnight",
+        "rx_group__monokai",
+        "rx_group__nord",
+        "rx_group__one_dark",
+        "rx_group__solarized",
+        "rx_group__sunburst",
+        "settings_display__dracula",
+        "settings_display__gruvbox",
+        "settings_display__midnight",
+        "settings_display__monokai",
+        "settings_display__nord",
+        "settings_display__one_dark",
+        "settings_display__solarized",
+        "settings_display__sunburst",
+        "tx__dracula",
+        "tx__gruvbox",
+        "tx__midnight",
+        "tx__monokai",
+        "tx__nord",
+        "tx__one_dark",
+        "tx__solarized",
+        "tx__sunburst"
+      ]
+    },
+    {
+      "geometry": "240x320",
+      "color": "color",
+      "image": "compare/240x320-1.png",
+      "rows": 4,
+      "screens": [
+        "channels__dracula",
+        "channels__gruvbox",
+        "channels__midnight",
+        "channels__monokai",
+        "channels__nord",
+        "channels__one_dark",
+        "channels__solarized",
+        "channels__sunburst",
+        "home_dmr__dracula",
+        "home_dmr__gruvbox",
+        "home_dmr__midnight",
+        "home_dmr__monokai",
+        "home_dmr__nord",
+        "home_dmr__one_dark",
+        "home_dmr__solarized",
+        "home_dmr__sunburst",
+        "home_dual_rx_b__dracula",
+        "home_dual_rx_b__gruvbox",
+        "home_dual_rx_b__midnight",
+        "home_dual_rx_b__monokai",
+        "home_dual_rx_b__nord",
+        "home_dual_rx_b__one_dark",
+        "home_dual_rx_b__solarized",
+        "home_dual_rx_b__sunburst",
+        "home_dual_two_rx__dracula",
+        "home_dual_two_rx__gruvbox",
+        "home_dual_two_rx__midnight",
+        "home_dual_two_rx__monokai",
+        "home_dual_two_rx__nord",
+        "home_dual_two_rx__one_dark",
+        "home_dual_two_rx__solarized",
+        "home_dual_two_rx__sunburst"
+      ]
+    },
+    {
+      "geometry": "240x320",
+      "color": "color",
+      "image": "compare/240x320-2.png",
+      "rows": 4,
+      "screens": [
+        "home_plain__dracula",
+        "home_plain__gruvbox",
+        "home_plain__midnight",
+        "home_plain__monokai",
+        "home_plain__nord",
+        "home_plain__one_dark",
+        "home_plain__solarized",
+        "home_plain__sunburst",
+        "rx_group__dracula",
+        "rx_group__gruvbox",
+        "rx_group__midnight",
+        "rx_group__monokai",
+        "rx_group__nord",
+        "rx_group__one_dark",
+        "rx_group__solarized",
+        "rx_group__sunburst",
+        "settings_display__dracula",
+        "settings_display__gruvbox",
+        "settings_display__midnight",
+        "settings_display__monokai",
+        "settings_display__nord",
+        "settings_display__one_dark",
+        "settings_display__solarized",
+        "settings_display__sunburst",
+        "tx__dracula",
+        "tx__gruvbox",
+        "tx__midnight",
+        "tx__monokai",
+        "tx__nord",
+        "tx__one_dark",
+        "tx__solarized",
+        "tx__sunburst"
+      ]
+    },
+    {
+      "geometry": "240x320i10x5",
+      "color": "color",
+      "image": "compare/240x320i10x5-1.png",
+      "rows": 4,
+      "screens": [
+        "channels__dracula",
+        "channels__gruvbox",
+        "channels__midnight",
+        "channels__monokai",
+        "channels__nord",
+        "channels__one_dark",
+        "channels__solarized",
+        "channels__sunburst",
+        "home_dmr__dracula",
+        "home_dmr__gruvbox",
+        "home_dmr__midnight",
+        "home_dmr__monokai",
+        "home_dmr__nord",
+        "home_dmr__one_dark",
+        "home_dmr__solarized",
+        "home_dmr__sunburst",
+        "home_dual_rx_b__dracula",
+        "home_dual_rx_b__gruvbox",
+        "home_dual_rx_b__midnight",
+        "home_dual_rx_b__monokai",
+        "home_dual_rx_b__nord",
+        "home_dual_rx_b__one_dark",
+        "home_dual_rx_b__solarized",
+        "home_dual_rx_b__sunburst",
+        "home_dual_two_rx__dracula",
+        "home_dual_two_rx__gruvbox",
+        "home_dual_two_rx__midnight",
+        "home_dual_two_rx__monokai",
+        "home_dual_two_rx__nord",
+        "home_dual_two_rx__one_dark",
+        "home_dual_two_rx__solarized",
+        "home_dual_two_rx__sunburst"
+      ]
+    },
+    {
+      "geometry": "240x320i10x5",
+      "color": "color",
+      "image": "compare/240x320i10x5-2.png",
+      "rows": 4,
+      "screens": [
+        "home_plain__dracula",
+        "home_plain__gruvbox",
+        "home_plain__midnight",
+        "home_plain__monokai",
+        "home_plain__nord",
+        "home_plain__one_dark",
+        "home_plain__solarized",
+        "home_plain__sunburst",
+        "rx_group__dracula",
+        "rx_group__gruvbox",
+        "rx_group__midnight",
+        "rx_group__monokai",
+        "rx_group__nord",
+        "rx_group__one_dark",
+        "rx_group__solarized",
+        "rx_group__sunburst",
+        "settings_display__dracula",
+        "settings_display__gruvbox",
+        "settings_display__midnight",
+        "settings_display__monokai",
+        "settings_display__nord",
+        "settings_display__one_dark",
+        "settings_display__solarized",
+        "settings_display__sunburst",
+        "tx__dracula",
+        "tx__gruvbox",
+        "tx__midnight",
+        "tx__monokai",
+        "tx__nord",
+        "tx__one_dark",
+        "tx__solarized",
+        "tx__sunburst"
+      ]
+    },
+    {
+      "geometry": "320x240",
+      "color": "color",
+      "image": "compare/320x240-1.png",
+      "rows": 4,
+      "screens": [
+        "channels__dracula",
+        "channels__gruvbox",
+        "channels__midnight",
+        "channels__monokai",
+        "channels__nord",
+        "channels__one_dark",
+        "channels__solarized",
+        "channels__sunburst",
+        "home_dmr__dracula",
+        "home_dmr__gruvbox",
+        "home_dmr__midnight",
+        "home_dmr__monokai",
+        "home_dmr__nord",
+        "home_dmr__one_dark",
+        "home_dmr__solarized",
+        "home_dmr__sunburst",
+        "home_dual_rx_b__dracula",
+        "home_dual_rx_b__gruvbox",
+        "home_dual_rx_b__midnight",
+        "home_dual_rx_b__monokai",
+        "home_dual_rx_b__nord",
+        "home_dual_rx_b__one_dark",
+        "home_dual_rx_b__solarized",
+        "home_dual_rx_b__sunburst",
+        "home_dual_two_rx__dracula",
+        "home_dual_two_rx__gruvbox",
+        "home_dual_two_rx__midnight",
+        "home_dual_two_rx__monokai",
+        "home_dual_two_rx__nord",
+        "home_dual_two_rx__one_dark",
+        "home_dual_two_rx__solarized",
+        "home_dual_two_rx__sunburst"
+      ]
+    },
+    {
+      "geometry": "320x240",
+      "color": "color",
+      "image": "compare/320x240-2.png",
+      "rows": 4,
+      "screens": [
+        "home_plain__dracula",
+        "home_plain__gruvbox",
+        "home_plain__midnight",
+        "home_plain__monokai",
+        "home_plain__nord",
+        "home_plain__one_dark",
+        "home_plain__solarized",
+        "home_plain__sunburst",
+        "rx_group__dracula",
+        "rx_group__gruvbox",
+        "rx_group__midnight",
+        "rx_group__monokai",
+        "rx_group__nord",
+        "rx_group__one_dark",
+        "rx_group__solarized",
+        "rx_group__sunburst",
+        "settings_display__dracula",
+        "settings_display__gruvbox",
+        "settings_display__midnight",
+        "settings_display__monokai",
+        "settings_display__nord",
+        "settings_display__one_dark",
+        "settings_display__solarized",
+        "settings_display__sunburst",
+        "tx__dracula",
+        "tx__gruvbox",
+        "tx__midnight",
+        "tx__monokai",
+        "tx__nord",
+        "tx__one_dark",
+        "tx__solarized",
+        "tx__sunburst"
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "geometry": "160x128",
+      "screen": "channels__dracula",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "channels__gruvbox",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "channels__midnight",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "channels__monokai",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "channels__nord",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "channels__one_dark",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "channels__solarized",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "channels__sunburst",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dmr__dracula",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dmr__gruvbox",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dmr__midnight",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dmr__monokai",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dmr__nord",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dmr__one_dark",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dmr__solarized",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dmr__sunburst",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_rx_b__dracula",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_rx_b__gruvbox",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_rx_b__midnight",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_rx_b__monokai",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_rx_b__nord",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_rx_b__one_dark",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_rx_b__solarized",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_rx_b__sunburst",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_two_rx__dracula",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_two_rx__gruvbox",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_two_rx__midnight",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_two_rx__monokai",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_two_rx__nord",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_two_rx__one_dark",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_two_rx__solarized",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_two_rx__sunburst",
+      "status": "added",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_plain__dracula",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_plain__gruvbox",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_plain__midnight",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_plain__monokai",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_plain__nord",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_plain__one_dark",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_plain__solarized",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_plain__sunburst",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "rx_group__dracula",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "rx_group__gruvbox",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "rx_group__midnight",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "rx_group__monokai",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "rx_group__nord",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "rx_group__one_dark",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "rx_group__solarized",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "rx_group__sunburst",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "settings_display__dracula",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "settings_display__gruvbox",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "settings_display__midnight",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "settings_display__monokai",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "settings_display__nord",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "settings_display__one_dark",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "settings_display__solarized",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "settings_display__sunburst",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "tx__dracula",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "tx__gruvbox",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "tx__midnight",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "tx__monokai",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "tx__nord",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "tx__one_dark",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "tx__solarized",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "tx__sunburst",
+      "status": "added",
+      "image": "compare/160x128-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "channels__dracula",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "channels__gruvbox",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "channels__midnight",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "channels__monokai",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "channels__nord",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "channels__one_dark",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "channels__solarized",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "channels__sunburst",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dmr__dracula",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dmr__gruvbox",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dmr__midnight",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dmr__monokai",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dmr__nord",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dmr__one_dark",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dmr__solarized",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dmr__sunburst",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_rx_b__dracula",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_rx_b__gruvbox",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_rx_b__midnight",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_rx_b__monokai",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_rx_b__nord",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_rx_b__one_dark",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_rx_b__solarized",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_rx_b__sunburst",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_two_rx__dracula",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_two_rx__gruvbox",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_two_rx__midnight",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_two_rx__monokai",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_two_rx__nord",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_two_rx__one_dark",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_two_rx__solarized",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_two_rx__sunburst",
+      "status": "added",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_plain__dracula",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_plain__gruvbox",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_plain__midnight",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_plain__monokai",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_plain__nord",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_plain__one_dark",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_plain__solarized",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_plain__sunburst",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "rx_group__dracula",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "rx_group__gruvbox",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "rx_group__midnight",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "rx_group__monokai",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "rx_group__nord",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "rx_group__one_dark",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "rx_group__solarized",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "rx_group__sunburst",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "settings_display__dracula",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "settings_display__gruvbox",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "settings_display__midnight",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "settings_display__monokai",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "settings_display__nord",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "settings_display__one_dark",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "settings_display__solarized",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "settings_display__sunburst",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "tx__dracula",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "tx__gruvbox",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "tx__midnight",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "tx__monokai",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "tx__nord",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "tx__one_dark",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "tx__solarized",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "tx__sunburst",
+      "status": "added",
+      "image": "compare/160x120i5-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "channels__dracula",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "channels__gruvbox",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "channels__midnight",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "channels__monokai",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "channels__nord",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "channels__one_dark",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "channels__solarized",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "channels__sunburst",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dmr__dracula",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dmr__gruvbox",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dmr__midnight",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dmr__monokai",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dmr__nord",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dmr__one_dark",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dmr__solarized",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dmr__sunburst",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_rx_b__dracula",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_rx_b__gruvbox",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_rx_b__midnight",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_rx_b__monokai",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_rx_b__nord",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_rx_b__one_dark",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_rx_b__solarized",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_rx_b__sunburst",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_two_rx__dracula",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_two_rx__gruvbox",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_two_rx__midnight",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_two_rx__monokai",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_two_rx__nord",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_two_rx__one_dark",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_two_rx__solarized",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_two_rx__sunburst",
+      "status": "added",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_plain__dracula",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_plain__gruvbox",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_plain__midnight",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_plain__monokai",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_plain__nord",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_plain__one_dark",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_plain__solarized",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_plain__sunburst",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "rx_group__dracula",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "rx_group__gruvbox",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "rx_group__midnight",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "rx_group__monokai",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "rx_group__nord",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "rx_group__one_dark",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "rx_group__solarized",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "rx_group__sunburst",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "settings_display__dracula",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "settings_display__gruvbox",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "settings_display__midnight",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "settings_display__monokai",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "settings_display__nord",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "settings_display__one_dark",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "settings_display__solarized",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "settings_display__sunburst",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "tx__dracula",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "tx__gruvbox",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "tx__midnight",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "tx__monokai",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "tx__nord",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "tx__one_dark",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "tx__solarized",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "tx__sunburst",
+      "status": "added",
+      "image": "compare/220x176-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "channels__dracula",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "channels__gruvbox",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "channels__midnight",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "channels__monokai",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "channels__nord",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "channels__one_dark",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "channels__solarized",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "channels__sunburst",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dmr__dracula",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dmr__gruvbox",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dmr__midnight",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dmr__monokai",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dmr__nord",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dmr__one_dark",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dmr__solarized",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dmr__sunburst",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_rx_b__dracula",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_rx_b__gruvbox",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_rx_b__midnight",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_rx_b__monokai",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_rx_b__nord",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_rx_b__one_dark",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_rx_b__solarized",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_rx_b__sunburst",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_two_rx__dracula",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_two_rx__gruvbox",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_two_rx__midnight",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_two_rx__monokai",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_two_rx__nord",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_two_rx__one_dark",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_two_rx__solarized",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_two_rx__sunburst",
+      "status": "added",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_plain__dracula",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_plain__gruvbox",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_plain__midnight",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_plain__monokai",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_plain__nord",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_plain__one_dark",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_plain__solarized",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_plain__sunburst",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "rx_group__dracula",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "rx_group__gruvbox",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "rx_group__midnight",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "rx_group__monokai",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "rx_group__nord",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "rx_group__one_dark",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "rx_group__solarized",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "rx_group__sunburst",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "settings_display__dracula",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "settings_display__gruvbox",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "settings_display__midnight",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "settings_display__monokai",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "settings_display__nord",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "settings_display__one_dark",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "settings_display__solarized",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "settings_display__sunburst",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "tx__dracula",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "tx__gruvbox",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "tx__midnight",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "tx__monokai",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "tx__nord",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "tx__one_dark",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "tx__solarized",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "tx__sunburst",
+      "status": "added",
+      "image": "compare/240x320-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "channels__dracula",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "channels__gruvbox",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "channels__midnight",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "channels__monokai",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "channels__nord",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "channels__one_dark",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "channels__solarized",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "channels__sunburst",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dmr__dracula",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dmr__gruvbox",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dmr__midnight",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dmr__monokai",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dmr__nord",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dmr__one_dark",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dmr__solarized",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dmr__sunburst",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_rx_b__dracula",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_rx_b__gruvbox",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_rx_b__midnight",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_rx_b__monokai",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_rx_b__nord",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_rx_b__one_dark",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_rx_b__solarized",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_rx_b__sunburst",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_two_rx__dracula",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_two_rx__gruvbox",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_two_rx__midnight",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_two_rx__monokai",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_two_rx__nord",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_two_rx__one_dark",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_two_rx__solarized",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_two_rx__sunburst",
+      "status": "added",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_plain__dracula",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_plain__gruvbox",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_plain__midnight",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_plain__monokai",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_plain__nord",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_plain__one_dark",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_plain__solarized",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_plain__sunburst",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "rx_group__dracula",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "rx_group__gruvbox",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "rx_group__midnight",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "rx_group__monokai",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "rx_group__nord",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "rx_group__one_dark",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "rx_group__solarized",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "rx_group__sunburst",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "settings_display__dracula",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "settings_display__gruvbox",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "settings_display__midnight",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "settings_display__monokai",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "settings_display__nord",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "settings_display__one_dark",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "settings_display__solarized",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "settings_display__sunburst",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "tx__dracula",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "tx__gruvbox",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "tx__midnight",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "tx__monokai",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "tx__nord",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "tx__one_dark",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "tx__solarized",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "tx__sunburst",
+      "status": "added",
+      "image": "compare/240x320i10x5-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "channels__dracula",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "channels__gruvbox",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "channels__midnight",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "channels__monokai",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "channels__nord",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "channels__one_dark",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "channels__solarized",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "channels__sunburst",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dmr__dracula",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dmr__gruvbox",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dmr__midnight",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dmr__monokai",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dmr__nord",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dmr__one_dark",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dmr__solarized",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dmr__sunburst",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_rx_b__dracula",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_rx_b__gruvbox",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_rx_b__midnight",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_rx_b__monokai",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_rx_b__nord",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_rx_b__one_dark",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_rx_b__solarized",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_rx_b__sunburst",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_two_rx__dracula",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_two_rx__gruvbox",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_two_rx__midnight",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_two_rx__monokai",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_two_rx__nord",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_two_rx__one_dark",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_two_rx__solarized",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_two_rx__sunburst",
+      "status": "added",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_plain__dracula",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_plain__gruvbox",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_plain__midnight",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_plain__monokai",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_plain__nord",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_plain__one_dark",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_plain__solarized",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_plain__sunburst",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "rx_group__dracula",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "rx_group__gruvbox",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "rx_group__midnight",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "rx_group__monokai",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "rx_group__nord",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "rx_group__one_dark",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "rx_group__solarized",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "rx_group__sunburst",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "settings_display__dracula",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "settings_display__gruvbox",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "settings_display__midnight",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "settings_display__monokai",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "settings_display__nord",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "settings_display__one_dark",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "settings_display__solarized",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "settings_display__sunburst",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "tx__dracula",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "tx__gruvbox",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "tx__midnight",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "tx__monokai",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "tx__nord",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "tx__one_dark",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "tx__solarized",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "tx__sunburst",
+      "status": "added",
+      "image": "compare/320x240-2.png"
+    }
+  ]
+}
