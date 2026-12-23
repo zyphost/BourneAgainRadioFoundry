@@ -79,6 +79,9 @@ CONFIG_BIG_CALLER ?= n
 CONFIG_HOTSPOT_HISTORY ?= n
 # Wake on hotspot call too: with it the image ran 120 bytes over the app region
 CONFIG_HOTSPOT_WAKE ?= n
+# The YSF call screen too (about 580 bytes): with it, the hotspot's stop hold ran the image 192 bytes over the app
+# region. The maximal build, without satellite tracking, has room for it
+CONFIG_YSF_CALL_SCREEN ?= n
 # Audio linking (USRP, about 3.3 KB) and SNMP (about 7 KB) too: with them the image ran 7,488 bytes over the app region
 # after the 2026-12-21 sync. The maximal build still has both
 CONFIG_NET_USRP ?= n

@@ -117,12 +117,14 @@ Branding is kept small so upstream merges stay clean:
   build. With leveling and the EQ the default image ran 2,596 bytes over the app region (272 bytes with the EQ alone);
   with the watch slots and upstream's YSF, 6,960 bytes over. It keeps about 2.5 KB free.
 - `boards/dm1701/config.mk`: the YSF hotspot (`CONFIG_HOTSPOT_YSF`) is off by default. With it the default image ran
-  3,120 bytes over the app region; without it the image keeps about 2.1 KB free (with the two hotspot screen features
+  3,120 bytes over the app region; without it the image keeps about 1.7 KB free (with the two hotspot screen features
   below off too). The maximal build still has it.
 - `boards/dm1701/config.mk`: the hotspot screen's list of recent callers (`CONFIG_HOTSPOT_HISTORY`) and Wake on hotspot
   call (`CONFIG_HOTSPOT_WAKE`) are off by default. With them the `bench-diag` CI extra ran 356 bytes over the app
   region (188 bytes without the wake alone). The maximal build still has both.
-- `boards/md9600`: the default image keeps the YSF hotspot on, with 68 bytes free in the app region.
+- `boards/md9600`: the default image keeps the YSF hotspot on. To make room for the hotspot's stop hold, the YSF call
+  screen is off by default (`boards/md9600/config.mk`): with it the image ran 192 bytes over the app region. The maximal
+  build still has the YSF call screen.
 - `boards/md9600/config.mk`: the hotspot screen's list of recent callers (`CONFIG_HOTSPOT_HISTORY`) is off by default.
   With it the default image ran 656 bytes over the app region. The maximal build still has it.
 - `boards/md9600/config.mk`: Wake on hotspot call (`CONFIG_HOTSPOT_WAKE`) is off by default too. With it the default
@@ -224,6 +226,7 @@ resolve a conflict in these against `docs/ux/dual-watch.md` section 8 and `docs/
 | Call history (`CONFIG_HOME_HISTORY`, 2026-12-21) | `core/ui/ui_screens.{c,h}` (`ui_home_history_*`, `draw_history*` before `draw_last_heard`, their calls in `draw_last_heard` and `draw_last_heard_ysf`), `core/ui/ui_app.c` (the setting applied), `ui_menus.c`, `ui_svc.h`, `ui_svc_storage.c`, `core/settings/settings.h`, `config/features.mk`, `core/config.h` | the callers before the last one on Home (`docs/spec/ui.md` 2.9) |
 | Hotspot callers (`CONFIG_HOTSPOT_HISTORY`, 2026-12-22) | `core/ui/ui_screens.{c,h}` (`ui_draw_hotspot`'s `calls` parameter and `noinline`, `draw_hotspot_last` split out of it, `draw_hotspot_row` and `draw_hotspot_calls` before it, `ui_dual_right`'s guard), `core/ui/ui_app.c` (`hotspot_tick`: the view taken each tick and the list noted from it; the draw uses that view), `config/features.mk`, `core/config.h`, `boards/md9600/config.mk` and `boards/dm1701/config.mk` (off by default), `tests/host/gfxTest.c` | the hotspot's recent callers (`docs/spec/ui.md` 2.10); `core/ui/hs_history.c` is the fork's own |
 | Wake on hotspot call (`CONFIG_HOTSPOT_WAKE`, 2026-12-22) | `core/ui/ui_app.c` (`hs_wake`, the check in `hotspot_tick`, the setting applied), `ui_menus.c`, `ui_svc.h`, `ui_svc_storage.c`, `core/settings/settings.h`, `core/radio/radio_sm.c` (a comment in `radio_view_wakes`), `core/hotspot/hotspot.{c,h}` (the view's `cw` and `rf_call`, `view_state`, `hotspot_view_on_air`; also read by the recent callers), `config/features.mk`, `core/config.h`, `boards/md9600/config.mk` and `boards/dm1701/config.mk` (off by default) | a hotspot call lights the screen (`docs/spec/ui.md` 2.11) |
+| Hotspot stop holds (2026-12-22) | `core/hostlink/hostlink.{c,h}`, `hostlink_policy.c` (`hostlink_gate_t` in place of `hotspot_allowed`; `hostlink_hotspot_stop`, `_resume`, `_held`), `core/ui/ui_app.c` (`hotspot_key`), `ui_menus.c` (Tools > Hotspot's Start hotspot row and body), `core/debuglink/debuglink_view.c` (`hostlink.held` after `hostlink.left`), `tests/host/sim/ui_sim.c` (`hotspot:host`, `hsheld`), `docs/spec/{debuglink,mmdvm-protocol,open-firmware-cps,ui}.md` | a stop on the radio holds the hotspot off until Start hotspot, Hotspot allowed off, or a restart; the debug link's exit (op 14) still lets the next session start it |
 | Tests and docs | `tests/host/*`, `tests/hil/*`, `docs/spec/{radio-features,debuglink,settings-store}.md`, `docs/ux/dual-watch.md`, `docs/user/12-scan.md`, `docs/build-config.md`, `docs/feature-matrix.md`, the translation catalogs | flows, HIL, the gallery |
 
 ## Releases

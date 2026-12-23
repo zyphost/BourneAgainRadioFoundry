@@ -102,6 +102,85 @@ def test_hotspot_version_status(radio):
 
 
 
+def _poll_as_host(radio, polls=8):
+    """GET_VERSION, then GET_STATUS every 250 ms as MMDVMHost polls, with DTR clear (a close doesn't end anything).
+    Returns how many of the requests the radio answered"""
+    import mmdvm_probe
+    answered = 0
+    with radio.released() as port:
+        link = mmdvm_probe.Link(port, dtr=False)
+        try:
+            answered += link.request(GET_VERSION, timeout=2.0)[0] == "reply"
+            for _ in range(polls):
+                time.sleep(0.25)
+                answered += link.request(GET_STATUS, timeout=0.3)[0] == "reply"
+        finally:
+            link.s.close()
+    return answered
+
+
+def _start_from_tools(radio):
+    """Tools > Hotspot > Start hotspot (Hub 6, then 3), the row the page shows while a stop on the radio holds the
+    hotspot off. Ends on Home"""
+    assert radio.go_home() == "home", "the hotspot screen is up while the stop holds the hotspot off"
+    radio.press("ok")
+    radio.wait_for(lambda x: x.get("ui.screen") == "hub", 3, sections=("link",), what="the Hub")
+    radio.press("6")
+    radio.wait_for(lambda x: x.get("ui.screen") == "tools", 3, sections=("link",), what="Tools")
+    radio.press("3")
+    v = radio.wait_for(lambda x: x.get("ui.screen") == "info", 3, sections=("link",), what="the hotspot page")
+    assert v.get("ui.count") == "1", f"the hotspot page has no Start hotspot row: {v}"
+    radio.press("ok")
+    radio.wait_for(lambda x: x.get("hostlink.held") == "0", 3, sections=("hotspot",), what="the hold ended")
+    radio.go_home()
+
+
+@pytest.mark.feature("hotspot")
+def test_stop_on_radio_holds_the_hotspot(radio):
+    """OK on the hotspot screen stops the hotspot and holds it off (hostlink.held=1): a host that keeps polling, as
+    MMDVMHost does, gets no reply, starts no trial and leaves the port idle. On a UART port the radio can't tell that
+    the host closed it, so without the hold the next poll started the hotspot again. Tools > Hotspot > Start hotspot
+    ends the hold, and the next session starts the hotspot. No request here transmits"""
+    if "HOTSPOT" not in radio.features():
+        skip("not_built", "built without the hotspot")
+    before = radio.wait_for(lambda x: x.get("hostlink") == "idle", 25, sections=("hotspot",), what="an idle port")
+    if "hostlink.held" not in before:
+        skip("not_built", "firmware without the hostlink.held view key")
+    if before["hostlink.held"] == "1":
+        _start_from_tools(radio)            # an earlier run stopped here
+    assert _poll_as_host(radio) > 0, "the radio never answered the host"
+    radio.wait_for(lambda x: x.get("hostlink") == "hotspot", 3, sections=("hotspot",), what="hotspot mode")
+    try:
+        radio.ensure_awake()
+        radio.unlock()
+        radio.wait_for(lambda x: x.get("ui.screen") == "hotspot", 3, sections=("link",), what="the hotspot screen")
+        radio.press("ok")                   # the user's stop
+        v = radio.wait_for(lambda x: x.get("hostlink") == "idle", 5, sections=("hotspot",), what="hotspot stopped")
+        assert v.get("hostlink.held") == "1" and v.get("hostlink.left") == "user", v
+        radio.wait_for(lambda x: x.get("hotspot") == "0", 5, what="radio core back from hotspot")
+        v = radio.view(["hotspot"])
+        starts, trials, noise = int(v["hs.starts"]), int(v["hostlink.noise"]), int(v["hostlink.noise_bytes"])
+        assert _poll_as_host(radio) == 0, "the radio answered a host while the stop held the hotspot off"
+        v = radio.view(["hotspot"])
+        assert v.get("hostlink") == "idle" and v.get("hostlink.held") == "1", v
+        assert int(v["hs.starts"]) == starts and int(v["hostlink.noise"]) == trials, v   # no trial began either
+        assert int(v["hostlink.noise_bytes"]) > noise, v    # the requests were line noise to the other protocols
+    finally:
+        v = radio.view(["hotspot"])
+        if v.get("hostlink") == "hotspot":
+            radio.link.hotspot_exit()       # failed before the stop
+        if v.get("hostlink.held") == "1":
+            _start_from_tools(radio)
+    assert _poll_as_host(radio) > 0, "Start hotspot ended the hold, but the next session got no reply"
+    v = radio.wait_for(lambda x: x.get("hostlink") == "hotspot", 3, sections=("hotspot",), what="hotspot mode again")
+    assert v.get("hostlink.held") == "0", v
+    # The debug link's exit sets no hold: the radio is ready for the next session, as test_hotspot_version_status needs
+    radio.link.hotspot_exit()
+    v = radio.wait_for(lambda x: x.get("hostlink") == "idle", 5, sections=("hotspot",), what="hotspot left")
+    assert v.get("hostlink.held") == "0" and v.get("hostlink.left") == "user", v
+    radio.wait_for(lambda x: x.get("hotspot") == "0", 5, what="radio core back from hotspot")
+
+
 def _set_freq(radio, hz, rf_level):
     """SET_CONFIG (color code 1, DMR only) and SET_FREQ with an RF level, then the port back to the debug link. The
     plugin gates TX for this test: the hotspot sets its power level but the keying is refused, so nothing goes on air"""

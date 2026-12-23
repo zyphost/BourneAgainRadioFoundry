@@ -1541,6 +1541,34 @@ static void test_hostlink_dtr(void)
 	CHECK(hostlink_session_check(&hs, false, false, false, 10) == HOSTLINK_LEAVE_GONE);
 }
 
+// The hotspot's gate: a stop on the radio holds the hotspot off while the host keeps polling (a UART port can't tell
+// that the host closed it), until the user starts it again or turns the setting off; nothing is stored
+static void test_hostlink_gate(void)
+{
+	hostlink_gate_t g = { .allowed = true };	// as at power-on: a restart ends any hold
+
+	CHECK(hostlink_gate_open(&g));
+	hostlink_gate_hold(&g, true);			// OK on the hotspot screen
+	for (int i = 0; i < 4 * 60; i++) {		// a minute of GET_STATUS every 250 ms
+		CHECK(!hostlink_gate_open(&g));
+	}
+	hostlink_gate_hold(&g, false);			// Tools > Hotspot > Start hotspot
+	CHECK(hostlink_gate_open(&g));
+	// Hotspot allowed off and on again ends the hold
+	hostlink_gate_hold(&g, true);
+	hostlink_gate_allow(&g, false);
+	CHECK(!hostlink_gate_open(&g) && !g.held);
+	hostlink_gate_allow(&g, true);
+	CHECK(hostlink_gate_open(&g));
+	// The setting applied again while on keeps the hold: only off ends it
+	hostlink_gate_hold(&g, true);
+	hostlink_gate_allow(&g, true);
+	CHECK(!hostlink_gate_open(&g) && g.held);
+	// Off, the gate is shut with no hold
+	hostlink_gate_allow(&g, false);
+	CHECK(!hostlink_gate_open(&g));
+}
+
 static void test_end(void)
 {
 	reset_world();
@@ -2179,6 +2207,7 @@ int main(void)
 	test_hostlink_probe();
 	test_hostlink_side_hold();
 	test_hostlink_dtr();
+	test_hostlink_gate();
 	test_trial();
 	test_end();
 #if CONFIG_HOTSPOT_YSF

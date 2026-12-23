@@ -177,6 +177,7 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "gps_signal", "ok 6 2 3" },
 	{ "gps_grid", "ok 6 2 4" },
 	{ "hotspot_info", "ok 6 3" },
+	{ "hotspot_stopped", "hotspot:on ok wait:3000 ok 6 3" },	// stopped on the radio: the Start hotspot row
 	{ "diagnostics", "ok 6 7" },
 	{ "roaming", "ok 6 6 1 wait:4000" },
 	{ "settings", "ok 7" },

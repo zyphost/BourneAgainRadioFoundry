@@ -911,6 +911,7 @@ draw the anti-aliased fonts (`CONFIG_FONT_AA`), and `240x320i10x5` and `320x240`
 | `rx:<src>,<dst>,g\|p[,name]`, `rxend`, `call:<src>,<dst>,g\|p` | a DMR call heard |
 | `msg:<src>,<text>`, `alert:<src>`, `emergency:<src>`, `privcall:<src>`, `hotspot:on\|off`, `battery:<pct>` | events |
 | `hscall:<who>:net\|rf`, `hscall:end` | a call through the hotspot, on the air until `hscall:end`, in place of the simulator's fixed last call: `<who>` is a callsign in a YSF session (`hotspot:ysf`, `ysfrf`, `ysfidle`), else a DMR ID to TG 91, or `<id>,<tg>` to that talkgroup. The view keeps the call after its end |
+| `hotspot:host` | the host's next MMDVM request: hotspot mode (a DMR session) starts when the host link's gate lets it (`hostlink_gate_open`, linked from `core/hostlink/hostlink_policy.c`), so a stop on the radio holds it off (`expect:hsheld`) |
 | `shot:<name>` | save the screen |
 | `offfailed` | the auto power off didn't cut the power (`UI_EV_POWER_OFF_FAILED`) |
 | `worst` | worst-case codeplug content from here on (`sim_worst`: 16-character names, 8-digit talkgroups, 7-digit IDs, channels 985-1024, 80-channel zones) |
@@ -921,7 +922,7 @@ draw the anti-aliased fonts (`CONFIG_FONT_AA`), and `240x320i10x5` and `320x240`
 | `clock:<DDMMYY>,<HHMMSS>\|none` | the UTC date and time the GPS gives the Hub's clock line (`none`, the default: no time) |
 | `timeoffset:<min>` | Settings > Location > Time offset, in minutes (`expect:tzoff`) |
 | `battlevel:ok\|low\|critical` | the radio core's battery level (`radio_view_t.battery`); no time passes |
-| `expect:<key>=<value>` | check: `screen focus depth count zone pos vfo freq mode tx txid txpriv talk locked query banner toast power sq ts cc temporary writes checks sent text scanning privacy hearall monitor hotspot beeps radio_tot radio_backlight beep pttblock poweroff wake backlight usbnet tzoff set<id>` (`tzoff` the time offset in minutes, `wake` 1 when a banner or the emergency screen asked for the backlight since the last check, `backlight` the level the backlight was set to last, `beep` the last beep kind, `set<id>` a setting's stored value; `_` = space, `*` = anything) |
+| `expect:<key>=<value>` | check: `screen focus depth count zone pos vfo freq mode tx txid txpriv talk locked query banner toast power sq ts cc temporary writes checks sent text scanning privacy hearall monitor hotspot hsheld beeps radio_tot radio_backlight beep pttblock poweroff wake backlight usbnet tzoff set<id>` (`tzoff` the time offset in minutes, `hsheld` 1 while a stop on the radio holds the hotspot off, `wake` 1 when a banner or the emergency screen asked for the backlight since the last check, `backlight` the level the backlight was set to last, `beep` the last beep kind, `set<id>` a setting's stored value; `_` = space, `*` = anything) |
 
 `uiFlowTest` runs every task flow of `task-flows.md` with the press budgets of `usability-tests.md` on four display
 and key map pairs (K at 160x120i5, M at 128x64, V at 128x64, K at 240x320) plus the few-key fallbacks and the

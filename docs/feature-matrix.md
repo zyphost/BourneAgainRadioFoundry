@@ -195,7 +195,7 @@ is `tools/bringup.py list --radio <id>`.
 | `audio_probe` | off | off | off | off | off | off | off | off | off | off | off |
 | `rx_audio` | not recorded | off | not recorded | not recorded | not recorded | not recorded | off | not recorded | off | not recorded | not recorded |
 | `voice_eq` | not recorded | off | not recorded | not recorded | not recorded | not recorded | off | not recorded | off | not recorded | not recorded |
-| `ysf_call_screen` | not recorded | off | not recorded | not recorded | not written | off | not recorded | off | not recorded | not recorded | not recorded |
+| `ysf_call_screen` | not recorded | off | not recorded | not recorded | not written | off | off | off | not recorded | not recorded | not recorded |
 | `home_history` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
 <!-- end generated -->
 
@@ -267,7 +267,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `BARF_SPLASH` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | `BIG_CALLER` | ● | ○ | ● | ● | ● | ○ | ○ | ● | ● | ● | ● |
 | `HOME_HISTORY` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
-| `YSF_CALL_SCREEN` | ● | ○ | ● | ● | … | ○ | ● | ○ | ● | ● | ● |
+| `YSF_CALL_SCREEN` | ● | ○ | ● | ● | … | ○ | ○ | ○ | ● | ● | ● |
 | `USB` | ✕ | ● | ✕ | ✕ | ● | ● | ● | ✕ | ● | ✕ | ✕ |
 | `HOSTLINK` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | `USB_NETWORK` | ✕ | ● | ✕ | ✕ | ● | ● | ● | ✕ | ○ | ✕ | ✕ |

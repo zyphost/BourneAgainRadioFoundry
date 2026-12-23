@@ -34,6 +34,23 @@ repeated here.
   are not calls. Build switch `CONFIG_HOTSPOT_WAKE`, on with the hotspot unless the radio is short of flash. It costs
   about 190 B of code space and 8 B of RAM. See [Starting](docs/user/14-hotspot.md#starting).
 
+### A hotspot stopped on the radio stays stopped (#40)
+
+2026-12-22. Radios with hotspot mode.
+
+- Pressing OK or holding Back on the hotspot screen said "Hotspot stopped", but the host's next poll started the
+  hotspot again within about half a second. This happened on every radio, on USB or a programming cable, because any
+  new request from the host started the hotspot. Waiting for the host to close the port would not fix it, since a radio
+  on a programming cable can't tell that the port was closed. Now the hotspot stays stopped until you select **Start
+  hotspot** in **Tools > Hotspot**, turn **Settings > Connections > Hotspot allowed** off and on again, or restart the
+  radio ([Stopping](docs/user/14-hotspot.md#stopping)). Nothing is stored.
+- The debug link's hotspot exit (op 14) is unchanged: the host's next request starts the hotspot again. The new view
+  key `hostlink.held` in the `hotspot` section shows the hold.
+- Sizes: about 460 bytes of code space and no RAM on the radio with 880 KB of code space. The radio with 720 KB of
+  code space does not include hotspot mode by default; its image grows by about 100 bytes and has about 1.7 KB free.
+- To make room, one radio whose default image has the YSF hotspot leaves the YSF call screen out of that image
+  ([FORK.md](FORK.md)). Its maximal build keeps the YSF call screen.
+
 ### The YSF hotspot (#39)
 
 2026-12-22. Radios that have both the hotspot and YSF, except where a radio short of flash builds without the YSF

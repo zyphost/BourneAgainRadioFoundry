@@ -289,11 +289,11 @@ header, 5 MBC continuation, 6 data header, 7 Rate 1/2 data, 8 Rate 3/4 data, 9 i
 
 The MMDVM protocol itself is public and is specified separately. The switch works as follows:
 
-- **Entering.** In programming mode, a request whose first byte is 0xE0, at least 3 bytes long with a plausible
-  MMDVM length and command (on a UART host port a lone 0xE0 is line noise and is dropped), switches
-  the radio to hotspot mode, if a hotspot type is configured (MMDVM or BlueDV) and DMR isn't disabled. There is no
-  CPS reply. The request is queued as the first MMDVM frame. The radio also stops GPS NMEA output, so MMDVMHost
-  doesn't see stray text.
+- **Entering.** In programming mode, a request whose first byte is 0xE0, at least 3 bytes long with a plausible MMDVM
+  length and command (on a UART host port a lone 0xE0 is line noise and is dropped), switches the radio to hotspot mode,
+  if a hotspot type is configured (MMDVM or BlueDV), DMR isn't disabled and the user hasn't stopped the hotspot on the
+  radio (below). There is no CPS reply. The request is queued as the first MMDVM frame. The radio also stops GPS NMEA
+  output, so MMDVMHost doesn't see stray text.
 - **Trial.** Line noise on a UART (a loose cable) is full of 0xE0 bytes, so the switch starts a trial first. The radio
   shows nothing and keeps the modem until two host-like frames arrive in a row: a command a host starts with
   (GET_VERSION, GET_STATUS, SET_MODE, SET_FREQ, SET_CONFIG) at the payload length that command takes. The first is
@@ -309,6 +309,13 @@ The MMDVM protocol itself is public and is specified separately. The switch work
 - **Leaving.** In MMDVMHost mode the radio leaves after 20 s without traffic from the host. In BlueDV mode the user
   leaves. The radio then returns to programming mode. While in hotspot mode, `R`, `W`, `X`, `C` and `D` are not
   answered.
+- **Stopped on the radio.** When the user stops the hotspot on the radio (OK or a long Back on the hotspot screen), the
+  radio leaves hotspot mode and doesn't enter it again, however long the host keeps polling: a UART can't tell that the
+  host closed the port. Its MMDVM requests are dropped: where a CPS handler is registered they count as line noise
+  (`hostlink.noise_bytes`), and otherwise they are dropped silently. The debug link shows the hold as `hostlink.held=1`.
+  The hold ends when the user selects Start hotspot in Tools > Hotspot, turns Settings > Connections > Hotspot allowed
+  off, or restarts the radio: it is kept in RAM only. The debug link's hotspot exit (op 14) sets no hold, so the host's
+  next request starts the hotspot again (`core/hostlink/hostlink.h`).
 
 ## 7. The codeplug image
 

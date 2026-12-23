@@ -603,8 +603,17 @@ static struct {
 } hs_call;
 static bool hs_cw;	// an hscw: the CW ID is on the air
 static bool hs_carrier;	// an hscarrier
+// The host link's hotspot gate, on the firmware's own rule (hostlink_policy.c): "hotspot:host" starts hotspot mode
+// only when it is open
+static hostlink_gate_t hs_gate = { .allowed = true };
 hostlink_mode_t hostlink_mode(void) { return hotspot_on ? HOSTLINK_HOTSPOT : HOSTLINK_IDLE; }
-void hostlink_hotspot_exit(void) { hotspot_on = false; }
+void hostlink_hotspot_stop(void)
+{
+	hostlink_gate_hold(&hs_gate, true);
+	hotspot_on = false;
+}
+void hostlink_hotspot_resume(void) { hostlink_gate_hold(&hs_gate, false); }
+bool hostlink_hotspot_held(void) { return hs_gate.held; }
 static bool usb_net;	// the USB personality (Tools > USB network)
 static bool usb_up;	// the computer has brought the network adapter up (hal_netif_t.up)
 
@@ -922,6 +931,10 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 	if (id == UI_SET_DUAL_B)
 		sim_slots.n = 0;	// a pair now: no list stored
 #endif
+	if (id == UI_SET_HOTSPOT_AUTO) {	// as ui_svc_storage.c: the gate follows it, off leaves hotspot mode
+		hostlink_gate_allow(&hs_gate, value != 0);
+		hotspot_on = hotspot_on && value != 0;
+	}
 	if (id < UI_SET_RAM_COUNT || id >= UI_SET_COUNT)
 		return ui_svc_ram_set(id, value);
 	if (id == UI_SET_SIG_STEP) {	// a whole step: the firmware writes one record, here its two settings
@@ -3446,6 +3459,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	memset(&hs_call, 0, sizeof hs_call);
 	hs_cw = false;
 	hs_carrier = false;
+	hostlink_gate_hold(&hs_gate, false);
 #if CONFIG_FOTA
 	fota_sim = fota_pct = 0;
 	fota_step = 0;
@@ -3508,6 +3522,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	knob_radio = false;
 	vol_held = false;
 	ui_svc_setting_set(UI_SET_KNOB_WHEN_LOCKED, 1);
+	ui_svc_setting_set(UI_SET_HOTSPOT_AUTO, 1);	// the settings store's default (Hotspot allowed: On)
 	board.hwopts = NULL;
 	board.hwopt_count = 0;
 	hwopt_val[0] = HWOPT_NONE;
@@ -3907,6 +3922,7 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "count") == 0) snprintf(got, sizeof got, "%u", s.count);
 	else if (strcmp(key, "depth") == 0) snprintf(got, sizeof got, "%u", s.depth);
 	else if (strcmp(key, "hotspot") == 0) snprintf(got, sizeof got, "%u", hotspot_on);
+	else if (strcmp(key, "hsheld") == 0) snprintf(got, sizeof got, "%u", hs_gate.held);	// stopped on the radio
 	else if (strcmp(key, "usbnet") == 0) snprintf(got, sizeof got, "%u", usb_net);
 	else if (strcmp(key, "aprs_sent") == 0) snprintf(got, sizeof got, "%u", (unsigned)aprs_sim.sent);
 	else if (strcmp(key, "zs_sends") == 0) snprintf(got, sizeof got, "%u", zs_sim.sends);
@@ -4739,10 +4755,21 @@ static bool run_token(char *t, char *err, size_t len)
 		return true;
 	}
 	if (strcmp(t, "hotspot") == 0 && arg != NULL) {
-		hotspot_on = strcmp(arg, "off") != 0;
+		// host: the host's next MMDVM request (MMDVMHost polls every 250 ms), a DMR session if the gate lets it
+		if (strcmp(arg, "host") == 0) {
+			if (!hotspot_on && hostlink_gate_open(&hs_gate)) {
+				hotspot_on = true;
 #if CONFIG_HOTSPOT_YSF
-		hotspot_ysf = strcmp(arg, "ysf") == 0 ? 1 : strcmp(arg, "ysfrf") == 0 ? 2 : strcmp(arg, "ysfidle") == 0 ? 3 : 0;
+				hotspot_ysf = 0;
 #endif
+			}
+		} else {
+			hotspot_on = strcmp(arg, "off") != 0;
+#if CONFIG_HOTSPOT_YSF
+			hotspot_ysf = strcmp(arg, "ysf") == 0 ? 1 : strcmp(arg, "ysfrf") == 0 ? 2 :
+				      strcmp(arg, "ysfidle") == 0 ? 3 : 0;
+#endif
+		}
 		if (hotspot_on && view.scan != 0)
 			view.scan = 0;	// as the radio core: hotspot mode ends any scan, dual watch too
 		advance(300);
@@ -4787,6 +4814,8 @@ static bool run_token(char *t, char *err, size_t len)
 	if (strcmp(t, "reboot") == 0) {		// power off and on: the screens start over, the settings stay
 		to_selected();	// the saved position is the selected channel's (radio-features.md 2.1)
 		view.scan = 0;
+		hotspot_on = false;
+		hostlink_gate_hold(&hs_gate, false);	// RAM only: a restart ends the user's stop
 		ui_app_init();
 		advance(200);
 		backlight_reset();
