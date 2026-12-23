@@ -117,7 +117,8 @@ Branding is kept small so upstream merges stay clean:
   build. With leveling and the EQ the default image ran 2,596 bytes over the app region (272 bytes with the EQ alone);
   with the watch slots and upstream's YSF, 6,960 bytes over. It keeps about 2.5 KB free.
 - `boards/dm1701/config.mk`: the YSF hotspot (`CONFIG_HOTSPOT_YSF`) is off by default. With it the default image ran
-  3,120 bytes over the app region; without it the image keeps about 1.6 KB free. The maximal build still has it.
+  3,120 bytes over the app region; without it the image keeps about 2.1 KB free (with the two hotspot screen features
+  below off too). The maximal build still has it.
 - `boards/dm1701/config.mk`: the hotspot screen's list of recent callers (`CONFIG_HOTSPOT_HISTORY`) and Wake on hotspot
   call (`CONFIG_HOTSPOT_WAKE`) are off by default. With them the `bench-diag` CI extra ran 356 bytes over the app
   region (188 bytes without the wake alone). The maximal build still has both.
