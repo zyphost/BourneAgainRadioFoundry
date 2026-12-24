@@ -12,6 +12,16 @@ repeated here.
 - An upstream sync adds one line: "Synced with upstream at `<commit>`".
 - Entries stay under **Unreleased** until the fork tags a release.
 
+## Unreleased
+
+### Manual: restarting the host program after a stopped hotspot (#44)
+
+2026-12-24. Documentation only.
+
+- MMDVMHost can quit while the hotspot is stopped on the radio. [Stopping](docs/user/14-hotspot.md#stopping) and
+  [Troubleshooting](docs/user/20-troubleshooting.md) now say to restart the program on the computer if **Start hotspot**
+  doesn't bring the hotspot back.
+
 ## v26.12.1
 
 Released 2026-12-23. It is based on upstream `main` at `d31a1335` (the last sync, #38).

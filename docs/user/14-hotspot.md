@@ -156,6 +156,10 @@ channel, and the hotspot stays stopped while the host keeps running. To let the 
 **Tools > Hotspot** and select **Start hotspot** ("The computer can start the hotspot now"). Restarting the radio, or
 turning **Settings > Connections > Hotspot allowed** off and on again, also lets the host start the hotspot again.
 
+While the hotspot is stopped, the radio doesn't answer the host. MMDVMHost quits after about 20 seconds without an
+answer. If the hotspot doesn't start after you select **Start hotspot**, restart MMDVMHost on the computer. Some hotspot
+systems, such as WPSD, restart MMDVMHost automatically within a few minutes.
+
 The radio also leaves hotspot mode and returns to its channel when:
 
 - the host closes the port, or the USB cable is unplugged;
