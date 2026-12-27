@@ -362,7 +362,7 @@ const NO_P25 = { preset: "custom", off: null, time: 1797290309, features: "NXDN,
 	+ "DMR_ROAMING,DMR_AES,DMR_TRUNK,DMR_TRUNK_TX,SFR,HOTSPOT,HOTSPOT_SPLIT,USB_NETWORK,DMR_IP_GATEWAY,DMR_UDP_COMPRESS,NET_TCP,"
 	+ "NET_KISS,NET_HTTP,NET_HTTP_GZIP,NET_WEBCTL,NET_RIGCTL,NET_APRSIS,NET_USRP,MDNS,TFTP,TFTP_IDDB,IDDB_COMPACT,SNMP,VFO,VFO_FM,"
 	+ "VFO_DMR,DIAG,UI_SETTINGS,CHANNEL_LIST,KEY_ASSIGN,CRASH_LOG,SUPPORT_INFO,SCAN,BEEP,FM_TX_TONES,DTMF,VOX,BATTERY_SAVE,CPS_FAST,"
-	+ "USB,DEBUGLINK,HOSTLINK" };
+	+ "USB,DEBUGLINK,HOSTLINK,BARF_SPLASH,SCREENSAVER,STANDBY_BLINK" };	// the last three are this fork's: every radio has them
 
 test("a custom build without off= is Not known, and Edit Build starts with the features the radio lacks off", async () => {
 	// a radio whose Full names nothing else at that age: the reply is one it could send

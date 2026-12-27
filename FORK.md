@@ -140,6 +140,7 @@ Branding is kept small so upstream merges stay clean:
 - Free space in the default images after the 2026-12-27 sync: `boards/mduv380` 5,056 bytes,
   `boards/dm1701` 5,876 and `boards/md9600` 19,568. The overflows above were measured before that sync, so some of what
   `boards/md9600` leaves out may fit again.
+- `site/static/js/flasher/switchsince.js`: the time each of this fork's switches came in. A new switch needs its row.
 - `boards/*/board.toml`: `ram_static`, the most static RAM each default image may use, is this fork's own figure
   (`docs/dev/ram.md`). At a sync, keep ours, build each default and record the figure `tools/ci.sh` prints.
 - `boards/db25d/config.mk`: Italian is out of the maximal build, which ran 1,592 bytes over the app region with it.
