@@ -15605,7 +15605,7 @@ static void test_hs_ysf_cwid(void)
 	radio_hs_cw_stats_t c0, c;
 	radio_hs_cw_get_stats(&c0);
 	uint32_t closes = fair[0].closes, opens = fair[0].opens;
-	mm_cmd(MMDVM_SEND_CWID, (const uint8_t *)"AB", 2);
+	mm_cmd(MMDVM_SEND_CWID, (const uint8_t *)"E5E", 3);
 	CHECK(mm_last[2] == MMDVM_ACK && sm.cw_phase != 0 && hw_mode == RADIO_MODE_FM && hw.tx_hz == HY_HZ);
 	CHECK(!radio_hs_ysf_is_open() && !fair[0].open && fair[0].closes == closes + 1 && sm.hs_ysf);
 	CHECK(!radio_hs_ops.ysf_ready() && !sm.dmr_keyed && !sim.started);
@@ -15964,7 +15964,7 @@ static void test_hs_ysf_reopen(void)
 	mm_cmd(MMDVM_SET_MODE, &idle, 1);
 	radio_hs_ysf_get_stats(&r0);
 	air_open_fails = 2;
-	mm_cmd(MMDVM_SEND_CWID, (const uint8_t *)"AB", 2);
+	mm_cmd(MMDVM_SEND_CWID, (const uint8_t *)"E5E", 3);
 	CHECK(mm_last[2] == MMDVM_ACK && sm.cw_phase != 0);
 	for (int i = 0; i < 300 && sm.cw_phase != 0; i++)
 		hy_run(10);

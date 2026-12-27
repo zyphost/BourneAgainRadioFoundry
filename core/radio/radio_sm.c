@@ -8472,7 +8472,7 @@ static void hs_ysf_key(radio_sm_t *sm, uint32_t now_ms)
 		radio_hs_ysf_done(false);
 		return;
 	}
-	if (!radio_hs_ysf_prime() || !key_tx(sm, sm->hs_tx_hz, RADIO_BW_12K5, sm->hs_power, &none)) {
+	if (!radio_hs_ysf_prime() || !key_tx_host(sm, sm->hs_tx_hz, RADIO_BW_12K5, sm->hs_power, &none)) {
 		radio_hs_ysf_unprime();	// what was primed is dropped
 		radio_hs_ysf_done(false);
 		return;
