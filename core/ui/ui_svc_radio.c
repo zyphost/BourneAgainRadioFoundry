@@ -15,7 +15,7 @@
 #include "radio/ref_trim.h"
 #include "radio/radio_cwid.h"
 #include "radio/radio_bcast.h"
-#include "codeplug/codeplug_modes.h"	// channel kinds: a trunked one is never watched
+#include "radio/radio_bands.h"	// radio_dual_takes
 #include "input/input.h"
 #include "settings/settings.h"
 #include "hal_time.h"
@@ -43,6 +43,10 @@
 #include "radio/radio_p25.h"
 #endif
 
+
+#if CONFIG_BENCH_DIAG && CONFIG_P25 && CONFIG_UI_SETTINGS
+void ui_svc_p25_pattern(uint8_t id) { radio_p25_set_pattern(id); }
+#endif
 
 uint32_t ui_svc_feat_voice(void)
 {
@@ -345,6 +349,7 @@ bool ui_svc_scan_skip(void)
 // The radio core alternates the one receiver between the two channels (radio-features.md 2.1). The same pair again
 // only changes the selection there, so this is cheap to call on every change. Refused here, where the answer is
 // needed now (the request itself is queued): the same channel twice, a channel that can't be read
+// or that dual watch can't take (radio_dual_takes)
 // One channel of the watch as the radio core takes it. False: one it can't watch
 static bool dual_ref_ok(const ui_dual_ref_t *in, radio_dual_ref_t *r)
 {
@@ -354,9 +359,8 @@ static bool dual_ref_ok(const ui_dual_ref_t *in, radio_dual_ref_t *r)
 	*r = (radio_dual_ref_t){ in->vfo, in->vfo ? 0 : in->zone, in->vfo ? (uint16_t)(in->pos & 1u) : in->pos };
 	if (r->vfo)
 		return CONFIG_VFO;
-	// a trunked channel (P25 or Tier III) follows its system: not one to watch
 	return r->pos < CODEPLUG_ZONE_MAX && codeplug_zone(r->zone, &z) && r->pos < z.count &&
-	       codeplug_channel(z.channels[r->pos], &ch) && !codeplug_kind_trunked(ch.kind);
+	       codeplug_channel(z.channels[r->pos], &ch) && radio_dual_takes(&ch);
 }
 
 static bool dual_ref_same(const radio_dual_ref_t *a, const radio_dual_ref_t *b)

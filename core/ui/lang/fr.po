@@ -1512,7 +1512,7 @@ msgctxt "DUAL_TOAST_B_IS_CURRENT"
 msgid "B is the channel you are on: pick another"
 msgstr "B est l'actuel: autre"
 
-#: core/ui/ui_dual.c
+#: core/ui/ui_dual.c core/ui/ui_satellite.c
 msgctxt "DUAL_TOAST_ON"
 msgid "Dual watch on"
 msgstr "Double écoute ON"
@@ -1583,9 +1583,9 @@ msgid "That is B: pick another"
 msgstr "Canal B: autre choix"
 
 #: core/ui/ui_dual.c
-msgctxt "DUAL_TOAST_ONE_CHANNEL_IN_ZONE"
-msgid "{Only one channel in this zone|One channel in zone}"
-msgstr "{Un seul canal zone|Un seul canal zone}"
+msgctxt "DUAL_TOAST_ZONE_ALL_WATCHED"
+msgid "{Every channel here is already watched|All channels watched}"
+msgstr "{Tous les canaux de cette zone sont déjà écoutés|Canaux déjà écoutés}"
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_A_HAS_OTHER_CHANNEL"
@@ -1596,6 +1596,11 @@ msgstr "{Canal unique: sur A|Canal unique: sur A}"
 msgctxt "DUAL_TOAST_B_HAS_OTHER_CHANNEL"
 msgid "{No other channel here: B has it|B has the other channel}"
 msgstr "{Canal unique: sur B|Canal unique: sur B}"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_ONE_CHANNEL_IN_ZONE"
+msgid "{Only one channel in this zone|One channel in zone}"
+msgstr "{Un seul canal zone|Un seul canal zone}"
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_TURN_ON_FIRST"
@@ -1621,11 +1626,6 @@ msgstr "Aucune autre zone"
 msgctxt "ZONE_EMPTY_NO_CHANNELS"
 msgid "Empty zone"
 msgstr "Zone vide"
-
-#: core/ui/ui_dual.c
-msgctxt "DUAL_TOAST_ZONE_ALL_WATCHED"
-msgid "{Every channel here is already watched|All channels watched}"
-msgstr "{Tous les canaux de cette zone sont déjà écoutés|Canaux déjà écoutés}"
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_NO_OTHER_CHANNEL"
@@ -4268,6 +4268,11 @@ msgid "Degrees"
 msgstr "Degrés"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_POSFMT_DEG_MIN"
+msgid "Deg min"
+msgstr "Deg min"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_VALUE_POSFMT_DEG_MIN_SEC"
 msgid "Deg min sec"
 msgstr "Deg min sec"
@@ -5269,8 +5274,8 @@ msgstr "Reset non supporté"
 
 #: core/ui/ui_menus.c
 msgctxt "RESET_ASK"
-msgid "Reset all settings to factory defaults? Channels stay. This can't be undone."
-msgstr "Réinit. usine ?"
+msgid "Restore factory defaults? Channels stay. This can't be undone."
+msgstr "Réglages d'usine ? Canaux conservés. Irréversible."
 
 #: core/ui/ui_menus.c
 msgctxt "RESET_TITLE"
@@ -5374,8 +5379,8 @@ msgstr "Ancien codeplug : refaire"
 
 #: core/ui/ui_menus.c
 msgctxt "CPLUG_ASK_OTHER_FIRMWARE"
-msgid "Another firmware's codeplug? Start new erases contacts, callsign and DMR ID. Back up first."
-msgstr "Codeplug d'un autre firmware ? Nouveau efface contacts, indicatif et ID DMR. Sauvegardez d'abord."
+msgid "Back up first. Start new erases contacts, callsign and DMR ID."
+msgstr "Sauvegardez d'abord. Nouveau efface contacts, indicatif et ID DMR."
 
 #: core/ui/ui_menus.c
 msgctxt "CPLUG_TITLE_OLD"
@@ -5391,6 +5396,16 @@ msgstr "Latitude"
 msgctxt "POS_LABEL_LONGITUDE"
 msgid "Longitude"
 msgstr "Longitude"
+
+#: core/ui/ui_position.c
+msgctxt "POS_LABEL_ALTITUDE"
+msgid "Altitude"
+msgstr "Altitude"
+
+#: core/ui/ui_position.c
+msgctxt "POS_TOAST_ALT_RANGE"
+msgid "-500 to 9999 m"
+msgstr "De -500 à 9999 m"
 
 #: core/ui/ui_position.c
 msgctxt "POS_TOAST_RANGE"
@@ -5531,6 +5546,21 @@ msgstr "↑ dans"
 msgctxt "SATELLITE_LABEL_SET"
 msgid "↓ in"
 msgstr "↓ dans"
+
+#: core/ui/ui_satellite.c
+msgctxt "SATELLITE_STATE_NO_FREQUENCIES"
+msgid "No frequencies"
+msgstr "Aucune fréquence"
+
+#: core/ui/ui_satellite.c
+msgctxt "SATELLITE_STATE_HOTSPOT_ON"
+msgid "Hotspot on"
+msgstr "Point d'accès actif"
+
+#: core/ui/ui_satellite.c
+msgctxt "SATELLITE_STATE_SCAN_ON"
+msgid "Scan on"
+msgstr "Balayage actif"
 
 #: core/ui/ui_satellite.c
 msgctxt "OTHER_SATELLITE_2"

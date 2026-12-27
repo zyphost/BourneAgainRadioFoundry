@@ -104,8 +104,6 @@ Branding is kept small so upstream merges stay clean:
   of RAM even with them off (the record's five copies), so the maximal build also leaves out smoothed fonts and the
   French, Italian and Chinese catalogs. YSF is on, as upstream has it since the 2026-12-17 sync; the default image then
   keeps 664 bytes of RAM.
-- `boards/d578uva/board.mk`: the UI task gets 528 words of stack, not upstream's 526. The fork's features put its
-  deepest chain 8 bytes deeper than upstream's.
 - `boards/dm1701/config.mk`: voice leveling, voice EQ and the watch slots are off by default and out of the maximal
   build. Upstream turned YSF on there at the 2026-12-17 sync, and with the watch slots the default image then ran
   1,704 bytes over the app region (it keeps about 9 KB free without them; dual watch stays upstream's two channels).
@@ -131,10 +129,6 @@ Branding is kept small so upstream merges stay clean:
   image ran 120 bytes over the app region. The maximal build still has it.
 - `boards/dm32/config.mk`: the YSF hotspot is out of the maximal build, which ran 2,476 bytes over the app region with
   it. It is on by default, so `MAXIMAL_VARS` sets `CONFIG_HOTSPOT_YSF=n` as well. The default images keep it.
-- `boards/md9600/board.mk`: the start task gets 656 words of stack, not upstream's 648. The fork's features put its
-  deepest chain (the radio core's set-up down to the flash driver) 8 bytes deeper than upstream's.
-- `boards/md380/board.mk`: the start task gets 648 words of stack, not the default 640, for the same chain: 2,232
-  bytes with the fork's features, 32 more than upstream's.
 - `boards/mduv380/config.mk`: hotspot mode (the radio as an MMDVM modem for a host) is off by default and out of the
   maximal build, to make room for YSF. The owner's hotspot has a modem of its own. It frees 35,240 B of flash and
   6,888 B of RAM. With hotspot mode the maximal build overflowed the 720 KB app region (by 236 bytes after #23, which
@@ -142,6 +136,8 @@ Branding is kept small so upstream merges stay clean:
 - `boards/mduv380/config.mk`: audio linking (USRP, the radio as the RF side of an AllStarLink or DVSwitch node on a
   computer) is off by default. With it, the 2026-12-21 sync and Call history together ran 1,368 bytes over the app
   region; without it the default image keeps about 1.8 KB free. The maximal build still has it.
+- `boards/mduv380/config.mk`, `boards/dm1701/config.mk`: the TFTP codeplug server (`CONFIG_TFTP`) is off by default since
+  the 2026-12-27 sync. With it the default images ran 3,296 and 2,556 bytes over the app region.
 - `boards/dm1701/config.mk`: audio linking, Caller ID size and the YSF call screen are off by default. With them the
   image ran 3,540 bytes over the app region after the 2026-12-21 sync; without them it keeps about 1.7 KB free.
 - `boards/md9600/config.mk`: audio linking and SNMP are off by default. With them the image ran 7,488 bytes over the app
@@ -150,8 +146,6 @@ Branding is kept small so upstream merges stay clean:
   `boards/mduv380/board.toml`: P25 trunking is out of these maximal builds, the Chinese images and the
   `debuglink-dmrip` CI extra since the 2026-12-21 sync. It is on by default, so `MAXIMAL_VARS` sets
   `CONFIG_P25_TRUNK=n`: `MAXIMAL_SKIP` alone only keeps the build from forcing it on.
-- `boards/d578uv/modem_d578uv.c`: the modem task gets 542 words of stack with YSF, not upstream's 534. Its deepest chain
-  is 16 bytes deeper after the 2026-12-21 sync and ran 4 bytes over in the AT32 build.
 - Voice leveling and Voice EQ (`CONFIG_RX_AGC`, `CONFIG_VOICE_EQ`, both on with DMR): the two together cost 3,928 B of
   flash and 456 B of RAM on the radio with 880 KB of code space (its amateur variant), and 3,444 B and 464 B on the one
   with 720 KB (GCC 13.3). Per switch, in `docs/feature-matrix.md`.
@@ -175,30 +169,30 @@ at an upstream sync and must be renumbered then.
 | Number | Where | Use |
 |---|---|---|
 | SETTING 200 | debug link, RADIO op 24 (`core/debuglink/debuglink_view_radio.c`, `tools/rfoundry_debug.py`) | `standby_blink_s`. Ids from 200 are the fork's |
-| View section 48, `leds` | debug link view sections (`DL_VIEW_TABLE` in `core/debuglink/debuglink.h`) | the LEDs and the blink count, then the screensaver's `saver.built`, `set.saver`, `set.saver_color`, `set.backlight_dim_s` and `set.backlight_off_s`. Since the 2026-12-09 sync upstream fixes every section's number (#1491), with `dmrip` at 40 and `sensors` at 41, and `tests/hil/test_view_sections.py` pins them, so `leds` moved from 40 to 42, after upstream's last. YSF (upstream #1358, merged upstream since the 2026-12-17 sync) took 42 to 44, so `leds` moved to 45, and at the 2026-12-21 sync Bluetooth, FOTA and `aprs_rx` took 45 to 47, so it moved to 48. The next upstream section takes 48: renumber `leds` then, in the table, `VIEW_SECTIONS` in `tools/rfoundry_debug.py` and `PINNED` in that test |
+| View section 53, `leds` | debug link view sections (`DL_VIEW_TABLE` in `core/debuglink/debuglink.h`) | the LEDs and the blink count, then the screensaver's `saver.built`, `set.saver`, `set.saver_color`, `set.backlight_dim_s` and `set.backlight_off_s`. Since the 2026-12-09 sync upstream fixes every section's number (#1491), with `dmrip` at 40 and `sensors` at 41, and `tests/hil/test_view_sections.py` pins them, so `leds` moved from 40 to 42, after upstream's last. YSF (upstream #1358, merged upstream since the 2026-12-17 sync) took 42 to 44, so `leds` moved to 45, and at the 2026-12-21 sync Bluetooth, FOTA and `aprs_rx` took 45 to 47, so it moved to 48. At the 2026-12-27 sync upstream took 48 to 52 (`dmr_modem` to `board_more`), so it moved to 53. The next upstream section takes 53: renumber `leds` then, in the table, `VIEW_SECTIONS` in `tools/rfoundry_debug.py` and `PINNED` in that test |
 | Settings byte 415, `rs_blink` | settings store page 1 (`core/settings/settings.h`), after `saver_color` | the blink interval + 1, 0 the default. It was byte 406 (`reserved11[0]`) until the 2026-12-09 sync, when upstream gave that byte to `bt_off`. A record this fork wrote before then holds the interval there, which a radio with a Bluetooth module reads once as Bluetooth off (Settings > Connections > Bluetooth turns it back on), and the blink goes back to its default |
-| `UI_SET_STANDBY_BLINK_S` | `core/ui/ui_svc.h` | the id after the last upstream id (`UI_SET_POS_YSF_CALLS`, 169, so 170 since the 2026-12-21 sync, when upstream's Bluetooth ids took five more before it), just before the fork's other ids, so upstream's ids keep their numbers. A new upstream id lands in the same place and moves the fork's up by one. These ids are not stored |
-| View section 49, `watch` | debug link view sections (`DL_VIEW_TABLE` in `core/debuglink/debuglink.h`), after `leds` | dual watch's slots: `watch.built`, `watch.n`, `watch.sel`, `watch.at`, `watch.busy` and per slot `watch.k`, `.lvl`, `.floor`, `.age_ms` (`docs/spec/debuglink.md`). It is 49 in every build (0 and nothing else without `CONFIG_WATCH_SLOTS`). It was 42, after `dmrip`, until the 2026-12-09 sync fixed upstream's numbers, then 43 until YSF (upstream #1358) took 42 to 44, then 46 until the 2026-12-21 sync (Bluetooth, FOTA, `aprs_rx`); a new upstream section takes 49 and moves it, with `VIEW_SECTIONS` in `tools/rfoundry_debug.py` and `PINNED` in `tests/hil/test_view_sections.py`. RADIO op 20 gains select slots a..e (cmd 7) and cmd 9 slots; upstream took cmd 8 for the VFO pair in the same sync |
+| `UI_SET_STANDBY_BLINK_S` | `core/ui/ui_svc.h` | the id after the last upstream id (`UI_SET_POS_FIXED_ALT`, 170, so 171 since the 2026-12-27 sync; it was 170 since the 2026-12-21 sync, when upstream's Bluetooth ids took five more before it), just before the fork's other ids, so upstream's ids keep their numbers. A new upstream id lands in the same place and moves the fork's up by one. These ids are not stored |
+| View section 54, `watch` | debug link view sections (`DL_VIEW_TABLE` in `core/debuglink/debuglink.h`), after `leds` | dual watch's slots: `watch.built`, `watch.n`, `watch.sel`, `watch.at`, `watch.busy` and per slot `watch.k`, `.lvl`, `.floor`, `.age_ms` (`docs/spec/debuglink.md`). It is 54 in every build (0 and nothing else without `CONFIG_WATCH_SLOTS`). It was 42, after `dmrip`, until the 2026-12-09 sync fixed upstream's numbers, then 43 until YSF (upstream #1358) took 42 to 44, then 46 until the 2026-12-21 sync (Bluetooth, FOTA, `aprs_rx`), then 49 until the 2026-12-27 sync; a new upstream section takes 53 and moves it, with `VIEW_SECTIONS` in `tools/rfoundry_debug.py` and `PINNED` in `tests/hil/test_view_sections.py`. RADIO op 20 gains select slots a..e (cmd 7) and cmd 9 slots; upstream took cmd 8 for the VFO pair in the same sync |
 | Themes 16..37 | `UI_THEME_*` in `core/ui/ui_screens.h` | 16 Night (green), 17 Night (blue), 18 Night (yellow), 19 Night (cyan), 20 Night (pink), 21 Night (orange), 22 Mono Blue (was Monochrome), 23 Mono Green, 24 Mono Gray, 25 Mono Black, 26 Mono Pink, 27 Mono Orange, 28 Mono Yellow, 29 Mono Cyan, 30 Monokai, 31 Sunburst, 32 Xcode Midnight, 33 Dracula, 34 Solarized Dark, 35 Nord, 36 Gruvbox, 37 One Dark. Upstream's next theme would be 4, so neither the menu nor a stored value collides |
 | Settings byte 416, `disp_flags` | settings store page 1 (`core/settings/settings.h`), after `rs_blink` | display flags; bit 0 Dim during receive, bit 1 Caller ID size Large, bit 2 YSF call screen, bit 5 Call history; bits 3-4 held more sizes in test builds and are cleared when the size is set. It was byte 407 (`reserved11[1]`) until the 2026-12-09 sync, which left 407 upstream's `reserved11`; upstream made 407 `bt_flags` in the 2026-12-21 sync, so a record this fork wrote before 2026-12-09 gives a radio with a Bluetooth module its old display flags as Bluetooth options once |
 | `UI_SET_RX_DIM` | `core/ui/ui_svc.h` | Dim during receive, after `UI_SET_STANDBY_BLINK_S` |
-| `UI_SET_SAVER`..`UI_SET_SAVER_DENSITY` | `core/ui/ui_svc.h` | the screensaver's style, color, speed and density (172..175), after `UI_SET_RX_DIM` (171) |
+| `UI_SET_SAVER`..`UI_SET_SAVER_DENSITY` | `core/ui/ui_svc.h` | the screensaver's style, color, speed and density (173..176), after `UI_SET_RX_DIM` (172) |
 | Settings byte 412, `theme_x` | settings store page 1 (`core/settings/settings.h`), appended after upstream's last field | the fork theme, 0 for an upstream one. `theme` bits 0-1 keep the nearest upstream theme, and `theme_x` counts only while they still hold it, so a theme chosen in firmware without it wins. It was byte 399 until the 2026-12-02 sync, when upstream gave that byte to `aprs_cp_freq` (#1185). Upstream's next appended field lands here too: move this block after it at that sync |
 | Settings bytes 413-414, `saver` and `saver_color` | settings store page 1, after `theme_x` | the screensaver: `saver` bit 0 Rain, bits 1-2 speed, bits 3-4 density, bits 5-6 time; `saver_color` 0 theme, 1..8 a fixed color. Move the block with `theme_x` when upstream appends a field |
 | Settings byte 417 `dual_slots`, bytes 418-427 `dual_slot[5]`, byte 428 `watch_flags`, bytes 429-431 (the next rows) | settings store page 1, after `disp_flags` | dual watch's slot list: `dual_slots` bits 0-2 the count (0 = none stored), bits 3-5 the selected index; `dual_slot[i]` in `dual_b`'s encoding; `watch_flags` bit 0 Up/Down selects slot; then the time offset, `rx_audio` and `fork_layout`, `sizeof(settings_t)` 432. They were 415-427 until the 2026-12-09 sync. Move them with `theme_x` when upstream appends a field |
-| `UI_SET_WATCH_UPDOWN` | `core/ui/ui_svc.h` | Up/Down selects slot (Settings > Talk, 0 Off, 1 On), after `UI_SET_SAVER_DENSITY` (176) |
+| `UI_SET_WATCH_UPDOWN` | `core/ui/ui_svc.h` | Up/Down selects slot (Settings > Talk, 0 Off, 1 On), after `UI_SET_SAVER_DENSITY` (177) |
 | Settings byte 429, `time_offset_q` | settings store page 1, after `watch_flags` | the GPS clock's offset from UTC in quarter hours, int8 -48..56 (outside reads 0). It took the first of `fork_reserved[3]` (was 427 until the 2026-12-09 sync); byte 430 is `rx_audio`, and no spare byte is left before `sizeof(settings_t)` 432 grows. Move it with `theme_x` when upstream appends a field |
 | Settings byte 431, `fork_layout`, and `SETTINGS_FORK_LAYOUT` (1) | settings store page 1, always `settings_t`'s last byte; `core/settings/settings.c` `fork_fields` | the fork block's layout of the firmware that wrote the record, read from the record's own end. A field that moved after the record's layout loads as its default instead of another field's bytes (`docs/spec/settings-store.md` 3). **When a sync moves the block: bump `SETTINGS_FORK_LAYOUT`, give each moved field the new number in `fork_fields`, and keep `fork_layout` last** |
-| `UI_SET_TIME_OFFSET` | `core/ui/ui_svc.h` | Settings > Location > Time offset, in minutes (-720..840, step 15), after `UI_SET_WATCH_UPDOWN` (177) |
-| `UI_SET_SAVER_TIME` | `core/ui/ui_svc.h` | Settings > Display > Screensaver time (0 No limit, 1 5 min, 2 15 min, 3 30 min), after `UI_SET_TIME_OFFSET` (178) |
+| `UI_SET_TIME_OFFSET` | `core/ui/ui_svc.h` | Settings > Location > Time offset, in minutes (-720..840, step 15), after `UI_SET_WATCH_UPDOWN` (178) |
+| `UI_SET_SAVER_TIME` | `core/ui/ui_svc.h` | Settings > Display > Screensaver time (0 No limit, 1 5 min, 2 15 min, 3 30 min), after `UI_SET_TIME_OFFSET` (179) |
 | Settings byte 430, `rx_audio` | settings store page 1, after `time_offset_q` | bits 0-2 the Voice leveling choice (0 Off, 1 Quiet, 2 Normal, 3 Loud, 4 Very loud), bits 3-5 the Voice EQ preset (0 Flat, 1 Clean, 2 Mid, 3 Boost, 4 Max), bits 6-7 kept 0; a value above 4 reads as 0. It took the second of `fork_reserved[2]` (the last spare byte), so `FORK_FIELD(rx_audio, 1)`: a record of the older fork layout reads Off and Flat. Move it with `theme_x` when upstream appends a field. Upstream's #1008 appends four bytes of its own to upstream's block; they are not taken |
-| `UI_SET_VOICE_LEVELING`, `UI_SET_VOICE_EQ` | `core/ui/ui_svc.h` | Settings > Sound > Voice leveling (0..4) and Voice EQ (0..4), after `UI_SET_SAVER_TIME` (179, 180) |
-| `UI_SET_BIG_CALLER` | `core/ui/ui_svc.h` | Settings > Display > Caller ID size (0 Small, 1 Large), after `UI_SET_VOICE_EQ` (181) |
-| `UI_SET_YSF_CALL_SCREEN` | `core/ui/ui_svc.h` | Settings > Display > YSF call screen (0, 1), after `UI_SET_BIG_CALLER` (182) |
-| `UI_SET_HOME_HISTORY` | `core/ui/ui_svc.h` | Settings > Display > Call history (0, 1), after `UI_SET_YSF_CALL_SCREEN` (183) |
-| `UI_SET_HOTSPOT_WAKE` | `core/ui/ui_svc.h` | Settings > Display > Wake on hotspot call (0, 1), after `UI_SET_HOME_HISTORY` (184) |
-| View section 50, `rxaudio` | debug link view sections (`DL_VIEW_TABLE` in `core/debuglink/debuglink.h`), after `watch` | the stored choices and, per mode, the leveler's levels and gain (`docs/spec/rx-agc.md` 4). It is 50 in every build (`built=0` without both switches); it was 47 until the 2026-12-21 sync. A new upstream section takes 50 and moves it, with `VIEW_SECTIONS` in `tools/rfoundry_debug.py` and `PINNED` in `tests/hil/test_view_sections.py` |
-| View section 51, `hs_ysf` | debug link view sections (`DL_VIEW_TABLE` in `core/debuglink/debuglink.h`), after `rxaudio` | the YSF hotspot's counters (`docs/spec/debuglink.md`). It is 51 in every build (`built=0` without `CONFIG_HOTSPOT_YSF`). A new upstream section moves it with the other fork sections, with `VIEW_SECTIONS` in `tools/rfoundry_debug.py` and `PINNED` in `tests/hil/test_view_sections.py` |
+| `UI_SET_VOICE_LEVELING`, `UI_SET_VOICE_EQ` | `core/ui/ui_svc.h` | Settings > Sound > Voice leveling (0..4) and Voice EQ (0..4), after `UI_SET_SAVER_TIME` (180, 181) |
+| `UI_SET_BIG_CALLER` | `core/ui/ui_svc.h` | Settings > Display > Caller ID size (0 Small, 1 Large), after `UI_SET_VOICE_EQ` (182) |
+| `UI_SET_YSF_CALL_SCREEN` | `core/ui/ui_svc.h` | Settings > Display > YSF call screen (0, 1), after `UI_SET_BIG_CALLER` (183) |
+| `UI_SET_HOME_HISTORY` | `core/ui/ui_svc.h` | Settings > Display > Call history (0, 1), after `UI_SET_YSF_CALL_SCREEN` (184) |
+| `UI_SET_HOTSPOT_WAKE` | `core/ui/ui_svc.h` | Settings > Display > Wake on hotspot call (0, 1), after `UI_SET_HOME_HISTORY` (185) |
+| View section 55, `rxaudio` | debug link view sections (`DL_VIEW_TABLE` in `core/debuglink/debuglink.h`), after `watch` | the stored choices and, per mode, the leveler's levels and gain (`docs/spec/rx-agc.md` 4). It is 55 in every build (`built=0` without both switches); it was 47 until the 2026-12-21 sync and 50 until the 2026-12-27 one. A new upstream section takes 53 and moves it, with `VIEW_SECTIONS` in `tools/rfoundry_debug.py` and `PINNED` in `tests/hil/test_view_sections.py` |
+| View section 56, `hs_ysf` | debug link view sections (`DL_VIEW_TABLE` in `core/debuglink/debuglink.h`), after `rxaudio` | the YSF hotspot's counters (`docs/spec/debuglink.md`). It was 51 until the 2026-12-27 sync. It is 56 in every build (`built=0` without `CONFIG_HOTSPOT_YSF`). A new upstream section moves it with the other fork sections, with `VIEW_SECTIONS` in `tools/rfoundry_debug.py` and `PINNED` in `tests/hil/test_view_sections.py` |
 | `SF_BODY_LINE` | `core/ui/ui_nav.h`, screen flag 0x80 | a one-line list body drawn without the separator (the Hub's clock line). 0x80 is the last bit of `ui_scr_def_t.flags` (`uint8_t`): if upstream takes it, widen `flags` to `uint16_t` and move this flag to 0x100 |
 
 ## Upstream files this fork changes
@@ -278,10 +272,6 @@ repository). Repository settings:
 | `nightly.yml` | 07:17 UTC daily, when `main` changed since the last run that passed; by hand | every board's feature matrix, the long local run |
 | `ui-gallery.yml`, `ui-gallery-comment.yml` | a pull request that changes the UI | renders the gallery and comments with the changed screens. The pictures live on the `ui-previews` branch, which the workflow rebuilds on each run |
 | `beep-reel.yml` | a pull request that changes the beeps | before and after videos, as an artifact |
-
-The unit tests and checks jobs in `pr-tests.yml` and `ci.yml` may run 25 minutes, not upstream's 15: on this fork's
-runs the unit tests take 12.5 to 14.5 minutes and the checks 12 to 15, and runs past 15 were cancelled with nothing
-failed.
 
 Turned off (Actions > the workflow > Disable workflow), since they don't apply to this fork:
 
