@@ -27,8 +27,8 @@ repeated here.
 - The Satellite detail screen shows why tracking is off (upstream's change). Starting tracking still stops the dual
   watch or a scan first, as this fork has it.
 - This fork's text is in Portuguese too. No image has Portuguese by default (`CONFIG_LANG_PT`).
-- RT3S: codeplug access over TFTP (`CONFIG_TFTP`) is off by default, to make room for upstream's changes. The
-  image ran 3,296 bytes over the app region with it. The Codeplug Editor, qdmr and rfoundry don't use it.
+- Codeplug access over TFTP (`CONFIG_TFTP`) is off by default on two of the radios with 720 KB of flash for the
+  firmware, to make room for upstream's changes. The images ran 3,296 and 2,556 bytes over with it. The Codeplug Editor, qdmr and rfoundry don't use it.
 
 ### Manual: restarting the host program after a stopped hotspot (#44)
 

@@ -106,17 +106,16 @@ Branding is kept small so upstream merges stay clean:
   keeps 664 bytes of RAM.
 - `boards/dm1701/config.mk`: voice leveling, voice EQ and the watch slots are off by default and out of the maximal
   build. Upstream turned YSF on there at the 2026-12-17 sync, and with the watch slots the default image then ran
-  1,704 bytes over the app region (it keeps about 9 KB free without them; dual watch stays upstream's two channels).
+  1,704 bytes over the app region (dual watch stays upstream's two channels).
   With voice leveling and voice EQ it had run 1,024 bytes over (144 bytes with leveling alone).
 - `boards/dm1701/board.toml`, `boards/mduv380/board.toml`, `boards/dm1701/config.mk`, `docs/user/23-radios.md`: the
   Chinese image (the `chinese` CI extra and the documented command) also leaves out the screensaver. With it the image
   ran 792 bytes over the app region on one and 1,064 on the other (2026-12-17 sync).
 - `boards/md9600/config.mk`: voice leveling, voice EQ and the watch slots are off by default and out of the maximal
   build. With leveling and the EQ the default image ran 2,596 bytes over the app region (272 bytes with the EQ alone);
-  with the watch slots and upstream's YSF, 6,960 bytes over. It keeps about 2.5 KB free.
+  with the watch slots and upstream's YSF, 6,960 bytes over.
 - `boards/dm1701/config.mk`: the YSF hotspot (`CONFIG_HOTSPOT_YSF`) is off by default. With it the default image ran
-  3,120 bytes over the app region; without it the image keeps about 1.7 KB free (with the two hotspot screen features
-  below off too). The maximal build still has it.
+  3,120 bytes over the app region. The maximal build still has it.
 - `boards/dm1701/config.mk`: the hotspot screen's list of recent callers (`CONFIG_HOTSPOT_HISTORY`) and Wake on hotspot
   call (`CONFIG_HOTSPOT_WAKE`) are off by default. With them the `bench-diag` CI extra ran 356 bytes over the app
   region (188 bytes without the wake alone). The maximal build still has both.
@@ -132,16 +131,24 @@ Branding is kept small so upstream merges stay clean:
 - `boards/mduv380/config.mk`: hotspot mode (the radio as an MMDVM modem for a host) is off by default and out of the
   maximal build, to make room for YSF. The owner's hotspot has a modem of its own. It frees 35,240 B of flash and
   6,888 B of RAM. With hotspot mode the maximal build overflowed the 720 KB app region (by 236 bytes after #23, which
-  left out the backlight tests for it). Since the 2026-12-17 sync (GCC 15) the default image keeps about 9 KB free.
+  left out the backlight tests for it).
 - `boards/mduv380/config.mk`: audio linking (USRP, the radio as the RF side of an AllStarLink or DVSwitch node on a
   computer) is off by default. With it, the 2026-12-21 sync and Call history together ran 1,368 bytes over the app
-  region; without it the default image keeps about 1.8 KB free. The maximal build still has it.
+  region. The maximal build still has it.
 - `boards/mduv380/config.mk`, `boards/dm1701/config.mk`: the TFTP codeplug server (`CONFIG_TFTP`) is off by default since
   the 2026-12-27 sync. With it the default images ran 3,296 and 2,556 bytes over the app region.
+- Free space in the default images after the 2026-12-27 sync: `boards/mduv380` 5,056 bytes,
+  `boards/dm1701` 5,876 and `boards/md9600` 19,568. The overflows above were measured before that sync, so some of what
+  `boards/md9600` leaves out may fit again.
+- `boards/*/board.toml`: `ram_static`, the most static RAM each default image may use, is this fork's own figure
+  (`docs/dev/ram.md`). At a sync, keep ours, build each default and record the figure `tools/ci.sh` prints.
+- `boards/db25d/config.mk`: Italian is out of the maximal build, which ran 1,592 bytes over the app region with it.
+- `boards/dm1801pro/config.mk`: Portuguese is out of the maximal build, which ran 15,500 bytes over with it.
+- `boards/dm36/config.mk`: French stays out of the maximal build (upstream has it there), which ran over with it.
 - `boards/dm1701/config.mk`: audio linking, Caller ID size and the YSF call screen are off by default. With them the
-  image ran 3,540 bytes over the app region after the 2026-12-21 sync; without them it keeps about 1.7 KB free.
+  image ran 3,540 bytes over the app region after the 2026-12-21 sync.
 - `boards/md9600/config.mk`: audio linking and SNMP are off by default. With them the image ran 7,488 bytes over the app
-  region after the 2026-12-21 sync; without them it keeps about 4.5 KB free. The maximal build still has both.
+  region after the 2026-12-21 sync. The maximal build still has both.
 - `boards/db25d/config.mk`, `boards/dm1701/config.mk`, `boards/mduv380/config.mk`, `boards/dm1701/board.toml`,
   `boards/mduv380/board.toml`: P25 trunking is out of these maximal builds, the Chinese images and the
   `debuglink-dmrip` CI extra since the 2026-12-21 sync. It is on by default, so `MAXIMAL_VARS` sets

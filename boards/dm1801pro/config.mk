@@ -38,3 +38,6 @@ BOARD_UNSUPPORTED += LANG_DEFAULT_ZH	# needs LANG_ZH
 BOARD_UNSUPPORTED += SPEAKER_SELECT	# no speaker besides the one in the radio
 # the RF driver reports a synthesizer without lock (fd6818_lock_lost): the lock watch, with RX_EXT
 BOARD_SYNTH_LOCK := y
+# This fork's (FORK.md): Portuguese (about 20 KB) stays out of ci's maximal configuration, which ran 15,500 bytes over the
+# app region with it after the 2026-12-27 sync
+MAXIMAL_SKIP += LANG_PT LANG_DEFAULT_PT

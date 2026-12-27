@@ -47,6 +47,8 @@ MAXIMAL_SKIP := LANG_PT LANG_DEFAULT_PT
 # region with it after the 2026-12-21 sync. MAXIMAL_SKIP alone only keeps the build from forcing it on
 MAXIMAL_VARS += CONFIG_P25_TRUNK=n
 MAXIMAL_SKIP += P25_TRUNK P25_PHASE2
+# ... and Italian (about 21 KB): with it the maximal image ran 1,592 bytes over after the 2026-12-27 sync
+MAXIMAL_SKIP += LANG_IT LANG_DEFAULT_IT
 # Bench sweep of the reference trim: make BOARD=db25d DB25D_TX_CENTER=116 replaces the page's TX center byte (the bias the C7000
 # modem drives into the TCXO, hardware-db25d.md 4.6). Unset: the page's value
 DB25D_TX_CENTER ?=
