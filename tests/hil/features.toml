@@ -760,12 +760,6 @@ spec = "docs/spec/rx-agc.md"
 source = ["core/dsp/voice_eq.c", "core/dsp/rx_voice.c"]
 manual = ["Receive digital voice with each Voice EQ preset and listen for distortion, clicks when the preset changes, and the tone each preset gives."]
 
-[feature.ysf_call_screen]
-switch = "YSF_CALL_SCREEN"
-spec = "docs/spec/ui.md"
-source = ["core/ui/ui_screens.c"]
-manual = ["Receive a YSF voice call with YSF call screen on: check the callsign, DN or VW with the DG-ID, the distance when the caller sends a position, and that Home comes back with the call in its last-heard lines when the call ends."]
-
 [feature.home_history]
 switch = "HOME_HISTORY"
 spec = "docs/spec/ui.md"

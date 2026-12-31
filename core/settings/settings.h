@@ -248,7 +248,8 @@ typedef struct {
 	uint8_t satellite_index;	// reserved10[0]: selected TLE record; older records select the first
 	uint8_t aprs_cp_freq;		// APRS: the frequency last taken from the codeplug APRS record or written there
 					// (aprs.md 11), as settings_aprs_freq_mark; 0 = none yet (was reserved10[1]: older
-					// records read none), SETTINGS_APRS_FREQ_EMPTY = a record without one seen
+					// records read none), SETTINGS_APRS_FREQ_EMPTY = a record without one seen. Valid
+					// with SETTINGS_CP_APRS_FREQ, through settings_set_aprs_cp_freq
 	// Signaling tones (core/radio/sigtone.h), appended at the end so a record written before reads them as 0:
 	// per event (start of a transmission, its end, a reception's end) where it sounds in DMR and in FM (sig_out_t).
 	// 0 = the default output, as an older record reads. The event's chain of steps is only in its codeplug record
@@ -309,6 +310,8 @@ typedef struct {
 // 2); app.c keeps it equal to codeplug_acceptance(), which a codeplug written by a CPS or TFTP drops
 #define SETTINGS_CP_ACCEPTED		0x01u
 #define SETTINGS_CP_RX_EXT		0x02u	// receive past the band table is on (not about the codeplug: the free bit here)
+// aprs_cp_freq is from a build that reads both forms of the APRS record's frequency (aprs.md 11); clear: look afresh
+#define SETTINGS_CP_APRS_FREQ		0x04u
 #define SETTINGS_T3_STUN		0x80u	// t3_stun: a stun is kept (bits 0-6 say on which system)
 #define SETTINGS_T3_KILLED		0x01u	// t3_kill: killed
 
@@ -377,6 +380,12 @@ static inline uint8_t settings_aprs_freq_mark(uint32_t hz)
 	return m >= 2u ? m : (uint8_t)(m + 2u);
 }
 
+static inline void settings_set_aprs_cp_freq(settings_t *s, uint8_t mark)
+{
+	s->aprs_cp_freq = mark;
+	s->cp_flags |= SETTINGS_CP_APRS_FREQ;
+}
+
 // settings_t.aprs_cp_path: the codeplug APRS record's path (bits 0-2) and SSID (bits 3-7) last taken, each + 1 so 0
 // is "none yet", as an older record reads the SSID
 static inline uint8_t settings_aprs_cp_path(const settings_t *s) { return s->aprs_cp_path & 0x07u; }
@@ -435,10 +444,12 @@ static inline void settings_set_crash_contact(settings_t *s, uint16_t num)
 	s->updown_home = (uint8_t)((s->updown_home & 0x83u) | (((num >> 6) & 0x1Fu) << 2));
 }
 
-// settings_t.sound_flags (bits 2..3 reserved, 0)
+// settings_t.sound_flags (bit 3 reserved, 0)
 #define SETTINGS_KNOB_LOCK		0x01u	// the volume knob does nothing while the keys are locked (Settings > Key lock > Knob when locked Off)
 #define SETTINGS_SOUND_HANDSET_SPK	0x02u	// the hand microphone's speaker plays beside the radio's own (Settings > Sound > Hand mic
 						// speaker; 0 = off, as an older record reads). radio_set_speaker_out, SPK_OUT_HANDSET
+#define SETTINGS_BT_HOST_LINK		0x04u	// Bluetooth's Computer link on (bt_host_link): bt_flags has no bit left, and
+						// firmware from before leaves this one alone (0 = off, as an older record reads)
 #define SETTINGS_TONES_OFF_SHIFT	4	// radio_settings_t.tones_off, the radio's own copy of the codeplug's tone keys
 #define SETTINGS_TONES_OFF_MASK		0xF0u
 
@@ -467,7 +478,7 @@ static inline void settings_set_tones_off(settings_t *s, uint8_t off)
 #define SETTINGS_DISP_RX_DIM		0x01u	// Dim during receive: the backlight keeps its brightness (hal_display_t.set_backlight_rx_dim)
 #define SETTINGS_DISP_BIG_CALLER	0x02u	// Caller ID size Large (CONFIG_BIG_CALLER)
 #define SETTINGS_DISP_OLD_SIZE_MASK	0x18u	// more sizes in test builds, never released: cleared when the size is set
-#define SETTINGS_DISP_YSF_CALL		0x04u	// YSF call screen: a played YSF call takes over the screen (CONFIG_YSF_CALL_SCREEN)
+// 0x04 was this fork's YSF call screen, which every mode has since the theme engine: a stored 1 may remain, don't reuse
 #define SETTINGS_DISP_HISTORY		0x20u	// Call history: Home lists the callers before the last one (CONFIG_HOME_HISTORY)
 #define SETTINGS_DISP_HS_WAKE		0x40u	// Wake on hotspot call: a call through the hotspot lights the screen (CONFIG_HOTSPOT_WAKE)
 // settings_t.saver (this fork's): the screensaver's style and its three two-bit codes

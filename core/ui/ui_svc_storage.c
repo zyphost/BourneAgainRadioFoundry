@@ -357,8 +357,6 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return (SETTINGS_FIELD(disp_flags) & SETTINGS_DISP_RX_DIM) != 0;
 	case UI_SET_BIG_CALLER:
 		return (SETTINGS_FIELD(disp_flags) & SETTINGS_DISP_BIG_CALLER) != 0;
-	case UI_SET_YSF_CALL_SCREEN:
-		return (SETTINGS_FIELD(disp_flags) & SETTINGS_DISP_YSF_CALL) != 0;
 	case UI_SET_HOME_HISTORY:
 		return (SETTINGS_FIELD(disp_flags) & SETTINGS_DISP_HISTORY) != 0;
 	case UI_SET_HOTSPOT_WAKE:
@@ -601,12 +599,10 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 		settings_end(hal_millis());
 		return true;
 	case UI_SET_RX_DIM:
-	case UI_SET_YSF_CALL_SCREEN:
 	case UI_SET_HOME_HISTORY:
 	case UI_SET_HOTSPOT_WAKE: {
 		uint8_t bit = id == UI_SET_RX_DIM ? SETTINGS_DISP_RX_DIM :
-			      id == UI_SET_HOME_HISTORY ? SETTINGS_DISP_HISTORY :
-			      id == UI_SET_HOTSPOT_WAKE ? SETTINGS_DISP_HS_WAKE : SETTINGS_DISP_YSF_CALL;
+			      id == UI_SET_HOTSPOT_WAKE ? SETTINGS_DISP_HS_WAKE : SETTINGS_DISP_HISTORY;
 		st = settings_begin();
 		st->disp_flags = (uint8_t)(value != 0 ? st->disp_flags | bit : st->disp_flags & ~bit);
 		settings_end(hal_millis());
@@ -1439,9 +1435,9 @@ static bool air_save_now(uint16_t number, const channel_t *ch, bool *ok)
 	return false;
 }
 
-// Power, bandwidth, tones, mode, color code and timeslot go into the channel; the squelch is radio-wide (the default
-// squelch preference). The radio core re-reads the channel (codeplug_serial), and the clear makes the remaining
-// flags follow the new values
+// Power, bandwidth, tones, mode, color code and timeslot go into the channel, and the squelch when the channel has a
+// level of its own; else it becomes the default squelch preference. The radio core re-reads the channel
+// (codeplug_serial), and the clear makes the remaining flags follow the new values
 static void save_channel_job(void *ctx)
 {
 	(void)ctx;
@@ -1463,6 +1459,9 @@ static void save_channel_job(void *ctx)
 		job_ch.color_code = job.now.color_code;
 	if (job.temp & RADIO_TEMP_TS)
 		job_ch.timeslot = job.now.timeslot;
+	bool own_squelch = job_ch.squelch != 0;
+	if ((job.temp & RADIO_TEMP_SQUELCH) && own_squelch)
+		job_ch.squelch = job.squelch != 0 ? job.squelch : 1;	// a stored 0 is the radio's default, not open: the loosest
 	bool ok;
 	storage_lock();		// the radio core never reads between the record's write and its tag's (write_channel_job)
 	bool air = air_save_now(job.channel, &job_ch, &ok);
@@ -1486,7 +1485,7 @@ static void save_channel_job(void *ctx)
 		save_failed(TRN(STORE_ERR_CODEPLUG_WRITE, "Couldn't write the codeplug: not saved"));
 		return;
 	}
-	if (job.temp & RADIO_TEMP_SQUELCH) {
+	if ((job.temp & RADIO_TEMP_SQUELCH) && !own_squelch) {
 		settings_t *st = settings_begin();
 		st->squelch = job.squelch;
 		settings_end(hal_millis());
@@ -1851,6 +1850,16 @@ bool ui_svc_save_talk_target(uint32_t id, bool private_call)
 static void factory_reset_job(void *ctx)
 {
 	(void)ctx;
+#if CONFIG_APRS && CONFIG_DMR
+	// The radio wrote this key itself (aprs_dst_publish): left there, it would undo the reset. First, while a codeplug
+	// kept by "Use anyway" still takes writes. Not during a hold: the reset fails below and changes nothing
+	uint32_t dst;
+	if (!settings_held() && codeplug_kv_get(CODEPLUG_KEY_APRS_DMR_DST, &dst, sizeof(dst)) >= 0 &&
+	    !codeplug_kv_remove(CODEPLUG_KEY_APRS_DMR_DST) && storage_ready()) {
+		save_failed(TRN(STORE_ERR_RESET_SETTINGS, "Reset: the settings couldn't be saved"));
+		return;
+	}
+#endif
 	settings_t *st = settings_begin();
 	settings_defaults(st);	// cp_flags too: "Use anyway" doesn't outlive a reset
 	board_rx_ext_set(false);

@@ -18,12 +18,15 @@ CONFIG_HOTSPOT ?= n
 CONFIG_SNMP ?= n
 CONFIG_NET_RIGCTL ?= n
 CONFIG_HOTSPOT_SPLIT ?= n
+# Tier III telephone calls through a site's telephone gateway (about 3 KB) are off by default too: the app region has no
+# room left for them beside the rest. Trunking itself stays
+CONFIG_DMR_TRUNK_GW ?= n
+# The TFTP server on the USB network link (codeplug and ID database files) is off too: the app region had no room left
+# beside the rest. The codeplug and the ID database still go in over the USB serial link and the web tools
+CONFIG_TFTP ?= n
 # This fork's (FORK.md): audio linking (USRP, about 3.3 KB), the radio as the RF side of an AllStarLink or DVSwitch node
 # over the USB network, is off by default, to make room for the fork's features. The maximal build still has it
 CONFIG_NET_USRP ?= n
-# This fork's (FORK.md): reading and writing the codeplug over TFTP (about 8 KB), on the USB network, is off by default too.
-# The Codeplug Editor, qdmr and rfoundry don't use it
-CONFIG_TFTP ?= n
 # tools/ci.sh's maximal configuration links the third-party code with LTO too (about 3 KB smaller): with this fork's
 # features (CHANGELOG.md), a build with every switch on no longer fits the app region without it
 MAXIMAL_VARS := LTO=1 LTO_3P=1 CONFIG_P25_TRUNK=n
@@ -31,9 +34,10 @@ MAXIMAL_VARS := LTO=1 LTO_3P=1 CONFIG_P25_TRUNK=n
 # (docs/spec/ppp.md), and this one has the adapter; the APRS iGate is off by default (above); French, off by default,
 # and Italian, off by default too, for YSF and the soft modem's options (about 20 KB; the HR_C7000 radios' maximal
 # builds keep Italian); Chinese stays out too (its glyph table does not fit beside the rest); SNMP, rig control and
-# split duplex, off by default (above), stay out as well, and so do the anti-aliased fonts, off by default too
+# split duplex, off by default (above), stay out as well, and so do the anti-aliased fonts, trunked telephone calls and
+# the TFTP server, off by default too
 MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_PT LANG_DEFAULT_PT LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH SNMP NET_RIGCTL \
-	HOTSPOT_SPLIT FONT_AA
+	HOTSPOT_SPLIT FONT_AA DMR_TRUNK_GW TFTP TFTP_IDDB
 # This fork's (FORK.md): hotspot mode is off by default here (above), so the maximal build leaves it out too. With the
 # fork's features and hotspot mode on, that build overflowed the app region
 MAXIMAL_SKIP += HOTSPOT
@@ -41,10 +45,9 @@ MAXIMAL_SKIP += HOTSPOT
 # it. The default build still carries P25 trunking, so MAXIMAL_VARS above turns it off: MAXIMAL_SKIP alone only keeps
 # the build from forcing it on
 MAXIMAL_SKIP += P25_TRUNK P25_PHASE2
-# Caller ID size and the YSF call screen are off by default too, to keep flash free: a build that wants one turns it on
+# Caller ID size is off by default too, to keep flash free
 CONFIG_BIG_CALLER ?= n
-CONFIG_YSF_CALL_SCREEN ?= n
-MAXIMAL_SKIP += BIG_CALLER YSF_CALL_SCREEN
+MAXIMAL_SKIP += BIG_CALLER
 
 # What the radio's hardware can't do, one switch per line with the reason (tools/boards.py checks there is one;
 # docs/build-config.md, "Unsupported, not written, unconfirmed"): ci's maximal configuration leaves these off

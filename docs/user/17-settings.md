@@ -61,12 +61,11 @@ Some settings are on the menu before the feature behind them exists, or don't ap
 | Theme | Dark, Light, High contrast, Night (red), Night (green), Night (blue), Night (yellow), Night (cyan), Night (pink), Night (orange), Mono Blue, Mono Green, Mono Gray, Mono Black, Mono Pink, Mono Orange, Mono Yellow, Mono Cyan, Monokai, Sunburst, Xcode Midnight, Dracula, Solarized Dark, Nord, Gruvbox, One Dark | Dark | The screen colors. Night (red) uses only shades of red on black, so your eyes stay adapted to the dark; RX, TX and warnings differ by brightness and their word, not color. The other Night themes look the same in another color, but only red keeps your eyes adapted to the dark. The Mono themes use two colors only, one background and one text color: white on blue, dark green, black, deep pink, burnt orange, dark gold or teal, and black on light gray (Mono Gray), with the selected row and the status bar in reverse video. The code themes, from Monokai to One Dark, use the colors of a code editor's color scheme: on Home, the zone, the channel name, the talk target, the chips and the caller each have a color of their own, and TX, RX and warnings keep the scheme's red, green, and orange or yellow. With Highlight color Default, the filled status line takes the theme's signature color. The power-on screen and the rain always use the signature color. The themes after Night (red) need a build with `CONFIG_UI_EXTRA_THEMES` ([build-config](../build-config.md)); in a build without it a stored choice shows as Night (red), Light for Mono Gray, or Dark for the other Mono themes and the code themes. In this fork's builds the power-on screen takes the theme's two colors ([First boot](03-first-boot.md)). Not on radios with a monochrome screen | Works |
 | Highlight color | Default, Red, Orange, Yellow, Teal, Light blue, Purple, Pink | Default | The color of the selected row or tile and of the channel number on Home. In a code theme with Default, the selected row or tile shows its text in the theme's signature color. Locked in every one-color theme (the Night and Mono themes). Selecting it says why: "Night theme: red only" in Night (red), "This theme uses one color" in the others. The row is dimmed, except in the Mono themes, which have no dimmer shade. Not on radios with a monochrome screen | Works |
 | Filled status bar | On, Off | On | Fills the top status line with the highlight color (light gray with Default, white in the high-contrast theme, the theme's brightest shade in a Night theme) and draws its text black. In a Mono theme it is the text color with the background color as text (white with blue text in Mono Blue). In a code theme with Default it is the theme's signature color, with the background color as text. Not on radios with a monochrome screen | Works |
-| Large text | On, Off | Off | Home shows only the status line, the channel and the talk line (the talk target, or why the radio can't transmit), large | Works |
+| Large text | On, Off | Off | Home shows only the status line, the channel (the caller while a call is heard) and the talk line (the talk target, TALKING, or why the radio can't transmit), large | Works |
 | Hint row | On, Off | On | The bottom line with key hints | Works |
 | Talkgroup name first | On, Off | Off | Home's talk line reads "World TG 91" instead of "TG 91 World": on a small screen the name is what fits. A side key set to **TG name / number** switches it too. On radios with DMR | Works |
-| Caller ID size | Small, Large | Small | Large shows the caller's callsign in the channel name's large letters while a call is heard, wherever the screen has room: on Home under the signal meter (YSF, P25 and NXDN), and in dual watch under the channels, where the last call heard keeps one line if there is room. The DMR call screen already shows a short name in large letters. With Large, a longer name shows the callsign in large letters and the rest of the name under the callsign. Not while transmitting. With Large text on, Home and dual watch stay as they are. Shown only on radios built with this option ([feature matrix](../feature-matrix.md)) | Works |
-| YSF call screen | On, Off | Off | While a YSF voice call plays, the screen shows the call the way a DMR call screen does: the callsign large, then DN or VW with the DG-ID, how far away the caller is (or the caller's coordinates) when the caller sends a position, and the signal. Home comes back with the call in its last-heard lines when the call ends. Data calls and calls on another DG-ID stay on Home. Shown only on radios built with this option ([feature matrix](../feature-matrix.md)) | Works |
-| Call history | On, Off | Off | While no call comes in on a DMR or YSF channel, Home lists the callers heard before the last one, newest first, with how long ago. This helps you follow who has checked in to a net. A small screen shows the last two or three callers on one line each, without the talkgroup or distance. The list covers all channels of the same mode and is cleared when the radio turns off. FM channels have no caller IDs, so they show no list. Not shown with Large text on. Shown only on radios built with this option ([feature matrix](../feature-matrix.md)) | Works |
+| Caller ID size | Small, Large | Small | For dual watch: Large shows the caller's callsign in the channel name's large letters under the channels while a call is heard, wherever the screen has room, and the last call heard keeps one line if there is room. Not while transmitting, and not with Large text on. The single channel view always shows the caller in large letters. Shown only on radios built with this option ([feature matrix](../feature-matrix.md)) | Works |
+| Call history | On, Off | Off | While no call comes in on a DMR or YSF channel, Home lists the callers heard before the last one, newest first, with how long ago. This helps you follow who has checked in to a net. A small screen shows the last one or two callers. The list covers all channels of the same mode and is cleared when the radio turns off. FM channels have no caller IDs, so they show no list. Not shown with Large text on. Shown only on radios built with this option ([feature matrix](../feature-matrix.md)) | Works |
 | Wake on hotspot call | On, Off | Off | In hotspot mode, the screen stays lit while a call is on the air, from a radio nearby or from the network. The Backlight Dim/Off times then count from the end of the call. With a busy room or talkgroup, the lit screen uses more battery. Shown only on radios built with this option ([feature matrix](../feature-matrix.md)) | Works |
 | Dim during receive | On, Off | Off | On a radio whose screen goes to full brightness while a call is received (to keep the backlight's flicker out of the audio), keeps your Brightness instead. The cost: a faint tone on a weak FM signal, and possibly a few more errors on a weak DMR one. Transmitting is always at full brightness. Shown only on radios that need it ([feature matrix](../feature-matrix.md)) | Works |
 | Standby blink | Off, 2 s, 5 s, 10 s | 5 s | The green LED blinks briefly at this interval while nothing else lights it, so you can see the radio is on with the screen dark | Works |
@@ -83,7 +82,7 @@ Some settings are on the menu before the feature behind them exists, or don't ap
 |---|---|---|---|---|
 | Reply window | 0 to 30 s | The codeplug's hang time, else 10 s | How long **PTT** answers the last call ([DMR](09-dmr.md#replying)). 0 turns it off | Works |
 | TX timeout | Off, 30 s, 1, 2, 3, 5, 10 min | 3 min | Longest transmission, for channels without their own timeout in the codeplug | Works |
-| Default squelch | 0 to 9 | 5 | The FM squelch level when a channel doesn't set one | Works |
+| Default squelch | 0 to 9 | 5 | The squelch level of the VFO and of every channel that doesn't have its own | Works |
 | Default power | The radio's power levels | The radio's default level ([Radio reference](23-radios.md)) | The transmit power of channels whose power is the radio's ("Radio's" in the channel editor, 0 in the codeplug). Channels with a power of their own keep it. Dimmed on a radio with one level | Works |
 | VFO step | Auto, 2.5, 5, 6.25, 8.33, 10, 12.5, 20, 25, 50, 100 kHz | Auto | The step of Up, Down and the knob in the VFO. Auto is 25 kHz at width 25K and in AM, else 12.5 kHz. 8.33 kHz, the air band spacing, is listed only on radios with air band receive. Only on radios with a VFO | Works |
 | FM broadcast step | 200 kHz, 100 kHz | 200 kHz | The VFO step in the broadcast band. 200 kHz lands on the odd tenths (88.1, 88.3), the stations in the Americas. You can still type any frequency. Only on radios with a broadcast receiver ([Air band and FM broadcast](07-channels-zones-vfo.md#air-band-and-fm-broadcast)) | Works |
@@ -95,7 +94,7 @@ Some settings are on the menu before the feature behind them exists, or don't ap
 | Dual watch talk back | On, Off | Off | Off: a call on the other channel never moves **PTT**. On: when a call ends on the other channel, that channel becomes the selected one for 10 s (restarting with each reply and call there), so **PTT** answers there ([Dual watch](12-scan.md#talk-back)) | Works |
 | Dual watch delay | 0.5 s, 1 s, 1.5 s, 2 s, 3 s, 5 s | 1 s | How long dual watch stays on a channel after a call ends, for the reply. It looks at the other channel meanwhile and shows **Busy** there ([Dual watch](12-scan.md#the-wait-after-a-call)) | Works |
 | Up/Down selects slot | On, Off | Off | Off: **Up** / **Down** in dual watch do what **Up/Down on Home** says. On: a short press selects the slot above or below, a held key still steps the channel ([Dual watch](12-scan.md#three-to-five-slots)) | Works |
-| SFR receive | Repeater, First copy, Dual-path RX | Repeater | Experimental. What a single frequency repeater user plays ([Standalone SFR](14-hotspot.md#standalone-sfr)). Repeater: only the repeater's copy. First copy: the talker's or the repeater's copy, whichever arrives first. Dual-path RX: both copies, with each damaged voice frame taken from the other copy. Dual-path RX is missing from builds without it | Works (Repeater). First copy and Dual-path RX depend on the radio: some hear only one copy at a time ([Radio reference](23-radios.md)) |
+| SFR receive | Repeater, First copy, Dual-path RX | Repeater | Experimental. What a single frequency repeater user plays ([Standalone SFR](14-hotspot.md#standalone-sfr)). Repeater: only the repeater's copy. First copy: the talker's or the repeater's copy, whichever arrives first. Dual-path RX: both copies, with each damaged voice frame taken from the other copy. Dual-path RX is missing from builds without it | Works (Repeater). The setting depends on the radio: some hear only one copy at a time and play that one, and Repeater then sets only where text messages and other data come from ([Radio reference](23-radios.md)) |
 | SFR CW ID | Off, 5, 10, 15, 30 min | Off | Experimental. How often a single frequency repeater channel sends its callsign in Morse ([Standalone SFR](14-hotspot.md#standalone-sfr)). The callsign is the radio name's first word (before a space, `-` or `/`), and only if it looks like one: 4 to 7 letters and digits, at least one of each. Otherwise nothing is sent. The ID goes out in FM on the channel once the repeater has carried traffic and has been quiet for 2 s, at most once per interval. Missing from builds without it | Works |
 
 ### Privacy (key 4)
@@ -171,13 +170,14 @@ and by APRS. None of them needs the others: a radio without APRS still reports i
 | PTT button press | **Hold** transmits while the button is held; **Toggles** starts and stops with a press each |
 | Headset mic level, Headset volume | 5 steps each, on radios with Bluetooth audio |
 | Radio speaker too | The radio's speaker plays as well while a headset is connected |
-| Computer link | A paired phone or computer gets the same link as the USB cable. Off after every restart, on firmware built with the option |
+| Computer link | A paired phone or computer gets the same link as the USB cable. Off until you turn it on, and then it stays on after a restart. Only on firmware built with the option |
 
 Rows for something the radio's Bluetooth module can't do are dimmed and show **Not on this radio**.
 
 A device you search for or connect gets the usual choices for its kind: a headset gets audio and PTT, a phone gets PTT
 only. A device that connects without a search first shows **Bluetooth Pairing**: choose **Pair** to keep the device, or
-**Don't pair** (or Back) to turn the device away. Until you answer, the device can't key the radio or use its audio.
+**Don't pair** (or Back) to turn the device away. For a phone or computer, choose **Computer link** instead to also let
+an app control the radio. That turns the **Computer link** row on, so every device you allowed it gets it again. Until you answer, the device can't key the radio or use its audio.
 A device turned away gets nothing until the next search or restart. The radio disconnects the device unless that
 would also disconnect another device, since the module ends every classic connection together. **Forget** works the
 same way: the device leaves the list and can't key the radio or use its audio at once, but stays connected while
@@ -185,7 +185,10 @@ another headset, car kit or phone is connected. For the same reason a device's *
 all** while another such device is connected.
 
 Rows that need the module are dimmed until the module is on. A BT01 speaker microphone pairs as a device; its PTT and
-keys work like the radio's own.
+keys work like the radio's own. Its screen and its zone, channel and brightness controls work only while **PTT and
+keys** is on for it. The radio can't tell which connected device sent a key, so the microphone's PTT and keys also need
+**PTT and keys** on for every other connected phone, headset or device the radio can't identify. A car kit or
+headphones need only **Audio**, but one you turned away stops the microphone too.
 
 ### Power saving (key 7)
 
@@ -304,7 +307,9 @@ sound** (the permit beep at the start, the call end beep at the end and when idl
 - An end tone on air counts in the transmit time-out.
 - On a radio that cannot beep while it transmits, the start tone on the speaker plays just before the radio keys, in
   DMR and in FM: the radio stays on the receive frequency while it plays (at most about a second), the carrier
-  follows, and a **PTT** let go meanwhile never keys. Where the radio has a tone sidetone, an FM start tone set to
+  follows, and a **PTT** let go meanwhile never keys. A channel's 1750 Hz burst starts once the radio keys, after the
+  start tone. The **Tone burst** key keys at once, with no start tone on the speaker; pressed while **PTT** is held,
+  the transmission ends when you let go of **PTT**. Where the radio has a tone sidetone, an FM start tone set to
   Speaker + air is the one that goes on air, heard as it goes, so it keys at once.
 - Output Default always plays the radio's own tone, whatever the chain says: pick Speaker, On air or both to use it.
 
@@ -316,7 +321,8 @@ focus starts on "No, keep settings". Focus "Yes, reset" and press **OK**.
 <img src="../ux/screens/160x120i5/factory_reset.png" width="200" alt="Factory reset confirmation">
 
 The reset puts every setting back to its default (brightness, radio settings, the privacy key, the channel
-position), erases RadioFoundry's own data area, and restarts the radio. The codeplug and the calibration stay.
+position), erases RadioFoundry's own data area, and restarts the radio. The codeplug and the calibration stay,
+except the APRS destination in the codeplug, which goes back to the default.
 
 ## P25 test
 

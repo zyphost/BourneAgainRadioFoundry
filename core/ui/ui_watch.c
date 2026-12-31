@@ -370,7 +370,7 @@ static void under(const radio_view_t *v, const ui_state_t *s, int y, int lines, 
 		int x = gfx_text(sm, 0, y, wf, c);
 		if (more[0] && x < w) {
 			gfx_text_fit(sm, more, w - x, wf, sizeof wf);
-			gfx_text(sm, x, y, wf, ui_col.chip);
+			gfx_text(sm, x, y, wf, ui_dual_full ? ui_col.chip : ui_col.fg);
 		}
 		y += sm->h;
 		lines--;

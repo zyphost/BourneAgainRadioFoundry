@@ -74,7 +74,7 @@ New in v26.12.1:
 | **YSF hotspot** | The radio is the modem of a YSF (System Fusion) hotspot, with a computer running MMDVMHost or Pi-Star. The hotspot screen lists the recent callers, and a hotspot you stop on the radio stays stopped until you start it again. DM-32UV | [YSF hotspot](docs/user/14-hotspot.md#ysf-hotspot) in the user manual; Settings > Display > Wake on hotspot call |
 | **Call history** | The home screen lists the last callers and how long ago each was heard. Off by default | Settings > Display > Call history |
 | **Caller ID size** | Large shows the callsign in the channel name's large font, so you can read it from farther away. DM-32UV | Settings > Display > Caller ID size |
-| **YSF call screen** | A received YSF call fills the screen, as a DMR call does. Off by default. DM-32UV | Settings > Display > YSF call screen |
+| **YSF call screen** | A received YSF call fills the screen, as a DMR call does. Off by default. DM-32UV. Builds after v26.12.1 show the caller of every call in large letters, without a setting | Settings > Display > YSF call screen (v26.12.1 only) |
 | **Code editor themes** | Monokai, Sunburst, Xcode Midnight, Dracula, Solarized Dark, Nord, Gruvbox and One Dark. Dual watch keeps the theme's colors too | Settings > Display > Theme |
 
 Also in this fork:
