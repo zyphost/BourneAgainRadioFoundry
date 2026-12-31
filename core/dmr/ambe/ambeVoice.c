@@ -953,10 +953,10 @@ void ambeVoiceSetMicGate(ambe_voice_mic_gate_t g) { (void)g; }
 ambe_voice_mic_gate_t ambeVoiceMicGate(void) { return NULL; }
 void ambeVoiceSetSpkGainQ8(uint16_t q8) { (void)q8; }
 void ambeVoiceSetMicGainQ8(uint16_t q8) { (void)q8; }
-void ambeVoiceRxIdentity(rx_agc_mode_t mode, uint32_t source, uint16_t scope)
+void ambeVoiceRxIdentity(rx_agc_mode_t mode, uint32_t caller, uint16_t scope)
 {
 	(void)mode;
-	(void)source;
+	(void)caller;
 	(void)scope;
 }
 

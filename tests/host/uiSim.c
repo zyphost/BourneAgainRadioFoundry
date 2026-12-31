@@ -67,10 +67,6 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "home_history", "history:on call:9994444,91,g wait:60000 call:9995678,91,g wait:60000 call:9997777,91,g wait:30000 "
 	  "call:9991234,91,g wait:9000" },
 #endif
-#if CONFIG_BIG_CALLER
-	// Caller ID size Large (Settings > Display): the callsign in the large font, the rest of the name under it
-	{ "rx_group_big", "bigcaller:large rx:9991239,91,g,=Q1ABC_Christophe" },
-#endif
 	{ "rx_private", "rx:9995678,0,p" },
 	{ "tx", "pttdown" },
 	{ "tx_aprs", "aprstx" },

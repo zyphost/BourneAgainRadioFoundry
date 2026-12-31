@@ -255,13 +255,14 @@ static void row_one(const radio_view_t *v, const ui_state_t *s, int i, int y, co
 	// The state: TX while the selected slot transmits, else RX, Busy or how long ago (the filled tag and the arrow mark
 	// the slot PTT talks on: a PTT pill too took the name's room, owner 2026-12-08)
 	int barsw = BARS * fm->pitch - 1, gap = fm->sx - fm->bx - barsw, bx = fm->bx;
-	if (tx) {
-		int px = pill_right(w, y, rh, "TX", ui_col.pill_fg, ui_col.tx);
-		STATE_DRAWN(i, 'T');
-		if (px - gap - barsw < bx)
+	if (tx || rx) {
+		int px = tx ? pill_right(w, y, rh, "TX", ui_col.pill_fg, ui_col.tx) :
+			      pill_right(w, y, rh, "RX", ui_col.pill_dark_fg, ui_col.rx);
+		STATE_DRAWN(i, tx ? 'T' : 'R');
+		if (px - gap - barsw < bx)	// a narrow display: the bars give way to the pill
 			bx = px - gap - barsw;
 	} else {
-		row_state(s, i, rx, y, rh, fm->sx, false);
+		row_state(s, i, false, y, rh, fm->sx, false);
 	}
 
 	// The name: in the row's font, the small one where only that fits it whole
