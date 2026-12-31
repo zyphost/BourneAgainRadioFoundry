@@ -1809,10 +1809,16 @@ static void hist_field(uint8_t id, sbuf_t *b, const theme_ctx_t *c)
 	sbuf_t wb;
 	sb_init(&wb, who, sizeof who);
 	hist_who(&wb, r);
+	int room = c->w - gfx_text_width(theme_role_font(THEME_R_DETAIL), who) - c->f->w;
 #if CONFIG_YSF
 	if (r->ysf) {
 		if (s->ysf_last_range)
 			sb_range(b, s->ysf_last_m, s->ysf_last_bearing);
+		if (s->ysf_last_range && gfx_text_width(c->f, at) > room) {	// the short form, as sb_range_alts
+			sb_init(b, at, (size_t)(b->end - at) + 1);
+			sb_u32(b, (s->ysf_last_m + 500u) / 1000u, 1);
+			sb_str(b, "km");
+		}
 	} else
 #endif
 	if (r->group) {
@@ -1821,7 +1827,7 @@ static void hist_field(uint8_t id, sbuf_t *b, const theme_ctx_t *c)
 	} else {
 		sb_str(b, r->to_us ? TR(CALL_VALUE_TO_YOU, "To you") : TR(VALUE_PRIVATE, "Private"));
 	}
-	if (gfx_text_width(theme_role_font(THEME_R_DETAIL), who) + c->f->w + gfx_text_width(c->f, at) > c->w)
+	if (gfx_text_width(c->f, at) > room)
 		sb_init(b, at, (size_t)(b->end - at) + 1);	// only beside the caller's whole name
 }
 #endif

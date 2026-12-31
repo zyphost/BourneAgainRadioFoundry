@@ -299,7 +299,8 @@ the [README's Building section](README.md#building), comma separated:
 | An upstream sync | `tools/ci.sh --board <ids>` | about 2.5 hours |
 | Only when choosing to | `tools/ci.sh` (every board) | about 4.5 hours |
 
-On GitHub, a pull request's checks take about 10 minutes.
+On GitHub, a pull request's checks take about 25 minutes, most of it the unit tests. The fork's time limits are longer than
+upstream's: 45 minutes for the unit tests, 150 for each half of the nightly matrix.
 
 Put the rfoundry virtual environment first on `PATH`, or the Python steps skip (`PATH=~/.venvs/rfoundry/bin:$PATH`).
 Remove `build/ci` once the run passes.

@@ -85,7 +85,7 @@ jobs:
     needs: changes
     if: (github.server_url != 'https://github.com' || vars.RFOUNDRY_CI_GITHUB == 'true') && (needs.changes.outputs.run == 'true')
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 150   # this fork's: more to build and test than upstream
     strategy:
       fail-fast: false
       matrix:
