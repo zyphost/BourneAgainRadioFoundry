@@ -2976,6 +2976,8 @@ static void ced_from_view(void)
 	ced_ch = v->ch;
 	if (v->temp & RADIO_TEMP_POWER)
 		ced_ch.power = v->power;
+	if ((v->temp & RADIO_TEMP_SQUELCH) && ced_ch.squelch != 0)
+		ced_ch.squelch = v->squelch != 0 ? v->squelch : 1;	// as Save to channel does (save_channel_job)
 	ced_ch.roam = false;
 	char name[CODEPLUG_NAME_LEN + 1];
 	if (v->vfo) {
@@ -3085,6 +3087,9 @@ static void ced_build(void)
 		// The radio core skips the burst on a board with no TX tone, so no row for it there (a host board
 		// without a radio keeps the row)
 		if (r == CE_BURST && (!CONFIG_FM_TX_TONES || (board.radio != NULL && board.radio->tx_tone == NULL)))
+			continue;
+		// The channel can only keep the saver off: with it off in Settings, "On" here would be wrong
+		if (r == CE_ECO && !ui_svc_setting_get(UI_SET_BATTERY_SAVER))
 			continue;
 		if ((r == CE_ZONES || r == CE_GO || r == CE_SHARE || r == CE_SAVE_NEW) && fresh)
 			continue;
@@ -5625,7 +5630,8 @@ static void trim_draw(void)
 	}
 
 	// What it comes to at the two bands' calling frequencies
-	const font_t *f = roomy ? L->medium : L->small;
+	// medium where its widest line fits (not on a 128 px wide display), else small
+	const font_t *f = roomy && gfx_text_width(L->medium, "@ 440 MHz -4400 Hz") + 4 <= w ? L->medium : L->small;
 	static const uint16_t mhz[2] = { 440, 144 };
 	for (int i = 0; i < 2 && y + f->h <= L->hint_y; i++) {
 		int32_t hz = ref_trim_hz_at(ppb, mhz[i]);
@@ -7271,10 +7277,6 @@ static const set_item_t s_display[] = {
 	// This fork's, above Dim during receive so the rows from Language up keep their places
 	LIST(TRN(SET_LABEL_CALLER_ID_SIZE, "Caller ID size"), "callsign caller call big large distance read",
 		UI_SET_BIG_CALLER, v_big_caller, n_big_caller),
-#endif
-#if CONFIG_YSF && CONFIG_YSF_CALL_SCREEN
-	// This fork's, under Caller ID size: a played YSF call takes over the screen as a DMR call does
-	TOGGLE(TRN(SET_LABEL_YSF_CALL_SCREEN, "YSF call screen"), "callsign caller call C4FM fusion", UI_SET_YSF_CALL_SCREEN),
 #endif
 	// This fork's, above Standby blink so the rows from Language up keep their places: hidden where the display
 	// doesn't offer it

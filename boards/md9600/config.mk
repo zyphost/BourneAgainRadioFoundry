@@ -78,16 +78,15 @@ MAXIMAL_SKIP += RX_AGC VOICE_EQ
 # since the 2026-12-17 sync, the image ran 6,960 bytes over the app region with them
 CONFIG_WATCH_SLOTS ?= n
 MAXIMAL_SKIP += WATCH_SLOTS
-# Caller ID size too: with it the image ran 180 bytes over the app region. The maximal build, without satellite
-# tracking, has room for it
+# Caller ID size too: with it the image ran 180 bytes over the app region
 CONFIG_BIG_CALLER ?= n
 # The hotspot screen's list of recent callers too: with it the image ran 656 bytes over the app region
 CONFIG_HOTSPOT_HISTORY ?= n
 # Wake on hotspot call too: with it the image ran 120 bytes over the app region
 CONFIG_HOTSPOT_WAKE ?= n
-# The YSF call screen too (about 580 bytes): with it, the hotspot's stop hold ran the image 192 bytes over the app
-# region. The maximal build, without satellite tracking, has room for it
-CONFIG_YSF_CALL_SCREEN ?= n
+# The maximal build, without satellite tracking, had room for all three. Since the 2026-12-31 sync it ran 1,032 bytes
+# over with them, so it leaves the larger two out
+MAXIMAL_SKIP += BIG_CALLER HOTSPOT_HISTORY
 # Audio linking (USRP, about 3.3 KB) and SNMP (about 7 KB) too: with them the image ran 7,488 bytes over the app region
 # after the 2026-12-21 sync. The maximal build still has both
 CONFIG_NET_USRP ?= n

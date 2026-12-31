@@ -14,6 +14,21 @@ repeated here.
 
 ## Unreleased
 
+### Synced with upstream at `71cb0dbe` (#46)
+
+2026-12-31.
+
+- Brings upstream's new home screen, which keeps every line in its place while the radio is idle, receiving or
+  transmitting, and shows the caller of any call in the channel name's large letters. Also from upstream: a start
+  screen that shows its text sooner, telephone calls and reply times on trunked systems, a channel's own squelch
+  level, and receive and repeater fixes.
+- The **YSF call screen** setting is gone: upstream's home screen now shows the caller of a YSF call in large letters
+  without it.
+- **Caller ID size** now affects dual watch only, for the same reason.
+- **Call history** and the code editor themes are redone on upstream's new home screen. Call history leaves room for
+  the talkgroup beside the last caller where the name is short. The smallest screens show the last caller alone.
+- Telephone calls on a trunked system (`CONFIG_DMR_TRUNK_GW`) are off by default where upstream has them off.
+
 ### Synced with upstream at `c4a3df5b` (#45)
 
 2026-12-27.

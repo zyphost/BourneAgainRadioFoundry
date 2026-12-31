@@ -41,3 +41,6 @@ BOARD_SYNTH_LOCK := y
 # This fork's (FORK.md): Portuguese (about 20 KB) stays out of ci's maximal configuration, which ran 15,500 bytes over the
 # app region with it after the 2026-12-27 sync
 MAXIMAL_SKIP += LANG_PT LANG_DEFAULT_PT
+# ... and Caller ID size, on by default, so switched off there too: it ran 180 bytes over after the 2026-12-31 sync
+MAXIMAL_VARS += CONFIG_BIG_CALLER=n
+MAXIMAL_SKIP += BIG_CALLER

@@ -64,5 +64,8 @@ MAXIMAL_SKIP += LANG_IT LANG_DEFAULT_IT
 # has it). MAXIMAL_SKIP alone only keeps the build from forcing it on, and it is on by default
 MAXIMAL_VARS += CONFIG_HOTSPOT_YSF=n
 MAXIMAL_SKIP += HOTSPOT_YSF
+# ... and Caller ID size, the same way: the maximal image ran 508 bytes past the app region after the 2026-12-31 sync
+MAXIMAL_VARS += CONFIG_BIG_CALLER=n
+MAXIMAL_SKIP += BIG_CALLER
 # the RF driver reports a synthesizer without lock (fd6818_lock_lost): the lock watch, with RX_EXT
 BOARD_SYNTH_LOCK := y

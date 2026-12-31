@@ -67,10 +67,6 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "home_history", "history:on call:9994444,91,g wait:60000 call:9995678,91,g wait:60000 call:9997777,91,g wait:30000 "
 	  "call:9991234,91,g wait:9000" },
 #endif
-#if CONFIG_BIG_CALLER
-	// Caller ID size Large (Settings > Display): the callsign in the large font, the rest of the name under it
-	{ "rx_group_big", "bigcaller:large rx:9991239,91,g,=Q1ABC_Christophe" },
-#endif
 	{ "rx_private", "rx:9995678,0,p" },
 	{ "tx", "pttdown" },
 	{ "tx_aprs", "aprstx" },
@@ -270,6 +266,8 @@ static const struct { const char *name, *script; } gallery[] = {
 #endif
 	{ "emergency", "emergency:9991234" },
 	{ "incoming-call", "t3 dlpos:3 t3ring:101125" },
+	{ "home_t3_requesting", "t3 dlpos:3 wait:500 t3state:requesting" },
+	{ "tx_denied_trunked", "tscc pttdown" },
 	{ "volume", "softvol volkey up up" },
 	// A knob radio: the knob turned, over Home and over a call (#354)
 	{ "volume_bar", "knob:50 knob:62" },

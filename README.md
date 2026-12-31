@@ -19,7 +19,7 @@ These features are this fork's additions to RadioFoundry.
 <tr>
 <td align="center" valign="top" width="25%"><img src="docs/ux/screens/240x320i10x5/hotspot_ysf_history.png" width="180" alt="The YSF hotspot screen on the air, with the last five callers and how long ago each was heard"><br><sub><b>YSF hotspot</b> with its recent callers</sub></td>
 <td align="center" valign="top" width="25%"><img src="docs/ux/screens/240x320i10x5/home_history.png" width="180" alt="The home screen with the last four callers and how long ago each was heard"><br><sub><b>Call history</b> on the home screen</sub></td>
-<td align="center" valign="top" width="25%"><img src="docs/ux/screens/240x320i10x5/rx_group_big.png" width="180" alt="A received call with the callsign in the large font"><br><sub><b>Caller ID size</b>: Large</sub></td>
+<td align="center" valign="top" width="25%"><img src="docs/ux/screens/240x320i10x5/home_dual_big.png" width="180" alt="Dual watch with the caller's callsign in the large font under the two channels"><br><sub><b>Caller ID size</b>: Large, in dual watch</sub></td>
 <td align="center" valign="top" width="25%"><img src="docs/ux/screens/240x320i10x5/home_watch5_heard.png" width="180" alt="Dual watch with five channels, two of them heard recently"><br><sub><b>Dual watch</b> with five channels</sub></td>
 </tr>
 <tr>
@@ -73,8 +73,8 @@ New in v26.12.1:
 |---|---|---|
 | **YSF hotspot** | The radio is the modem of a YSF (System Fusion) hotspot, with a computer running MMDVMHost or Pi-Star. The hotspot screen lists the recent callers, and a hotspot you stop on the radio stays stopped until you start it again. DM-32UV | [YSF hotspot](docs/user/14-hotspot.md#ysf-hotspot) in the user manual; Settings > Display > Wake on hotspot call |
 | **Call history** | The home screen lists the last callers and how long ago each was heard. Off by default | Settings > Display > Call history |
-| **Caller ID size** | Large shows the callsign in the channel name's large font, so you can read it from farther away. DM-32UV | Settings > Display > Caller ID size |
-| **YSF call screen** | A received YSF call fills the screen, as a DMR call does. Off by default. DM-32UV | Settings > Display > YSF call screen |
+| **Caller ID size** | Large shows the callsign in the channel name's large font, so you can read it from farther away. DM-32UV. Builds after v26.12.1 always do that outside dual watch, and the setting is for dual watch only | Settings > Display > Caller ID size |
+| **YSF call screen** | A received YSF call fills the screen, as a DMR call does. Off by default. DM-32UV. Builds after v26.12.1 show the caller of every call in large letters, without a setting | Settings > Display > YSF call screen (v26.12.1 only) |
 | **Code editor themes** | Monokai, Sunburst, Xcode Midnight, Dracula, Solarized Dark, Nord, Gruvbox and One Dark. Dual watch keeps the theme's colors too | Settings > Display > Theme |
 
 Also in this fork:
