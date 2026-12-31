@@ -14,18 +14,13 @@ CONFIG_HOTSPOT_SPLIT ?= n
 CONFIG_FONT_XL ?= y
 CONFIG_FONT_AA ?= y
 CONFIG_FONT_BIG ?= $(CONFIG_FONT_AA)
-# With DMR: the platform's linker script with the codec window at the top of SRAM and the modem SRAM table window
-# (memory.ld), its codec host (profile ids gd88-<version>), the core's CPU state in .ram_lo and the runtime stub's load
-# span inside the codec window (0x45000..0x58000). Without DMR: no codec window, the CPU state in .bss and the stub in
-# the same span, above RAM (fm_only.ld)
-ifeq ($(CONFIG_DMR),y)
+# The platform's linker script with the codec window at the top of SRAM and the modem SRAM table window (memory.ld),
+# with or without DMR, and the runtime stub's load span inside the codec window (0x45000..0x58000). With DMR: its codec
+# host (profile ids gd88-<version>)
 MCU_DEFS += -DHRC_STUB_BASE=0x00045000u -DHRC_STUB_SIZE=0x00013000u
+ifeq ($(CONFIG_DMR),y)
 # The voice-access flag on the slot the RX timeslot interrupt shows, as on the other HR_C7000 radios (same modem)
 MCU_DEFS += -DHRC7000_RX_NEXT_SLOT_XOR=0u
-else
-LDSCRIPT := boards/gd88/fm_only.ld
-CPU_RAM_SECTION :=
-MCU_DEFS += -DHRC_STUB_BASE=0x00045000u -DHRC_STUB_SIZE=0x00013000u
 endif
 # Transmit (common/gd88_rf.h): A's chip, B's PA. SoC B builds with 0
 MCU_DEFS += -DGD88_TX=1
@@ -36,7 +31,7 @@ CONFIG_AM_RX ?= n
 # 2,136 bytes
 CONFIG_YSF ?= n
 # Left out of tools/ci.sh's maximal configuration: the radio languages, so that the maximal build fits the app region
-MAXIMAL_SKIP := LANG_ES LANG_DEFAULT_ES LANG_FR LANG_DEFAULT_FR LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH
+MAXIMAL_SKIP := LANG_ES LANG_DEFAULT_ES LANG_FR LANG_DEFAULT_FR LANG_PT LANG_DEFAULT_PT LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH
 # This fork: YSF is off by default here (above), and the soft modem's receive options follow it by default
 MAXIMAL_SKIP += YSF AIR_RX_ADAPT
 # Off by default (docs/build-config.md, "Unsupported, not written, unconfirmed"), one switch a line with the reason.

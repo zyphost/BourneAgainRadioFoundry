@@ -14,6 +14,22 @@ repeated here.
 
 ## Unreleased
 
+### Synced with upstream at `c4a3df5b` (#45)
+
+2026-12-27.
+
+- Brings upstream's P25, NXDN and YSF on the HR_C5000 radios, a Portuguese translation, cleaner P25, NXDN and DMR
+  receive on the HR_C7000 radios, DMR receive and repeater fixes, a fix for restarts during P25 Phase 2 calls, the NAC, RAN or DG-ID in the
+  dual watch panes, an altitude for the fixed position, a filter for a noisy volume knob, GPS positions in degrees and
+  decimal minutes, muted receive on channels outside the radio's bands, and task stacks sized for each build.
+- Dual watch skips channels the radio can't watch (upstream's fix), with three or more watch slots too. Saving a
+  channel's settings from Home goes to the selected slot's channel.
+- The Satellite detail screen shows why tracking is off (upstream's change). Starting tracking still stops the dual
+  watch or a scan first, as this fork has it.
+- This fork's text is in Portuguese too. No image has Portuguese by default (`CONFIG_LANG_PT`).
+- Codeplug access over TFTP (`CONFIG_TFTP`) is off by default on two of the radios with 720 KB of flash for the
+  firmware, to make room for upstream's changes. The images ran 3,296 and 2,556 bytes over with it. The Codeplug Editor, qdmr and rfoundry don't use it.
+
 ### Manual: restarting the host program after a stopped hotspot (#44)
 
 2026-12-24. Documentation only.

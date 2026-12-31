@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The RadioFoundry Authors
 include boards/dm32/config.mk
+# This fork (FORK.md): French stays out of ci's maximal configuration, as in the shared settings. Upstream adds it back
+# here, but with this fork's features the maximal image then runs over the app region
 CONFIG_VIBRATE ?= n
 BOARD_NOT_WRITTEN += VIBRATE # the motor is held off at boot
 CONFIG_GPS ?= n

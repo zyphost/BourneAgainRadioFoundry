@@ -21,6 +21,9 @@ CONFIG_HOTSPOT_SPLIT ?= n
 # This fork's (FORK.md): audio linking (USRP, about 3.3 KB), the radio as the RF side of an AllStarLink or DVSwitch node
 # over the USB network, is off by default, to make room for the fork's features. The maximal build still has it
 CONFIG_NET_USRP ?= n
+# This fork's (FORK.md): reading and writing the codeplug over TFTP (about 8 KB), on the USB network, is off by default too.
+# The Codeplug Editor, qdmr and rfoundry don't use it
+CONFIG_TFTP ?= n
 # tools/ci.sh's maximal configuration links the third-party code with LTO too (about 3 KB smaller): with this fork's
 # features (CHANGELOG.md), a build with every switch on no longer fits the app region without it
 MAXIMAL_VARS := LTO=1 LTO_3P=1 CONFIG_P25_TRUNK=n
@@ -28,8 +31,9 @@ MAXIMAL_VARS := LTO=1 LTO_3P=1 CONFIG_P25_TRUNK=n
 # (docs/spec/ppp.md), and this one has the adapter; the APRS iGate is off by default (above); French, off by default,
 # and Italian, off by default too, for YSF and the soft modem's options (about 20 KB; the HR_C7000 radios' maximal
 # builds keep Italian); Chinese stays out too (its glyph table does not fit beside the rest); SNMP, rig control and
-# split duplex, off by default (above), stay out as well
-MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH SNMP NET_RIGCTL HOTSPOT_SPLIT
+# split duplex, off by default (above), stay out as well, and so do the anti-aliased fonts, off by default too
+MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_PT LANG_DEFAULT_PT LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH SNMP NET_RIGCTL \
+	HOTSPOT_SPLIT FONT_AA
 # This fork's (FORK.md): hotspot mode is off by default here (above), so the maximal build leaves it out too. With the
 # fork's features and hotspot mode on, that build overflowed the app region
 MAXIMAL_SKIP += HOTSPOT
