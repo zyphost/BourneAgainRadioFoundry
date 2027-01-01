@@ -23,7 +23,8 @@ repeated here.
   160x128 one four instead of one. The channels are 1 and 2 instead of A and B; the keys work as before. See
   [Compact dual watch](docs/user/12-scan.md#compact-dual-watch).
 - The status strip says **W2** with two channels instead of DUAL, like W3, W4 and W5, with the setting on or off.
-- Three to five slots list more of the last calls too, where there is room.
+- Three to five slots list more of the last calls too, where there is room. The smallest displays (128x64) list
+  calls under two to four slots; they listed none.
 - Build switch `CONFIG_WATCH_COMPACT`, on with the watch slots. It costs about 190 B of code space, and 336 B of RAM on
   radios with a tall display.
 

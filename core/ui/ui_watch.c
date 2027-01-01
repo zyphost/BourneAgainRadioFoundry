@@ -443,9 +443,6 @@ __attribute__((noinline)) void ui_draw_home_watch(const radio_view_t *v, const u
 			row_one(v, s, i, y, &fm, lit);
 		}
 	}
-	// Nothing under rows of the small font (the smallest displays)
-	if (fm.rf == sm)
-		return;
 	y += two ? 2 : 1;
 #if CONFIG_BIG_CALLER
 	if (ui_dual_big_caller(v, s, y, L->hint_y - y))

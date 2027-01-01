@@ -316,7 +316,7 @@ reads empty. A reading older than a pass plus the wait shows empty bars. The lis
 |---|---|---|
 | 240x320, 240x320i10x5 | Two lines (44 px): line 1 the name in the 12x24 font and, while transmitting, the TX pill; line 2 in 8x16 the caller, target or frequency, the bars and the state. A 40 px box holds the number and the arrow | State line (Receiving on N, TALKING on N with the time, Talk back on N and back to M in 8s), then the last calls, as many as fit (up to 10 are kept) |
 | 160x128, 160x120i5 | One 16 px row: arrow, number box, name (10 letters), six 2 px bars, state in the small font | The state line, or the selected slot's target and frequency, then the last calls. With five slots only one line fits: the state line, else the last call once there is one, else the selected slot's target and frequency |
-| 128x64 | One row in the small font | None |
+| 128x64 | One row in the small font | As on 160x128, in the lines left: three with two slots, none with five |
 
 The same form is used at every count, so rows don't move between W3 and W5. Large text (Settings > Display) draws one
 line per slot, as large as fits. Gallery: `home_watch3`, `home_watch5_heard`, `home_watch5_rx_busy`,
@@ -401,8 +401,9 @@ dual watch is the list; the number of slots alone still says what the keys do.
 | **#** **1** | Talk on B (or A) | Next slot; during talk back, Back to slot N |
 | **#** **2**, **3** | Change A, Change B | Change slot 1, Change slot 2 |
 | **#** **5** | Stop, stay on A (or B) | Stop, stay on slot N. The next start has that channel as slot 1, as it has it as A |
-| Calls shown, 240x320i10x5 / 240x320 / 160x128 | 3 / 5 / 1 | 9 / 10 / 4 |
-| Two receivers, a call on each | Receiving on both, the second muted | RX on both rows, Receiving on the one played |
+| Calls shown, 240x320i10x5 / 240x320 / 160x128 / 128x64 | 3 / 5 / 1 / 0 | 9 / 10 / 4 / 2 |
+| Two receivers, a call on each | Receiving on both, the second muted | RX on both rows, Receiving on the one played. Each row's bars are its call's strength over -120 dBm |
+| The hint after a call on the other channel | # 1 talk on B, for 10 s | # options (the row says how long ago) |
 
 Left and Right, Up / Down and the A/B key do what they do with the panes. Large text draws the two names as before.
 Turned on or off while dual watch runs, it changes Home at once. Gallery: `home_watch2_compact`,

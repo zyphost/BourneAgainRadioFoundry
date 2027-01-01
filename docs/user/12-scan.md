@@ -250,11 +250,11 @@ so a call can be missed while it is on another slot.
 
 Settings > Talk > **Compact dual watch** (off by default) shows two channels as the list above: a row for each, and the
 last calls heard in the room left. That is about nine calls on a 240x320 display and four on a 160x128 one, where the
-two panes leave room for three and one.
+two panes leave room for three and one. The smallest displays (128x64) show two calls.
 
 - The channels are **1** and **2** instead of A and B, also in the messages and the **#** actions.
-- The keys do what they do with two channels: **Left** selects 1, **Right** selects 2, **#** **2** changes slot 1 and
-  **#** **3** changes slot 2.
+- The keys do what they do with the two panes. **Left** selects 1 and **Right** selects 2 (on a radio with an **A/B**
+  key they still change the zone). **#** **2** changes slot 1 and **#** **3** changes slot 2.
 - It changes nothing with three or more slots, and with **Large text** on the two names still fill the screen.
 
 ### Stop it

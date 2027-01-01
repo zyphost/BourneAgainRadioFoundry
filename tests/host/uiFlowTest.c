@@ -1083,14 +1083,16 @@ static const flow_t flows[] = {
 	{ "W compact: no free channel in the zone", "zonesize:0,2 compact:on dlpos:1 quick 7", "up",
 	  "n=2 toast=Every_channel_in_this_zone_is_a_slot", 1, false },
 	{ "W compact: two receivers, a call on each", "receivers:2 compact:on quick 7 wait:3000",
-	  "rxa:9991234,91,g wait:300 rxb:9997777,3100,g wait:300", "screen=home n=2 rx=A states=RR", 0, false },
-	{ "W compact: added while it runs, the call stays listed", "compact:on quick 7 wait:3000 rxa:9991234,91,g wait:300 rxaend",
-	  "ctx 6 wait:3000", "screen=home n=3 states=a-- shows=W3 shows=Q1ABC", 2, false },
-	{ "W compact: a third slot and back to two", "compact:on quick 7 ctx 6", "ctx 3", "n=2 sel=B shows=W2 states=--", 2,
+	  "rxa:9991234,91,g wait:300 rxb:9997777,3100,g wait:300", "screen=home n=2 rx=A states=RR bars=64", 0, false },
+	{ "W compact: added while it runs, its slot still says how long ago", "compact:on quick 7 wait:3000 rxa:9991234,91,g wait:300 rxaend",
+	  "ctx 6 wait:3000", "screen=home n=3 states=a-- shows=W3", 2, false },
+	{ "W compact: a third slot and back to two", "compact:on quick 7 ctx 6", "ctx 3", "n=2 sel=B shows=W2 hides=PTT states=--", 2,
+	  false },
+	{ "W compact: a zone key says the zone", "compact:on quick 7 ctx 3 5 ok", "zone+", "sel=A azone=1 toast=Zone:_Simplex", 1,
 	  false },
 	{ "W compact: Large text takes the screen", "compact:on large:on quick 7", "", "screen=home n=2 hides=No_calls_heard",
 	  0, false },
-	{ "W compact: power off keeps it", "compact:on quick 7", "reboot", "dual=1 n=2 states=--", 0, false },
+	{ "W compact: power off keeps it", "compact:on quick 7", "reboot", "dual=1 n=2 hides=PTT states=--", 0, false },
 #endif
 	// The selected slot receiving: RX, no PTT pill (the filled tag and the arrow mark where PTT goes, owner 2026-12-08)
 	{ "W watch: list Home, a call on the selected slot", "quick 7 ctx 6 ctx 6 ctx 6", "rxe:9991234,91,g",
@@ -3213,8 +3215,8 @@ static void watch_list_history_checks(void)
 #endif
 
 #if CONFIG_WATCH_COMPACT
-// Compact dual watch lists the calls heard under its two rows, as many as fit: on every display as many as the two
-// panes or more, and on a tall one at least twice as many. Twelve calls are made, more than are kept (UI_DUAL_CALLS)
+// Compact dual watch lists the calls heard under its two rows, as many as fit: on every display two or more, as many as
+// the two panes or more, and on a tall one at least twice as many. Twelve calls are made, more than are kept (UI_DUAL_CALLS)
 static void watch_compact_history_checks(void)
 {
 	char err[300], buf[800];
@@ -3231,7 +3233,7 @@ static void watch_compact_history_checks(void)
 			}
 			shown[compact] = sim_text_count("Q1ABC");
 		}
-		if (shown[1] < shown[0] || (sim_geoms[g].h >= 300 && shown[1] < 2 * shown[0])) {
+		if (shown[1] < 2 || shown[1] < shown[0] || (sim_geoms[g].h >= 300 && shown[1] < 2 * shown[0])) {
 			printf("FAIL compact dual watch's calls [%s]: %d, with the two panes %d\n", sim_geoms[g].name, shown[1],
 			       shown[0]);
 			fails++;
@@ -4381,6 +4383,11 @@ static void big_caller_dual_checks(void)
 	}
 	if (big_run(tall, true, BIG_SLOTS4 " rxaend wait:4000", &h))
 		big_expect(h == 0 && sim_text_drawn("Q1ABC"), tall, "four slots: the history back after the call", h);
+#if CONFIG_WATCH_COMPACT
+	if (big_run(tall, true, "compact:on " BIG_PAIR, &h))
+		big_expect(h == ui_layout.large->h && sim_text_drawn("W2") && !sim_text_drawn("Receiving on"), tall,
+			   "two slots as the list: the callsign under the rows", h);
+#endif
 	if (big_run(tall, false, BIG_SLOTS4, &h))
 		big_expect(h == 0, tall, "four slots, off: unchanged", h);
 #endif

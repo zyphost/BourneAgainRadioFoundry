@@ -831,9 +831,13 @@ bool ui_dual_start(const ui_dual_ref_t *b)
 	else if (ref_same(&ref[0], &ref[1]) && !b_default(&ref[0], &ref[1]))
 		ref[1] = ref[0];
 	if (ref_same(&ref[0], &ref[1])) {
-		ui_toast(COMPACT() ? TR(DUAL_TOAST_ANOTHER_SLOT_HAS_IT, TEXT_ALT_OPEN "Another slot has it: pick another"
-					TEXT_ALT_NEXT "Another slot has it" TEXT_ALT_CLOSE) :
-			TR(DUAL_TOAST_B_IS_CURRENT, "B is the channel you are on: pick another"));
+#if CONFIG_WATCH_COMPACT
+		if (COMPACT())
+			ui_toast(TR(DUAL_TOAST_ANOTHER_SLOT_HAS_IT, TEXT_ALT_OPEN "Another slot has it: pick another"
+				    TEXT_ALT_NEXT "Another slot has it" TEXT_ALT_CLOSE));
+		else
+#endif
+			ui_toast(TR(DUAL_TOAST_B_IS_CURRENT, "B is the channel you are on: pick another"));
 		ref[0] = keep[0];
 		ref[1] = keep[1];
 		return false;
@@ -1994,6 +1998,13 @@ __attribute__((noinline)) bool ui_dual_tick(const radio_view_t *v, uint32_t now)
 			uint32_t age = 0;
 			if (!ui_svc_dual_level(i, &lvl, &fl, &age))
 				lvl = fl = 0;
+			// Two receivers: the core reads no levels while each stays on its channel. A call's own strength, from
+			// where the RX meter starts
+			if (d->both) {
+				lvl = x->active ? x->rssi_dbm : 0;
+				fl = -120;
+				age = 0;
+			}
 			if (ui_watch_bars(lvl, fl) != ui_watch_bars(p->lvl_dbm, p->floor_dbm))
 				dirty = true;
 			p->lvl_dbm = lvl;

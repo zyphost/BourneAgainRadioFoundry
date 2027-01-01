@@ -26,11 +26,11 @@ how dual watch looks and is worded. `MANY()` in `ui_dual.c` (more than two slots
 
 ## Tasks
 
-- [ ] 1. Setting: switch, `UI_SET_WATCH_COMPACT`, `watch_flags` bit 1, Talk row, applied at start.
+- [x] 1. Setting: switch, `UI_SET_WATCH_COMPACT`, `watch_flags` bit 1, Talk row, applied at start.
   Test: `radioCoreTest` (the bit alone changes, an older record reads Off); a flow that turns the row on.
-- [ ] 2. Strip: W2 to W5. Test: `uiFlowTest` W2 with two slots; DUAL in the build without watch slots.
-- [ ] 3. List for two: Home, hint, tags, bars, `#` actions, messages, picker. Test: `uiFlowTest` rows with the setting
+- [x] 2. Strip: W2 to W5. Test: `uiFlowTest` W2 with two slots; DUAL in the build without watch slots.
+- [x] 3. List for two: Home, hint, tags, bars, `#` actions, messages, picker. Test: `uiFlowTest` rows with the setting
   on, each against the same row with it off.
-- [ ] 4. Calls: 10 on a tall 16-color panel, else 4; the list shows as many as fit. Test: twelve calls on each display.
-- [ ] 5. Gallery scenes, specs, manual, translations, `FORK.md`, `CHANGELOG.md`, feature matrix, flasher tables.
-- [ ] 6. Sizes on every board, switch-off builds, host suite, review, pull request.
+- [x] 4. Calls: 10 on a tall 16-color panel, else 4; the list shows as many as fit. Test: twelve calls on each display.
+- [x] 5. Gallery scenes, specs, manual, translations, `FORK.md`, `CHANGELOG.md`, feature matrix, flasher tables.
+- [x] 6. Sizes on every board, switch-off builds, host suite, review, pull request.
