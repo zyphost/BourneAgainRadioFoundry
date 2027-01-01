@@ -102,6 +102,8 @@ typedef struct {
 	{ "7 PTT in Full message calls the sender", "msg:9991234," LONG_TEXT " wait:9000 ok 2 ok ok", "ptt", \
 	  "txid=9991234 txpriv=1", 1, false },
 #define TALK_BACK	"ok 7 3 down down down down down down down down down down ok long:back quick 7 ctx 3 5 ok "	// on, and A 3 / B 5
+// Settings > Talk > Compact dual watch: On (the row after Up/Down selects slot)
+#define COMPACT_ROW	"ok 7 3 down down down down down down down down down down down down down ok long:back "
 // Settings > Talk > Up/Down selects slot: On (the row after Dual watch delay)
 #define UPDOWN_SLOT	"ok 7 3 down down down down down down down down down down down down ok long:back "
 
@@ -1038,6 +1040,7 @@ static const flow_t flows[] = {
 	{ "W watch: Up/Down as on Home, the default: Up steps the channel", "quick 7 ctx 6", "up",
 	  "dual=1 n=3 sel=C uipos=6", 1, false },
 	{ "W watch: list Home", "quick 7", "ctx 6", "screen=home n=3 shows=W3 hides=PTT", 2, false },
+	{ "W watch: two slots say W2", "", "quick 7", "screen=home n=2 shows=W2 hides=DUAL", 2, false },
 	{ "W watch: list Home, RX and Busy", "quick 7 ctx 6 ctx 6 ctx 6", "rxa:9991234,91,g busy:d",
 	  "screen=home n=5 rx=A shows=W5 shows=Busy", 0, false },
 	{ "W watch: list Home, the way back during talk back", TALK_BACK "ctx 6 abkey", "rxc:9991234,91,g rxcend wait:4000",
@@ -1051,6 +1054,44 @@ static const flow_t flows[] = {
 	// Two slots' # actions as before the list: a long name keeps its name-only form (the number alone is for three)
 	{ "W watch: two slots' actions keep the channel name", "worst quick 7", "ctx",
 	  "screen=dual shows=North_Link_TS2_B hides=Change_slot", 1, false },
+#if CONFIG_WATCH_COMPACT
+	// Settings > Talk > Compact dual watch: two slots are the list too, 1 and 2 (the states are the list's own). The
+	// keys do what they do with two; each message and # row has the number where the two panes say A or B
+	{ "W compact: off, two slots are the panes A and B", "quick 7", "abkey", "screen=home n=2 sel=B toast=Talking_on_B",
+	  1, false },
+	{ "W compact: the Talk row turns it on", COMPACT_ROW "quick 7", "abkey",
+	  "screen=home n=2 sel=B shows=W2 states=-- toast=Talking_on_slot_2", 1, false },
+	{ "W compact: Down selects the second, again stays", UPDOWN_SLOT "compact:on quick 7", "down down", "n=2 sel=B", 2, false },
+	{ "W compact: turned on while it runs", "quick 7 abkey wait:3000", "compact:on abkey",
+	  "n=2 sel=A states=-- toast=Talking_on_slot_1", 1, false },
+	{ "W compact: turned off while it runs", "compact:on quick 7 abkey wait:3000", "compact:off abkey",
+	  "n=2 sel=A toast=Talking_on_A", 1, false },
+	{ "W compact: a call and how long ago on both", "compact:on quick 7",
+	  "rxb:9991234,91,g wait:300 rxbend wait:2000 rxa:9997777,3100,g", "screen=home n=2 states=Ra", 0, false },
+	{ "W compact: a slot's bars", "compact:on quick 7", "lvl:b,-80 wait:1000", "screen=home n=2 bars=06", 0, false },
+	{ "W compact: # 1 is the other slot", "compact:on quick 7", "ctx expect:shows=Next_slot 1", "n=2 sel=B", 2, false },
+	{ "W compact: # 2 and # 3 change slots 1 and 2", "compact:on quick 7 ctx expect:shows=Change_slot_1",
+	  "expect:shows=Change_slot_2 expect:hides=Remove 3 expect:shows=Zone 1 2 ok",
+	  "n=2 apos=3 bpos=12 screen=home", 4, false },
+	{ "W compact: # 5 stops, the radio stays there", "compact:on quick 7 abkey", "ctx expect:shows=stay_on_slot_2 5",
+	  "dual=0 pos=4 toast=Dual_watch_off:_on_slot_2", 2, false },
+	{ "W compact: stopped on 2, the next start has it as 1", "compact:on quick 7 abkey ctx 5", "quick 7",
+	  "dual=1 n=2 sel=A apos=4 bpos=3", 2, false },
+	{ "W compact: talk back says its slot and the way back", TALK_BACK "compact:on",
+	  "rxb:9991234,91,g rxbend expect:toast=Talk_back_on_slot_2 wait:4000", "sel=B shows=#_1_back_to_1", 0, false },
+	{ "W compact: VFO for a slot", "compact:on quick 7", "vfokey", "avfo=1 toast=VFO_for_slot_1", 1, false },
+	{ "W compact: no free channel in the zone", "zonesize:0,2 compact:on dlpos:1 quick 7", "up",
+	  "n=2 toast=Every_channel_in_this_zone_is_a_slot", 1, false },
+	{ "W compact: two receivers, a call on each", "receivers:2 compact:on quick 7 wait:3000",
+	  "rxa:9991234,91,g wait:300 rxb:9997777,3100,g wait:300", "screen=home n=2 rx=A states=RR", 0, false },
+	{ "W compact: added while it runs, the call stays listed", "compact:on quick 7 wait:3000 rxa:9991234,91,g wait:300 rxaend",
+	  "ctx 6 wait:3000", "screen=home n=3 states=a-- shows=W3 shows=Q1ABC", 2, false },
+	{ "W compact: a third slot and back to two", "compact:on quick 7 ctx 6", "ctx 3", "n=2 sel=B shows=W2 states=--", 2,
+	  false },
+	{ "W compact: Large text takes the screen", "compact:on large:on quick 7", "", "screen=home n=2 hides=No_calls_heard",
+	  0, false },
+	{ "W compact: power off keeps it", "compact:on quick 7", "reboot", "dual=1 n=2 states=--", 0, false },
+#endif
 	// The selected slot receiving: RX, no PTT pill (the filled tag and the arrow mark where PTT goes, owner 2026-12-08)
 	{ "W watch: list Home, a call on the selected slot", "quick 7 ctx 6 ctx 6 ctx 6", "rxe:9991234,91,g",
 	  "screen=home n=5 sel=E rx=E shows=RX hides=PTT states=----R", 0, false },
@@ -3171,6 +3212,34 @@ static void watch_list_history_checks(void)
 }
 #endif
 
+#if CONFIG_WATCH_COMPACT
+// Compact dual watch lists the calls heard under its two rows, as many as fit: on every display as many as the two
+// panes or more, and on a tall one at least twice as many. Twelve calls are made, more than are kept (UI_DUAL_CALLS)
+static void watch_compact_history_checks(void)
+{
+	char err[300], buf[800];
+	for (int g = 0; g < sim_geom_count; g++) {
+		int shown[2];
+		for (int compact = 0; compact < 2; compact++) {
+			sim_reset(&sim_geoms[g], SIM_MAP_K);
+			size_t n = (size_t)snprintf(buf, sizeof buf, "compact:%s quick 7 wait:3000", compact ? "on" : "off");
+			for (int k = 0; k < 12; k++)
+				n += (size_t)snprintf(buf + n, sizeof buf - n, " rxa:9991234,91,g wait:300 rxaend wait:300");
+			if (!sim_run(buf, err, sizeof err)) {
+				printf("FAIL compact dual watch's calls [%s]: %s\n", sim_geoms[g].name, err);
+				fails++;
+			}
+			shown[compact] = sim_text_count("Q1ABC");
+		}
+		if (shown[1] < shown[0] || (sim_geoms[g].h >= 300 && shown[1] < 2 * shown[0])) {
+			printf("FAIL compact dual watch's calls [%s]: %d, with the two panes %d\n", sim_geoms[g].name, shown[1],
+			       shown[0]);
+			fails++;
+		}
+	}
+}
+#endif
+
 // A radio without a battery (CAP_NO_BATTERY), at every display class: no percentage in the status strip, no battery
 // warning, and no Battery saver or Low battery warning in the lists. With a
 // battery they are all there
@@ -4904,6 +4973,9 @@ int main(void)
 	vfo_split_dmr_checks();
 #if CONFIG_WATCH_SLOTS
 	watch_list_history_checks();
+#endif
+#if CONFIG_WATCH_COMPACT
+	watch_compact_history_checks();
 #endif
 	fm_duplex_home_checks();
 	no_battery_checks();

@@ -363,6 +363,8 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return (SETTINGS_FIELD(disp_flags) & SETTINGS_DISP_HS_WAKE) != 0;
 	case UI_SET_WATCH_UPDOWN:
 		return (SETTINGS_FIELD(watch_flags) & SETTINGS_WATCH_UPDOWN_SLOT) != 0;
+	case UI_SET_WATCH_COMPACT:
+		return (SETTINGS_FIELD(watch_flags) & SETTINGS_WATCH_COMPACT) != 0;
 	case UI_SET_TIME_OFFSET: {
 		int8_t q = (int8_t)SETTINGS_FIELD(time_offset_q);
 		return q >= -48 && q <= 56 ? q * 15 : 0;
@@ -609,11 +611,13 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 		return true;
 	}
 	case UI_SET_WATCH_UPDOWN:
+	case UI_SET_WATCH_COMPACT: {
+		uint8_t bit = id == UI_SET_WATCH_UPDOWN ? SETTINGS_WATCH_UPDOWN_SLOT : SETTINGS_WATCH_COMPACT;
 		st = settings_begin();
-		st->watch_flags = (uint8_t)(value == 1 ? st->watch_flags | SETTINGS_WATCH_UPDOWN_SLOT :
-					    st->watch_flags & ~SETTINGS_WATCH_UPDOWN_SLOT);
+		st->watch_flags = (uint8_t)(value == 1 ? st->watch_flags | bit : st->watch_flags & ~bit);
 		settings_end(hal_millis());
 		return true;
+	}
 	case UI_SET_TIME_OFFSET:
 		if (value < -720 || value > 840 || value % 15 != 0)
 			return false;

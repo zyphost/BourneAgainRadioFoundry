@@ -82,6 +82,14 @@ typedef struct {
 #endif
 } ui_dual_pane_t;
 
+// The calls dual watch keeps, newest first, 56 bytes each: as many as the list of two slots has room for, 9 or 10 on a
+// tall display (a 16-color frame buffer larger than 160x128's) and 4 on the others
+#if CONFIG_WATCH_COMPACT && GFX_INDEXED && GFX_FB_BYTES > 20480
+#define UI_DUAL_CALLS	10
+#else
+#define UI_DUAL_CALLS	4
+#endif
+
 typedef struct {
 	bool on;
 	bool both;		// the radio hears both at once (two receivers); else it alternates and can miss a call
@@ -102,13 +110,30 @@ typedef struct {
 		uint8_t pane;
 		uint32_t ms;	// when it ended
 		char caller[48];
-	} hist[4];		// the last calls, newest first: Home lists them where there is room
+	} hist[UI_DUAL_CALLS];	// the last calls, newest first: Home lists them where there is room
 	ui_dual_pane_t pane[RADIO_DUAL_SLOTS];	// a pane per slot (Home draws two: with more slots, the selected
 						// one and the one after it)
+#if CONFIG_WATCH_COMPACT
+	bool compact;		// the setting: two slots are shown as three or more are (ui_dual_list)
+#endif
 	bool talk_back;		// the setting: after a call on the other channel, PTT talks there a while
 	uint8_t back_to;	// talk back running: the pane selected before it, UI_DUAL_NONE when none runs
 	uint32_t back_ms;	// ... when it goes back (moved on by a call or a transmission there)
 } ui_dual_t;
+
+// Dual watch shown as the list of slots, its slots numbered: more than two, or two with Settings > Talk > Compact dual
+// watch on. Else the two panes, A and B
+static inline bool ui_dual_list(const ui_dual_t *d)
+{
+#if CONFIG_WATCH_COMPACT
+	return d->n > 2 || d->compact;
+#elif CONFIG_WATCH_SLOTS
+	return d->n > 2;
+#else
+	(void)d;
+	return false;
+#endif
+}
 #endif
 
 // What the screens show besides the radio view; owned by the UI (ui_app.c)

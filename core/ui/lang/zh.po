@@ -1615,6 +1615,11 @@ msgid "Talking on A"
 msgstr "在 A 通话"
 
 #: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_ANOTHER_SLOT_HAS_IT"
+msgid "{Another slot has it: pick another|Another slot has it}"
+msgstr "{其他位置已有：请另选|其他位置已有}"
+
+#: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_B_IS_CURRENT"
 msgid "B is the channel you are on: pick another"
 msgstr "B 是你当前信道：请另选"
@@ -1673,11 +1678,6 @@ msgstr "{本区域所有信道均已守候|此处无空闲信道}"
 msgctxt "DUAL_TOAST_ADDED_SLOT"
 msgid "Added slot "
 msgstr "已添加位置 "
-
-#: core/ui/ui_dual.c
-msgctxt "DUAL_TOAST_ANOTHER_SLOT_HAS_IT"
-msgid "{Another slot has it: pick another|Another slot has it}"
-msgstr "{其他位置已有：请另选|其他位置已有}"
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_THAT_IS_A"
@@ -1810,14 +1810,14 @@ msgid "Next slot"
 msgstr "下一位置"
 
 #: core/ui/ui_dual.c
-msgctxt "DUAL_ROW_CHANGE_SLOT"
-msgid "Change slot "
-msgstr "改位置 "
-
-#: core/ui/ui_dual.c
 msgctxt "DUAL_ROW_REMOVE_SLOT"
 msgid "Remove slot "
 msgstr "移除位置 "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_ROW_CHANGE_SLOT"
+msgid "Change slot "
+msgstr "改位置 "
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_ROW_STOP_ON_SLOT"
@@ -4913,6 +4913,11 @@ msgstr "双守候延时"
 msgctxt "SET_LABEL_UP_DOWN_SELECTS_SLOT"
 msgid "Up/Down selects slot"
 msgstr "上下键选位置"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_COMPACT_DUAL_WATCH"
+msgid "Compact dual watch"
+msgstr "小型双守候"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_SFR_RECEIVE"

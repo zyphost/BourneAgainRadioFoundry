@@ -45,6 +45,7 @@ CONFIG_DTMF ?= n
 BOARD_UNSUPPORTED += VFO	# no display or keypad: the knob picks programmed channels only
 BOARD_UNSUPPORTED += DUAL_WATCH	# no display: channel B can't be picked or shown
 BOARD_UNSUPPORTED += WATCH_SLOTS	# dual watch (above)
+BOARD_UNSUPPORTED += WATCH_COMPACT	# dual watch (above)
 BOARD_UNSUPPORTED += DTMF	# no keypad: no digits to dial
 BOARD_UNSUPPORTED += FONT_XL	# no display
 BOARD_UNSUPPORTED += UI_COLOR	# no display: no colors to set

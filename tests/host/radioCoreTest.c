@@ -8161,6 +8161,25 @@ static void test_ui_settings(void)
 	settings_end(0);
 	CHECK(packed);
 
+	// Compact dual watch (this fork's): byte 428 bit 1; bit 0 and the others kept, an older record (0) reads Off
+	CHECK(ui_svc_setting_get(UI_SET_WATCH_COMPACT) == 0);
+	sav = settings_begin();
+	sav->watch_flags = 0x80u | SETTINGS_WATCH_UPDOWN_SLOT;
+	settings_end(0);
+	CHECK(ui_svc_setting_set(UI_SET_WATCH_COMPACT, 1) && ui_svc_setting_get(UI_SET_WATCH_COMPACT) == 1 &&
+	      ui_svc_setting_get(UI_SET_WATCH_UPDOWN) == 1);
+	sav = settings_begin();
+	packed = sav->watch_flags == 0x83u;
+	settings_end(0);
+	CHECK(packed);
+	CHECK(ui_svc_setting_set(UI_SET_WATCH_UPDOWN, 0) && ui_svc_setting_get(UI_SET_WATCH_COMPACT) == 1);
+	CHECK(ui_svc_setting_set(UI_SET_WATCH_COMPACT, 0) && ui_svc_setting_get(UI_SET_WATCH_COMPACT) == 0);
+	sav = settings_begin();
+	packed = sav->watch_flags == 0x80u;
+	sav->watch_flags = 0;
+	settings_end(0);
+	CHECK(packed);
+
 	// Time offset (this fork's): byte 429, quarter hours; outside -48..56 reads 0
 	CHECK(ui_svc_setting_get(UI_SET_TIME_OFFSET) == 0);
 	CHECK(ui_svc_setting_set(UI_SET_TIME_OFFSET, -360) && ui_svc_setting_get(UI_SET_TIME_OFFSET) == -360);

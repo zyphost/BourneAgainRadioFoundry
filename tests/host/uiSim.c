@@ -241,6 +241,15 @@ static const struct { const char *name, *script; } gallery[] = {
 	// slot's 5, 6, 7
 	{ "home_watch3", "quick 7 ctx 6 abkey wait:3000 tune:c call:9997777,91,g tune:b call:9995678,3100,g "
 	  "tune:a call:9991234,91,g wait:4000 lvl:a,-96 lvl:b,-111 lvl:c,-104" },
+#if CONFIG_WATCH_COMPACT
+	// Settings > Talk > Compact dual watch: two slots as the list, with the calls heard under them
+	{ "home_watch2_compact", "compact:on quick 7 wait:3000 tune:b call:9995678,91,g wait:60000 tune:a "
+	  "call:9991234,3100,g wait:40000 call:9997777,3100,g wait:30000 tune:b call:9995678,3100,g wait:20000 tune:a "
+	  "call:9991234,91,g wait:4000 lvl:a,-96 lvl:b,-111" },
+	{ "home_watch2_compact_rx", "compact:on quick 7 wait:3000 tune:b call:9995678,91,g wait:20000 tune:a "
+	  "call:9997777,3100,g wait:4000 lvl:a,-96 rxb:9991234,91,g wait:2000 lvl:b,-84" },
+	{ "dual_actions_compact", "compact:on quick 7 wait:3000 tune:b call:9997777,91,g wait:3000 ctx" },
+#endif
 	{ "home_watch5_rx_busy", "quick 7 ctx 6 ctx 6 ctx 6 abkey abkey wait:3000 tune:c call:9997777,91,g wait:3000 "
 	  "lvl:a,-78 lvl:c,-113 lvl:d,-108 busy:d rxa:9991234,91,g" },
 	// Idle after calls on 3 and 1: every slot heard says how long ago, and the one line under the rows has the last call
