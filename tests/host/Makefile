@@ -1091,6 +1091,11 @@ UI      += $(CORE)/ui/ui_clock.c
 UI      += $(CORE)/ui/hs_history.c
 TESTS   += gfxTest
 
+# The fork's extra themes: every color of each, pinned
+TESTS   += themesExtraTest
+themesExtraTest: themesExtraTest.c $(CORE)/ui/ui_themes_extra.c $(LANG_H) $(THEME_H) $(wildcard $(CORE)/ui/*.h)
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -Iout/gen -DGFX_INDEXED=1 -DGFX_MAX_ROWS=240u -o $@ themesExtraTest.c $(CORE)/ui/ui_themes_extra.c
+
 gfxTest: gfxTest.c $(UI) $(LANG_H) $(THEME_H) $(CORE)/support/name_utf8.h $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc)
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -Iout/gen -Wshadow -DGFX_INDEXED=1 -DGFX_MAX_ROWS=240u -DCONFIG_NET_WEBCTL=1 -o $@ gfxTest.c $(UI)
 
@@ -1250,8 +1255,9 @@ run-ui-layout: uiSim uiSimYsf
 .PHONY: run-ui-layout
 
 run: run-ui
-run-ui: gfxTest gfxTestZh gfxFbEdgeTest uiRainTest uiWatchTest uiClockTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiFlowTestNoScreensaver uiFlowTestNoWatchSlots uiSim uiSimLangs beepReel
+run-ui: gfxTest themesExtraTest gfxTestZh gfxFbEdgeTest uiRainTest uiWatchTest uiClockTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiFlowTestNoScreensaver uiFlowTestNoWatchSlots uiSim uiSimLangs beepReel
 	./gfxTest
+	./themesExtraTest
 	./gfxTestZh
 	./gfxFbEdgeTest
 	./uiRainTest

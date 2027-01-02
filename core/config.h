@@ -181,6 +181,11 @@
 #ifndef CONFIG_DEBUGLINK_DMRIP
 #define CONFIG_DEBUGLINK_DMRIP		0
 #endif
+// This fork's debug link views for its radio tests. Off in a build (config/features.mk), on here for the host tests,
+// which check them
+#ifndef CONFIG_BENCH_VIEWS
+#define CONFIG_BENCH_VIEWS		CONFIG_DEBUGLINK
+#endif
 #ifndef CONFIG_RADIO_DETOUR
 #define CONFIG_RADIO_DETOUR		CONFIG_DEBUGLINK_DMRIP
 #endif
@@ -682,6 +687,9 @@
 #endif
 #if CONFIG_SNMP && !CONFIG_DMR_IP_GATEWAY
 #error "CONFIG_SNMP needs CONFIG_DMR_IP_GATEWAY"
+#endif
+#if CONFIG_BENCH_VIEWS && !CONFIG_DEBUGLINK
+#error "CONFIG_BENCH_VIEWS needs CONFIG_DEBUGLINK"
 #endif
 #if CONFIG_DEBUGLINK_DMRIP && !(CONFIG_DEBUGLINK && CONFIG_DMR_IP_GATEWAY)
 #error "CONFIG_DEBUGLINK_DMRIP needs CONFIG_DEBUGLINK and CONFIG_DMR_IP_GATEWAY"

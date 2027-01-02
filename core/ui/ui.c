@@ -152,6 +152,7 @@ uint8_t ui_backlight(void)
 	return (backlight_now > 100u) ? 100u : backlight_now;	// 0xFF: not set yet, full at start-up
 }
 
+#if CONFIG_BENCH_VIEWS
 // How long drawing a frame takes (this fork's, for the debug link): the last one, and the longest in this window and
 // the one before it, so a read sees the longest of the last 5 to 10 s
 #define DRAW_WINDOW_MS	5000u
@@ -170,12 +171,21 @@ static void draw_timed(uint32_t now)
 	if (draw_us > draw_max_us)
 		draw_max_us = draw_us;
 }
+#else
+static void draw_timed(uint32_t now)
+{
+	(void)now;
+	ui_app_draw();
+}
+#endif
 
 void ui_get_status(ui_app_status_t *st)
 {
 	*st = status;
+#if CONFIG_BENCH_VIEWS
 	st->draw_us = draw_us;
 	st->draw_max_us = draw_max_us > draw_max_prev ? draw_max_us : draw_max_prev;
+#endif
 	// Before the first frame nothing is filled in
 	if (st->screen == NULL)
 		st->screen = "home";

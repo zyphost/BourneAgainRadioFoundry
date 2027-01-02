@@ -14,6 +14,19 @@ repeated here.
 
 ## Unreleased
 
+### Smaller images (#50)
+
+2027-01-02. Nothing changes on the radio.
+
+- The fork's two amateur images are 1.4 and 1.5 KB smaller
+  ([feature matrix](docs/feature-matrix.md#bench): `BENCH_VIEWS`).
+- The debug link views this fork added for its own radio tests are built only with the new switch
+  `CONFIG_BENCH_VIEWS`, off by default: the `leds`, `watch` and `rxaudio` sections, `ui.draw_us`, `ui.draw_max_us` and
+  `ui.saver_left_s`. Without it the three sections answer `bench_views.built=0` and the tests that read them skip. Build
+  with `CONFIG_BENCH_VIEWS=y` for `tests/hil`. It is about 1.2 KB.
+- The extra themes' colors are tables in place of code, about 0.25 KB less. Every color is the same, and a new host
+  test pins them.
+
 ### Call history while a call comes in (#49)
 
 2027-01-01.

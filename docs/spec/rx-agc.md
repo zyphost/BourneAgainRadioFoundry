@@ -123,7 +123,8 @@ byte reads Off and Flat. Settings > Sound has the rows "Voice leveling" and "Voi
 
 ## 4. Debug link section 55, `rxaudio`
 
-The section answers in every build ([debuglink.md](debuglink.md) 3.7).
+The section has its keys only in a build with `CONFIG_BENCH_VIEWS`; any other answers `bench_views.built=0`
+([debuglink.md](debuglink.md) 3.7).
 
 | Key | Meaning |
 |---|---|

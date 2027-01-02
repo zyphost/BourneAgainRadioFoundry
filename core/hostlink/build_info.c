@@ -175,6 +175,9 @@ static const char features[] =
 #if CONFIG_BENCH_DIAG
 	"BENCH_DIAG,"
 #endif
+#if CONFIG_BENCH_VIEWS
+	"BENCH_VIEWS,"
+#endif
 #if CONFIG_BCAST_FM
 	"BCAST_FM,"
 #endif

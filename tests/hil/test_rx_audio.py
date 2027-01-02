@@ -14,7 +14,7 @@ MODES = 5   # DMR, P25, NXDN, YSF DN, YSF VW
 def test_rx_audio_diagnostics(radio):
     v = radio.view(["rxaudio"])
     if v.get("rxaudio.built") != "1":
-        skip("not_built", "built without CONFIG_RX_AGC and CONFIG_VOICE_EQ, or firmware older than the rxaudio section")
+        skip("not_built", "no rxaudio section: built without CONFIG_BENCH_VIEWS, or without CONFIG_RX_AGC and CONFIG_VOICE_EQ")
     assert 0 <= as_int(v["rxaudio.level"]) <= 4, v
     assert 0 <= as_int(v["rxaudio.eq"]) <= 4, v
     if v.get("agc.built") != "1":

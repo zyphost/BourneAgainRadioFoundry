@@ -9,7 +9,8 @@ radio as it found it, and nothing transmits unless the run asks for it.
 ## Running
 
 Needs Python 3 with `pytest` and `pyserial` (nothing else), and a radio running firmware built with
-`CONFIG_DEBUGLINK` (the default) on USB.
+`CONFIG_DEBUGLINK` (the default) on USB. This fork's tests of the standby blink, the screensaver, watch slots, voice
+leveling and frame times also need `CONFIG_BENCH_VIEWS=y` in the build; they skip without it.
 
 ```
 python3 -m pytest tests/hil -v -rs                    # radio only, never transmits
