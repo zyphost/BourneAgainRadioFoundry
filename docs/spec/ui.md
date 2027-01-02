@@ -514,7 +514,7 @@ key or call -> full -> first time -> dim -> second time -> rain at the dim level
 |---|---|
 | Start | At the off time of Backlight Dim/Off, with Rain chosen and the radio core's battery level OK. A choice without an off time never reaches it. Not while the backlight tests (`CONFIG_BACKLIGHT_TEST`) hold the light: their screen stays in view |
 | Light | The dim level (a fifth of Brightness, at least 10 %) while it shows, then off once Screensaver time has passed |
-| Time | Settings > Display > Screensaver time (`UI_SET_SAVER_TIME`): No limit (the default), 5, 15 or 30 min, counted from the rain's start. At the time the rain ends and the light goes off, as the off step's; on a radio whose keys share the backlight they go dark too. It stays off until something lights the screen (a key or the radio, as from the off step), and the next off time starts the rain again. A shorter time chosen while the rain shows ends it at once. The seconds left are `ui.saver_left_s` on the debug link |
+| Time | Settings > Display > Screensaver time (`UI_SET_SAVER_TIME`): No limit (the default), 5, 15 or 30 min, counted from the rain's start. At the time the rain ends and the light goes off, as the off step's; on a radio whose keys share the backlight they go dark too. It stays off until something lights the screen (a key or the radio, as from the off step), and the next off time starts the rain again. A shorter time chosen while the rain shows ends it at once. The seconds left are `ui.saver_left_s` on the debug link, in a build with `CONFIG_BENCH_VIEWS` |
 | Low battery | The off step as before: the rain doesn't start, and stops when the battery is at the Low battery warning level (Settings > Power saving, `UI_SET_LOW_BATTERY`, 5-30 %, 0 off) or the radio core's level is low, so a radio left on doesn't run flat. The percentage has the warning's own hysteresis (`ui_saver_light`): low when `0 < battery_pct <= level`, clear at `level + 3`, unchanged while the percentage is unknown (0). A level of 0 never sets it. The core's level reads low only on a board that sets `battery_low_mv`, so the percentage is the stop on a board without it |
 | Wake by a key | Any key event ends it and the screen under it shows again. That event does nothing else (`ui_saver_key`), and neither do the repeats of a long press that woke it. PTT, MONITOR and EMERGENCY end it and act, as on a dark screen (`ui_app_key_while_dark`) |
 | Wake by the radio | Whatever lights the screen ends it in the same UI pass: a call that plays, an open squelch, the user's own transmission (`radio_view_wakes`), a banner, the emergency screen, the volume knob (`ui_app_take_wake`) |
@@ -573,7 +573,8 @@ name's font.
   the option costs no more to draw than any other text.
 - Never while transmitting. With Large text on, dual watch stays as it is.
 
-The debug link's `ui.draw_us` and `ui.draw_max_us` (section 6) give the time a frame takes to draw.
+The debug link's `ui.draw_us` and `ui.draw_max_us` (section 6, in a build with `CONFIG_BENCH_VIEWS`) give the time a
+frame takes to draw.
 
 ### 2.8 YSF call screen
 
@@ -887,7 +888,8 @@ slightly harder to read. The 160 px boards leave `FONT_AA` off for that reason.
 The link section (`docs/spec/debuglink.md`) carries the UI's state for HIL tests: `ui.screen`, `ui.depth`,
 `ui.focus`, `ui.count`, `ui.locked`, `ui.banner`, `ui.toast`, `ui.query`, `ui.draws`. Tests check these rather than
 pixels, so they hold on any display. This fork's `ui.draw_us` and `ui.draw_max_us` give how long drawing the last
-frame took and the longest frame of the last 5 to 10 s, in microseconds (`ui.c`, around `ui_app_draw`).
+frame took and the longest frame of the last 5 to 10 s, in microseconds (`ui.c`, around `ui_app_draw`), in a build
+with `CONFIG_BENCH_VIEWS`.
 
 ## 7. Host simulator and tests
 

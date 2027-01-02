@@ -528,7 +528,7 @@ def test_watch_slots_debug_link(radio):
     need_scan(radio)
     size = on_channel(radio, 3)
     if radio.link.view(["watch"]).get("watch.built") != "1":
-        skip("not_built", "built without CONFIG_WATCH_SLOTS")
+        skip("not_built", "built without CONFIG_WATCH_SLOTS or CONFIG_BENCH_VIEWS (no watch.built=1)")
     a = as_int(radio.core()["zone_pos"], 0)
     radio.link.scan("slots", [(a + 1) % size, (a + 2) % size])
     try:
@@ -1774,7 +1774,7 @@ def test_standby_blink(radio):
             raise
         leds = {}
     if leds.get("blink.built") == "0" or "led.blinks" not in leds:
-        skip("not_built", "built without CONFIG_STANDBY_BLINK (no led.blinks in the leds section)")
+        skip("not_built", "built without CONFIG_STANDBY_BLINK or CONFIG_BENCH_VIEWS (no led.blinks in the leds section)")
     on_channel(radio, 1)
     if radio.core().get("state") != "idle":
         skip("state", f"the radio is not idle (state {radio.core().get('state')})")

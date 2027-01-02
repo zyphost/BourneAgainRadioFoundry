@@ -55,6 +55,7 @@ const SINCE = [
 	[1797956826, "HOTSPOT_YSF"],
 	[1798049128, "HOTSPOT_HISTORY,HOTSPOT_WAKE"],
 	[1798842547, "WATCH_COMPACT"],
+	[1798886843, "BENCH_VIEWS"],
 ];
 
 // Whether the table (or START_SINCE) says when a switch came

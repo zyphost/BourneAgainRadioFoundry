@@ -170,6 +170,7 @@ static bool keyrun_keyed(void)
 }
 #endif
 
+#if CONFIG_BENCH_VIEWS
 // The "leds" section: the LEDs the core drives (bit 0 green, bit 1 red) and, in a build with the standby blink
 // (CONFIG_STANDBY_BLINK), the blinks shown (a 500 ms blink can fall between two reads, so a test counts them) and the
 // interval. blink.built says which. After them the screensaver's (CONFIG_SCREENSAVER; saver.built says which): its
@@ -230,6 +231,7 @@ void debuglink_view_watch(const radio_view_t *v, dl_text_t *t)
 	dl_text(t, "watch.built=0\n");
 #endif
 }
+#endif
 
 // The "hs_ysf" section: the YSF hotspot's engine (docs/spec/mmdvm-protocol.md 2.15), a section of its own because the
 // hotspot section has no room for it. Counters since boot, each written by one task and read in place, as the DMR
@@ -255,6 +257,7 @@ void debuglink_view_hs_ysf(dl_text_t *t)
 #endif
 }
 
+#if CONFIG_BENCH_VIEWS
 // The "rxaudio" section: receive voice leveling and EQ (docs/spec/rx-agc.md). level and eq are the stored choices
 // (settings byte 430, 0..4; a choice whose switch is off, or a stored value out of range, reads 0). rxaudio.built is 1
 // with either switch. With CONFIG_RX_AGC, per mode m (0 DMR, 1 P25, 2 NXDN, 3 YSF DN, 4 YSF VW) the leveler's atomic
@@ -296,6 +299,7 @@ void debuglink_view_rxaudio(dl_text_t *t)
 	dl_text(t, "agc.built=0\n");
 #endif
 }
+#endif
 
 void debuglink_view_radio(const radio_view_t *v, dl_text_t *t)
 {

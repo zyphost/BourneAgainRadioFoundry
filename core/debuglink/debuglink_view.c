@@ -415,10 +415,12 @@ static void link_section(dl_text_t *t)
 		(unsigned)u.depth, (unsigned)u.focus, (unsigned)u.count, (unsigned)u.locked, u.unlock_key, u.ab_key, (unsigned)u.gps);
 	dl_text(t, "ui.\1banner=%s\ntoast=%s\nquery=%s\ndraws=%u\ndual=%u\n", u.banner, u.toast, u.query,
 		(unsigned)u.draws, u.dual);
+#if CONFIG_BENCH_VIEWS
 	dl_text(t, "ui.draw_us=%u\nui.draw_max_us=%u\n", (unsigned)u.draw_us,	// this fork's
 		(unsigned)u.draw_max_us);
+#endif
 	dl_text(t, "input.idle_ms=%u\nui.backlight=%u\n", (unsigned)input_idle_ms(), ui_backlight());
-#if CONFIG_SCREENSAVER
+#if CONFIG_SCREENSAVER && CONFIG_BENCH_VIEWS
 	dl_text(t, "ui.saver_left_s=%u\n", (unsigned)u.saver_left_s);	// this fork's: Screensaver time's seconds left
 #endif
 	if (board.display != NULL && board.display->panel != NULL) {
@@ -885,9 +887,17 @@ void debuglink_view_section(uint8_t section, const radio_view_t *v, dl_text_t *t
 	case DL_VIEW_YSF_ROOMS:
 		debuglink_view_ysf_rooms(t);
 		break;
+#if CONFIG_BENCH_VIEWS
 	case DL_VIEW_LEDS:
 		debuglink_view_leds(v, t);
 		break;
+#else	// this fork's three for its radio tests: only in a bench build
+	case DL_VIEW_LEDS:
+	case DL_VIEW_WATCH:
+	case DL_VIEW_RXAUDIO:
+		dl_text(t, "bench_views.built=0\n");
+		break;
+#endif
 	case DL_VIEW_DMRIP:
 #if CONFIG_DEBUGLINK_DMRIP
 		debuglink_view_dmrip(t);
@@ -901,12 +911,14 @@ void debuglink_view_section(uint8_t section, const radio_view_t *v, dl_text_t *t
 	case DL_VIEW_FOTA:
 		debuglink_view_fota(t);
 		break;
+#if CONFIG_BENCH_VIEWS
 	case DL_VIEW_WATCH:
 		debuglink_view_watch(v, t);
 		break;
 	case DL_VIEW_RXAUDIO:
 		debuglink_view_rxaudio(t);
 		break;
+#endif
 	case DL_VIEW_HS_YSF:
 		debuglink_view_hs_ysf(t);
 		break;

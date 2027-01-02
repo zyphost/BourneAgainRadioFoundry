@@ -880,7 +880,7 @@ def test_screensaver(home):
     r = home
     leds = r.link.view(["leds"])
     if leds.get("saver.built") != "1":
-        skip("not_built", "built without CONFIG_SCREENSAVER (no saver.built=1 in the leds section)")
+        skip("not_built", "built without CONFIG_SCREENSAVER or CONFIG_BENCH_VIEWS (no saver.built=1 in the leds section)")
     was_dim, was_off, was_saver = (as_int(leds.get(k))
                                    for k in ("set.backlight_dim_s", "set.backlight_off_s", "set.saver"))
 
@@ -980,7 +980,7 @@ def test_frame_draw_time(home):
     took more than 0 us, no longer than the longest of the window, and the longest stays under 100 ms."""
     r = home
     if "ui.draw_us" not in ui(r):
-        skip("not_built", "a build without ui.draw_us in the link section")
+        skip("not_built", "built without CONFIG_BENCH_VIEWS (no ui.draw_us in the link section)")
     r.press("down")
     r.press("up")
     v = r.wait_for(lambda x: as_int(x.get("ui.draw_us"), 0) > 0, sections=("link",), what="a timed frame")
