@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The Bourne Again RadioFoundry Authors
 // The fork's extra themes (ui_themes_extra.h): each fills every color, as a palette of the theme file does
+#include <stddef.h>
 #include "config.h"
 #include "ui_themes_extra.h"
 
@@ -34,93 +35,91 @@ color_t ui_theme_code_sig(uint8_t theme)
 	return code_pals[theme - UI_THEME_MONOKAI].sig;
 }
 
-// Home's elements in the text color, the live caller in RX's, and the highlight in reverse video: a theme of one color
-static void one_color(ui_colors_t *c)
-{
-	c->zone = c->name = c->talk = c->caller = c->dbm = c->fg;
-	c->chip = c->dim;
-	c->caller_live = c->rx;
-	c->strip_bg = c->focus = c->chnum = c->fg;
-	c->strip_warn = c->focus_fg = c->bg;
-	c->pill_dark_fg = c->pill_fg;
-}
+// Each family of themes is a short palette and a map that gives every color of ui_colors_t its palette entry: data in
+// place of code, about 250 bytes less. ROLE names a color's place in the map; one left out takes entry 0, the background
+#define ROLES		(sizeof(ui_colors_t) / sizeof(color_t))
+#define ROLE(r)		[offsetof(ui_colors_t, r) / sizeof(color_t)]
 
 // Night in another color: the same roles as the theme file's [palette.night], from four steps of the color's brightest
-// (its 176, 112 and 56 over 255, the ratios of the four reds; integer, rounded down)
-static void night_color(ui_colors_t *c, const uint8_t rgb[3])
-{
-#define NIGHT_STEP(n)	RGB565(rgb[0] * (n) / 255, rgb[1] * (n) / 255, rgb[2] * (n) / 255)
-	color_t c4 = NIGHT_STEP(255), c3 = NIGHT_STEP(176), c2 = NIGHT_STEP(112), c1 = NIGHT_STEP(56);
-#undef NIGHT_STEP
-	c->bg = c->pill_fg = RGB565(0, 0, 0);	// the pill's word on the brightest
-	c->fg = c->tx = c->warn = c->idle_fg = c4;
-	c->dim = c->rx = c->priv = c3;
-	c->line = c2;
-	c->idle = c->hint_bg = c1;
-	one_color(c);
-}
+// (its 176, 112 and 56 over 255, the ratios of the four reds; integer, rounded down). One color, so Home's elements are
+// in the text color, the live caller in RX's, and the highlight is reverse video
+enum { N_BG, N_C4, N_C3, N_C2, N_C1, N_COLORS };
+#define NIGHT_STEP(r, g, b, n)	RGB565((r) * (n) / 255, (g) * (n) / 255, (b) * (n) / 255)
+#define NIGHT_PAL(r, g, b)	{ RGB565(0, 0, 0), NIGHT_STEP(r, g, b, 255), NIGHT_STEP(r, g, b, 176), \
+	NIGHT_STEP(r, g, b, 112), NIGHT_STEP(r, g, b, 56) }
+static const color_t night_pals[][N_COLORS] = {
+	NIGHT_PAL(0, 255, 0), NIGHT_PAL(80, 140, 255), NIGHT_PAL(255, 230, 0), NIGHT_PAL(0, 230, 255), NIGHT_PAL(255, 96, 192),
+	NIGHT_PAL(255, 150, 0),
+};
+static const uint8_t night_map[ROLES] = {
+	ROLE(fg) = N_C4, ROLE(tx) = N_C4, ROLE(warn) = N_C4, ROLE(idle_fg) = N_C4,
+	ROLE(dim) = N_C3, ROLE(rx) = N_C3, ROLE(priv) = N_C3,
+	ROLE(line) = N_C2, ROLE(idle) = N_C1, ROLE(hint_bg) = N_C1,
+	// the pills' words (pill_fg, pill_dark_fg), strip_warn and focus_fg are the background, on the brightest
+	ROLE(strip_bg) = N_C4, ROLE(focus) = N_C4, ROLE(chnum) = N_C4,
+	ROLE(zone) = N_C4, ROLE(name) = N_C4, ROLE(talk) = N_C4, ROLE(caller) = N_C4, ROLE(dbm) = N_C4, ROLE(chip) = N_C3,
+	ROLE(caller_live) = N_C3,
+};
 
 // The Mono themes: one background and one text color and nothing else, for an eye that wants one hue and a bright
 // field (Mono Blue, the first, is DOS EDIT's). The pills, the focus row and the filled strip are reverse video. White
 // text needs a dark enough background: each one is at least 5:1 against it (bright yellow or cyan would be about 1.3:1)
-static void mono_colors(ui_colors_t *c, color_t back, color_t text)
-{
-	c->bg = c->pill_fg = c->idle_fg = back;
-	c->fg = c->dim = c->line = c->tx = c->rx = c->warn = text;
-	c->idle = c->priv = text;
-	c->hint_bg = back;		// text on it; a hint row in the text color would hide it
-	one_color(c);
-}
+enum { M_BACK, M_TEXT, M_COLORS };
+#define MONO_WHITE	RGB565(255, 255, 255)
+static const color_t mono_pals[][M_COLORS] = {
+	{ RGB565(0, 0, 170), MONO_WHITE },		// Mono Blue
+	{ RGB565(0, 100, 0), MONO_WHITE },		// Mono Green
+	{ RGB565(192, 192, 192), RGB565(0, 0, 0) },	// Mono Gray: black on light gray, as a DOS dialog
+	{ RGB565(0, 0, 0), MONO_WHITE },		// Mono Black
+	{ RGB565(190, 20, 120), MONO_WHITE },		// Mono Pink
+	{ RGB565(190, 70, 0), MONO_WHITE },		// Mono Orange
+	{ RGB565(130, 110, 0), MONO_WHITE },		// Mono Yellow: dark gold, so white text reads
+	{ RGB565(0, 110, 130), MONO_WHITE },		// Mono Cyan: teal, so white text reads
+};
+static const uint8_t mono_map[ROLES] = {
+	ROLE(fg) = M_TEXT, ROLE(dim) = M_TEXT, ROLE(line) = M_TEXT, ROLE(tx) = M_TEXT, ROLE(rx) = M_TEXT, ROLE(warn) = M_TEXT,
+	ROLE(idle) = M_TEXT, ROLE(priv) = M_TEXT,
+	// the words on the pills and the highlight are the background, and hint_bg is too: text goes on it, and a hint row
+	// in the text color would hide it
+	ROLE(strip_bg) = M_TEXT, ROLE(focus) = M_TEXT, ROLE(chnum) = M_TEXT,
+	ROLE(zone) = M_TEXT, ROLE(name) = M_TEXT, ROLE(talk) = M_TEXT, ROLE(chip) = M_TEXT, ROLE(caller) = M_TEXT,
+	ROLE(dbm) = M_TEXT, ROLE(caller_live) = M_TEXT,
+};
 
 // A code theme: Home's elements in the scheme's colors, and its own highlight
-static void code_colors(ui_colors_t *c, const code_pal_t *p)
-{
-	c->bg = p->bg;
-	c->fg = c->idle_fg = p->fg;
-	c->dim = c->idle = c->zone = p->dim;
-	c->line = p->line;
-	c->hint_bg = p->hint;
-	c->tx = p->tx;
-	c->rx = p->rx;
-	c->warn = p->warn;
-	c->focus = p->focus;
-	c->priv = c->name = p->name;
-	c->pill_fg = c->pill_dark_fg = p->bg;	// dark words on the bright pills and strip
-	c->talk = p->talk;
-	c->chip = p->chip;
-	c->caller = c->caller_live = p->caller;
-	c->dbm = c->chnum = p->num;
+#define C(c)	(offsetof(code_pal_t, c) / sizeof(color_t))
+static const uint8_t code_map[ROLES] = {
+	ROLE(bg) = C(bg), ROLE(fg) = C(fg), ROLE(idle_fg) = C(fg), ROLE(dim) = C(dim), ROLE(idle) = C(dim), ROLE(zone) = C(dim),
+	ROLE(line) = C(line), ROLE(hint_bg) = C(hint), ROLE(tx) = C(tx), ROLE(rx) = C(rx), ROLE(warn) = C(warn),
+	ROLE(focus) = C(focus), ROLE(priv) = C(name), ROLE(name) = C(name),
+	ROLE(pill_fg) = C(bg), ROLE(pill_dark_fg) = C(bg),	// dark words on the bright pills and strip
+	ROLE(talk) = C(talk), ROLE(chip) = C(chip), ROLE(caller) = C(caller), ROLE(caller_live) = C(caller),
+	ROLE(dbm) = C(num), ROLE(chnum) = C(num),
 	// The scheme's selection color is close to its background (Solarized's 1.15:1), so the selected row's text takes
 	// the signature color: the row stands out by its text
-	c->strip_bg = c->focus_fg = p->sig;
-	c->strip_warn = p->bg;
-}
+	ROLE(strip_bg) = C(sig), ROLE(focus_fg) = C(sig), ROLE(strip_warn) = C(bg),
+};
+#undef C
 
 bool ui_theme_extra_colors(uint8_t theme, ui_colors_t *c)
 {
+	const color_t *pal;
+	const uint8_t *map;
 	if (ui_theme_code(theme)) {
-		code_colors(c, &code_pals[theme - UI_THEME_MONOKAI]);
+		pal = &code_pals[theme - UI_THEME_MONOKAI].bg;
+		map = code_map;
 	} else if (theme >= UI_THEME_NIGHT_GREEN && theme < UI_THEME_MONO) {
-		static const uint8_t rgb[][3] = {
-			{ 0, 255, 0 }, { 80, 140, 255 }, { 255, 230, 0 }, { 0, 230, 255 }, { 255, 96, 192 }, { 255, 150, 0 },
-		};
-		night_color(c, rgb[theme - UI_THEME_NIGHT_GREEN]);
+		pal = night_pals[theme - UI_THEME_NIGHT_GREEN];
+		map = night_map;
 	} else if (theme >= UI_THEME_MONO && theme <= UI_THEME_MONO_CYAN) {
-		static const uint8_t rgb[][6] = {	// background, then text
-			{ 0, 0, 170, 255, 255, 255 },		// Mono Blue
-			{ 0, 100, 0, 255, 255, 255 },		// Mono Green
-			{ 192, 192, 192, 0, 0, 0 },		// Mono Gray: black on light gray, as a DOS dialog
-			{ 0, 0, 0, 255, 255, 255 },		// Mono Black
-			{ 190, 20, 120, 255, 255, 255 },	// Mono Pink
-			{ 190, 70, 0, 255, 255, 255 },		// Mono Orange
-			{ 130, 110, 0, 255, 255, 255 },		// Mono Yellow: dark gold, so white text reads
-			{ 0, 110, 130, 255, 255, 255 },		// Mono Cyan: teal, so white text reads
-		};
-		const uint8_t *m = rgb[theme - UI_THEME_MONO];
-		mono_colors(c, RGB565(m[0], m[1], m[2]), RGB565(m[3], m[4], m[5]));
+		pal = mono_pals[theme - UI_THEME_MONO];
+		map = mono_map;
 	} else {
 		return false;
 	}
+	color_t *out = &c->bg;	// the struct is colors only, so it is walked as a table of them
+	for (unsigned i = 0; i < ROLES; i++)
+		out[i] = pal[map[i]];
 	return true;
 }
 #endif
