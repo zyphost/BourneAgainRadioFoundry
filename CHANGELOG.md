@@ -14,6 +14,16 @@ repeated here.
 
 ## Unreleased
 
+### Call history while a call comes in
+
+2027-01-01.
+
+- With Settings > Display > **Call history** on, the callers heard before stay listed while someone talks on a DMR or
+  YSF channel. The one talking is in large letters in the channel name's place, and isn't listed twice.
+- A 160x128 display shows two callers under the call. To make room, the name is beside the callsign and the call's
+  details are beside the talkgroup or DG-ID, for as long as Call history is on. A 240x320 display keeps its layout and
+  shows up to five.
+
 ### Compact dual watch
 
 2027-01-01.

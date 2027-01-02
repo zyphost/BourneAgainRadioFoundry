@@ -1757,19 +1757,31 @@ static void sb_range_alts(sbuf_t *b, uint32_t dist_m, uint16_t bearing)
 #endif
 
 #if CONFIG_HOME_HISTORY
-// This fork's call history: Home's n-th caller of Recent, newest first, in the channel's mode. The newest caller's other
-// calls (to another talkgroup) are passed over. NULL past the last
-static const ui_recent_t *hist_get(bool ysf, int n)
+// This fork's call history: Home's n-th caller, newest first, in the channel's mode: while a call comes in, 0 is its caller
+// (not from here: NULL) and the rest are from Recent. Caller 0's other calls (to another talkgroup) are passed over. NULL
+// past the last
+static const ui_recent_t *hist_get(const radio_view_t *v, int n)
 {
-	const ui_recent_t *first = NULL;
+	bool ysf = v->ch.mode == RADIO_MODE_YSF, have = v->state == RS_RX && call_screen(v);
+	const char *name = "";
+	uint32_t src = v->dmr.call.src;
+#if CONFIG_YSF
+	if (ysf)
+		name = v->ysf.src;
+#endif
+	if (have)
+		n--;
 	for (uint8_t i = 0; i < ui_recent_count(); i++) {
 		const ui_recent_t *r = ui_recent_get(i);
 		if (r->out || ui_recent_ysf(r) != ysf)
 			continue;
-		if (first == NULL)
-			first = r;
-		else if (ysf ? strcmp(r->name, first->name) == 0 : r->src == first->src)
+		if (have && (ysf ? strcmp(r->name, name) == 0 : r->src == src))
 			continue;
+		if (!have) {
+			have = true;
+			name = r->name;
+			src = r->src;
+		}
 		if (n-- == 0)
 			return r;
 	}
@@ -1795,7 +1807,7 @@ static void hist_field(uint8_t id, sbuf_t *b, const theme_ctx_t *c)
 	const ui_state_t *s = c->s;
 	const radio_view_t *v = c->v;
 	int n = id == THEME_F_HIST_WHERE ? 0 : (id - THEME_F_HIST_WHO0) / 2;
-	const ui_recent_t *r = hist_get(v->ch.mode == RADIO_MODE_YSF, n);
+	const ui_recent_t *r = hist_get(v, n);
 	if (r == NULL)
 		return;
 	if (id != THEME_F_HIST_WHERE) {
@@ -2326,7 +2338,7 @@ uint32_t theme_flags(const radio_view_t *v, const ui_state_t *s)
 	THEME_FLAG(MON, squelch_held_open(v));
 #if CONFIG_HOME_HISTORY
 	bool ysf = v->ch.mode == RADIO_MODE_YSF;
-	THEME_FLAG(HISTORY, home_history && (ysf || (v->ch.mode == RADIO_MODE_DMR && v->dmr.active)) && hist_get(ysf, 1) != NULL);
+	THEME_FLAG(HISTORY, home_history && (ysf || (v->ch.mode == RADIO_MODE_DMR && v->dmr.active)) && hist_get(v, 1) != NULL);
 #endif
 #undef THEME_FLAG
 	return f;

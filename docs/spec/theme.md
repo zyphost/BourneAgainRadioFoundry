@@ -57,7 +57,8 @@ Containers nest at most four deep.
   `gauge` and the others in the registry's `[pred]`.
 - `panel = "<flag>"` is decided by the generator for each display, so an item a display can't show takes no room in its
   table. The flags are the display's (`mono`, `portrait`, `short`, `tall`, `big`, `narrow`) and what Home has room for
-  (`zone`, `zone_num`, `act`).
+  (`zone`, `zone_num`, `act`). `history` and `hist_short` are this fork's: the build has Home's call history, and a
+  display less than 150 px high has it with an activity area ([ui.md](ui.md) 2.9).
 
 An item takes two of each (`when2`, `panel2`), for instance from a component's use.
 

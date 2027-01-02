@@ -583,18 +583,26 @@ setting this fork had for it (`CONFIG_YSF_CALL_SCREEN`, `disp_flags` bit 2) is g
 ### 2.9 Call history
 
 With `CONFIG_HOME_HISTORY` and Settings > Display > Call history on (`UI_SET_HOME_HISTORY`, `disp_flags` bit 5), the
-single-channel Home of a DMR or YSF channel lists the callers heard before the last one while no call comes in, to
-follow a net. Off (the default), it shows the last call only.
+single-channel Home of a DMR or YSF channel lists the callers heard before the last one, to follow a net, also while a
+call comes in. Off (the default), it shows the last call only.
 
 - **The callers** (`hist_get`) come from Recent (`ui_recent_get`, up to 12, kept until the radio turns off): the
   calls heard, not the ones made, in the channel's mode. They are not limited to the channel. A YSF caller is in Recent
   once, and a DMR caller once for each talkgroup; the newest caller's other talkgroups are left out.
 - **The lines** are items of the theme's activity area, shown under the condition `history`: the setting is on and there
-  are two callers or more. With one caller, Home shows the last call as without the setting.
+  are two callers or more, a call's own caller counted. With one caller, Home shows the last call as without the
+  setting.
 - **Where the activity area has room**: the last caller in the detail font, how long ago at the right, and the
   talkgroup, "Private" or the distance before it where the caller's whole name leaves room. Then a small line for each
   earlier caller, newest first, down to the hint row: the name or callsign, and how long ago. A smaller area has the
   last caller in the small font too, and the smallest one line, the last caller's.
+- **While a call comes in**, its caller is the first one (`hist_get`), in the name line. The small lines of the callers
+  before it come under the call's own lines (the name, the talker alias, why it isn't played), as many as those leave
+  room for. A caller who talked before isn't listed again. Transmitting shows no history.
+- **A short display** (`hist_short`: less than 150 px high, with an activity area) makes room for them: the caller's
+  name is beside the callsign, cut where it doesn't fit, the talker alias takes one line, and the call's details are
+  beside where it goes, with the position only where it fits. Without the history condition the call has its usual
+  lines.
 - The fields (`hist_who0` to `hist_where`) and the condition are this fork's, numbered apart from upstream's in
   `core/ui/theme/registry.toml`. A build without the switch leaves the items out of its tables.
 - FM, P25 and NXDN calls are not in Recent, so those channels show no history. Large text's Home has no activity area.

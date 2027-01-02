@@ -67,5 +67,9 @@ MAXIMAL_SKIP += HOTSPOT_YSF
 # ... and Caller ID size, the same way: the maximal image ran 508 bytes past the app region after the 2026-12-31 sync
 MAXIMAL_VARS += CONFIG_BIG_CALLER=n
 MAXIMAL_SKIP += BIG_CALLER
+# ... and the hotspot screen's list of recent callers (about 800 B), the same way: with the call history under a call
+# coming in the maximal image ran 72 bytes past the app region (2027-01-01)
+MAXIMAL_VARS += CONFIG_HOTSPOT_HISTORY=n
+MAXIMAL_SKIP += HOTSPOT_HISTORY
 # the RF driver reports a synthesizer without lock (fd6818_lock_lost): the lock watch, with RX_EXT
 BOARD_SYNTH_LOCK := y
