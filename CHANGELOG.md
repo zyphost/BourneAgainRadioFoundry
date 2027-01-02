@@ -14,7 +14,7 @@ repeated here.
 
 ## Unreleased
 
-### Call history while a call comes in
+### Call history while a call comes in (#49)
 
 2027-01-01.
 
@@ -24,7 +24,7 @@ repeated here.
   details are beside the talkgroup or DG-ID, for as long as Call history is on. A 240x320 display keeps its layout and
   shows up to five.
 
-### Compact dual watch
+### Compact dual watch (#48)
 
 2027-01-01.
 
