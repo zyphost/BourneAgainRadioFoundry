@@ -14,7 +14,7 @@ repeated here.
 
 ## Unreleased
 
-### Compact dual watch
+### Compact dual watch (#48)
 
 2027-01-01.
 
