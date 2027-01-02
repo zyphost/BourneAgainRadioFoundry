@@ -254,6 +254,21 @@
     "HOME_HISTORY"
    ]
   },
+  "home_history_rx": {
+   "group": "calls",
+   "needs": [
+    "DMR",
+    "HOME_HISTORY"
+   ]
+  },
+  "home_history_ysf_rx": {
+   "group": "calls",
+   "needs": [
+    "DMR",
+    "YSF",
+    "HOME_HISTORY"
+   ]
+  },
   "rx_group_big": {
    "group": "calls",
    "needs": [

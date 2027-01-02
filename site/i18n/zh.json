@@ -421,6 +421,8 @@
  "screen.roaming": "中继台漫游",
  "screen.rx_group": "正在接收组呼",
  "screen.home_history": "主页，通话记录：最近的来电方",
+ "screen.home_history_rx": "通话记录：DMR 来电和之前的来电方",
+ "screen.home_history_ysf_rx": "通话记录：YSF 来电和之前的来电方",
  "screen.rx_group_big": "正在接收组呼，来电方大字显示",
  "screen.rx_private": "正在接收个呼",
  "screen.incoming-call": "来电",
