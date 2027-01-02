@@ -762,6 +762,18 @@
     "WATCH_SLOTS"
    ]
   },
+  "home_watch2_compact": {
+   "group": "home",
+   "needs": [
+    "WATCH_COMPACT"
+   ]
+  },
+  "home_watch2_compact_rx": {
+   "group": "home",
+   "needs": [
+    "WATCH_COMPACT"
+   ]
+  },
   "home_watch5_heard": {
    "group": "home",
    "needs": [
@@ -821,6 +833,12 @@
    "group": "channels",
    "needs": [
     "DUAL_WATCH"
+   ]
+  },
+  "dual_actions_compact": {
+   "group": "channels",
+   "needs": [
+    "WATCH_COMPACT"
    ]
   },
   "dual_actions_watch": {

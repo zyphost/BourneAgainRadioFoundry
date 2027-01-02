@@ -102,7 +102,7 @@ whole wait, and with a conversation on one channel it was seldom checked at all.
 
 <img src="screens/240x320/home_dual_busy.png" width="200" alt="Busy on A during the wait after a call on B">
 
-The status strip shows **DUAL** (amber) and the selected channel's mode (the radio's own mode alternates). The mode is the one the pane's channel is received in: AM for an FM channel or VFO in the air band on a radio that receives AM there ([airband-and-broadcast.md](../spec/airband-and-broadcast.md) 3), on the pane, in the strip and in the picker. It says RX while a call comes in on either pane. Every color comes with a word (P5).
+The status strip shows **W2** (amber; **DUAL** in a build without `CONFIG_WATCH_SLOTS`) and the selected channel's mode (the radio's own mode alternates). The mode is the one the pane's channel is received in: AM for an FM channel or VFO in the air band on a radio that receives AM there ([airband-and-broadcast.md](../spec/airband-and-broadcast.md) 3), on the pane, in the strip and in the picker. It says RX while a call comes in on either pane. Every color comes with a word (P5).
 
 **Large text** (Settings › Display): one line per channel, "A COUNTY DMR" / "B Metro DMR", as large as fits, the
 selected one marked with an arrow at its left, green while a call comes in on it. The line receiving a call has its letter in a filled box.
@@ -273,7 +273,7 @@ addition: `#` **6** Add slot. The rest of this section is for three to five.
   a second or two late.
 - **The wait after a call** works as in section 3, looking at the other slots in turn. Each one a look finds busy says
   **Busy**, and is played when the wait ends.
-- **The status strip** says **W3**, **W4** or **W5** where two slots say DUAL.
+- **The status strip** says **W3**, **W4** or **W5**, as it says W2 with two slots.
 
 ### 8.2 Keys
 
@@ -314,9 +314,9 @@ reads empty. A reading older than a pass plus the wait shows empty bars. The lis
 
 | Class | Row | Under the rows |
 |---|---|---|
-| 240x320, 240x320i10x5 | Two lines (44 px): line 1 the name in the 12x24 font and, while transmitting, the TX pill; line 2 in 8x16 the caller, target or frequency, the bars and the state. A 40 px box holds the number and the arrow | State line (Receiving on N, TALKING on N with the time, Talk back on N and back to M in 8s), then the last calls, up to four lines in all |
+| 240x320, 240x320i10x5 | Two lines (44 px): line 1 the name in the 12x24 font and, while transmitting, the TX pill; line 2 in 8x16 the caller, target or frequency, the bars and the state. A 40 px box holds the number and the arrow | State line (Receiving on N, TALKING on N with the time, Talk back on N and back to M in 8s), then the last calls, as many as fit (up to 10 are kept) |
 | 160x128, 160x120i5 | One 16 px row: arrow, number box, name (10 letters), six 2 px bars, state in the small font | The state line, or the selected slot's target and frequency, then the last calls. With five slots only one line fits: the state line, else the last call once there is one, else the selected slot's target and frequency |
-| 128x64 | One row in the small font | None |
+| 128x64 | One row in the small font | As on 160x128, in the lines left: three with two slots, none with five |
 
 The same form is used at every count, so rows don't move between W3 and W5. Large text (Settings > Display) draws one
 line per slot, as large as fits. Gallery: `home_watch3`, `home_watch5_heard`, `home_watch5_rx_busy`,
@@ -388,3 +388,26 @@ Two-slot budgets in section 6 are unchanged.
    TX. No PTT pill (owner, 2026-12-08).
 7. A radio with a second receiver alternates one receiver over three or more slots.
 8. A slot that can't be watched is dropped with a toast; fewer than two ends the watch.
+
+### 8.8 Two slots as the list (Compact dual watch)
+
+Settings > Talk > **Compact dual watch** (`UI_SET_WATCH_COMPACT`, off by default, `CONFIG_WATCH_COMPACT`) draws two slots
+as the list of 8.3, so the calls heard get the room of the two panes (owner, 2027-01-01). `ui_dual_list()` says whether
+dual watch is the list; the number of slots alone still says what the keys do.
+
+| | Two panes | Two slots as the list |
+|---|---|---|
+| Names, messages, picker | A and B | 1 and 2 |
+| **#** **1** | Talk on B (or A) | Next slot; during talk back, Back to slot N |
+| **#** **2**, **3** | Change A, Change B | Change slot 1, Change slot 2 |
+| **#** **5** | Stop, stay on A (or B) | Stop, stay on slot N. The next start has that channel as slot 1, as it has it as A |
+| Calls shown, 240x320i10x5 / 240x320 / 160x128 / 128x64 | 3 / 5 / 1 / 0 | 9 / 10 / 4 / 2 |
+| Two receivers, a call on each | Receiving on both, the second muted | RX on both rows, Receiving on the one played. Each row's bars are its call's strength over -120 dBm |
+| The hint after a call on the other channel | # 1 talk on B, for 10 s | # options (the row says how long ago) |
+
+Left and Right, Up / Down and the A/B key do what they do with the panes. Large text draws the two names as before.
+Turned on or off while dual watch runs, it changes Home at once. Gallery: `home_watch2_compact`,
+`home_watch2_compact_rx`, `dual_actions_compact`.
+
+<img src="screens/240x320/home_watch2_compact.png" width="200" alt="Two slots as the list, with the last calls">
+<img src="screens/160x128/home_watch2_compact.png" width="200" alt="The same on a 160x128 display">

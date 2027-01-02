@@ -80,7 +80,8 @@ VFO. It is two frequencies, not the two timeslots of one DMR frequency.
    (in a zone of one channel: the first channel of the next zone, or the VFO). Later it starts with the last B. Two
    presses are all it takes. Holding the **A/B** key does the same.
 
-Home shows both channels, A over B, and "DUAL" in the status strip.
+Home shows both channels, A over B, and "W2" in the status strip: two channels are watched. A radio built without more
+slots says "DUAL" there. To see more of the last calls, turn on [Compact dual watch](#compact-dual-watch).
 
 If dual watch is on when you switch the radio off, it starts again when you switch it on. The radio also keeps the
 last B when you switch it off. It is found again by its channel number: in A's zone first, then in
@@ -244,6 +245,17 @@ where you put the selection. The hint row says "# 1 back to N".
 If a codeplug write removes a slot's channel, the slot is dropped, Home says "Slot dropped" with the channel's name,
 and the watch goes on with the others. A radio with a second receiver still uses one receiver for three or more slots,
 so a call can be missed while it is on another slot.
+
+### Compact dual watch
+
+Settings > Talk > **Compact dual watch** (off by default) shows two channels as the list above: a row for each, and the
+last calls heard in the room left. That is about nine calls on a 240x320 display and four on a 160x128 one, where the
+two panes leave room for three and one. The smallest displays (128x64) show two calls.
+
+- The channels are **1** and **2** instead of A and B, also in the messages and the **#** actions.
+- The keys do what they do with the two panes. **Left** selects 1 and **Right** selects 2 (on a radio with an **A/B**
+  key they still change the zone). **#** **2** changes slot 1 and **#** **3** changes slot 2.
+- It changes nothing with three or more slots, and with **Large text** on the two names still fill the screen.
 
 ### Stop it
 

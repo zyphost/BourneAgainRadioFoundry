@@ -90,6 +90,7 @@ is `tools/bringup.py list --radio <id>`.
 | `scan` | not recorded | pass (seed) | not recorded | not recorded | not recorded | partial, needs re-run | pass, needs re-run | fail | pass, needs re-run | partial, needs re-run | not recorded |
 | `dual_watch` | not recorded | pass (seed) | not recorded | not recorded | not recorded | partial, needs re-run | partial, needs re-run | partial, needs re-run | partial, needs re-run | ✕ | not recorded |
 | `watch_slots` | not recorded | off | not recorded | not recorded | not recorded | not recorded | off | not recorded | off | ✕ | not recorded |
+| `watch_compact` | not recorded | off | not recorded | not recorded | not recorded | not recorded | off | not recorded | off | ✕ | not recorded |
 | `beep` | not recorded | not recorded | not recorded | not recorded | not recorded | partial, needs re-run | partial, needs re-run | fail | fail | partial, needs re-run | not recorded |
 | `signaling_tones` | not recorded | not recorded | not recorded | not recorded | off | not recorded | not recorded | not recorded | off | not recorded | not recorded |
 | `vibrate` | off | ✕ | not recorded | ✕ | ✕ | ✕ | ✕ | off | ✕ | ✕ | not written |
@@ -305,6 +306,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `SCAN` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | `DUAL_WATCH` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ✕ | ● |
 | `WATCH_SLOTS` | ● | ○ | ● | ● | ● | ● | ○ | ● | ○ | ✕ | ● |
+| `WATCH_COMPACT` | ● | ○ | ● | ● | ● | ● | ○ | ● | ○ | ✕ | ● |
 | `BEEP` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | `SIG_TONES` | ● | ● | ● | ● | ○ | ● | ● | ● | ○ | ● | ● |
 | `FM_TX_TONES` | ● | ● | ● | ● | … | ● | ● | ● | ● | ● | ● |
@@ -397,6 +399,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | Scan, band scan, dual watch, nuisance delete | `SCAN` | 25,640 | 24,204 |  |
 | Dual watch: A and B in any zone or the VFO, PTT on the selected one, its screens, talk back | `DUAL_WATCH` | 20,876 | 20,640 | Needs `SCAN`. Without it, only the debug link's dual watch (two channels of one zone). |
 | Watch slots: dual watch on up to five channels, the list Home, `#` actions, talk back return | `WATCH_SLOTS` | — | — | This fork's. DM-32UV 10,180, RT3S 9,968 (not measured on the two columns' radios). RAM: DM-32UV 2,240 B, RT3S 2,024 B. Switch on vs off with GCC 13.3 (csky GCC 14.2 for the DM-32UV) at 8dc841dc. Needs `DUAL_WATCH`. Off: two channels, as upstream's ([dual-watch.md](ux/dual-watch.md) 8) |
+| Compact dual watch: two slots as the list, Settings > Talk | `WATCH_COMPACT` | — | — | This fork's. DM-32UV 172, RT3S 192 (not measured on the two columns' radios). RAM: DM-32UV 336 B, RT3S none. Switch on vs off with GCC 15. Needs `WATCH_SLOTS`. Off: no row, two slots are the two panes ([dual-watch.md](ux/dual-watch.md) 8.8) |
 | GPS clock: the date and time above item 1 of the OK menu, Settings > Location > Time offset | `GPS_CLOCK` | — | — | This fork's. DM-32UV 844, RT3S 764. RAM: DM-32UV 40 B, RT3S 48 B. Switch on vs off with GCC 13.3 (csky GCC 14.2 for the DM-32UV), 2026-12-09. Needs `GPS`. Off: no clock line and no Time offset row |
 | Beeps and alert tones | `BEEP` | 8,036 | 2,700 |  |
 | Signaling tone chains (Settings > Signaling tones) | `SIG_TONES` | 5,340 | 5,748* | Needs `BEEP` |

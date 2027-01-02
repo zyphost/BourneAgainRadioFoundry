@@ -1613,6 +1613,11 @@ msgid "Talking on A"
 msgstr "Hablando en A"
 
 #: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_ANOTHER_SLOT_HAS_IT"
+msgid "{Another slot has it: pick another|Another slot has it}"
+msgstr "{Ya está en otra posición: elige otro|Ya está en otra posición}"
+
+#: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_B_IS_CURRENT"
 msgid "B is the channel you are on: pick another"
 msgstr "B es el canal actual: elige otro"
@@ -1671,11 +1676,6 @@ msgstr "{Todos los canales de esta zona están en uso|Ningún canal libre aquí}
 msgctxt "DUAL_TOAST_ADDED_SLOT"
 msgid "Added slot "
 msgstr "Posición añadida: "
-
-#: core/ui/ui_dual.c
-msgctxt "DUAL_TOAST_ANOTHER_SLOT_HAS_IT"
-msgid "{Another slot has it: pick another|Another slot has it}"
-msgstr "{Ya está en otra posición: elige otro|Ya está en otra posición}"
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_THAT_IS_A"
@@ -1808,14 +1808,14 @@ msgid "Next slot"
 msgstr "Siguiente posición"
 
 #: core/ui/ui_dual.c
-msgctxt "DUAL_ROW_CHANGE_SLOT"
-msgid "Change slot "
-msgstr "Cambiar posición "
-
-#: core/ui/ui_dual.c
 msgctxt "DUAL_ROW_REMOVE_SLOT"
 msgid "Remove slot "
 msgstr "Quitar posición "
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_ROW_CHANGE_SLOT"
+msgid "Change slot "
+msgstr "Cambiar posición "
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_ROW_STOP_ON_SLOT"
@@ -4911,6 +4911,11 @@ msgstr "Retardo doble escucha"
 msgctxt "SET_LABEL_UP_DOWN_SELECTS_SLOT"
 msgid "Up/Down selects slot"
 msgstr "Arr/Ab: posición"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_COMPACT_DUAL_WATCH"
+msgid "Compact dual watch"
+msgstr "Doble escucha compacta"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_SFR_RECEIVE"

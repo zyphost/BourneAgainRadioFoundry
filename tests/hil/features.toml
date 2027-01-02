@@ -262,6 +262,12 @@ spec = "docs/spec/radio-features.md"
 switch = "WATCH_SLOTS"
 spec = "docs/spec/radio-features.md"
 
+[feature.watch_compact]
+switch = "WATCH_COMPACT"
+spec = "docs/ux/dual-watch.md"
+source = ["core/ui/ui_watch.c", "core/ui/ui_dual.c", "core/ui/ui_screens.c"]
+manual = ["Turn Compact dual watch on and start dual watch: check that the two channels are rows 1 and 2, that the strip says W2, that each row's bars follow a signal on its channel, and that the last calls are listed under them."]
+
 [feature.beep]
 switch = "BEEP"
 spec = "docs/spec/radio-features.md"

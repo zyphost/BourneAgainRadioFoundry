@@ -490,6 +490,7 @@ static inline void settings_set_tones_off(settings_t *s, uint8_t off)
 #define SETTINGS_RX_LEVEL_MASK		0x07u	// settings_t.rx_audio bits 0-2: the leveling choice
 #define SETTINGS_RX_EQ_SHIFT		3	// bits 3-5: the EQ preset (SETTINGS_RX_LEVEL_MASK wide)
 #define SETTINGS_WATCH_UPDOWN_SLOT	0x01u	// Up/Down selects slot: a short press selects the slot above or below
+#define SETTINGS_WATCH_COMPACT		0x02u	// Compact dual watch: two slots shown as the list (CONFIG_WATCH_COMPACT)
 
 // The vocoder's mic options in settings_t.accent bits 6-7: no byte was left for them, and a record from before reads
 // as 0, noise reduction on and AGC off

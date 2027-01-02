@@ -88,6 +88,7 @@
 //                       (ui_svc.h UI_SET_SAVER..UI_SET_SAVER_DENSITY)
 //   bigcaller:small|large  Settings > Display > Caller ID size, as stored
 //   history:on|off      Settings > Display > Call history, as stored (CONFIG_HOME_HISTORY builds)
+//   compact:on|off      Settings > Talk > Compact dual watch, as stored (CONFIG_WATCH_COMPACT builds)
 //   hswake:on|off       Settings > Display > Wake on hotspot call, as stored (CONFIG_HOTSPOT_WAKE builds)
 //   savertime:<code>    Settings > Display > Screensaver time, as stored: 0 no limit, 1 5 min, 2 15 min, 3 30 min
 //   clock:DDMMYY,HHMMSS|none   the UTC date and time the GPS gives (CONFIG_GPS_CLOCK), none by default
@@ -3719,6 +3720,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 		ui_svc_setting_set((ui_setting_t)id, 0);
 	ui_svc_setting_set(UI_SET_SAVER_TIME, 0);
 	ui_svc_setting_set(UI_SET_WATCH_UPDOWN, 0);
+	ui_svc_setting_set(UI_SET_WATCH_COMPACT, 0);
 	ui_svc_setting_set(UI_SET_VOICE_LEVELING, 0);
 	ui_svc_setting_set(UI_SET_VOICE_EQ, 0);
 	ui_svc_setting_set(UI_SET_TIME_OFFSET, 0);
@@ -5211,6 +5213,17 @@ static bool run_token(char *t, char *err, size_t len)
 		}
 		ui_svc_setting_set(UI_SET_HOME_HISTORY, v);
 		ui_apply_setting(UI_SET_HOME_HISTORY, v);
+		advance(200);
+		return true;
+	}
+	if (strcmp(t, "compact") == 0 && arg != NULL) {	// Compact dual watch on or off, stored, then applied
+		int v = strcmp(arg, "on") == 0 ? 1 : strcmp(arg, "off") == 0 ? 0 : -1;
+		if (v < 0) {
+			snprintf(err, len, "compact: expected on or off, got %s", arg);
+			return false;
+		}
+		ui_svc_setting_set(UI_SET_WATCH_COMPACT, v);
+		ui_apply_setting(UI_SET_WATCH_COMPACT, v);
 		advance(200);
 		return true;
 	}

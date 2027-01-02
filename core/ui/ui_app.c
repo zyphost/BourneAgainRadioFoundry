@@ -2235,6 +2235,9 @@ void ui_app_init(const radio_view_t *v)
 		ui_apply_setting(ui_ids[i], ui_svc_setting_get(ui_ids[i]));
 	ui_apply_setting(UI_SET_RX_DIM, ui_svc_setting_get(UI_SET_RX_DIM));	// this fork's (hal_display_t.set_backlight_rx_dim)
 	ui_apply_setting(UI_SET_WATCH_UPDOWN, ui_svc_setting_get(UI_SET_WATCH_UPDOWN));	// this fork's
+#if CONFIG_WATCH_COMPACT
+	ui_apply_setting(UI_SET_WATCH_COMPACT, ui_svc_setting_get(UI_SET_WATCH_COMPACT));	// this fork's
+#endif
 #if CONFIG_BIG_CALLER
 	ui_apply_setting(UI_SET_BIG_CALLER, ui_svc_setting_get(UI_SET_BIG_CALLER));	// this fork's
 #endif
@@ -2337,6 +2340,9 @@ void ui_apply_setting(uint8_t id, int32_t v)
 		break;
 	case UI_SET_UPDOWN_HOME: ui_st.updown = (uint8_t)(v >= 0 && v <= 2 ? v : 0); break;
 	case UI_SET_WATCH_UPDOWN: ui_st.watch_updown = CONFIG_WATCH_SLOTS && v == 1; break;
+#if CONFIG_WATCH_COMPACT
+	case UI_SET_WATCH_COMPACT: ui_st.dual.compact = v == 1; break;
+#endif
 	case UI_SET_LABEL_FIRST: ui_st.label_first = v != 0; break;
 	case UI_SET_LOW_BATTERY:
 		ui_st.low_batt_pct = (uint8_t)(v >= 0 && v <= 50 ? v : 15);

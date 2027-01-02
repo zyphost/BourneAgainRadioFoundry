@@ -565,12 +565,12 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 		mw = mode;
 	int lx = gfx_text(f, x, ty, mw, sfg);
 #if CONFIG_DUAL_WATCH
-	const char *dw = TR(TOP_CHIP_DUAL, "DUAL");
 #if CONFIG_WATCH_SLOTS
-	// Three or more slots: their count. Not translated, like the PTT, TX and MON chips: short in every language
-	static const char *const wn[] = { "W3", "W4", "W5" };
-	if (s->dual.n > 2 && s->dual.n - 3u < sizeof wn / sizeof wn[0])
-		dw = wn[s->dual.n - 3u];
+	// The number of slots. Not translated, like the PTT, TX and MON chips: short in every language
+	static const char *const wn[] = { "W2", "W3", "W4", "W5" };
+	const char *dw = wn[s->dual.n > 2 && s->dual.n <= 5 ? s->dual.n - 2 : 0];
+#else
+	const char *dw = TR(TOP_CHIP_DUAL, "DUAL");
 #endif
 	if (s->dual.on && !v->aprs_tx && strip_fits(f, lx, rx, dw))
 		lx = gfx_text(f, lx + f->w, ty, dw, swarn);
@@ -2491,12 +2491,12 @@ static int dual_pill_w(const char *word)
 // The channel number's font next to a name in f: medium beside the large font, else the name's
 static const font_t *dual_num_font(const font_t *f) { return f == ui_layout.large ? ui_layout.medium : f; }
 
-// Slot i's tag: its letter, with more slots its number
+// Slot i's tag: its letter, in the list of slots its number
 const char *ui_dual_tag(const ui_dual_t *d, int i)
 {
 #if CONFIG_WATCH_SLOTS
 	static const char *const num[] = { "1", "2", "3", "4", "5" };
-	if (d->n > 2 && i < (int)(sizeof num / sizeof num[0]))
+	if (ui_dual_list(d) && i < (int)(sizeof num / sizeof num[0]))
 		return num[i];
 #else
 	(void)d;
@@ -2996,7 +2996,7 @@ static const char *dual_hint(const radio_view_t *v, const ui_state_t *s)
 		return TR(LOCK_HINT_HOLD_STAR, TEXT_ALT_OPEN "Keys locked: hold * to unlock"
 			TEXT_ALT_NEXT "Locked: hold * to unlock" TEXT_ALT_CLOSE);
 #if CONFIG_WATCH_SLOTS
-	if (d->n > 2)	// # 1 is the next slot; during talk back, the way back
+	if (ui_dual_list(d))	// # 1 is the next slot; during talk back, the way back
 		return ui_watch_hint(s);
 #endif
 	// Talk back on the channel a call came in on: the way back now
@@ -3054,8 +3054,8 @@ void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
 	if (s->large_text) {
 		dual_large(v, s);
 #if CONFIG_WATCH_SLOTS
-	} else if (s->dual.n > 2) {
-		ui_draw_home_watch(v, s);	// three or more slots: the list
+	} else if (ui_dual_list(&s->dual)) {
+		ui_draw_home_watch(v, s);	// three or more slots, or two with Compact dual watch on: the list
 #endif
 	} else {
 		int top = L->strip_h, gap = gfx_height() >= UI_TALL_PX ? 6 : 2, pad;

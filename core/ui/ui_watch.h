@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The Bourne Again RadioFoundry Authors
-// The list Home of watch slots (CONFIG_WATCH_SLOTS, docs/ux/dual-watch.md): with three to five slots Home lists them
-// all in slot order, one row a slot (two lines on tall displays), each with its number, name, signal bars and state,
+// The list Home of watch slots (CONFIG_WATCH_SLOTS, docs/ux/dual-watch.md): with three to five slots, and with
+// two when Compact dual watch is on, Home lists them all in slot order, one row a slot (two lines on tall displays), each with its number, name, signal bars and state,
 // then the state line and the last calls where there is room. Two slots keep the two panes (ui_screens.c)
 #ifndef UI_WATCH_H
 #define UI_WATCH_H

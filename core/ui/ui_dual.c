@@ -113,6 +113,13 @@ static uint8_t slots(void)
 #else
 #define MANY()	false
 #endif
+// Numbered in words as in the list (ui_dual_list): also two with Compact dual watch on. The keys go by MANY()
+#define NUMBERED()	ui_dual_list(dual())
+#if CONFIG_WATCH_COMPACT
+#define COMPACT()	(dual()->compact)
+#else
+#define COMPACT()	false
+#endif
 
 void ui_dual_reset(void)
 {
@@ -745,7 +752,7 @@ static void toast_dropped(uint8_t gone, const char *name)
 static void toast_talking(uint8_t i)
 {
 #if CONFIG_WATCH_SLOTS
-	if (MANY()) {
+	if (NUMBERED()) {
 		toast_slot(TR(DUAL_TOAST_TALKING_ON_SLOT, "Talking on slot "), i, NULL);
 		return;
 	}
@@ -824,7 +831,13 @@ bool ui_dual_start(const ui_dual_ref_t *b)
 	else if (ref_same(&ref[0], &ref[1]) && !b_default(&ref[0], &ref[1]))
 		ref[1] = ref[0];
 	if (ref_same(&ref[0], &ref[1])) {
-		ui_toast(TR(DUAL_TOAST_B_IS_CURRENT, "B is the channel you are on: pick another"));
+#if CONFIG_WATCH_COMPACT
+		if (COMPACT())
+			ui_toast(TR(DUAL_TOAST_ANOTHER_SLOT_HAS_IT, TEXT_ALT_OPEN "Another slot has it: pick another"
+				    TEXT_ALT_NEXT "Another slot has it" TEXT_ALT_CLOSE));
+		else
+#endif
+			ui_toast(TR(DUAL_TOAST_B_IS_CURRENT, "B is the channel you are on: pick another"));
 		ref[0] = keep[0];
 		ref[1] = keep[1];
 		return false;
@@ -862,15 +875,17 @@ static void stop(bool asked)
 	d->on = false;
 	d->back_to = UI_DUAL_NONE;
 #if CONFIG_WATCH_SLOTS
+	if (NUMBERED())
+		toast_slot(TR(DUAL_TOAST_OFF_ON_SLOT, "Dual watch off: on slot "), d->sel, NULL);
+	else
+#endif
+		ui_toast(d->sel ? TR(DUAL_TOAST_OFF_ON_B, "Dual watch off: on B") :
+			TR(DUAL_TOAST_OFF_ON_A, "Dual watch off: on A"));
 	if (MANY()) {
 		// The slots keep their order and the selection: a start puts the radio's channel back in that slot
-		toast_slot(TR(DUAL_TOAST_OFF_ON_SLOT, "Dual watch off: on slot "), d->sel, NULL);
 		state_save();
 		return;
 	}
-#endif
-	ui_toast(d->sel ? TR(DUAL_TOAST_OFF_ON_B, "Dual watch off: on B") :
-		TR(DUAL_TOAST_OFF_ON_A, "Dual watch off: on A"));
 	if (d->sel) {
 		// The radio stays on B: the next start has it as A and the old A as B, the same pair
 		ui_dual_ref_t t = ref[0];
@@ -941,7 +956,7 @@ static void talk_back(ui_dual_t *d, uint8_t pane, uint32_t now)
 	d->back_to = from;
 	d->back_ms = now + TALK_BACK_MS;
 #if CONFIG_WATCH_SLOTS
-	if (MANY()) {
+	if (NUMBERED()) {
 		toast_slot(TR(DUAL_TOAST_TALK_BACK_ON_SLOT, "Talk back on slot "), pane, NULL);
 		return;
 	}
@@ -1083,7 +1098,7 @@ static bool set_pane(uint8_t pane, const ui_dual_ref_t *r)
 		return ui_dual_start(r);
 	if (taken(r, pane)) {
 #if CONFIG_WATCH_SLOTS
-		if (MANY()) {
+		if (NUMBERED()) {
 			ui_toast(TR(DUAL_TOAST_ANOTHER_SLOT_HAS_IT, TEXT_ALT_OPEN "Another slot has it: pick another"
 				    TEXT_ALT_NEXT "Another slot has it" TEXT_ALT_CLOSE));
 			return false;
@@ -1109,7 +1124,7 @@ static bool set_pane(uint8_t pane, const ui_dual_ref_t *r)
 static void toast_none_here(uint16_t zi, bool step)
 {
 #if CONFIG_WATCH_SLOTS
-	if (MANY()) {
+	if (NUMBERED()) {
 		uint16_t left = 0;	// channels no slot has: skipped because they can't be watched
 		for (uint16_t i = 0; i < z->count; i++) {
 			ui_dual_ref_t r = { false, zi, i };
@@ -1278,7 +1293,7 @@ static bool zone_enter_first(uint16_t zi)
 		return false;
 	sbuf_t b;	// the name first: set_pane reads zones into ui_tmp_zone
 	sb_init(&b, msg, sizeof msg);
-	sb_str(&b, MANY() ? TR(ZONE_TOAST_ZONE, "Zone: ") : d->sel ? TR(DUAL_TOAST_B_ZONE, "B zone: ") :
+	sb_str(&b, NUMBERED() ? TR(ZONE_TOAST_ZONE, "Zone: ") : d->sel ? TR(DUAL_TOAST_B_ZONE, "B zone: ") :
 		TR(DUAL_TOAST_A_ZONE, "A zone: "));
 	sb_str(&b, z->name);
 	if (ref_same(&r, &ref[d->sel]) || set_pane(d->sel, &r))
@@ -1820,7 +1835,7 @@ bool ui_dual_vfo_key(void)
 		if (!set_pane(sel, &vfo))
 			return true;
 #if CONFIG_WATCH_SLOTS
-		if (MANY()) {
+		if (NUMBERED()) {
 			toast_slot(TR(DUAL_TOAST_VFO_FOR_SLOT, "VFO for slot "), sel, NULL);
 			return true;
 		}
@@ -1976,13 +1991,20 @@ __attribute__((noinline)) bool ui_dual_tick(const radio_view_t *v, uint32_t now)
 		p->heard = x->heard;
 		p->rssi_dbm = x->rssi_dbm;
 #if CONFIG_WATCH_SLOTS
-		// Three or more slots: the slot's last reading, for the list Home's bars. Redrawn when its bars change; the
+		// The list: the slot's last reading, for the list Home's bars. Redrawn when its bars change; the
 		// refresh once a second shows a reading going stale (ui_watch_stale)
-		if (MANY()) {
+		if (NUMBERED()) {
 			int16_t lvl = 0, fl = 0;
 			uint32_t age = 0;
 			if (!ui_svc_dual_level(i, &lvl, &fl, &age))
 				lvl = fl = 0;
+			// Two receivers: the core reads no levels while each stays on its channel. A call's own strength, from
+			// where the RX meter starts
+			if (d->both) {
+				lvl = x->active ? x->rssi_dbm : 0;
+				fl = -120;
+				age = 0;
+			}
 			if (ui_watch_bars(lvl, fl) != ui_watch_bars(p->lvl_dbm, p->floor_dbm))
 				dirty = true;
 			p->lvl_dbm = lvl;
@@ -2044,12 +2066,12 @@ static void pane_value(sbuf_t *b, uint8_t i)
 		sb_str(b, TEXT_ALT_NEXT);
 		sb_str(b, p->name);
 #if CONFIG_WATCH_SLOTS
-		// With more slots the rows say "Change slot 3": the number alone last, so the label stays whole on a narrow
+		// In the list the rows say "Change slot 3": the number alone last, so the label stays whole on a narrow
 		// display. Only where the item's value holds all three (a 16-letter name past channel 999 doesn't)
 		size_t digits = 1;
 		for (uint32_t n = p->number; n >= 10u; n /= 10u)
 			digits++;
-		if (MANY() && 2u * (digits + strlen(p->name)) + 6u <= sizeof ((ui_item_t *)0)->value) {
+		if (NUMBERED() && 2u * (digits + strlen(p->name)) + 6u <= sizeof ((ui_item_t *)0)->value) {
 			sb_str(b, TEXT_ALT_NEXT);
 			sb_u32(b, p->number, 1);
 		}
@@ -2067,7 +2089,7 @@ static void actions_item(uint16_t i, ui_item_t *it)
 	sb_init(&vb, it->value, sizeof it->value);
 	item_num_set(it, (uint16_t)(i + 1u));
 #if CONFIG_WATCH_SLOTS
-	if (MANY()) {
+	if (NUMBERED()) {
 		uint8_t next = (uint8_t)((d->sel + 1u) % slots());
 		switch (i) {
 		case DA_SELECT:
@@ -2080,15 +2102,20 @@ static void actions_item(uint16_t i, ui_item_t *it)
 			sb_str(&b, TR(DUAL_ROW_NEXT_SLOT, "Next slot"));
 			pane_value(&vb, next);
 			return;
-		case DA_CHANGE_A:
-			sb_str(&b, TR(DUAL_ROW_CHANGE_SLOT, "Change slot "));
-			sb_u32(&b, d->sel + 1u, 1);
-			pane_value(&vb, d->sel);
-			return;
 		case DA_CHANGE_B:
-			sb_str(&b, TR(DUAL_ROW_REMOVE_SLOT, "Remove slot "));
-			sb_u32(&b, d->sel + 1u, 1);
+			if (MANY()) {
+				sb_str(&b, TR(DUAL_ROW_REMOVE_SLOT, "Remove slot "));
+				sb_u32(&b, d->sel + 1u, 1);
+				return;
+			}
+			// fall through - two slots: a row to change each
+		case DA_CHANGE_A: {
+			uint8_t at = MANY() ? d->sel : i == DA_CHANGE_B;
+			sb_str(&b, TR(DUAL_ROW_CHANGE_SLOT, "Change slot "));
+			sb_u32(&b, at + 1u, 1);
+			pane_value(&vb, at);
 			return;
+		}
 		case DA_STOP:
 			sb_str(&b, TR(DUAL_ROW_STOP_ON_SLOT, "Stop, stay on slot "));
 			sb_u32(&b, d->sel + 1u, 1);
@@ -2273,7 +2300,7 @@ static void pick_item(uint16_t i, ui_item_t *it)
 			owner = 0;
 	}
 	if (owner != UI_DUAL_NONE) {
-		if (MANY() && d->on)
+		if (d->on ? NUMBERED() : COMPACT())
 			sb_u32(&b, owner + 1u, 1);
 		else
 			sb_str(&b, owner ? "B" : "A");
@@ -2307,10 +2334,10 @@ static void pick_select(uint16_t i, bool hold)
 	set_pane(pane, &r);
 }
 
-// The pane's letter, with more slots its number (as Home tags it, while the watch runs)
+// The pane's letter or number, as Home tags it; before a start a letter, or with Compact dual watch on a number
 static const char *pane_tag(uint8_t pane)
 {
-	return dual()->on ? ui_dual_tag(dual(), pane) : pane ? "B" : "A";
+	return dual()->on || COMPACT() ? ui_dual_tag(dual(), pane) : pane ? "B" : "A";
 }
 
 static const char *pick_title(void)

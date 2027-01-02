@@ -7333,6 +7333,10 @@ static const set_item_t s_talk[] = {
 	TOGGLE(TRN(SET_LABEL_UP_DOWN_SELECTS_SLOT, "Up/Down selects slot"), "dual watch keys slot channel",
 		UI_SET_WATCH_UPDOWN),
 #endif
+#if CONFIG_WATCH_COMPACT
+	TOGGLE(TRN(SET_LABEL_COMPACT_DUAL_WATCH, "Compact dual watch"), "two channels list slots calls history",
+		UI_SET_WATCH_COMPACT),
+#endif
 #if CONFIG_SFR
 	LIST(TRN(SET_LABEL_SFR_RECEIVE, "SFR receive"), "single frequency repeater both copies dual-path rx",
 		UI_SET_SFR_RX, v_sfrrx, n_sfrrx),

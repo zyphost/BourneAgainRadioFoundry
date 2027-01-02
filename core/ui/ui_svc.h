@@ -573,6 +573,7 @@ typedef enum {
 	UI_SET_BIG_CALLER,	// Caller ID size 0 Small, 1 Large (Settings > Display; settings_t.disp_flags bit 1, CONFIG_BIG_CALLER)
 	UI_SET_HOME_HISTORY,	// Call history 0 / 1 (Settings > Display; settings_t.disp_flags bit 5, CONFIG_HOME_HISTORY)
 	UI_SET_HOTSPOT_WAKE,	// Wake on hotspot call 0 / 1 (Settings > Display; settings_t.disp_flags bit 6, CONFIG_HOTSPOT_WAKE)
+	UI_SET_WATCH_COMPACT,	// Compact dual watch 0 / 1 (Settings > Talk; settings_t.watch_flags bit 1, CONFIG_WATCH_COMPACT)
 	UI_SET_COUNT
 } ui_setting_t;
 

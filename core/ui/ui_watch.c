@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The Bourne Again RadioFoundry Authors
-// The list Home of three to five watch slots (ui_watch.h). One form at every count, so the rows stay put as slots come
+// The list Home of watch slots (ui_watch.h). One form at every count, so the rows stay put as slots come
 // and go: two lines a slot where five of them fit (the name, then the talk target, the bars and the state), else one
 // line in the medium font, else one in the small font
 #include "ui_watch.h"
@@ -443,16 +443,12 @@ __attribute__((noinline)) void ui_draw_home_watch(const radio_view_t *v, const u
 			row_one(v, s, i, y, &fm, lit);
 		}
 	}
-	// Nothing under rows of the small font (the smallest displays)
-	if (fm.rf == sm)
-		return;
 	y += two ? 2 : 1;
 #if CONFIG_BIG_CALLER
 	if (ui_dual_big_caller(v, s, y, L->hint_y - y))
 		return;		// the caller at Caller ID size Large in the room of the lines under the rows
 #endif
-	int lines = (L->hint_y - y) / sm->h;
-	under(v, s, y, two && lines > 4 ? 4 : lines, two);
+	under(v, s, y, (L->hint_y - y) / sm->h, two);
 }
 
 const char *ui_watch_hint(const ui_state_t *s)

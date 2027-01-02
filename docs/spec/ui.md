@@ -849,6 +849,7 @@ A zone share offer's banner has no timer (`ui_banner_t.hold`): it stays over eve
 | `CONFIG_HOME_HISTORY` | = DMR | this fork's Call history (2.9) is left out: no Display row, the last call only. The setting stays stored |
 | `CONFIG_HOTSPOT_HISTORY` | = HOTSPOT | this fork's list of the hotspot's recent callers (2.10) is left out: the hotspot screen shows the last call only |
 | `CONFIG_HOTSPOT_WAKE` | = HOTSPOT | this fork's Wake on hotspot call (2.11) is left out: no Display row, a hotspot call doesn't light the screen. The setting stays stored |
+| `CONFIG_WATCH_COMPACT` | = WATCH_SLOTS | this fork's Compact dual watch ([dual-watch.md](../ux/dual-watch.md) 8.8) is left out: no Talk row, two slots are always the two panes. The setting stays stored |
 
 Screens for features that are off (`CONFIG_DMR`, `CONFIG_HOTSPOT`, `CONFIG_VFO`, `CONFIG_SCAN`, data features) are
 left out or dimmed with the feature. Some radios' default images have only a few KB free (`docs/feature-matrix.md`); the UI was about 50 KB when last measured (`gfx` + fonts about 11 KB, screens and behavior the rest). The frame buffer (40 KB by default) bounds the display: 240x320 at
