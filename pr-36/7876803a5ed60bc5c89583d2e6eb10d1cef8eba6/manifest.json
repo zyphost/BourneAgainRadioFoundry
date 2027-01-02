@@ -1,0 +1,624 @@
+{
+  "pr": 36,
+  "base_sha": "c784ba2c3d133638544eedd3d579d4d3e60a8536",
+  "head_sha": "7876803a5ed60bc5c89583d2e6eb10d1cef8eba6",
+  "generated": "2026-12-21T02:28:39Z",
+  "counts": {
+    "changed": 80,
+    "added": 0,
+    "removed": 0,
+    "unchanged": 2330
+  },
+  "images": [
+    {
+      "geometry": "160x128",
+      "color": "color",
+      "image": "compare/160x128-1.png",
+      "rows": 1,
+      "screens": [
+        "home_dual_rx_b__dracula",
+        "home_dual_rx_b__gruvbox",
+        "home_dual_rx_b__midnight",
+        "home_dual_rx_b__monokai",
+        "home_dual_rx_b__nord",
+        "home_dual_rx_b__one_dark",
+        "home_dual_rx_b__solarized",
+        "home_dual_rx_b__sunburst"
+      ]
+    },
+    {
+      "geometry": "160x120i5",
+      "color": "color",
+      "image": "compare/160x120i5-1.png",
+      "rows": 1,
+      "screens": [
+        "home_dual_rx_b__dracula",
+        "home_dual_rx_b__gruvbox",
+        "home_dual_rx_b__midnight",
+        "home_dual_rx_b__monokai",
+        "home_dual_rx_b__nord",
+        "home_dual_rx_b__one_dark",
+        "home_dual_rx_b__solarized",
+        "home_dual_rx_b__sunburst"
+      ]
+    },
+    {
+      "geometry": "220x176",
+      "color": "color",
+      "image": "compare/220x176-1.png",
+      "rows": 2,
+      "screens": [
+        "home_dual_rx_b__dracula",
+        "home_dual_rx_b__gruvbox",
+        "home_dual_rx_b__midnight",
+        "home_dual_rx_b__monokai",
+        "home_dual_rx_b__nord",
+        "home_dual_rx_b__one_dark",
+        "home_dual_rx_b__solarized",
+        "home_dual_rx_b__sunburst",
+        "home_dual_two_rx__dracula",
+        "home_dual_two_rx__gruvbox",
+        "home_dual_two_rx__midnight",
+        "home_dual_two_rx__monokai",
+        "home_dual_two_rx__nord",
+        "home_dual_two_rx__one_dark",
+        "home_dual_two_rx__solarized",
+        "home_dual_two_rx__sunburst"
+      ]
+    },
+    {
+      "geometry": "240x320",
+      "color": "color",
+      "image": "compare/240x320-1.png",
+      "rows": 2,
+      "screens": [
+        "home_dual_rx_b__dracula",
+        "home_dual_rx_b__gruvbox",
+        "home_dual_rx_b__midnight",
+        "home_dual_rx_b__monokai",
+        "home_dual_rx_b__nord",
+        "home_dual_rx_b__one_dark",
+        "home_dual_rx_b__solarized",
+        "home_dual_rx_b__sunburst",
+        "home_dual_two_rx__dracula",
+        "home_dual_two_rx__gruvbox",
+        "home_dual_two_rx__midnight",
+        "home_dual_two_rx__monokai",
+        "home_dual_two_rx__nord",
+        "home_dual_two_rx__one_dark",
+        "home_dual_two_rx__solarized",
+        "home_dual_two_rx__sunburst"
+      ]
+    },
+    {
+      "geometry": "240x320i10x5",
+      "color": "color",
+      "image": "compare/240x320i10x5-1.png",
+      "rows": 2,
+      "screens": [
+        "home_dual_rx_b__dracula",
+        "home_dual_rx_b__gruvbox",
+        "home_dual_rx_b__midnight",
+        "home_dual_rx_b__monokai",
+        "home_dual_rx_b__nord",
+        "home_dual_rx_b__one_dark",
+        "home_dual_rx_b__solarized",
+        "home_dual_rx_b__sunburst",
+        "home_dual_two_rx__dracula",
+        "home_dual_two_rx__gruvbox",
+        "home_dual_two_rx__midnight",
+        "home_dual_two_rx__monokai",
+        "home_dual_two_rx__nord",
+        "home_dual_two_rx__one_dark",
+        "home_dual_two_rx__solarized",
+        "home_dual_two_rx__sunburst"
+      ]
+    },
+    {
+      "geometry": "320x240",
+      "color": "color",
+      "image": "compare/320x240-1.png",
+      "rows": 2,
+      "screens": [
+        "home_dual_rx_b__dracula",
+        "home_dual_rx_b__gruvbox",
+        "home_dual_rx_b__midnight",
+        "home_dual_rx_b__monokai",
+        "home_dual_rx_b__nord",
+        "home_dual_rx_b__one_dark",
+        "home_dual_rx_b__solarized",
+        "home_dual_rx_b__sunburst",
+        "home_dual_two_rx__dracula",
+        "home_dual_two_rx__gruvbox",
+        "home_dual_two_rx__midnight",
+        "home_dual_two_rx__monokai",
+        "home_dual_two_rx__nord",
+        "home_dual_two_rx__one_dark",
+        "home_dual_two_rx__solarized",
+        "home_dual_two_rx__sunburst"
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_rx_b__dracula",
+      "status": "changed",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_rx_b__gruvbox",
+      "status": "changed",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_rx_b__midnight",
+      "status": "changed",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_rx_b__monokai",
+      "status": "changed",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_rx_b__nord",
+      "status": "changed",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_rx_b__one_dark",
+      "status": "changed",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_rx_b__solarized",
+      "status": "changed",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x128",
+      "screen": "home_dual_rx_b__sunburst",
+      "status": "changed",
+      "image": "compare/160x128-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_rx_b__dracula",
+      "status": "changed",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_rx_b__gruvbox",
+      "status": "changed",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_rx_b__midnight",
+      "status": "changed",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_rx_b__monokai",
+      "status": "changed",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_rx_b__nord",
+      "status": "changed",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_rx_b__one_dark",
+      "status": "changed",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_rx_b__solarized",
+      "status": "changed",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "160x120i5",
+      "screen": "home_dual_rx_b__sunburst",
+      "status": "changed",
+      "image": "compare/160x120i5-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_rx_b__dracula",
+      "status": "changed",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_rx_b__gruvbox",
+      "status": "changed",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_rx_b__midnight",
+      "status": "changed",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_rx_b__monokai",
+      "status": "changed",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_rx_b__nord",
+      "status": "changed",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_rx_b__one_dark",
+      "status": "changed",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_rx_b__solarized",
+      "status": "changed",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_rx_b__sunburst",
+      "status": "changed",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_two_rx__dracula",
+      "status": "changed",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_two_rx__gruvbox",
+      "status": "changed",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_two_rx__midnight",
+      "status": "changed",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_two_rx__monokai",
+      "status": "changed",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_two_rx__nord",
+      "status": "changed",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_two_rx__one_dark",
+      "status": "changed",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_two_rx__solarized",
+      "status": "changed",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "220x176",
+      "screen": "home_dual_two_rx__sunburst",
+      "status": "changed",
+      "image": "compare/220x176-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_rx_b__dracula",
+      "status": "changed",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_rx_b__gruvbox",
+      "status": "changed",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_rx_b__midnight",
+      "status": "changed",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_rx_b__monokai",
+      "status": "changed",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_rx_b__nord",
+      "status": "changed",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_rx_b__one_dark",
+      "status": "changed",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_rx_b__solarized",
+      "status": "changed",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_rx_b__sunburst",
+      "status": "changed",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_two_rx__dracula",
+      "status": "changed",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_two_rx__gruvbox",
+      "status": "changed",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_two_rx__midnight",
+      "status": "changed",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_two_rx__monokai",
+      "status": "changed",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_two_rx__nord",
+      "status": "changed",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_two_rx__one_dark",
+      "status": "changed",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_two_rx__solarized",
+      "status": "changed",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320",
+      "screen": "home_dual_two_rx__sunburst",
+      "status": "changed",
+      "image": "compare/240x320-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_rx_b__dracula",
+      "status": "changed",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_rx_b__gruvbox",
+      "status": "changed",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_rx_b__midnight",
+      "status": "changed",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_rx_b__monokai",
+      "status": "changed",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_rx_b__nord",
+      "status": "changed",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_rx_b__one_dark",
+      "status": "changed",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_rx_b__solarized",
+      "status": "changed",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_rx_b__sunburst",
+      "status": "changed",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_two_rx__dracula",
+      "status": "changed",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_two_rx__gruvbox",
+      "status": "changed",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_two_rx__midnight",
+      "status": "changed",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_two_rx__monokai",
+      "status": "changed",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_two_rx__nord",
+      "status": "changed",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_two_rx__one_dark",
+      "status": "changed",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_two_rx__solarized",
+      "status": "changed",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "240x320i10x5",
+      "screen": "home_dual_two_rx__sunburst",
+      "status": "changed",
+      "image": "compare/240x320i10x5-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_rx_b__dracula",
+      "status": "changed",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_rx_b__gruvbox",
+      "status": "changed",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_rx_b__midnight",
+      "status": "changed",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_rx_b__monokai",
+      "status": "changed",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_rx_b__nord",
+      "status": "changed",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_rx_b__one_dark",
+      "status": "changed",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_rx_b__solarized",
+      "status": "changed",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_rx_b__sunburst",
+      "status": "changed",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_two_rx__dracula",
+      "status": "changed",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_two_rx__gruvbox",
+      "status": "changed",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_two_rx__midnight",
+      "status": "changed",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_two_rx__monokai",
+      "status": "changed",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_two_rx__nord",
+      "status": "changed",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_two_rx__one_dark",
+      "status": "changed",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_two_rx__solarized",
+      "status": "changed",
+      "image": "compare/320x240-1.png"
+    },
+    {
+      "geometry": "320x240",
+      "screen": "home_dual_two_rx__sunburst",
+      "status": "changed",
+      "image": "compare/320x240-1.png"
+    }
+  ]
+}
