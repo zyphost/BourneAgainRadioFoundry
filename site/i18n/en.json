@@ -421,6 +421,8 @@
  "screen.roaming": "Repeater roaming",
  "screen.rx_group": "Receiving a group call",
  "screen.home_history": "Home with Call history: the last callers",
+ "screen.home_history_rx": "Call history: a DMR call coming in, the callers before it",
+ "screen.home_history_ysf_rx": "Call history: a YSF call coming in, the callers before it",
  "screen.rx_group_big": "Receiving a group call, large caller ID",
  "screen.rx_private": "Receiving a private call",
  "screen.incoming-call": "Incoming call",

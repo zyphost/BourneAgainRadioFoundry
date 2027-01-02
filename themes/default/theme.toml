@@ -31,6 +31,12 @@ items = [
 		{ text = "temp_dot", role = "small", color = "warn", side = "end", gap = "half" },
 	], panel = "zone", panel2 = "portrait" },
 	{ one_of = [
+		# this fork's call history on a short display: the caller's name beside the callsign, the line under it for
+		# one more caller
+		{ row = [
+			{ text = "caller", part = "head", slot = 0, role = "large", color = "caller", shrink = 2 },
+			{ text = "caller", part = "tail", slot = 0, role = "detail", color = "caller", fill = true, gap = "cell" },
+		], baseline = "large", when = "rx_call", when2 = "history", panel = "hist_short" },
 		{ text = "caller", part = "head", slot = 0, role = "large", color = "caller", shrink = 2, when = "rx_call" },
 		{ text = "tx_target", role = "large", color = "talk", shrink = 2, when = "tx_call" },
 		{ row = [
@@ -48,6 +54,15 @@ items = [
 		], baseline = "large", panel = "!zone" },
 	] },
 	{ one_of = [
+		# this fork's call history on a short display: the call's details beside where it goes, for one more caller
+		{ stack = [
+			{ row = [
+				{ text = "call_info", role = "detail", color = "dim", side = "end" },
+				{ text = "call_dst", part = "head", slot = 1, role = "detail", color = "rx" },
+				{ text = "call_pos", role = "detail", side = "end", gap = "cell", overflow = "drop" },
+			] },
+			{ text = "call_dst", part = "tail", slot = 1, role = "detail", color = "rx", gap = "lead" },
+		], when = "rx_call", when2 = "history", panel = "hist_short" },
 		{ stack = [
 			{ text = "call_dst", part = "head", slot = 1, role = "detail", color = "rx" },
 			{ text = "call_dst", part = "tail", slot = 1, role = "detail", color = "rx", gap = "lead" },
@@ -122,6 +137,7 @@ items = [
 		] },
 	], gap = "s" },
 	{ one_of = [
+		{ rule = 1, line = false, when = "rx_call", when2 = "history", panel = "hist_short" },	# beside where it goes, above
 		# a display without room under the details: the most telling of the call's other lines in their place
 		{ text = "call_why", role = "detail", color = "warn", when = "rx_call", panel = "!act" },
 		{ text = "caller", part = "tail", slot = 0, role = "detail", color = "caller", when = "rx_call", panel = "!act" },
@@ -153,9 +169,14 @@ items = [
 		{ rule = 1, line = false, when = "gauge", panel = "!act", optional = true },
 		# a call heard: the caller's name, the talker alias, why it isn't played
 		{ stack = [
-			{ text = "caller", part = "tail", slot = 0, role = "detail", color = "caller", shrink = 1, overflow = "wrap", lines = 2, worst = true },
-			{ text = "call_alias", role = "detail", shrink = 1, overflow = "wrap", lines = 2, optional = true },
+			{ text = "caller", part = "tail", slot = 0, role = "detail", color = "caller", shrink = 1, overflow = "wrap", lines = 2, worst = true, panel = "!hist_short" },
+			{ text = "caller", part = "tail", slot = 0, role = "detail", color = "caller", shrink = 1, overflow = "wrap", lines = 2, worst = true, when = "!history", panel = "hist_short" },
+			{ text = "call_alias", role = "detail", optional = true, when = "history", panel = "hist_short" },
+			{ text = "call_alias", role = "detail", shrink = 1, overflow = "wrap", lines = 2, optional = true, panel = "!hist_short" },
+			{ text = "call_alias", role = "detail", shrink = 1, overflow = "wrap", lines = 2, optional = true, when = "!history", panel = "hist_short" },
 			{ text = "call_why", role = "detail", color = "warn", optional = true },
+			# this fork's call history: the callers before this one, as many as the lines above leave room for
+			{ use = "hist_call", when = "history", panel = "history" },
 		], when = "rx_call" },
 		# a call sent: DTMF sent
 		{ stack = [{ text = "tx_dtmf", role = "detail" }], when = "tx_call", optional = true },
@@ -322,6 +343,31 @@ items = [
 		{ text = "tx_time", role = "gauge" },
 		{ bar = "tx_used", role = "gauge", fill = true, gap = "cell", color = "tx", when = "tot" },
 	] },
+]
+
+# This fork's call history while a call comes in: the callers before this one, as many as fit
+[component.hist_call]
+items = [
+	{ row = [
+		{ text = "hist_age1", role = "small", color = "dim", side = "end" },
+		{ text = "hist_who1", role = "small", color = "dim", fill = true },
+	], optional = true },
+	{ row = [
+		{ text = "hist_age2", role = "small", color = "dim", side = "end" },
+		{ text = "hist_who2", role = "small", color = "dim", fill = true },
+	], optional = true },
+	{ row = [
+		{ text = "hist_age3", role = "small", color = "dim", side = "end" },
+		{ text = "hist_who3", role = "small", color = "dim", fill = true },
+	], optional = true },
+	{ row = [
+		{ text = "hist_age4", role = "small", color = "dim", side = "end" },
+		{ text = "hist_who4", role = "small", color = "dim", fill = true },
+	], optional = true },
+	{ row = [
+		{ text = "hist_age5", role = "small", color = "dim", side = "end" },
+		{ text = "hist_who5", role = "small", color = "dim", fill = true },
+	], optional = true },
 ]
 
 # This fork's call history: the callers after the first two, as many as fit

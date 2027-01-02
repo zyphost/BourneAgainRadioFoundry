@@ -365,7 +365,7 @@ CONFIG_NXDN_SCRAMBLER ?= $(CONFIG_NXDN)
 # the DMR voice path, as NXDN's does; VW's through the full-rate codec (core/mbe, core/imbe), P25's too and on with
 # either. Needs DMR
 CONFIG_YSF ?= $(CONFIG_DMR)
-# the fork's Call history (Settings > Display, off by default): while no call comes in on a DMR or YSF channel, Home
+# the fork's Call history (Settings > Display, off by default): on a DMR or YSF channel, also during a call, Home
 # lists the callers before the last one (docs/spec/ui.md 2.9). Needs DMR (Recent is kept with it)
 CONFIG_HOME_HISTORY ?= $(CONFIG_DMR)
 # Digital receive speech normalization (core/dsp/rx_agc, from upstream #1008). Needs DMR (its voice path calls it)

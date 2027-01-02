@@ -120,7 +120,7 @@ class Panel:
 	def flags(self):
 		return {"mono": self.mono, "color": not self.mono, "short": self.h < 150, "tall": self.h >= 150, "portrait": self.h > self.w,
 			"big": self.w >= 220 and self.h >= 200, "narrow": self.w < 150, "zone": self.zone, "zone_num": self.zone and not self.w < 150,
-			"act": self.act, "history": self.history}
+			"act": self.act, "history": self.history, "hist_short": self.history and self.act and self.h < 150}
 
 
 def shortest(text):

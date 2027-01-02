@@ -163,6 +163,8 @@ Branding is kept small so upstream merges stay clean:
   image ran 120 bytes over the app region. The maximal build still has it.
 - `boards/dm32/config.mk`: the YSF hotspot is out of the maximal build, which ran 2,476 bytes over the app region with
   it. It is on by default, so `MAXIMAL_VARS` sets `CONFIG_HOTSPOT_YSF=n` as well. The default images keep it.
+  So is the hotspot screen's list of recent callers (`CONFIG_HOTSPOT_HISTORY`), since the call history under a call
+  coming in: the image ran 72 bytes over with both.
 - `boards/mduv380/config.mk`: hotspot mode (the radio as an MMDVM modem for a host) is off by default and out of the
   maximal build, to make room for YSF. The owner's hotspot has a modem of its own. It frees 35,240 B of flash and
   6,888 B of RAM. With hotspot mode the maximal build overflowed the 720 KB app region (by 236 bytes after #23, which

@@ -4432,6 +4432,8 @@ static int hist_y(const char *text, int *h)	// where the text is, -1 when it isn
 
 #define HIST_CALLS	"history:on call:9994444,91,g wait:3000 call:9995678,91,g wait:3000 call:9997777,91,g wait:3000 " \
 			"call:9991234,91,g wait:3000"
+#define HIST_YSF	"history:on dlmode:ysf ysfrx:Q0ALF,12 wait:500 ysfend wait:3000 ysfrx:Q0BRV,12 wait:500 ysfend wait:3000 " \
+			"ysfrx:Q0CHL,12 wait:500 ysfend wait:3000"
 static void home_history_checks(void)
 {
 	const char *tall = "240x320i10x5", *small = "160x128";
@@ -4480,9 +4482,56 @@ static void home_history_checks(void)
 	}
 	if (hist_run(tall, HIST_CALLS " dlmode:ysf ysfrx:Q9XYZ,12 wait:500 ysfend wait:3000"))
 		hist_expect(sim_text_drawn("Q9XYZ") && !sim_text_drawn("Q1ABC"), tall, "YSF: no DMR callers");
-	if (hist_run(tall, "history:on dlmode:ysf ysfrx:N1ABC,12 wait:500 ysfend wait:3000 ysfrx:Q9XYZ,12 wait:500"))
-		hist_expect(!sim_text_drawn("N1ABC"), tall, "YSF, a call coming in: no history");
+	// While a call comes in: its caller in the name's place, the ones before under the call's lines, never the caller twice
+	if (hist_run(tall, HIST_YSF " ysfrx:Q0DLT,12 wait:500")) {
+		int a = hist_y("Q0DLT", &h), b = hist_y("Q0CHL", &h1);
+		hist_expect(a >= 0 && h > ui_layout.small->h && b > a + h && h1 == ui_layout.small->h &&
+			    hist_y("Q0BRV", &h1) > b && hist_y("Q0ALF", &h1) > hist_y("Q0BRV", &h1), tall,
+			    "YSF, a call coming in: its caller large, the ones before under it");
+	}
+	if (hist_run(tall, HIST_YSF " ysfrx:Q0BRV,12 wait:500")) {
+		int a = hist_y("Q0BRV", &h);
+		hist_expect(a >= 0 && h > ui_layout.small->h && hist_y("Q0CHL", &h1) > a && hist_y("Q0ALF", &h1) > a, tall,
+			    "YSF, a caller heard before talks again: the others listed");
+	}
+	if (hist_run(small, HIST_YSF " ysfrx:Q0DLT,12 wait:500")) {
+		int a = hist_y("Q0DLT", &h), b = hist_y("Q0CHL", &h1);
+		hist_expect(a >= 0 && h > ui_layout.small->h && b > a + h && hist_y("Q0BRV", &h1) > b, small,
+			    "YSF, a call coming in: two callers before it");
+		hist_expect(sim_text_drawn("DG-ID 12") && sim_text_drawn("DN"), small, "YSF, a call coming in: its DG-ID and mode");
+	}
+	if (hist_run(small, HIST_YSF " history:off ysfrx:Q0DLT,12 wait:500"))
+		hist_expect(sim_text_drawn("Q0DLT") && !sim_text_drawn("Q0CHL"), small, "YSF, a call coming in, off: no history");
 #endif
+	if (hist_run(tall, HIST_CALLS " rx:9995678,91,g wait:500")) {
+		int a = hist_y("Q1XYZ", &h);
+		hist_expect(a >= 0 && h > ui_layout.small->h && hist_y("Q1ABC Joe", &h1) > a && hist_y("Q4WAB Eve", &h1) > a &&
+			    !sim_text_drawn("Q1XYZ Jodi"), tall, "DMR, a call coming in: the others under it");
+	}
+	// The same caller on another talkgroup is still the caller
+	if (hist_run(tall, HIST_CALLS " rx:9991234,3100,g wait:500"))
+		hist_expect(!sim_text_drawn("Q1ABC Joe") && sim_text_drawn("Q4WAB Eve"), tall, "DMR, another talkgroup: the caller once");
+	if (hist_run(small, HIST_CALLS " rx:9995678,91,g wait:500")) {
+		int a = hist_y("Q1XYZ", &h), b = hist_y("Jodi", &h1);
+		hist_expect(a >= 0 && b >= a && b + h1 <= a + h, small, "DMR, a call coming in: the name beside the callsign");
+		hist_expect(sim_text_drawn("Q1ABC Joe") && sim_text_drawn("Q4WAB Eve") && sim_text_drawn("TG 91"), small,
+			    "DMR, a call coming in: two callers before it");
+	}
+	// A long talker alias takes one line there, not the callers' too
+	if (hist_run(small, HIST_CALLS " rx:9995678,91,g,Jodi_near_Boston,_Massachusetts wait:500"))
+		hist_expect(sim_text_drawn("Q1XYZ") && sim_text_drawn("Q1ABC Joe"), small,
+			    "DMR, a call with a long alias coming in: a caller before it");
+	if (hist_run(small, HIST_CALLS " history:off rx:9995678,91,g wait:500")) {
+		int a = hist_y("Q1XYZ", &h);
+		hist_expect(a >= 0 && hist_y("Jodi", &h1) >= a + h, small, "DMR, a call coming in, off: the name under it");
+	}
+	if (hist_run(tall, "history:on call:9991234,91,g wait:3000 rx:9991234,91,g wait:500"))
+		hist_expect(!sim_text_drawn("Q1ABC Joe"), tall, "DMR, nobody else heard: no history");
+	if (hist_run(tall, HIST_CALLS " history:off rx:9995678,91,g wait:500"))
+		hist_expect(!sim_text_drawn("Q1ABC Joe") && !sim_text_drawn("Q4WAB Eve"), tall, "DMR, a call coming in, off: no history");
+	for (int g = 0; g < sim_geom_count; g++)	// the call's own lines come first on every display
+		if (hist_run(sim_geoms[g].name, HIST_CALLS " rx:9995678,91,g wait:500"))
+			hist_expect(sim_text_drawn("Q1XYZ"), sim_geoms[g].name, "DMR, a call coming in: its caller");
 	for (int g = 0; g < sim_geom_count; g++)	// the layout check on every display
 		(void)hist_run(sim_geoms[g].name, HIST_CALLS);
 	sim_reset(&sim_geoms[0], SIM_MAP_K);

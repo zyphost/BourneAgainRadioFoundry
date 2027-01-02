@@ -66,6 +66,13 @@ static const struct { const char *name, *script; } gallery[] = {
 	// The callers heard before the last one, under it or a line each
 	{ "home_history", "history:on call:9994444,91,g wait:60000 call:9995678,91,g wait:60000 call:9997777,91,g wait:30000 "
 	  "call:9991234,91,g wait:9000" },
+	// and while a call comes in, under its lines
+	{ "home_history_rx", "history:on call:9994444,91,g wait:60000 call:9995678,91,g wait:60000 call:9997777,91,g wait:30000 "
+	  "call:9991234,91,g wait:9000 rx:9995678,91,g wait:2000" },
+#if CONFIG_YSF
+	{ "home_history_ysf_rx", "history:on dlmode:ysf ysfrx:Q0ALF,12 wait:3000 ysfend wait:60000 ysfrx:Q0BRV,12 wait:3000 "
+	  "ysfend wait:30000 ysfrx:Q0CHL,12 wait:3000 ysfend wait:9000 ysfrx:Q0DLT,12 wait:2000" },
+#endif
 #endif
 	{ "rx_private", "rx:9995678,0,p" },
 	{ "tx", "pttdown" },

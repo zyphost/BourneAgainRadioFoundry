@@ -421,6 +421,8 @@
  "screen.roaming": "Roaming tra ripetitori",
  "screen.rx_group": "Ricezione di una chiamata di gruppo",
  "screen.home_history": "Home con Cronologia chiamate: gli ultimi chiamanti",
+ "screen.home_history_rx": "Cronologia chiamate: una chiamata DMR in arrivo e i chiamanti precedenti",
+ "screen.home_history_ysf_rx": "Cronologia chiamate: una chiamata YSF in arrivo e i chiamanti precedenti",
  "screen.rx_group_big": "Ricezione di una chiamata di gruppo, chiamante grande",
  "screen.rx_private": "Ricezione di una chiamata privata",
  "screen.incoming-call": "Chiamata in arrivo",
