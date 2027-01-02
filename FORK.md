@@ -33,6 +33,8 @@ A repository ruleset ("Protect main") enforces these:
 
 ## Making a change
 
+Check upstream first ([Checking upstream before new work](#checking-upstream-before-new-work)).
+
 ```
 git switch main && git pull
 git switch -c feat/<topic>
@@ -69,6 +71,42 @@ Sync through a branch instead of GitHub's "Sync fork" button. The merge then get
 (`git checkout --ours README.md`), copy upstream's changes into the parts the fork keeps as upstream wrote them (What
 RadioFoundry gives you, Clean room and licensing, the acknowledgements, Layout), then regenerate the radio table with
 `tools/boards.py docs`. `README.zh.md` stays upstream's: take theirs.
+
+### When upstream covers something the fork has
+
+Before the merge drops, replaces or changes what one of the fork's features does, ask the maintainer. Do this during the
+sync, not in its notes afterwards. Say:
+
+- what the fork's feature does now, and what upstream's does, with a picture of each screen that changes
+- what would be lost by taking upstream's, and what it would cost to keep the fork's
+- which of the two you recommend
+
+Until the maintainer answers, the sync pull request stays a draft. Its description lists each such feature and the
+decision.
+
+## Checking upstream before new work
+
+Upstream moves fast, and some features have been started there and here at the same time. Before designing a feature or
+a fix:
+
+1. Fetch `upstream` and look for the same thing in its open pull requests, its open issues and the commits since the
+   last sync. Search by the feature's words, and by the files the change would touch:
+
+   ```
+   git fetch upstream
+   git log --oneline --no-merges main..upstream/main -- core/ui themes
+   gh pr list -R RadioFoundry/RadioFoundry --state open --search "call history"
+   gh issue list -R RadioFoundry/RadioFoundry --state open --search "call history"
+   gh pr list -R RadioFoundry/RadioFoundry --state open --limit 200 --json number,title,files \
+     --jq '.[] | select(any(.files[].path; startswith("core/ui/"))) | "\(.number) \(.title)"'
+   ```
+
+2. Write what you found in the design, with the pull request and issue numbers, and the choice: use upstream's, wait
+   for it, or build the fork's own and why. Where both will exist, say which files will conflict at the next sync.
+3. Look again just before opening the pull request. A large upstream change can be opened and merged within the hour.
+
+Reading upstream is fine; posting there is not ([Upstream](#upstream)). Commit messages and pull requests here give
+upstream's numbers as plain text without a link, since a link shows up on upstream's page.
 
 ## Upstream
 

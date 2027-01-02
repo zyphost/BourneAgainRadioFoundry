@@ -28,6 +28,14 @@ repeated here.
 - Build switch `CONFIG_WATCH_COMPACT`, on with the watch slots. It costs about 190 B of code space, and 336 B of RAM on
   radios with a tall display.
 
+### How the fork checks upstream (#47)
+
+2027-01-01. Documentation only.
+
+- [FORK.md](FORK.md): before new work, look for the same feature in upstream's open pull requests, issues and recent
+  commits, and write the finding in the design.
+- At a sync, the maintainer decides before a feature of the fork is dropped or changed for upstream's version of it.
+
 ### Synced with upstream at `71cb0dbe` (#46)
 
 2026-12-31.
